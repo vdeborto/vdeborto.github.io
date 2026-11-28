@@ -408,12 +408,10 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
       </tbody>
     </table></div>
 
-    <h4>Attention <sup class="fn-ref" id="fnref-3"><a href="#fn-3" title="There are no sparse attention layers in our running example with DiffusionGemma. However, since recent models such as Qwen 3.8 Flash Next use sparse attention layers and they impact the throughput gains, we include them in our analysis.">3</a></sup>
+    <h4>Attention <sup class="fn-ref" id="fnref-3"><a href="#fn-3" title="The reference is BF16, which takes 2 bytes per value, hence the ratio.">3</a></sup>
 </h4>
 
-
-
-
+<sup class="fn-ref"><a href="#fn-3" title="The reference is BF16, which takes 2 bytes per value, hence the ratio.">3</a></sup> There are no sparse attention layers in our running example with DiffusionGemma. However, since recent models such as <a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next" rel="external nofollow noopener" target="_blank">Qwen 3.8 Flash Next</a> use sparse attention layers and they impact the throughput gains, we include them in our analysis.
     <div class="table-wrap"><table class="defs">
       <tbody>
         <tr>
@@ -763,7 +761,7 @@ However, we can also look at it in terms of hardware choice. In particular, unde
 </li>
 <li id="fn-r-one">In the case of DiffusionGemma we always have \(r=1\), but one could get creative regarding the encoder-decoder architecture. <a href="#fnref-r-one" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
-<li id="fn-3">There are no sparse attention layers in our running example with DiffusionGemma. However, since recent models such as <a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next" rel="external nofollow noopener" target="_blank">Qwen 3.8 Flash Next</a> use sparse attention layers and they impact the throughput gains, we include them in our analysis. <a href="#fnref-3" class="fn-back" aria-label="Back to the text">↩</a>
+<li id="fn-3">The reference is BF16, which takes 2 bytes per value, hence the ratio. <a href="#fnref-3" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
 <li id="fn-4">In particular, in DiffusionGemma we have \(\Pi_{\mathrm{attn}}=1\). <a href="#fnref-4" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
