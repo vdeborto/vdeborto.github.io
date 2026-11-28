@@ -699,6 +699,56 @@
     draw(); onTheme(draw); watchWidth(pic, draw);
   }
 
+  // ---------------------------------------------------------------- Exercise 5: the gain at batch 1 with sparse global layers
+  // Proposition 1 at batch 1 against context, with DiffusionGemma's global layers sparse (Remark 1) or dense. The dashed
+  // lines are Corollary 3's limits I*/(ω I_idx) and I*/(ω I_attn); the shaded contexts do not fit on one H200.
+  const SPX = M.MODELS.dgemma_sparse.build(), SEX = [4, 6, 8, 10, 11, 12, 14, 16, 20, 24, 28];
+  const CALH = (d) => `<span class="q-${d.toLowerCase()}"><span class="cal-i">I</span><sup>${d}</sup></span>`;
+  function figSparseEx(root) {
+    const hw = hwOf('h200'), st = { i: CSP.indexOf(1 << 22) };
+    const sS = slider('denoising passes <i>S</i>', SEX, SEX.indexOf(14), String);
+    sS.input.addEventListener('input', () => draw());
+    const ctl = el('<div class="fig-controls"></div>');
+    ctl.append(sS.lab);
+    const pic = el('<div></div>'), out = el('<div class="readout" aria-live="polite"></div>');
+    root.append(ctl, pic, out);
+    draggable(pic, () => st.xs, CSP, () => st.i, (i) => { st.i = i; draw(); });
+    // The footprint does not depend on S: contexts where TD's weights and cache exceed the H200's memory.
+    const over = CFINE.filter((C) => !fits(SPX, hw, 1, C));
+    function draw() {
+      const w = { S: sS.value }, sp = CSP.map((C) => prop1(SPX, hw, 1, C, w)), dn = CSP.map((C) => prop1(DG, hw, 1, C, w));
+      const Is = sp[0].Is, om = sp[0].om, Iidx = sp[0].c.aI / sp[0].c.nuI, Iattn = dn[0].c.Ikv;
+      const limS = Is / (om * Iidx), limD = Is / (om * Iattn);
+      const c = colors(), W = widthOf(pic), H = 340, mg = { l: 40, r: 16, t: 40, b: 42 }, C = CSP[st.i], narrow = W < 480;
+      const ymax = Math.max(2, 1.12 * Math.max(...sp.map((p) => p.gain), ...dn.map((p) => p.gain)));
+      const xs = scale(1024, 2 ** 28, mg.l, W - mg.r), ys = scale(0, ymax, H - mg.b, mg.t, false);
+      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Roofline bound at batch 1 against context with sparse and with dense global layers, S = ${w.S}: limits ${limS.toFixed(2)} and ${limD.toFixed(2)}; contexts above ${kctx(over[0] || 2 ** 28)} do not fit on one H200">`;
+      if (over.length) s += `<rect x="${xs(over[0])}" y="${mg.t}" width="${W - mg.r - xs(over[0])}" height="${H - mg.b - mg.t}" fill="${c.bad}" fill-opacity="0.10"/><text class="halo" x="${W - mg.r - 4}" y="${mg.t + 14}" text-anchor="end" style="fill:${c.bad}">${narrow ? 'no fit' : 'does not fit on one H200'}</text>`;
+      const step = ymax > 12 ? 4 : ymax > 6 ? 2 : 1;
+      for (let v = 0; v <= ymax; v += step) s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(v)}" y2="${ys(v)}" stroke="${c.rule}"/><text x="${mg.l - 6}" y="${ys(v) + 4}" text-anchor="end">${v}</text>`;
+      for (const v of [1 << 10, 1 << 14, 1 << 18, 1 << 22, 1 << 26]) s += `<text x="${xs(v)}" y="${H - mg.b + 15}" text-anchor="middle">${kctx(v)}</text>`;
+      s += `<text x="${(mg.l + W - mg.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">${narrow ? 'context C, tokens (log scale)' : 'context C, tokens in the KV cache (log scale)'}</text>`;
+      s += `<text x="4" y="13" class="ink">roofline bound Γ at batch 1</text>`;
+      s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(1)}" y2="${ys(1)}" stroke="${c.ink}" stroke-opacity="0.6"/><text class="halo" x="${mg.l + 4}" y="${ys(1) - 5}">Γ = 1</text>`;
+      for (const [v, col, lab] of [[limS, c.td, `${CALT}${STAR}/(ω ${sub(CALT, 'idx')}) = ${limS.toFixed(2)}`], [limD, c.muted, `${CALT}${STAR}/(ω ${sub(CALT, 'attn')}) = ${limD.toFixed(2)}`]])
+        s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(v)}" y2="${ys(v)}" stroke="${col}" stroke-dasharray="5 4"/><text class="halo" x="${mg.l + 4}" y="${ys(v) + 15}" style="fill:${col}">${lab}</text>`;
+      s += `<polyline fill="none" stroke="${c.muted}" stroke-width="2" points="${CSP.map((x, k) => `${xs(x)},${ys(dn[k].gain)}`).join(' ')}"/>`;
+      s += `<polyline fill="none" stroke="${c.td}" stroke-width="2.4" points="${CSP.map((x, k) => `${xs(x)},${ys(sp[k].gain)}`).join(' ')}"/>`;
+      const lx = mg.l + 4;
+      s += `<line x1="${lx}" x2="${lx + 22}" y1="26" y2="26" stroke="${c.td}" stroke-width="2.4"/><text x="${lx + 28}" y="30">${narrow ? 'sparse' : 'sparse global layers'}</text>`;
+      s += `<line x1="${lx + (narrow ? 100 : 190)}" x2="${lx + (narrow ? 122 : 212)}" y1="26" y2="26" stroke="${c.muted}" stroke-width="2"/><text x="${lx + (narrow ? 128 : 218)}" y="30">${narrow ? 'dense' : 'dense global layers'}</text>`;
+      s += `<g class="drag" tabindex="0" role="slider" aria-label="Context" aria-valuemin="1024" aria-valuemax="${2 ** 28}" aria-valuenow="${C}" aria-valuetext="context ${kctx(C)} tokens"><rect x="${mg.l}" y="${mg.t}" width="${W - mg.r - mg.l}" height="${H - mg.b - mg.t}" fill="transparent"/>${marker(xs, C, mg.t, H - mg.b, c)}`;
+      s += `<circle cx="${xs(C)}" cy="${ys(dn[st.i].gain)}" r="4" fill="${c.muted}" stroke="${c.bg}" stroke-width="1.5"/><circle cx="${xs(C)}" cy="${ys(sp[st.i].gain)}" r="4.5" fill="${c.td}" stroke="${c.bg}" stroke-width="1.5"/>`;
+      pic.innerHTML = `${s}</g></svg>`;
+      st.xs = xs;
+      const p = sp[st.i], q = dn[st.i], need = M.footprint(SPX, { ...W0, B: 1, P: C, G: W0.b }, O0, 'td').total;
+      const bound = (I) => (Math.abs(I / p.Is - 1) < 0.03 ? 'at the ridge' : I > p.Is ? 'compute-bound' : 'memory-bound');
+      out.innerHTML = `At <b>C = ${kctx(C)}</b> and batch 1, with sparse global layers, ${CALH('AR')} = ${gx(p.IAR)} (${bound(p.IAR)}), ${CALH('TD')} = ${gx(p.ITD)} (${bound(p.ITD)}) and <b>Γ = ${gx(p.gain)}</b>; with dense global layers, Γ = ${gx(q.gain)}.<br>
+         TD needs ${fmt(need / 1e9)} GB for its weights and cache${need > hw.mem ? `, more than the ${fmt(hw.mem / 1e9)} GB of an H200` : ''}.`;
+    }
+    draw(); onTheme(draw); watchWidth(pic, draw);
+  }
+
   // ---------------------------------------------------------------- expandable TL;DR cards
   // Each card with a .card-more panel opens in place, across the full row.
   function initCards() {
@@ -845,7 +895,7 @@
   // ---------------------------------------------------------------- mount
   const FIGS = {
     reuse: figReuse, roofline: figRoofline, context: figContext, accel: figAccel,
-    weights: figWeights, linmap: figLinMap, attnread: figAttnRead, sparse: figSparse, logits: figLogits,
+    weights: figWeights, linmap: figLinMap, attnread: figAttnRead, sparse: figSparse, logits: figLogits, 'sparse-ex': figSparseEx,
   };
   document.querySelectorAll('[data-fig]').forEach((root) => {
     try { FIGS[root.dataset.fig](root); } catch (e) { root.textContent = 'This figure failed to load.'; console.error(e); }

@@ -14,7 +14,7 @@ sitemap: false
 
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=8b8ca88eac"></script>
-<script defer src="/assets/roofline/figures.js?v=de7882abbf"></script>
+<script defer src="/assets/roofline/figures.js?v=f4f001a640"></script>
 <script defer src="/assets/roofline/symbols.js?v=0c98bb4f9a"></script>
 <script defer src="/assets/roofline/reading.js?v=7cbeb4245d"></script>
 {% raw %}
@@ -268,9 +268,9 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
 
       <p>\[ \Delta \class{mj-ar}{F^{\mathrm{AR}}} = 2 B d V . \]</p>
 
-      <p>Now regarding the memory transfer, we have to receive the logits from the head to HBM and send it back to sample from the model. This is what is meant by \(\class{mj-ar}{\lambda^{\mathrm{AR}}} = 2 \). Note that the logits are stored in fp32 precision and therefore we have that</p>
+      <p>Now regarding the memory transfer, we have to receive the logits from the head to HBM and send it back to sample from the model. This is what is meant by \(\class{mj-ar}{\lambda^{\mathrm{AR}}} = 2 \). Note that the head writes the logits in BF16, and we count all the logits and probabilities in BF16 (the stock AR sampler of vLLM makes FP32 copies, but this term is negligible next to \(2dV\) at the batches we consider). Therefore, we have that</p>
 
-      <p>\[ \Delta \class{mj-ar}{Q^{\mathrm{AR}}} = 2 \cdot 4 \cdot B V + 2 d V , \]</p>
+      <p>\[ \Delta \class{mj-ar}{Q^{\mathrm{AR}}} = 2 \cdot 2 \cdot B V + 2 d V , \]</p>
 
       <p>where the last term corresponds to the memory transfer of the vocabulary matrix to perform the LM head operations.</p>
 
@@ -278,9 +278,9 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
 
       <p>\[ \Delta \class{mj-td}{F^{\mathrm{TD}}} = 2 \cdot 2 \cdot  B b d V . \]</p>
 
-      <p>Finally, regarding the bytes transfer of TD, we now have \(\class{mj-td}{\lambda^{\mathrm{TD}}}=5\) transfer of fp32 probabilities/logits (first the logits are sent back to HBM, then they are moved for sampling, the logits are moved to compute probabilities and back, finally they are sent at the beginning of the next steps to perform the expected embedding of self-conditioning). Hence, we have</p>
+      <p>Finally, regarding the bytes transfer of TD, we now have \(\class{mj-td}{\lambda^{\mathrm{TD}}}=5\) transfer of BF16 probabilities/logits (first the logits are sent back to HBM, then they are moved for sampling, the logits are moved to compute probabilities and back, finally they are sent at the beginning of the next steps to perform the expected embedding of self-conditioning). These are the five transfers of the sampler kernel of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 6</a>. Hence, we have</p>
 
-      <p>\[ \Delta \class{mj-td}{Q^{\mathrm{TD}}} = 5 \cdot 4 \cdot B b V + 2\cdot 2 \cdot d V . \]</p>
+      <p>\[ \Delta \class{mj-td}{Q^{\mathrm{TD}}} = 5 \cdot 2 \cdot B b V + 2\cdot 2 \cdot d V . \]</p>
 
       <p>Note that the vocabulary matrix is sent twice, once at the beginning of the forward pass to compute the self-conditioning expected embedding and a second time at the end of the forward pass to compute the logits, the latter is similar to AR.</p>
       </details></li>
@@ -292,13 +292,13 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
         <div class="eq">\[ \mathcal{I}_V = \frac{\Delta F}{\Delta Q}, \qquad \theta = \frac{\Delta Q}{Q + \Delta Q}. \]</div>
         <p>Hence, the intensity with the matrix is a weighted average of the intensity without it and of the intensity \(\mathcal{I}_V\) of the matrix, and the matrix raises the intensity if and only if \(\mathcal{I}_V \gt \mathcal{I}\).</p>
         <p>For AR, using Question 2, we have that</p>
-        <div class="eq">\[ \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_V} = \frac{2BdV}{2dV + 8BV} = \frac{Bd}{d + 4B} \approx B, \]</div>
-        <p>since \(B \ll d/4 \approx 700\). On the other hand, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{lin}}}(B) = BN_{\mathrm{act}}/\class{mj-ar}{W^{\mathrm{AR}}}(B) \le B\), since \(\class{mj-ar}{W^{\mathrm{AR}}}(B) \ge \class{mj-ar}{W^{\mathrm{AR}}}(1) = N_{\mathrm{act}}\). Hence, the matrix raises the intensity of AR at every batch. </p>
+        <div class="eq">\[ \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_V} = \frac{2BdV}{2dV + 4BV} = \frac{Bd}{d + 2B} \approx B, \]</div>
+        <p>since \(B \ll d/2 \approx 1{,}400\). On the other hand, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{lin}}}(B) = BN_{\mathrm{act}}/\class{mj-ar}{W^{\mathrm{AR}}}(B) \le B\), since \(\class{mj-ar}{W^{\mathrm{AR}}}(B) \ge \class{mj-ar}{W^{\mathrm{AR}}}(1) = N_{\mathrm{act}}\). Hence, the matrix raises the intensity of AR at every batch. </p>
         <p>For TD, we have that</p>
-        <div class="eq">\[ \class{mj-td}{\mathcal{I}^{\mathrm{TD}}_V} = \frac{4BbdV}{4dV + 20BbV} = \frac{Bbd}{d + 5Bb}, \]</div>
-        <p>which tends to \(d/5 \approx 550\) as \(B\) grows.  
+        <div class="eq">\[ \class{mj-td}{\mathcal{I}^{\mathrm{TD}}_V} = \frac{4BbdV}{4dV + 10BbV} = \frac{2Bbd}{2d + 5Bb}, \]</div>
+        <p>which tends to \(2d/5 \approx 1{,}100\) as \(B\) grows.  
 
-  <p>Let us compute the batch size at which we have that \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \approx 550 \). Recalling that we operate in bf16 precision and that at batch size 1 the canvas already touches all the experts, we have that</p>
+  <p>Let us compute the batch size at which we have that \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \approx 1{,}100 \). Recalling that we operate in bf16 precision and that at batch size 1 the canvas already touches all the experts, we have that</p>
 
   <p>\[ \class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \approx \frac{2 N_{\mathrm{act}} bB}{2 W_{\mathrm{tot}}} \approx bB \frac{W_{\mathrm{ne}} + L k W^{\mathrm{e}}}{W_{\mathrm{ne}} + L E W^{\mathrm{e}}} . \]</p>
 
@@ -318,73 +318,105 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
 
   <p>\[ \class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \approx \frac{2kbB}{E} \approx 32 B . \]</p>
 
-  <p>Hence before \(B \approx 550 / 32 \approx 17 \), we have that the vocabulary matrix increases the arithmetic intensity of TD and decreases it after that. Since the batch required to make TD compute bound is lower than \(B \approx 17\), we have that the batch required to make TD compute bound is lower (as the arithmetic intensity is higher in that region).</p>
+  <p>Hence before \(B \approx 1{,}100 / 32 \approx 35 \), we have that the vocabulary matrix increases the arithmetic intensity of TD and decreases it after that. Since the batch required to make TD compute bound is lower than \(B \approx 35\), we have that the batch required to make TD compute bound is lower (as the arithmetic intensity is higher in that region).</p>
   </p>
        </details></li>
-    <li><p><b>The updated gain.</b> The proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> uses that a TD pass performs \(b\) times the FLOPs of an AR step. Does this still hold with the matrix? Give the gain with the matrix as the gain of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>, computed with the intensities \(\mathcal{I}'\) of Question 3, times a factor.</p>
+    <li><p><b>The updated gain.</b> The proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> uses that a TD pass performs \(b\) times the FLOPs of an AR step. This is not true anymore, give an updated version of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>.</p>
       <details class="answer"><summary>Solution</summary>
         <p>First, we recall from (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a1">A1</a>) that a pass with \(F\) FLOPs at intensity \(\mathcal{I}\) takes</p>
         <div class="eq">\[ T = \max\left(\frac{F}{\pi}, \frac{Q}{\beta}\right) = \frac{F\,\mathcal{I}^\star}{\pi \min(\mathcal{I}, \mathcal{I}^\star)}. \]</div>
         <p>A canvas commits \(b\) tokens per sequence in \(\omega\) passes, while an AR step commits one token per sequence. Hence, we have that</p>
         <div class="eq">\[ \Gamma = \frac{b}{\omega}\cdot\frac{\class{mj-ar}{T^{\mathrm{AR}}}}{\class{mj-td}{T^{\mathrm{TD}}}} = \frac{b\class{mj-ar}{F^{\mathrm{AR}}}}{\class{mj-td}{F^{\mathrm{TD}}}}\cdot\frac{1}{\omega}\cdot\frac{\min(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}}, \mathcal{I}^\star)}{\min(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}, \mathcal{I}^\star)}. \]</div>
-        <p>Without the matrix, a TD pass runs the network of an AR step on \(b\) positions, so that \(\class{mj-td}{F^{\mathrm{TD}}} = b\class{mj-ar}{F^{\mathrm{AR}}}\), and we recover <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>. With the matrix, this no longer holds. Indeed, since the network can be approximated by its linear layers, an AR step performs \(2N_{\mathrm{act}}\) FLOPs per sequence, and, using Question 2, the matrix adds \(2dV\) FLOPs per position to AR (the head) and \(4dV\) to TD (the head and the soft embedding). Hence, we have that</p>
+        <p>Usually we have that \(\class{mj-ar}{F^{AR}} b = \class{mj-td}{F^{TD}}\) if we neglect the vocabulary matrix. But due to the self-conditioning, the TD FLOPs are in fact slightly larger than \(b\) times the ones from AR. We have</p>
         <div class="eq">\[ \frac{b\class{mj-ar}{F^{\mathrm{AR}}_V}}{\class{mj-td}{F^{\mathrm{TD}}_V}} = \frac{b\,(2N_{\mathrm{act}} + 2dV)}{b\,(2N_{\mathrm{act}} + 4dV)} = \frac{1 + \phi}{1 + 2\phi}, \qquad \phi = \frac{dV}{N_{\mathrm{act}}}. \]</div>
         <p>Therefore, we get that</p>
         <div class="eq">\[ \Gamma_V = \frac{1 + \phi}{1 + 2\phi}\cdot\frac{1}{\omega}\cdot\frac{\min(\mathcal{I}'^{\mathrm{TD}}, \mathcal{I}^\star)}{\min(\mathcal{I}'^{\mathrm{AR}}, \mathcal{I}^\star)}. \]</div>
-        <p>Numerically, \(\phi \approx 0.74/3.1 \approx 0.24\), so that the factor is \(1.24/1.48 \approx 0.84\). It is below 1 because self-conditioning applies the matrix twice per position in TD and once in AR; without self-conditioning, it would be 1.</p></details></li>
+        <p>Numerically, we have \(\frac{dV}{N_{act}} \approx \frac{1.5}{6} \approx 0.25\). Hence we have that 
+
+      <p>\[ \frac{1 + \phi}{1 + 2\phi} \approx \frac{5}{6} \approx 0.8.\]</p>
+
+      </p></details></li>
     <li><p><b>The gain at large batch.</b> Above the best batch, by what factor does the matrix change \(\Gamma\)? Does <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> overstate or understate the gain there?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>The throughput of a decoder is inversely proportional to the time of its pass. Hence, denoting by \(s = T'/T\) the slowdown of a decoder due to the matrix, we have that</p>
-        <div class="eq">\[ \frac{\Gamma'}{\Gamma} = \frac{\class{mj-ar}{s^{\mathrm{AR}}}}{\class{mj-td}{s^{\mathrm{TD}}}}. \]</div>
-        <p>Now, from batch 6.4 on, TD is compute-bound with and without the matrix (Question 3). Hence, its time is \(F/\pi\), and we have that</p>
-        <div class="eq">\[ \class{mj-td}{s^{\mathrm{TD}}} = 1 + \frac{\Delta \class{mj-td}{F^{\mathrm{TD}}}}{\class{mj-td}{F^{\mathrm{TD}}}} = 1 + \frac{4Vd}{2N_{\mathrm{act}}}, \]</div>
-        <p>i.e., \(\class{mj-td}{s^{\mathrm{TD}}} \approx 1 + 3.0/6.2 \approx 1.48\).</p>
-        <p>On the other hand, AR is memory-bound with and without the matrix (Question 3). Hence, its time is \(Q/\beta\), and we have that</p>
-        <div class="eq">\[ \class{mj-ar}{s^{\mathrm{AR}}} = 1 + \frac{\Delta \class{mj-ar}{Q^{\mathrm{AR}}}}{\class{mj-ar}{Q^{\mathrm{AR}}}} \approx 1 + \frac{0.74}{\class{mj-ar}{W^{\mathrm{AR}}}(B)}, \]</div>
-        <p>with \(\class{mj-ar}{W^{\mathrm{AR}}}\) in billions. Therefore, we get that</p>
-        <div class="eq">\[ \frac{\Gamma'}{\Gamma} \approx \frac{1 + 0.74/\class{mj-ar}{W^{\mathrm{AR}}}(B)}{1.48}. \]</div>
-        <p>At batch 8, AR reads about 11B parameters, so the factor is \(1.07/1.48 \approx 0.72\). Once AR reads all 24.5B parameters, it is \(1.03/1.48 \approx 0.70\). Hence, above the best batch, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> overstates \(\Gamma\) by about 1.4, almost independently of the batch. Indeed, TD pays for the matrix in FLOPs at all its positions, whereas AR pays for it in bytes shared by the batch. The cost model, which counts 27 uses per TD position and the cache, gives 1.36 at batch 110.</p></details></li>
+        <p>After the best batch, AR is still memory bound and TD is compute bound, with and without the matrix (Question 3). Hence, without the matrix, the throughput gain is given by</p>
+        <div class="eq">\[ \Gamma = \frac{\mathcal{I}^\star}{\omega\, \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}} . \]</div>
+        <p>Now, for the new throughput gain, we have, using Question 4,</p>
+        <div class="eq">\[ \Gamma_V = \frac{1 + \phi}{1 + 2\phi} \cdot \frac{\mathcal{I}^\star}{\omega\, \mathcal{I}'^{\mathrm{AR}}} . \]</div>
+        <p>Hence, using Question 3, the ratio \(r_V = \Gamma_V / \Gamma\) is given by</p>
+        <div class="eq">\[ r_V = \frac{1 + \phi}{1 + 2\phi} \cdot \frac{\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}}{\mathcal{I}'^{\mathrm{AR}}} = \frac{1 + \phi}{1 + 2\phi} \cdot \frac{1}{1 - \theta + \theta\, \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_V} / \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}} . \]</div>
+        <p>First, recall that \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \leq \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_V}\) (Question 3), so that both factors are at most 1, and \(r_V \leq 1\). Now let us estimate how much we lose by including the vocabulary matrix.</p>
+        <p>We recall that</p>
+        <div class="eq">\[ \theta = \frac{\Delta Q}{Q + \Delta Q} \approx \frac{1.5}{50} \approx 0.03 \]</div>
+        <p>once AR reads all the weights. Finally, we have that \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_V} \approx B\) and, from Question 3 of Exercise 2, the following approximation</p>
+        <div class="eq">\[ \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx \frac{2kB}{E} \approx \frac{B}{8} . \]</div>
+        <p>Hence, the second factor is about \(1/(1 + 7 \cdot 0.03) \approx 0.83\), and, with the factor \(0.8\) of Question 4, we have</p>
+        <div class="eq">\[ r_V \approx 0.8 \cdot 0.83 \approx 0.7 . \]</div>
+        <p>Just above the best batch, at batch 8, AR reads about 11B parameters, i.e., 22 GB, so that \(\theta \approx 1.5/23.5 \approx 0.06\) and \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx 8 \cdot 3.1/11 \approx 2.3\). The second factor is then about \(1/(1 + 0.06 \cdot 2.5) \approx 0.87\), and \(r_V \approx 0.7\) as well.</p>
+        <p>Hence, above the best batch, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> overstates \(\Gamma\) by about 1.4, almost independently of the batch. Indeed, TD pays for the matrix in FLOPs at all its positions, twice with self-conditioning, whereas AR pays for it in bytes shared by the batch. The cost model, which counts 27 uses per TD position and the cache, gives 1.36 at batch 110.</p></details></li>
   </ol>
 
   <h3 id="ex-sparse">Exercise 5: sparse attention</h3>
-  <p>We go back to the H200 and replace DiffusionGemma's five global layers with the sparse layers of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#dsa">Remark 1</a> (<a class="xref" href="#table-3">Table 3</a>), as in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#figure-11">Figure 11</a>.</p>
+  <p>We go back to DiffusionGemma on the H200 in BF16, with \(b = 256\) and \(S = 14\), and replace its five global layers with the sparse layers of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#dsa">Remark 1</a> (<a class="xref" href="#table-3">Table 3</a>). Each query of these layers attends to \(m = 2{,}048\) cached tokens, which an indexer selects by scanning the whole cache. Per cached token, summed over the five layers, the scan reads \(\nu_{\mathrm{I}} = 640\) B of index cache and performs \(\alpha_{\mathrm{I}} = 10{,}240\) FLOPs per query, so that \(\mathcal{I}_{\mathrm{idx}} = 16\). A selected token costs \(\nu_{\mathrm{S}} = 20{,}480\) B and \(\alpha_{\mathrm{S}} = 163{,}840\) FLOPs per query, as in a dense global layer, so that \(\alpha_{\mathrm{S}}/\nu_{\mathrm{S}} = \mathcal{I}_{\mathrm{attn}} = 8\). Sparse attention makes an AR step cheaper at long context, since a query reads \(m\) cached tokens instead of \(C\); the questions below check whether it does the same for TD. <a class="xref" href="#figure-19">Figure 19</a> shows the resulting gain at batch 1.</p>
+  <div class="bdr-fig wide" id="fig-sparse-ex">
+    <div class="fig-k" id="figure-19">Figure 19 · interactive</div>
+    <p class="fig-title">With sparse global layers, the gain reaches the limit of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a> only at contexts that one H200 cannot hold.</p>
+    <div data-fig="sparse-ex"></div>
+    <p class="fig-cap">Exact roofline bound of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> at batch 1 for DiffusionGemma on an H200 in BF16, with \(b = 256\), against the context, with the sparse global layers of Exercise 5 and with the dense ones. The dashed lines are the limits of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>, \(\mathcal{I}^\star/(\omega\,\mathcal{I}_{\mathrm{idx}})\) and \(\mathcal{I}^\star/(\omega\,\mathcal{I}_{\mathrm{attn}})\). The shaded contexts do not fit on one H200. Drag the marker to read the intensities.</p>
+  </div>
   <ol class="exercise">
-    <li><p><b>The limit.</b> As the context grows, does TD win with \(S = 14\)? Up to which \(S\) does it win? Predict, then check the case \(S = 14\) against the shading of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#figure-11">Figure 11</a>, which is drawn for \(S = 14\).</p>
+    <li><p><b>The accounting.</b> Per sequence, how many FLOPs and bytes do the sparse layers cost an AR step and a TD pass at a context \(C \ge m\)?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>As the context grows, the index scan carries most of the bytes and most of the FLOPs of both passes. Hence, according to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a> (2), we have that \(\Pi_{\mathrm{attn}} \to 1\), and</p>
-        <div class="eq">\[ \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \to \mathcal{I}_{\mathrm{idx}} = 16, \]</div>
-        <p>and</p>
-        <div class="eq">\[ \class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \to b\,\mathcal{I}_{\mathrm{idx}} = 4{,}096. \]</div>
-        <p>Since \(16 \lt 206 \lt 4{,}096\), TD's scan is compute-bound and AR's is memory-bound. Therefore, we get that</p>
+        <p>First, an AR query scans the index of the \(C\) cached tokens and attends to its \(m\) selected tokens. Hence, we have that</p>
+        <div class="eq">\[ \class{mj-ar}{F^{\mathrm{AR}}_{\mathrm{attn}}} = \alpha_{\mathrm{I}} C + \alpha_{\mathrm{S}} m, \qquad \class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{attn}}} = \nu_{\mathrm{I}} C + \nu_{\mathrm{S}} m. \]</div>
+        <p>A TD pass has \(b\) queries per sequence, and each of them scans the index and attends to its own \(m\) tokens, so that its FLOPs are \(b\) times those of AR. On the other hand, the canvas reads the index once, while the selected tokens it reads are the union of its \(b\) selections, \(U_{C,m}(b) = C\,[1 - (1 - m/C)^b]\) under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>). Hence, we have that</p>
+        <div class="eq">\[ \class{mj-td}{F^{\mathrm{TD}}_{\mathrm{attn}}} = b\,(\alpha_{\mathrm{I}} C + \alpha_{\mathrm{S}} m), \qquad \class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{attn}}} = \nu_{\mathrm{I}} C + \nu_{\mathrm{S}}\, U_{C,m}(b). \]</div>
+        <p>In particular, the scan behaves like a dense layer, read once and used by every query of the canvas, whereas the selected tokens behave like the experts of an MoE layer, whose union grows with the number of positions (Exercise 2).</p></details></li>
+    <li><p><b>The selection penalty.</b> Give the attention penalty \(\Pi_{\mathrm{attn}} = \class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{attn}}}/\class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{attn}}}\) for \(C \le m\), for \(m \ll C \ll bm\) and for \(C \gg bm\). How large can it get?</p>
+      <details class="answer"><summary>Solution</summary>
+        <p>For \(C \le m\), every query selects the whole cache, so that \(U_{C,m}(b) = C\) and \(\Pi_{\mathrm{attn}} = 1\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop-attn-limits">Proposition 7</a>).</p>
+        <p>For \(m \ll C \ll bm\), the \(b\) selections cover the cache, \(U_{C,m}(b) \approx C\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop-attn-limits">Proposition 7</a>). Hence, using Question 1, we have that</p>
+        <div class="eq">\[ \Pi_{\mathrm{attn}} \approx \frac{(\nu_{\mathrm{I}} + \nu_{\mathrm{S}})\, C}{\nu_{\mathrm{I}} C + \nu_{\mathrm{S}} m}, \]</div>
+        <p>which grows like \(C/m\) while \(\nu_{\mathrm{I}} C \ll \nu_{\mathrm{S}} m\), i.e., while \(C \ll 32m \approx 65\)k, and is bounded by \(1 + \nu_{\mathrm{S}}/\nu_{\mathrm{I}} = 33\).</p>
+        <p>For \(C \gg bm\), \(U_{C,m}(b) \to bm\), and we have that</p>
+        <div class="eq">\[ \Pi_{\mathrm{attn}} \approx 1 + \frac{\nu_{\mathrm{S}}\, bm}{\nu_{\mathrm{I}} C} = 1 + \frac{32\, bm}{C} \to 1. \]</div>
+        <p>Hence, the penalty rises from 1 at \(C = m\), peaks between \(32m \approx 65\)k and \(bm \approx 520\)k, and decays like \(1/C\) beyond. Numerically, it peaks at about 23 near 210k tokens (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#figure-11">Figure 11</a>). At 4M tokens, \(U_{C,m}(b) \approx 490\)k, slightly fewer than \(bm \approx 520\)k since \(bm = C/8\), and \(\Pi_{\mathrm{attn}} \approx 4.7\).</p></details></li>
+    <li><p><b>The intensities at long context.</b> What do the attention intensities of an AR step and of a TD pass tend to as \(C \to \infty\)? On which side of the ridge does each one fall?</p>
+      <details class="answer"><summary>Solution</summary>
+        <p>Using Question 1, we have that</p>
+        <div class="eq">\[ \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{attn}}} = \frac{\alpha_{\mathrm{I}} C + \alpha_{\mathrm{S}} m}{\nu_{\mathrm{I}} C + \nu_{\mathrm{S}} m} \to \frac{\alpha_{\mathrm{I}}}{\nu_{\mathrm{I}}} = \mathcal{I}_{\mathrm{idx}} = 16, \]</div>
+        <p>and, since \(U_{C,m}(b) \to bm\) (Question 2),</p>
+        <div class="eq">\[ \class{mj-td}{\mathcal{I}^{\mathrm{TD}}_{\mathrm{attn}}} = \frac{b\,(\alpha_{\mathrm{I}} C + \alpha_{\mathrm{S}} m)}{\nu_{\mathrm{I}} C + \nu_{\mathrm{S}}\, U_{C,m}(b)} \to b\,\mathcal{I}_{\mathrm{idx}} = 4{,}096. \]</div>
+        <p>Since \(16 \lt 206 \lt 4{,}096\), AR's scan is memory-bound and TD's is compute-bound. Note that the two limits are reached at very different contexts. AR's limit needs \(\nu_{\mathrm{I}} C \gg \nu_{\mathrm{S}} m\), i.e., \(C \gg 65\)k, whereas TD's needs \(\nu_{\mathrm{I}} C \gg \nu_{\mathrm{S}}\, bm\), i.e., \(C \gg 17\)M. For instance, at 4M tokens, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{attn}}} \approx 15.9\) while \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}_{\mathrm{attn}}} \approx 870\).</p></details></li>
+    <li><p><b>The limit.</b> As the context grows, does TD win with \(S = 14\)? Up to which \(S\) does it win? Compare with dense attention.</p>
+      <details class="answer"><summary>Solution</summary>
+        <p>As the context grows, attention carries most of the bytes and most of the FLOPs of both passes. Hence, according to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a> (2), with \(\Pi_{\mathrm{attn}} \to 1\) (Question 2) and the intensities of Question 3, we have that</p>
         <div class="eq">\[ \Gamma \to \frac{\mathcal{I}^\star}{\omega \mathcal{I}_{\mathrm{idx}}} \approx \frac{206}{15 \cdot 16} \approx 0.86. \]</div>
         <p>Hence, AR wins. Indeed, AR runs its scan at \(16/206 \approx 8\%\) of the peak, and per committed token TD's 15 passes at the peak take longer than AR's step, since \(15 \gt 206/16 \approx 13\).</p>
         <p>Now, only \(\omega = Sr + 1\) depends on \(S\). Hence, \(\Gamma \propto 1/\omega\) at every batch and context, and TD wins in the limit when</p>
         <div class="eq">\[ \frac{206}{16\,\omega} \gt 1, \]</div>
         <p>i.e., when \(\omega \lt 13\), i.e., \(S \le 11\).</p>
-        <p>Dense attention, at \(\mathcal{I}_{\mathrm{attn}} = 8\), allows \(S \le 24\). Note that the limit assumes \(b\,\mathcal{I}_{\mathrm{idx}} \gt \mathcal{I}^\star\), i.e., a canvas of at least 13 positions. On a shorter canvas, both scans are memory-bound, and \(\Gamma \to \mathrm{TPF}\), which is below 1. In <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#figure-11">Figure 11</a>, the shaded region \(\Gamma \lt 1\) reaches the right edge.</p></details></li>
-    <li><p><b>Far from the limit.</b> At 4M tokens, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#figure-11">Figure 11</a> is shaded: <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a> gives \(\Gamma \lt 1\). Does AR win at batch 1 with \(S = 14\)? Find the assumption that fails.</p>
+        <p>With dense global layers, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a> (1) gives \(\Gamma \to \mathcal{I}^\star/(\omega \mathcal{I}_{\mathrm{attn}}) \approx 206/(15 \cdot 8) \approx 1.72\), and TD wins up to \(S \le 24\). Indeed, sparse attention divides AR's bytes per cached token by \(\nu_{\mathrm{S}}/\nu_{\mathrm{I}} = 32\), but TD's FLOPs per cached token only by \(\alpha_{\mathrm{S}}/\alpha_{\mathrm{I}} = 16\), which halves the gain. Note that the limit assumes \(b\,\mathcal{I}_{\mathrm{idx}} \gt \mathcal{I}^\star\), i.e., a canvas of at least 13 positions. On a shorter canvas, both scans are memory-bound, and \(\Gamma \to \mathrm{TPF}\), which is below 1. In <a class="xref" href="#figure-19">Figure 19</a>, the two curves tend to 0.86 and 1.72, and the sparse limit rises above 1 once \(S \le 11\).</p></details></li>
+    <li><p><b>Far from the limit.</b> At 4M tokens and batch 1, Question 4 predicts that AR wins with \(S = 14\). Find the assumption of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a> that fails, and give \(\Gamma\). At which context does AR catch up, and does this context fit on one H200?</p>
       <details class="answer"><summary>Solution</summary>
         <p><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a> assumes that attention carries most of the bytes. The index cache holds 640 B per token, so 4M tokens take 2.7 GB. On the other hand, at batch 1, AR reads 6.2 GB of weights and 0.2 GB of window cache. Hence, the assumption fails: the weights still carry about 0.7 of AR's bytes, and the index cache about 0.3. Therefore, according to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Proposition 2</a>, we have that</p>
         <div class="eq">\[ \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx 0.7 \cdot 1 + 0.3 \cdot 16 \approx 5.5. \]</div>
-        <p>Now, TD's 256 queries select \(U_{C,m}(b) = C\,[1 - (1 - m/C)^b] \approx 490\)k distinct tokens, slightly fewer than \(bm \approx 520\)k since \(bm = C/8\), i.e., about 10 GB of global cache. Hence, TD reads about \(49 + 2.7 + 10 \approx 62\) GB against AR's 9.1 GB, and</p>
+        <p>Now, TD's 256 queries select \(U_{C,m}(b) \approx 490\)k distinct tokens (Question 2), i.e., about 10 GB of cache. Hence, TD reads about \(49 + 2.7 + 10 \approx 62\) GB against AR's 9.1 GB, and</p>
         <div class="eq">\[ \Pi \approx 6.8, \qquad \frac{\mathrm{TPF}}{\Pi} \approx \frac{17}{6.8} \approx 2.5, \]</div>
         <p>while</p>
         <div class="eq">\[ \frac{\mathcal{I}^\star}{\omega \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}} \approx \frac{206}{15 \cdot 5.5} \approx 2.5. \]</div>
         <p>Hence, according to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>, TD sits at the ridge, \(\Gamma \approx 2.5\), and TD wins.</p>
-        <p>Parity at batch 1 needs \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx 14\), hence an index cache near 87% of AR's bytes, i.e., about 42 GB or 65M tokens. At 4M tokens, the global cache alone is about 85 GB, and the 141 GB of an H200 hold the weights and at most about 4.3M tokens of cache. Therefore, on one H200, the limit of Question 1 is out of reach.</p></details></li>
+        <p>Parity at batch 1 needs \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx \mathcal{I}^\star/\omega \approx 14\). By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Proposition 2</a>, an index cache that carries a share \(x\) of AR's bytes gives \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx (1 - x) + 16x\), hence \(x \approx 0.87\), i.e., about 42 GB of index cache or 65M tokens. The exact accounting of <a class="xref" href="#figure-19">Figure 19</a> puts parity near 56M tokens. On the other hand, at 4M tokens, the cache of the selected tokens alone, at 20 kB per token, takes about 85 GB, and the 141 GB of an H200 hold the weights and at most about 4.3M tokens of cache. Therefore, AR catches up only at about 13 times the longest context that one H200 holds, and the limit of Question 4 is out of reach on one H200.</p></details></li>
   </ol>
 
   <h3 id="ex-precision">Exercise 6: number formats</h3>
-  <p>We keep DiffusionGemma on the H200 at a 1k context, and change the format of the weights, of the KV cache and of the matrix multiplications. A format of \(s\) bytes per value multiplies the intensity of what it stores by \(2/s\): \(s_w\) acts on \(\mathcal{I}_{\mathrm{lin}}\) and \(s_{\mathrm{kv}}\) on \(\mathcal{I}_{\mathrm{attn}} = 4g/(\kappa^c_\ell s_{\mathrm{kv}})\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definitions 1</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def3">3</a>). The format of a multiplication sets the peak, and hence the ridge, at which its FLOPs run. The questions follow the roofline chapter of <a href="https://jax-ml.github.io/scaling-book/roofline/">How to Scale Your Model</a>, which compares int8 weights with BF16 and with int8 multiplications.</p>
+  <p>We keep DiffusionGemma on the H200 at a 1k context, and change the format of the weights, of the KV cache and of the matrix multiplications. A format of \(s\) bytes per value multiplies the intensity of what it stores by \(2/s\): \(s_w\) acts on \(\mathcal{I}_{\mathrm{lin}}\) and \(s_{\mathrm{kv}}\) on \(\mathcal{I}_{\mathrm{attn}} = 4g/(\kappa^c_\ell s_{\mathrm{kv}})\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definitions 1</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def3">3</a>). The format of a multiplication sets the peak, and hence the ridge, at which its FLOPs run. </p>
   <ol class="exercise">
     <li><p><b>A common speed-up.</b> Weights and cache are in FP8, and every multiplication, attention included, runs at the FP8 peak. A colleague argues that this favours TD, which is compute-bound at its best batch and gains from the doubled peak. Find the flaw: does \(\Gamma\) change?</p>
       <details class="answer"><summary>Solution</summary>
         <p>We recall from <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> that</p>
         <div class="eq">\[ \Gamma = \frac{1}{\omega}\cdot\frac{\min(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}},\mathcal{I}^\star)}{\min(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}},\mathcal{I}^\star)}. \]</div>
         <p>In FP8, every value takes 1 byte instead of 2, so every intensity doubles. Since every multiplication runs at the FP8 peak, the ridge \(\mathcal{I}^\star\) doubles as well. Hence, both minima double, and \(\Gamma\) does not change, at any batch or context. In particular, a memory-bound AR step reads half the bytes, so it also runs twice as fast.</p>
-        <p>A format changes \(\Gamma\) only when it speeds up the bytes and the FLOPs by different factors. For instance, take an FP8 cache read by BF16 attention. Then \(\mathcal{I}_{\mathrm{attn}}\) doubles to 16, while the ridge of attention stays at 206. Hence, according to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>, the long-context limit becomes</p>
-        <div class="eq">\[ \Gamma \to \frac{206}{15 \cdot 16} \approx 0.86, \]</div>
-        <p>as with the index scan of Exercise 5.</p></details></li>
+        </details></li>
     <li><p><b>Fewer bytes than FLOPs.</b> NVFP4 weights, once on the H200, which has no FP4 multiplication and converts them to BF16, and once on the B200, which multiplies them at its FP4 peak; the cache stays in BF16. Predict which setting acts like a lower BF16 ridge, then give each one's best gain.</p>
       <details class="answer"><summary>Solution</summary>
         <p>Weights of \(s_w\) bytes multiply the linear intensities by \(2/s_w\), and multiplications that run \(\sigma\) times faster than BF16 multiply the ridge by \(\sigma\). We recall from Question 1 that \(\Gamma\) depends only on the intensities divided by the ridge. Hence, each setting acts like BF16 on an accelerator with ridge \(\rho \mathcal{I}^\star\), where</p>

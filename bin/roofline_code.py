@@ -120,11 +120,11 @@ CARDS = {
                  "Every source patch ends by deleting the cached bytecode of the file it edits.", True),
     "sampler": ("roofscope/patches/sampler.py",
                 [(r"^    # ---- pass 1: block statistics", r"^        m = mn$")],
-                "The sampler's single read of the logits. Per block of the vocabulary it computes the "
+                "The sampler's first read of the logits. Per block of the vocabulary it computes the "
                 "soft-capped, temperature-scaled logits, their maximum, the sum of their exponentials and "
-                "the entropy term, and merges them into running values for the row; later steps read only "
-                "one block again, to draw the sample, and the slice of probabilities kept for "
-                "self-conditioning.", False),
+                "the entropy term, and merges them into running values for the row; later steps read one "
+                "block again, to draw the sample, and the whole row again, to write the probabilities "
+                "kept for self-conditioning.", False),
     "moe": ("roofscope/kmoe/kernel.py",
             [(r"^    xs = tl\.load\(xs_ptr \+ tok", r"^        h = _gelu_tanh\(gate\) \* up"),
              (r"^    tw = tl\.load\(tw_ptr", r"^        tl\.atomic_add\(o_ptrs")],
