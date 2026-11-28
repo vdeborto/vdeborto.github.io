@@ -474,7 +474,7 @@
   // Reference setting of the static figures: H200, BF16, activations on-chip.
   const REF = {
     hw: { peak: 989e12, peakFp8: 1978e12, bw: 4.8e12, mem: 141e9, fp8: false },
-    o: { bw: 2, bwOther: 2, bkv: 2, ba: 0, bl: 4, kvOnce: false, rkv: 1, honourWindow: true },
+    o: { bw: 2, bwOther: 2, bkv: 2, ba: 0, bl: 2, kvOnce: false, rkv: 1, honourWindow: true },
     w: { B: 1, P: 1024, G: 8192, b: 256, S: 14, r: 1, lambdaAR: 2, lambdaTD: 5 },
   };
 
@@ -1009,7 +1009,7 @@
     return {
       m: sparseApply(modelFromSpecs()),
       hw: { peak, peakFp8: peak8, peakAttn: ((HWBYID[$('c-hw').value] || {}).tflopsAttn ?? ($('c-hw').value === 'custom' ? LAST_ATTN : undefined)) * 1e12 || undefined, bw: Math.max(0.01, v('c-bw') || 0.01) * 1e12, mem: Math.max(1, v('c-mem') || 1) * 1e9, fp8, kernels: $('c-kern').value },
-      o: { bw: fp8 ? 1 : 2, bwOther: 2, bkv: 2, ba: 0, bl: 4, kvOnce: $('c-kvonce').checked, rkv: 1, honourWindow: true },
+      o: { bw: fp8 ? 1 : 2, bwOther: 2, bkv: 2, ba: 0, bl: 2, kvOnce: $('c-kvonce').checked, rkv: 1, honourWindow: true },
       w: { B: Math.max(1, Math.round(v('c-B')) || 1), P: Math.max(1, Math.round(v('c-P')) || 1), G, b, S: Math.max(1, Math.round(v('c-S')) || 1), r: Math.max(0.01, v('c-r') || 1), lambdaAR: 2, lambdaTD: $('m-sc').checked ? 5 : 2 },
     };
   }
