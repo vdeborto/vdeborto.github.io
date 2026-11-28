@@ -823,10 +823,14 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
     <li>
 <p><b>Long context.</b> At very long context, do the formats of Questions 2–4 change \(\Gamma\)? What if the KV cache is stored in FP8 while attention still multiplies in BF16, on the H200?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>At very long context, attention carries most of the bytes and most of the FLOPs of both passes. Hence, according to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>, \(\Gamma \to \mathcal{I}^\star/(\omega\,\mathcal{I}_{\mathrm{attn}})\), where \(\mathcal{I}^\star\) is now the ridge at which attention multiplies, and the format of the weights drops out. In Question 2, the cache is in FP8 and attention runs at the FP8 peak, so that \(\rho = 1\) for attention as well, and the limit does not change. In Questions 3 and 4, the cache and attention stay in BF16, so that the limit is the BF16 one: \(206/(15 \cdot 8) \approx 1.72\) on the H200 and \(281/(15 \cdot 8) \approx 2.34\) on the B200. Since the weights are 3.6 times smaller, attention dominates from contexts about 3.6 times shorter (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop6">Proposition 8</a>).</p>
-        <p>Now, an FP8 cache read by BF16 attention has \(a = 2\) and \(\sigma = 1\) for attention, i.e., \(\rho = 1/2\). Hence, according to Question 1, \(\mathcal{I}_{\mathrm{attn}}\) doubles to 16 against the same ridge, and</p>
-        <div class="eq">\[ \Gamma \to \frac{206}{15 \cdot 16} \approx 0.86. \]</div>
-        <p>Hence, it favours AR, which wins at long context with \(S = 14\), as with the index scan of Exercise 5. An FP8 cache, which halves the memory of the cache, therefore keeps TD's long-context gain only if attention also multiplies in FP8.</p></details>
+        <p>At very long context, attention carries most of the bytes and most of the FLOPs of both passes. Hence, according to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>, \(\Gamma \to \mathcal{I}^\star/(\omega\,\mathcal{I}_{\mathrm{attn}})\), and the format of the weights drops out. A cache of \(s_{\mathrm{kv}}\) bytes per value multiplies \(\mathcal{I}_{\mathrm{attn}}\) by \(a = 2/s_{\mathrm{kv}}\), and attention multiplications that run \(\sigma\) times faster multiply the ridge by \(\sigma\). Hence, as in Question 1, we have that</p>
+        <div class="eq">\[ \Gamma \to \rho\,\frac{\mathcal{I}^\star}{\omega\,\mathcal{I}_{\mathrm{attn}}}, \qquad \rho = \frac{\sigma}{a}, \]</div>
+        <p>with the BF16 values \(\mathcal{I}^\star\) and \(\mathcal{I}_{\mathrm{attn}} = 8\), i.e., \(\rho\) times the BF16 limit, \(206/(15 \cdot 8) \approx 1.72\) on the H200 and \(281/(15 \cdot 8) \approx 2.34\) on the B200. Therefore:</p>
+        <ul>
+          <li>Question 2: the cache is in FP8 and attention runs at the FP8 peak, so \(\rho = 1\), and the limit does not change.</li>
+          <li>Questions 3 and 4: the cache and attention stay in BF16, so \(\rho = 1\), and the limit does not change. The smaller weights only make attention dominate from contexts about 3.6 times shorter (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop6">Proposition 8</a>).</li>
+          <li>FP8 cache and BF16 attention: \(a = 2\) and \(\sigma = 1\), so \(\rho = 1/2\), and the limit halves to \(0.86\). Hence, it favours AR, which wins at long context with \(S = 14\), as with the index scan of Exercise 5.</li>
+        </ul></details>
 </li>
   </ol>
 
