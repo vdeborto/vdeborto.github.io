@@ -667,7 +667,7 @@
     });
     s += draw(contour(lmem, nx, ny, 0, xc, yc), 'memline');
     const ridge = contour(rrs, nx, ny, 0, xc, yc);
-    const ridgeName = plain ? `ridge I<tspan baseline-shift="super" font-size="70%">⋆</tspan> = ${Math.round(Is)}` : 'ridge of this accelerator';
+    const ridgeName = plain ? `ridge <tspan class="cal-i">I</tspan><tspan baseline-shift="super" font-size="70%">⋆</tspan> = ${Math.round(Is)}` : 'ridge of this accelerator';
     s += draw(ridge, 'halo-l') + draw(ridge, 'ridge');
     if (ridge.length) {
       const top = ridge.reduce((a, sg) => (Math.min(sg[0][1], sg[1][1]) < Math.min(a[0][1], a[1][1]) ? sg : a));
@@ -688,7 +688,7 @@
       if (j < 0 || j >= nx || i < 0 || i >= ny) { tip.hidden = true; return; }
       const c = cells[j * ny + i];
       const ctx = c.C >= 1e6 ? `${fmt(c.C / 2 ** 20)}M` : `${fmt(c.C / 1024)}k`;
-      tip.innerHTML = `<b>B ≈ ${fmt(c.B, 2)}, C ≈ ${ctx}</b><br>I = ${fmt(c.I)} FLOP/B${plain ? ` (ridge ${Math.round(Is)})` : ''}` +
+      tip.innerHTML = `<b>B ≈ ${fmt(c.B, 2)}, C ≈ ${ctx}</b><br><span class="cal-i">I</span> = ${fmt(c.I)} FLOP/B${plain ? ` (ridge ${Math.round(Is)})` : ''}` +
         (which === 'td' ? `<br>denoise pass ${fmt(c.Iden)}, commit ${fmt(c.Icom)}` : '') +
         `<br>${which === 'td' ? 'denoise pass' : 'step'} is ${c.bound ? 'compute' : 'memory'}-bound` + (c.over ? '<br><b>does not fit in memory</b>' : '');
       tip.hidden = false;
@@ -1016,11 +1016,11 @@
 
   const REGIMES = {
     R1: ['short context', 'both memory-bound', 'Γ = TPF / Π(B)', 'TD shares each weight read over TPF tokens but streams more experts.'],
-    R2: ['short context', 'AR memory-bound, TD compute-bound', 'Γ = I<sup>⋆</sup> / (ω · I<sub>lin</sub>(B))', 'TD spends compute AR leaves idle; the gain falls as the batch raises AR\'s intensity.'],
+    R2: ['short context', 'AR memory-bound, TD compute-bound', 'Γ = <span class="cal-i">I</span><sup>⋆</sup> / (ω · <span class="cal-i">I</span><sub>lin</sub>(B))', 'TD spends compute AR leaves idle; the gain falls as the batch raises AR\'s intensity.'],
     R3: ['short context', 'AR compute-bound, TD memory-bound', 'Γ ≤ 1/ω', 'Not reached: it needs a penalty above the canvas length, and Π ≤ b under (A2) and (A3) (Propositions 2, 3 and 6).'],
     R4: ['short context', 'both compute-bound', 'Γ = 1/ω', 'Both run at peak, and TD does ω times the work.'],
     R5: ['long context', 'both memory-bound', 'Γ = TPF', 'Both read the KV cache; TD shares each read over TPF tokens.'],
-    R6: ['long context', 'AR memory-bound, TD compute-bound', 'Γ = I<sup>⋆</sup> / (ω · I<sub>attn</sub>)', 'TD spends the compute AR leaves idle while it streams the KV cache.'],
+    R6: ['long context', 'AR memory-bound, TD compute-bound', 'Γ = <span class="cal-i">I</span><sup>⋆</sup> / (ω · <span class="cal-i">I</span><sub>attn</sub>)', 'TD spends the compute AR leaves idle while it streams the KV cache.'],
     R7: ['long context', 'AR compute-bound, TD memory-bound', 'Γ ≤ 1/ω', 'Impossible: it needs a canvas shorter than one token.'],
     R8: ['long context', 'both compute-bound', 'Γ = 1/ω', 'Both run at peak, and TD does ω times the work.'],
   };
@@ -1033,7 +1033,7 @@
     const id = `R${(long ? 4 : 0) + (e.arCompute ? 2 : 0) + (e.tdCompute ? 1 : 0) + 1}`;
     const [ctx, bound, f0, why] = REGIMES[id];
     // Sparse attention: an AR step tends to the indexer's intensity I_idx, so the long-context limit is I*/(ω·I_idx) (Part 2).
-    const formula = id === 'R6' && m.sparse ? f0.replace('I<sub>attn</sub>', 'I<sub>idx</sub>') : f0;
+    const formula = id === 'R6' && m.sparse ? f0.replace('<span class="cal-i">I</span><sub>attn</sub>', '<span class="cal-i">I</span><sub>idx</sub>') : f0;
     const { c } = bare({ ...st, w }, m);
     const p = prop1(c, w, w.B, Cm, hw);
     const mix = [hw.fp8 ? 'linear layers at the FP8 peak' : '', hw.peakAttn ? `attention at ${fmt(hw.peakAttn / 1e12)} TFLOP/s` : ''].filter(Boolean).join(' and ');
@@ -1042,7 +1042,7 @@
     $('c-verdict').className = `verdict ${g >= 1 ? 'win' : 'lose'}`;
     $('c-verdict').innerHTML = `<div class="big">${head}</div>
       <div class="chips"><span class="chip">${ctx}</span><span class="chip">${bound}</span></div>
-      <p>${why} Regime formula: <span class="mono">${formula}</span>. At the mean context of ${kTok(Cm)} tokens, Proposition 1 predicts <b>${p.gain.toFixed(2)}×</b> without vocabulary (I<sup>AR</sup> = ${fmt(p.IAR)}, I<sup>TD</sup> = ${fmt(p.ITD)}, I<sup>⋆</sup> = ${fmt(p.Istar)}${mix ? `, the ridge point at this context with ${mix}` : ''}).</p>`;
+      <p>${why} Regime formula: <span class="mono">${formula}</span>. At the mean context of ${kTok(Cm)} tokens, Proposition 1 predicts <b>${p.gain.toFixed(2)}×</b> without vocabulary (<span class="cal-i">I</span><sup>AR</sup> = ${fmt(p.IAR)}, <span class="cal-i">I</span><sup>TD</sup> = ${fmt(p.ITD)}, <span class="cal-i">I</span><sup>⋆</sup> = ${fmt(p.Istar)}${mix ? `, the ridge point at this context with ${mix}` : ''}).</p>`;
   }
 
   // Bytes, FLOPs, roofline time and utilisation per generated token, at context C, for an AR step and a TD canvas.
@@ -1130,8 +1130,8 @@
     const pc = M.paramCounts(m);
     const cc = M.compact(m, w, o, hw), nG = m.layers.filter((l) => l.attn === 'global').length, nSp = m.layers.filter((l) => l.attn === 'sparse').length;
     // Stored KV (all layers, the index cache included) per cached token, whatever the number of reads per pass.
-    $('c-mspec').innerHTML = `${fmt(pc.total / 1e9, 3)}B parameters, ${fmt(pc.active / 1e9, 3)}B active (no vocabulary). ${nSp ? `${nSp} sparse, ` : ''}${nG ? `${nG} global, ` : ''}${m.layers.length - nG - nSp} window layers. ${m.sparse ? `I<sub>idx</sub> = ${fmt(cc.aI / cc.nuI, 3)}` : `I<sub>attn</sub> = ${fmt(cc.Ikv, 3)}`}; KV ${fmt(M.kvBytesPerSeq(m, 1, o) / 1e3, 3)} kB per cached token${o.honourWindow && m.layers.length > nG + nSp ? ' (window layers stop growing once their window is full)' : ''}.`;
-    $('c-note').innerHTML = `${(M.MODELS[$('c-model').value] || { label: 'Custom model' }).label}: ${fmt(pc.total / 1e9, 3)}B parameters, ${fmt(pc.active / 1e9, 3)}B active per token without the vocabulary${m.selfCond ? '; TD uses self-conditioning' : '; its TD twin shares the backbone, with no self-conditioning'}. Generated tokens rounded to ${w.G} (a multiple of the canvas). ω = Sr + 1 = ${fmt(omega(w), 4)}, TPF = b/ω = ${(w.b / omega(w)).toFixed(2)}. Ridge point I<sup>⋆</sup> = ${fmt(hw.peak / hw.bw)} FLOP/byte${hw.fp8 ? ' for BF16; FP8 linear layers run at the FP8 peak' : ''}${hw.peakAttn ? `; attention runs at its own ceiling, ${fmt(hw.peakAttn / 1e12)} TFLOP/s` : ''}.`;
+    $('c-mspec').innerHTML = `${fmt(pc.total / 1e9, 3)}B parameters, ${fmt(pc.active / 1e9, 3)}B active (no vocabulary). ${nSp ? `${nSp} sparse, ` : ''}${nG ? `${nG} global, ` : ''}${m.layers.length - nG - nSp} window layers. ${m.sparse ? `<span class="cal-i">I</span><sub>idx</sub> = ${fmt(cc.aI / cc.nuI, 3)}` : `<span class="cal-i">I</span><sub>attn</sub> = ${fmt(cc.Ikv, 3)}`}; KV ${fmt(M.kvBytesPerSeq(m, 1, o) / 1e3, 3)} kB per cached token${o.honourWindow && m.layers.length > nG + nSp ? ' (window layers stop growing once their window is full)' : ''}.`;
+    $('c-note').innerHTML = `${(M.MODELS[$('c-model').value] || { label: 'Custom model' }).label}: ${fmt(pc.total / 1e9, 3)}B parameters, ${fmt(pc.active / 1e9, 3)}B active per token without the vocabulary${m.selfCond ? '; TD uses self-conditioning' : '; its TD twin shares the backbone, with no self-conditioning'}. Generated tokens rounded to ${w.G} (a multiple of the canvas). ω = Sr + 1 = ${fmt(omega(w), 4)}, TPF = b/ω = ${(w.b / omega(w)).toFixed(2)}. Ridge point <span class="cal-i">I</span><sup>⋆</sup> = ${fmt(hw.peak / hw.bw)} FLOP/byte${hw.fp8 ? ' for BF16; FP8 linear layers run at the FP8 peak' : ''}${hw.peakAttn ? `; attention runs at its own ceiling, ${fmt(hw.peakAttn / 1e12)} TFLOP/s` : ''}.`;
   }
 
   // ---------------------------------------------------------------- calculator state in the page address

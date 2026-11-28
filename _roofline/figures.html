@@ -11,7 +11,7 @@
     <div class="fig-k">Figure 6 · interactive</div>
     <p class="fig-title">The gain is TD's height on the roofline over AR's, divided by \(\omega\).</p>
     <div data-fig="roofline"></div>
-    <p class="fig-cap">The roofline is \(\min(\pi,\ I\beta)\), and the bracket is \(\min(I^{\mathrm{TD}}, I^\star)/\min(I^{\mathrm{AR}}, I^\star)\). </p>
+    <p class="fig-cap">The roofline is \(\min(\pi,\ \mathcal{I}\beta)\), and the bracket is \(\min(\mathcal{I}^{\mathrm{TD}}, \mathcal{I}^\star)/\min(\mathcal{I}^{\mathrm{AR}}, \mathcal{I}^\star)\). </p>
   </div>
 <!-- fig:roofline-ex -->
   <div class="bdr-fig wide" id="fig-roofline-ex">
@@ -30,7 +30,7 @@
     <div class="fig-k">Figure 7 · interactive</div>
     <p class="fig-title">Higher ridge, higher gains</p>
     <div data-fig="accel"></div>
-    <p class="fig-cap">Solid: the exact roofline bound \(\Gamma\) at batch 1 and context 1M against the ridge point. Dashed: its limit as the context grows, \(I^\star/(\omega I_{\mathrm{attn}})\). Filled dots: accelerators on which the model and a 1M-token cache fit.</p>
+    <p class="fig-cap">Solid: the exact roofline bound \(\Gamma\) at batch 1 and context 1M against the ridge point. Dashed: its limit as the context grows, \(\mathcal{I}^\star/(\omega \mathcal{I}_{\mathrm{attn}})\). Filled dots: accelerators on which the model and a 1M-token cache fit.</p>
   </div>
 <!-- fig:weights -->
   <div class="bdr-fig" id="fig-weights">
@@ -59,7 +59,6 @@
 <!-- fig:logits -->
   <div class="bdr-fig wide" id="fig-logits">
     <div class="fig-k">Figure 18 · interactive</div>
-    <p class="fig-title">The logits of one position cross HBM twice in an AR step and five times in a denoising pass of DiffusionGemma.</p>
+    <p class="fig-title">Logit and vocabulary matrix memory transfer.</p>
     <div data-fig="logits"></div>
-    <p class="fig-cap">Each arrow is one move of a vector of \(V\) numbers between a kernel and HBM, counted at 4 bytes per number as in the exact accounting of Part 3; \(\lambda\) is the number of arrows per output position. Self-conditioning adds the three moves of the next pass: its softmax reads the logits \(\ell\) and writes the probabilities \(p\), and its soft embedding reads \(p\). The softmax and the soft embedding run in 13 of the 14 denoising passes, so a canvas makes 67 moves per position; the cost model charges \(\lambda^{\mathrm{TD}} = 5\) to all 14 passes, i.e., 70.</p>
   </div>

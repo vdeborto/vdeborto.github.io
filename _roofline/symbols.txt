@@ -106,10 +106,10 @@ s_t
   rank: 460
   scope: T
 
-I^\star = \pi/\beta
+\mathcal{I}^\star = \pi/\beta
   what: ridge point of the accelerator: a pass is compute-bound when its intensity reaches it (206 on an H200)
   in: Definition 3
-  match: I\^\\star
+  match: \\mathcal\{I\}\^\\star
   rank: 40
 
 s_w
@@ -148,10 +148,10 @@ V
   what: vocabulary size (262,144)
   in: Part 3
 
-\mathcal G,\ \mathcal W,\ \mathcal S
+\mathcal{L}_{\mathrm{G}},\ \mathcal{L}_{\mathrm{W}},\ \mathcal{L}_{\mathrm{S}}
   what: sets of the global-attention, sliding-window and sparse layers (5, 25 and none in DiffusionGemma)
   in: Definition 1
-  match: \\mathcal ?\{?[GWS]
+  match: \\mathcal\{L\}_\{\\mathrm\{[GWS]\}\}
   rank: 516
   scope: T
 
@@ -192,16 +192,16 @@ k
   match: (^|[^\\A-Za-z_])k(?![A-Za-z^_])
   rank: 360
 
-W^e
-  what: parameters of one expert in one layer, \(3d\,f_E\) (5.95M)
+W^{\mathrm{e}}
+  what: parameters of one expert in one layer, \(3d\,f_{\mathrm{E}}\) (5.95M)
   in: Definition 1
-  match: W\^e
+  match: W\^\{\\mathrm\{e\}\}
   rank: 340
 
-f_E
+f_{\mathrm{E}}
   what: width of one expert (704)
   in: Part 3
-  match: f_E
+  match: f_\{\\mathrm\{E\}\}
   rank: 650
 
 W_{\mathrm{ne}}
@@ -211,13 +211,13 @@ W_{\mathrm{ne}}
   rank: 330
 
 N_{\mathrm{act}}
-  what: parameters active per token, \(W_{\mathrm{ne}} + LkW^e\) (3.08B for DiffusionGemma, without the vocabulary)
+  what: parameters active per token, \(W_{\mathrm{ne}} + LkW^{\mathrm{e}}\) (3.08B for DiffusionGemma, without the vocabulary)
   in: Definition 2
   match: N_\{\\mathrm\{act\}\}
   rank: 170
 
 W_{\mathrm{tot}}
-  what: all parameters, \(W_{\mathrm{ne}} + LEW^e\) (24.5B, without the vocabulary)
+  what: all parameters, \(W_{\mathrm{ne}} + LEW^{\mathrm{e}}\) (24.5B, without the vocabulary)
   in: Proposition 4
   match: W_\{\\mathrm\{tot\}\}
   rank: 180
@@ -298,52 +298,52 @@ U_{C,m}(N)
   match: U_\{C,m\}
   rank: 220
 
-I^{\mathrm{AR}}
+\mathcal{I}^{\mathrm{AR}}
   what: arithmetic intensity of one AR step: its FLOPs per byte read from HBM
   in: Definition 3
-  match: I\^\{\\mathrm\{AR\}\}(?!_)
+  match: \\mathcal\{I\}\^\{\\mathrm\{AR\}\}(?!_)
   rank: 50
 
-I^{\mathrm{TD}}
+\mathcal{I}^{\mathrm{TD}}
   what: arithmetic intensity of one TD pass over a canvas of \(b\) positions: its FLOPs per byte read from HBM
   in: Definition 3
-  match: I\^\{\\mathrm\{TD\}\}(?!_)
+  match: \\mathcal\{I\}\^\{\\mathrm\{TD\}\}(?!_)
   rank: 60
 
-I^X_{\mathrm{lin}}
+\mathcal{I}^X_{\mathrm{lin}}
   what: linear part of an intensity: linear-layer FLOPs over weight bytes
   in: Definition 3
-  match: I\^(\{(\\mathrm\{(AR|TD)\}|X)\}|X)_\{\\mathrm\{lin\}\}
+  match: \\mathcal\{I\}\^(\{(\\mathrm\{(AR|TD)\}|X)\}|X)_\{\\mathrm\{lin\}\}
   rank: 70
 
-I^X_{\mathrm{attn}}
+\mathcal{I}^X_{\mathrm{attn}}
   what: attention part of an intensity: attention FLOPs over KV-cache bytes
   in: Definition 3
-  match: I\^(\{(\\mathrm\{(AR|TD)\}|X)\}|X)_\{\\mathrm\{attn\}\}
+  match: \\mathcal\{I\}\^(\{(\\mathrm\{(AR|TD)\}|X)\}|X)_\{\\mathrm\{attn\}\}
   rank: 80
 
-I_{\mathrm{lin}}
-  what: linear part of an AR step's intensity, \(I^{\mathrm{AR}}_{\mathrm{lin}}\) (1.0 at batch 1, 8.2 at batch 64; the batch \(B\) for a dense model in BF16)
+\mathcal{I}_{\mathrm{lin}}
+  what: linear part of an AR step's intensity, \(\mathcal{I}^{\mathrm{AR}}_{\mathrm{lin}}\) (1.0 at batch 1, 8.2 at batch 64; the batch \(B\) for a dense model in BF16)
   in: Definition 3
-  match: I_\{\\mathrm\{lin\}\}
+  match: \\mathcal\{I\}_\{\\mathrm\{lin\}\}
   rank: 290
 
-I_{\mathrm{attn}}
+\mathcal{I}_{\mathrm{attn}}
   what: attention FLOPs per cache byte for one query on a global layer (8 for DiffusionGemma)
   in: Definition 3
-  match: I_\{\\mathrm\{attn\}\}
+  match: \\mathcal\{I\}_\{\\mathrm\{attn\}\}
   rank: 90
 
-I_{\mathrm{win}}
+\mathcal{I}_{\mathrm{win}}
   what: attention FLOPs per cache byte for one query on a window layer (2 for DiffusionGemma)
   in: Definition 3
-  match: I_\{\\mathrm\{win\}\}
+  match: \\mathcal\{I\}_\{\\mathrm\{win\}\}
   rank: 300
 
-I_{\mathrm{idx}}
+\mathcal{I}_{\mathrm{idx}}
   what: FLOPs per cache byte of a sparse layer's index scan for one query
   in: Definition 3
-  match: I_\{\\mathrm\{idx\}\}
+  match: \\mathcal\{I\}_\{\\mathrm\{idx\}\}
   rank: 310
 
 \theta
@@ -359,7 +359,7 @@ I_{\mathrm{idx}}
   rank: 230
 
 \sigma
-  what: window layers' FLOPs per query over the linear FLOPs, \(\alpha_W w/(2N_{\mathrm{act}})\) (6.8%)
+  what: window layers' FLOPs per query over the linear FLOPs, \(\alpha_{\mathrm{W}} w/(2N_{\mathrm{act}})\) (6.8%)
   in: Corollary 3
   match: \\sigma
   rank: 410
@@ -386,8 +386,8 @@ x
   what: share of an AR step's bytes spent on one part (weights in Proposition 5, cache in Proposition 8); elsewhere a hidden state (Remark 1) or a layer input (Part 7)
   in: Proposition 5
 
-I_n
-  what: intensity of a pass that routes \(n\) positions per sequence (\(I_1 = I^{\mathrm{AR}}\), \(I_b = I^{\mathrm{TD}}\))
+\mathcal{I}_n
+  what: intensity of a pass that routes \(n\) positions per sequence (\(\mathcal{I}_1 = \mathcal{I}^{\mathrm{AR}}\), \(\mathcal{I}_b = \mathcal{I}^{\mathrm{TD}}\))
   in: Proposition 9
 
 W_n
@@ -430,7 +430,7 @@ W_n
 == Thresholds and regimes
 
 B^{\mathrm{TD}}_\star
-  what: batch at which a TD pass reaches the ridge, \(I^{\mathrm{TD}} = I^\star\); the best batch when AR is memory-bound
+  what: batch at which a TD pass reaches the ridge, \(\mathcal{I}^{\mathrm{TD}} = \mathcal{I}^\star\); the best batch when AR is memory-bound
   in: Corollary 1
   match: B\^\{\\mathrm\{TD\}\}_\\star
   rank: 140

@@ -202,7 +202,7 @@ def add_cards(body):
 
 # An AR or TD quantity in TeX: a letter or macro, optional ^\star, then _{\mathrm{AR}} or ^{\mathrm{AR}}
 # (or the older _{AR}) with an optional subscript (same for TD).
-_TOK = r"(?:\\[a-zA-Z]+|[A-Za-z])(?:\^\\star)?"
+_TOK = r"(?:\\mathcal\{[A-Za-z]\}|\\[a-zA-Z]+|[A-Za-z])(?:\^\\star)?"
 _SUB = r"(?:_\{(?:[^{}]|\{[^{}]*\})*\}|_\\[A-Za-z]+|_[A-Za-z0-9])"
 QTY = re.compile(_TOK + r"(?:_\{(?:\\mathrm\{)?(AR|TD)\}?\}|\^\{(?:\\mathrm\{)?(AR|TD)\}?\}" + _SUB + r"?)")
 MATH = re.compile(r"\\\((.*?)\\\)|\\\[(.*?)\\\]", re.S)

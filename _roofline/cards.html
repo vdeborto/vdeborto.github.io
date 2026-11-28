@@ -2,40 +2,40 @@
      title starts with the text after "card:". figures.js makes the cards expandable. Numbers: DiffusionGemma, H200, BF16, b = 256, S = 14. -->
 <!-- card:Canvas cost, -->
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} \omega = S\,r + 1,\\[4pt] \Gamma = \frac{1}{\omega}\cdot\frac{\min(I^{\mathrm{TD}},\,I^\star)}{\min(I^{\mathrm{AR}},\,I^\star)}. \end{gathered} \]</div>
+  <div class="eq">\[ \begin{gathered} \omega = S\,r + 1,\\[4pt] \Gamma = \frac{1}{\omega}\cdot\frac{\min(\mathcal{I}^{\mathrm{TD}},\,\mathcal{I}^\star)}{\min(\mathcal{I}^{\mathrm{AR}},\,\mathcal{I}^\star)}. \end{gathered} \]</div>
   <p>The canvas cost \(\omega\) corresponds to \(S\) denoising passes, each one costing \(r\) forward passes (\(r \lt 1\) for a smaller denoiser), and one commit pass that writes the canvas to the KV cache. The intensity of a pass does not depend on \(S\), so under Proposition 1 the gain is proportional to \(1/\omega\).</p>
 </div>
 <!-- card:Canvas length, -->
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} \mathrm{TPF} = \frac{b}{\omega},\qquad I^{\mathrm{TD}} = \frac{b}{\Pi}\,I^{\mathrm{AR}},\\[4pt] B^{\mathrm{TD}}_\star \approx \frac{I^\star s_wW^{\mathrm{TD}}}{2b\,N_{\mathrm{act}}}. \end{gathered} \]</div>
-  <p>While a TD pass is memory-bound, i.e., \(I^{\mathrm{TD}} \leq I^\star\), we have that \(\Gamma = \mathrm{TPF}/\Pi\). Hence, the gain grows (almost) linearly with \(b\): TPF is linear in \(b\), and the penalty \(\Pi\) grows with \(b\) only until a canvas touches every expert. Once it is compute-bound, \(\Gamma = I^\star/(\omega I^{\mathrm{AR}})\) no longer depends on \(b\). Additionally, a longer canvas reaches that regime at a smaller batch[^canvas-quality].</p>
+  <div class="eq">\[ \begin{gathered} \mathrm{TPF} = \frac{b}{\omega},\qquad \mathcal{I}^{\mathrm{TD}} = \frac{b}{\Pi}\,\mathcal{I}^{\mathrm{AR}},\\[4pt] B^{\mathrm{TD}}_\star \approx \frac{\mathcal{I}^\star s_wW^{\mathrm{TD}}}{2b\,N_{\mathrm{act}}}. \end{gathered} \]</div>
+  <p>While a TD pass is memory-bound, i.e., \(\mathcal{I}^{\mathrm{TD}} \leq \mathcal{I}^\star\), we have that \(\Gamma = \mathrm{TPF}/\Pi\). Hence, the gain grows (almost) linearly with \(b\): TPF is linear in \(b\), and the penalty \(\Pi\) grows with \(b\) only until a canvas touches every expert. Once it is compute-bound, \(\Gamma = \mathcal{I}^\star/(\omega \mathcal{I}^{\mathrm{AR}})\) no longer depends on \(b\). Additionally, a longer canvas reaches that regime at a smaller batch[^canvas-quality].</p>
 
 [^canvas-quality]: One trade-off that we deliberately leave out of the analysis is that the longer the canvas, the harder it is for TD to reach the quality of AR.
 </div>
 <!-- card:Linear penalty, -->
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} \Pi_{\mathrm{lin}}(B) = \frac{W^{\mathrm{TD}}(B)}{W^{\mathrm{AR}}(B)},\\[4pt] W^{\mathrm{AR}}(B) = W_{\mathrm{ne}} + L\,U_{E,k}(B)\,W^e,\\[2pt] W^{\mathrm{TD}}(B) = W_{\mathrm{ne}} + L\,U_{E,k}(Bb)\,W^e,\\[4pt] U_{E,k}(N) = E\Bigl[1 - \bigl(1 - \tfrac{k}{E}\bigr)^{N}\Bigr]. \end{gathered} \]</div>
+  <div class="eq">\[ \begin{gathered} \Pi_{\mathrm{lin}}(B) = \frac{W^{\mathrm{TD}}(B)}{W^{\mathrm{AR}}(B)},\\[4pt] W^{\mathrm{AR}}(B) = W_{\mathrm{ne}} + L\,U_{E,k}(B)\,W^{\mathrm{e}},\\[2pt] W^{\mathrm{TD}}(B) = W_{\mathrm{ne}} + L\,U_{E,k}(Bb)\,W^{\mathrm{e}},\\[4pt] U_{E,k}(N) = E\Bigl[1 - \bigl(1 - \tfrac{k}{E}\bigr)^{N}\Bigr]. \end{gathered} \]</div>
   <p>\(U_{E,k}(N)\) is the expected number of distinct experts that \(N\) positions touch in one layer. A TD step routes \(Bb\) positions, and an AR step routes \(B\) positions and touches about \(kB\) experts. The dense part \(W_{\mathrm{ne}}\) is read by both and dilutes the penalty incurred by TD. Dense models have \(\Pi_{\mathrm{lin}} = 1\). The penalty \(\Pi_{\mathrm{lin}}\) divides the gain when both TD and AR are memory-bound. Hence the effect is mostly felt at small batch sizes.</p>
 </div>
 <!-- card:Attention penalty, -->
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} \Pi_{\mathrm{attn}}(C) - 1 = \frac{\nu_S\,\bigl[\,U_{C,m}(b) - m\,\bigr]}{Q^{\mathrm{AR}}_{\mathrm{attn}}(C)},\\[4pt] U_{C,m}(b) = C\Bigl[1 - \bigl(1 - \tfrac{m}{C}\bigr)^{b}\Bigr] \quad (C \ge m). \end{gathered} \]</div>
+  <div class="eq">\[ \begin{gathered} \Pi_{\mathrm{attn}}(C) - 1 = \frac{\nu_{\mathrm{S}}\,\bigl[\,U_{C,m}(b) - m\,\bigr]}{Q^{\mathrm{AR}}_{\mathrm{attn}}(C)},\\[4pt] U_{C,m}(b) = C\Bigl[1 - \bigl(1 - \tfrac{m}{C}\bigr)^{b}\Bigr] \quad (C \ge m). \end{gathered} \]</div>
   <p>This is the counterpart of the linear penalty on the attention side, when the attention is sparse. Each query selects its own \(m\) cached tokens. A TD step reads \(U_{C,m}(b)\) tokens (up to \(\min(bm, C)\)), while an AR step reads only \(m\) (since there is only one query). The penalty is 1 while \(C \le m\), largest for \(m \lt C \lesssim bm\), and returns to 1 as \(C \to \infty\), since the union saturates at \(bm\) while the AR attention bytes grow linearly in \(C\) because of the indexer scan.</p>
 </div>
 <!-- card:Batch, -->
 <div class="card-more" hidden>
   <div class="eq">\[ Q^{X}(B, C) = \underbrace{\frac{s_wW^X(B)}{B}}_{\text{weights}} + \underbrace{Q^{X}_{\mathrm{attn}}(C)}_{\text{cache}}. \]</div>
-  <p>For \(X \in \{\mathrm{AR}, \mathrm{TD}\}\), the weights are shared by the batch and each sequence has its own cache. A larger batch divides the weight bytes per sequence and leaves the cache bytes unchanged. At first it helps TD more, due to the linear penalty \(\Pi_{\mathrm{lin}}\). But once TD is compute-bound, it only raises \(I^{\mathrm{AR}}\), and \(\Gamma = I^\star/(\omega I^{\mathrm{AR}})\) falls.</p>
+  <p>For \(X \in \{\mathrm{AR}, \mathrm{TD}\}\), the weights are shared by the batch and each sequence has its own cache. A larger batch divides the weight bytes per sequence and leaves the cache bytes unchanged. At first it helps TD more, due to the linear penalty \(\Pi_{\mathrm{lin}}\). But once TD is compute-bound, it only raises \(\mathcal{I}^{\mathrm{AR}}\), and \(\Gamma = \mathcal{I}^\star/(\omega \mathcal{I}^{\mathrm{AR}})\) falls.</p>
 </div>
 <!-- card:Context, -->
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} I^X = \theta^X_{\mathrm{lin}}\,I^X_{\mathrm{lin}} + \theta^X_{\mathrm{attn}}\,I^X_{\mathrm{attn}},\\[4pt] \theta^X_{\mathrm{attn}} = \frac{Q^X_{\mathrm{attn}}}{Q^X}. \end{gathered} \]</div>
+  <div class="eq">\[ \begin{gathered} \mathcal{I}^X = \theta^X_{\mathrm{lin}}\,\mathcal{I}^X_{\mathrm{lin}} + \theta^X_{\mathrm{attn}}\,\mathcal{I}^X_{\mathrm{attn}},\\[4pt] \theta^X_{\mathrm{attn}} = \frac{Q^X_{\mathrm{attn}}}{Q^X}. \end{gathered} \]</div>
   <p>Each intensity (TD or AR) is the weighted average of its two parts, linear and attention (Proposition 2). As \(C\) grows, the attention share \(\theta^X_{\mathrm{attn}}\) goes to 1 and the intensity of the model is roughly the intensity of the attention. Without sparse layers, the arithmetic intensity of the attention of TD is \(b\) times that of AR. Hence, at long context the gain tends to a limit that does not depend on the batch (1.72 here, when TD is compute-bound): TD keeps a gain at every batch, but at the batches where it gains most at short context, its gain falls.</p>
 </div>
 <!-- card:AR compute-bound -->
 <div class="card-more" hidden>
   <p>Both passes run at the peak, so time is FLOPs, and a canvas spends \(\omega\) times AR's FLOPs per token: \(\Gamma \le 1/\omega\), equal to it under Proposition 1. We claim that this setting is unrealistic, but just how unrealistic is it? With \(W_{\mathrm{tot}} = 24.5\)B the parameters of all layers without the vocabulary (Part 2), AR becomes compute-bound at</p>
-  <div class="eq">\[ \begin{gathered} B^{\mathrm{AR}}_\star = \frac{I^\star s_wW_{\mathrm{tot}}}{2N_{\mathrm{act}}}\\[4pt] = \frac{206 \times 2 \times 24.5\text{B}}{2 \times 3.08\text{B}} \approx 1{,}640. \end{gathered} \]</div>
+  <div class="eq">\[ \begin{gathered} B^{\mathrm{AR}}_\star = \frac{\mathcal{I}^\star s_wW_{\mathrm{tot}}}{2N_{\mathrm{act}}}\\[4pt] = \frac{206 \times 2 \times 24.5\text{B}}{2 \times 3.08\text{B}} \approx 1{,}640. \end{gathered} \]</div>
   <p>This is with zero context \(C\)! The batch that AR needs grows with the context, and there is usually even a point beyond which no batch size renders AR compute-bound. For instance, beyond about 135 tokens of context no batch makes an AR step compute-bound: there, a sequence's FLOPs no longer cover what its own cache reads need at the ridge, \(D_1(C) \le 0\) in Proposition 9, whose inequality holds at every context.</p>
 </div>
 <!-- card:Both memory-bound -->
@@ -45,9 +45,9 @@
 </div>
 <!-- card:AR memory-, TD compute-bound -->
 <div class="card-more" hidden>
-  <p>TD runs at the peak FLOP rate \(\pi\) and AR at \(I^{\mathrm{AR}}\,\beta\), so TD computes \(I^\star/I^{\mathrm{AR}}\) times faster than AR but does \(\omega\) times as many FLOPs per token; the ratio of the two is the formula above. At short context, \(I^{\mathrm{AR}}\) grows with the batch. At long context, \(I^{\mathrm{AR}} \to I_{\mathrm{attn}}\), and at any batch we have</p>
-  <div class="eq">\[ \Gamma \to \frac{I^\star}{\omega\,I_{\mathrm{attn}}} = \frac{206}{15 \times 8} = 1.72. \]</div>
+  <p>TD runs at the peak FLOP rate \(\pi\) and AR at \(\mathcal{I}^{\mathrm{AR}}\,\beta\), so TD computes \(\mathcal{I}^\star/\mathcal{I}^{\mathrm{AR}}\) times faster than AR but does \(\omega\) times as many FLOPs per token; the ratio of the two is the formula above. At short context, \(\mathcal{I}^{\mathrm{AR}}\) grows with the batch. At long context, \(\mathcal{I}^{\mathrm{AR}} \to \mathcal{I}_{\mathrm{attn}}\), and at any batch we have</p>
+  <div class="eq">\[ \Gamma \to \frac{\mathcal{I}^\star}{\omega\,\mathcal{I}_{\mathrm{attn}}} = \frac{206}{15 \times 8} = 1.72. \]</div>
 
-  For DiffusionGemma on an H200, TD is therefore better than AR at long context, whatever the batch. This needs \(\omega I_{\mathrm{attn}} \lt I^\star\), i.e., a ridge point above 120 here: it fails on the H20 (Figure 7), with the sparse variant (0.86, Part 2), and if keys equal to values were cached once (0.86, Part 1).
+  For DiffusionGemma on an H200, TD is therefore better than AR at long context, whatever the batch. This needs \(\omega \mathcal{I}_{\mathrm{attn}} \lt \mathcal{I}^\star\), i.e., a ridge point above 120 here: it fails on the H20 (Figure 7), with the sparse variant (0.86, Part 2), and if keys equal to values were cached once (0.86, Part 1).
 
 </div>

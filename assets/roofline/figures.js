@@ -40,7 +40,7 @@
   const pct = (x) => (x >= 0.995 ? '100%' : x >= 0.1 ? `${Math.round(x * 100)}%` : `${fmt(x * 100, 2)}%`);
   // A trailing * on a base is typeset as a superscript star. The decoder labels AR and TD go up, as in the
   // text (I^TD, W^AR), and a star then goes down: sub('B*', 'TD') is B^TD_⋆.
-  const STAR = '<tspan baseline-shift="super" font-size="0.75em">⋆</tspan>', HIS = '<i>I</i><sup>⋆</sup>';
+  const STAR = '<tspan baseline-shift="super" font-size="0.75em">⋆</tspan>', HIS = '<span class="cal-i">I</span><sup>⋆</sup>', CALT = '<tspan class="cal-i">I</tspan>';
   const DEC = (s) => s === 'AR' || s === 'TD';
   const sub = (base, s) => {
     const star = base.endsWith('*'), b = star ? base.slice(0, -1) : base;
@@ -48,7 +48,7 @@
     return `${star ? b + STAR : b}<tspan baseline-shift="sub" font-size="0.8em">${s}</tspan>`;
   };
   // I^AR_attn and I^TD_attn: the decoder as a superscript, attn as a subscript.
-  const IATT = (d) => `<span class="q-${d.toLowerCase()}"><i>I</i><sup>${d}</sup><sub>attn</sub></span>`;
+  const IATT = (d) => `<span class="q-${d.toLowerCase()}"><span class="cal-i">I</span><sup>${d}</sup><sub>attn</sub></span>`;
   const hsub = (base, s) => {
     const star = base.endsWith('*'), b = star ? base.slice(0, -1) : base;
     if (!DEC(s)) return star ? `<i>${b}</i><sup>⋆</sup><sub>${s}</sub>` : `<i>${b}</i><sub>${s}</sub>`;
@@ -192,7 +192,7 @@
       s += `<text x="4" y="13" class="ink">attainable FLOP rate, TFLOP/s</text>`;
     }
     s += `<line x1="${xs(Is)}" x2="${xs(Is)}" y1="${ys(pk)}" y2="${H - m.b}" stroke="${c.muted}" stroke-dasharray="3 4"/>`;
-    s += `<text x="${xs(Is) + 5}" y="${H - m.b - 6}">${mini ? `I${STAR} ` : `ridge I${STAR} = `}${fmt(Is)}</text>`;
+    s += `<text x="${xs(Is) + 5}" y="${H - m.b - 6}">${mini ? `${CALT}${STAR} ` : `ridge ${CALT}${STAR} = `}${fmt(Is)}</text>`;
     s += `<polyline fill="none" stroke="${c.ink}" stroke-width="2" points="${[xlo, Is, xhi].map((I) => `${xs(I)},${ys(rate(I))}`).join(' ')}"/>`;
     if (!mini) s += `<text x="${xs(Is * 3)}" y="${ys(pk) - 6}" class="ink">peak π = ${fmt(pk)} TFLOP/s</text>`;
     const bx = W - m.r + (mini ? 14 : 22);
@@ -341,7 +341,7 @@
       s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">${W < 480 ? 'context C, tokens' : 'context C, tokens in the KV cache'}</text>`;
       s += `<text x="4" y="13" class="ink">arithmetic intensity, FLOP per byte</text>`;
       s += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys(Is)}" y2="${ys(Is)}" stroke="${c.ink}" stroke-width="1.5"/>`;
-      s += `<text class="ink halo" x="${W - m.r - 4}" y="${ys(Is) - 6}" text-anchor="end">ridge I${STAR} = ${fmt(Is)}: compute-bound above</text>`;
+      s += `<text class="ink halo" x="${W - m.r - 4}" y="${ys(Is) - 6}" text-anchor="end">ridge ${CALT}${STAR} = ${fmt(Is)}: compute-bound above</text>`;
       const op = [0.4, 0.6, 0.8, 1];
       // AR curves start close together: lift each label at least 15px above the one of the batch below.
       const arY = [];
@@ -354,8 +354,8 @@
         s += `<text class="ar halo" x="${xs(1024) + 6}" y="${arY[k]}" style="opacity:${0.55 + 0.45 * op[k]}">B = ${CBATCH[k]}</text>`;
       });
       const mid = CSCAN[18];
-      s += `<text class="td halo" x="${xs(mid)}" y="${ys(curves[3][18].ITD) - 10}" text-anchor="middle">TD pass, ${sub('I', 'TD')}</text>`;
-      s += `<text class="ar halo" x="${xs(mid)}" y="${ys(curves[0][18].IAR) + 20}" text-anchor="middle">AR step, ${sub('I', 'AR')}</text>`;
+      s += `<text class="td halo" x="${xs(mid)}" y="${ys(curves[3][18].ITD) - 10}" text-anchor="middle">TD pass, ${sub(CALT, 'TD')}</text>`;
+      s += `<text class="ar halo" x="${xs(mid)}" y="${ys(curves[0][18].IAR) + 20}" text-anchor="middle">AR step, ${sub(CALT, 'AR')}</text>`;
       s += `<g class="drag" tabindex="0" role="slider" aria-label="Context" aria-valuemin="1024" aria-valuemax="${1 << 20}" aria-valuenow="${C}" aria-valuetext="context ${kctx(C)} tokens"><rect x="${m.l}" y="${m.t}" width="${W - m.r - m.l}" height="${H - m.b - m.t}" fill="transparent"/>`;
       s += `<line x1="${xs(C)}" x2="${xs(C)}" y1="${m.t}" y2="${H - m.b}" stroke="${c.hi}" stroke-width="2"/>`;
       s += `<path d="M${xs(C) - 7},${H - m.b} l7,-11 l7,11 z" fill="${c.hi}"/>`;
@@ -405,7 +405,7 @@
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Roofline bound Γ against ridge point">`;
       s += logGrid(ys, m.l, W - m.r, ylo, yhi, (v) => `${v}×`, c);
       for (const v of [25, 50, 100, 200, 400, 800]) s += `<text x="${xs(v)}" y="${H - m.b + 15}" text-anchor="middle">${v}</text>`;
-      s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">ridge point I${STAR} = π/β, FLOP per byte</text>`;
+      s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">ridge point ${CALT}${STAR} = π/β, FLOP per byte</text>`;
       s += `<text x="4" y="13" class="ink">roofline bound Γ at batch 1, context 1M</text>`;
       s += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys(1)}" y2="${ys(1)}" stroke="${c.muted}" stroke-width="1.5"/><text x="${W - m.r - 4}" y="${ys(1) + 15}" text-anchor="end">parity, Γ = 1</text>`;
       const f = (Is) => Is / (OM * data.Ikv), xa = Math.max(25, ylo * OM * data.Ikv);  // the limit C → ∞, I*/(ω I_attn): dashed
@@ -836,7 +836,7 @@
         ? `${lam} = <b>2</b>: ${per} per generated token.`
         : `${lam} = <b>5</b>: ${per} per position and pass, i.e., ${fmt((n() * MB * W0.b) / 1e3)} GB per sequence for a canvas of ${W0.b} positions, about as much as the ${fmt((DG.V * DG.d * 2) / 1e9)} GB of the vocabulary matrix that the pass reads once for the whole batch.`;
       out.innerHTML = t === 0
-        ? `<span class="${md.col}">${md.who[0].toUpperCase() + md.who.slice(1)}</span>, one output position. Each arrow moves <i>V</i> = ${comma(V)} numbers, ${fmt(MB)} MB in FP32: down into HBM is a write, up out of it a read. Press Play or Step.`
+        ? `<span class="${md.col}">${md.who[0].toUpperCase() + md.who.slice(1)}</span>`
         : `<b>Move ${t} of ${n()}, ${md.moves[t - 1][1] === 'w' ? 'write' : 'read'} <i>${md.moves[t - 1][2]}</i>.</b> ${md.moves[t - 1][3]}${t === n() ? `<br>${tail}` : ''}`;
     }
     reset(); onTheme(draw); watchWidth(pic, draw);

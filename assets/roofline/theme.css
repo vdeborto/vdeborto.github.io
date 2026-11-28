@@ -619,3 +619,7 @@ html { scroll-behavior: smooth; }
 .bdr table.lo .lo-ass { font: 500 12px var(--bdr-font-ui); color: var(--bdr-ink-2); width: 15%; }
 .bdr table.lo td:nth-child(2) { white-space: nowrap; }
 .bdr table.lo td:last-child { min-width: 14em; }
+
+/* The calligraphic I of the intensity in figure labels and readouts: MathJax's own calligraphic font,
+   declared here so that figures drawn before MathJax loads it still use the same glyph. */
+@font-face { font-family: MJXTEX-C; src: url("https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2/MathJax_Calligraphic-Regular.woff") format("woff"); font-display: swap; }
