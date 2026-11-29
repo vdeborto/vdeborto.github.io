@@ -813,7 +813,7 @@ def split_book(body):
             meta["ids"] = {i: c[0] for i, c in home.items() if c[0]}
         front = f"""---
 layout: page
-title: {title if slug else TITLE}
+title: {json.dumps(title if slug else TITLE, ensure_ascii=False)}
 {desc_line}permalink: {url_of(slug)}
 robots: noindex, nofollow
 sitemap: false
