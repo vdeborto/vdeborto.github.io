@@ -749,6 +749,58 @@
     draw(); onTheme(draw); watchWidth(pic, draw);
   }
 
+  // ---------------------------------------------------------------- Exercise 5, Question 2: the shape of the penalty
+  // h(u) = (1 - ρu^b)/(1 - ρu) with ρ = ν_S/ν, against u = 1 - m/C on a linear axis; the dot is its maximum, found by
+  // ternary search (h is unimodal on [0, 1), Question 2). The top axis marks the contexts C = m/(1 - u).
+  const RHO_DG = 32 / 33;
+  const RHO = [...Array.from({ length: 99 }, (_, i) => (i + 1) / 100).filter((r) => r !== 0.97), RHO_DG, 0.995, 0.999].sort((a, b) => a - b);
+  const BH = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512];
+  // dense near u = 1, where the maximum sits when ν_S/ν is close to 1
+  const UH = [...Array.from({ length: 401 }, (_, i) => i / 400), ...Array.from({ length: 251 }, (_, i) => 1 - 10 ** -(1 + i / 50))].filter((u) => u < 1).sort((a, b) => a - b);
+  function figSparseH(root) {
+    const sr = slider('<i>ν</i><sub>S</sub>/<i>ν</i>', RHO, RHO.indexOf(RHO_DG), (r) => (r === RHO_DG ? '32/33 ≈ 0.970 (DiffusionGemma)' : r.toFixed(r < 0.99 ? 2 : 3)));
+    const sb = slider('canvas length <i>b</i>', BH, BH.indexOf(256), comma);
+    sr.input.addEventListener('input', () => draw());
+    sb.input.addEventListener('input', () => draw());
+    const ctl = el('<div class="fig-controls"></div>');
+    ctl.append(sr.lab, sb.lab);
+    const pic = el('<div></div>'), out = el('<div class="readout" aria-live="polite"></div>');
+    root.append(ctl, pic, out);
+    function draw() {
+      const r = sr.value, b = sb.value, h = (u) => (1 - r * u ** b) / (1 - r * u);
+      let lo = 0, hi = 1 - 1e-12;
+      for (let k = 0; k < 200; k++) { const a = lo + (hi - lo) / 3, z = hi - (hi - lo) / 3; if (h(a) < h(z)) lo = a; else hi = z; }
+      const us = (lo + hi) / 2, hs = h(us);
+      const c = colors(), W = widthOf(pic), H = 320, narrow = W < 480, mg = { l: 40, r: 16, t: 46, b: 42 };
+      const ymax = Math.max(2, 1.12 * hs), xs = scale(0, 1, mg.l, W - mg.r, false), ys = scale(0, 1.06 * ymax, H - mg.b, mg.t, false);
+      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="h(u) against u for nu_S/nu = ${r.toFixed(3)} and b = ${b}: 1 at both ends, maximum ${hs.toFixed(2)} at u = ${us.toFixed(4)}">`;
+      const raw = ymax / 5, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((k) => k * p10).find((v) => v >= raw);
+      for (let v = 0; v <= ymax + 1e-9; v += step) s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(v)}" y2="${ys(v)}" stroke="${c.rule}"/><text x="${mg.l - 6}" y="${ys(v) + 4}" text-anchor="end">${+v.toFixed(6)}</text>`;
+      for (const v of [0, 0.25, 0.5, 0.75, 1]) s += `<text x="${xs(v)}" y="${H - mg.b + 15}" text-anchor="middle">${v}</text>`;
+      s += `<text x="${(mg.l + W - mg.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">u = 1 − m/C</text>`;
+      // top axis: contexts C = m/(1 - u)
+      s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${mg.t}" y2="${mg.t}" stroke="${c.muted}"/>`;
+      for (const [k, t] of [[1, 'm'], [2, '2m'], [4, '4m'], [10, '10m'], [100, narrow ? '' : '100m']]) {
+        const x = xs(1 - 1 / k);
+        s += `<line x1="${x}" x2="${x}" y1="${mg.t - 4}" y2="${mg.t}" stroke="${c.muted}"/>`;
+        if (t) s += `<text x="${x}" y="${mg.t - 8}" text-anchor="middle">${t}</text>`;
+      }
+      s += `<text x="${W - mg.r}" y="${mg.t - 24}" text-anchor="end" class="ink">context C</text>`;
+      s += `<text x="4" y="13" class="ink">attention penalty ${sub('Π', 'attn')} = h(u)</text>`;
+      s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(1)}" y2="${ys(1)}" stroke="${c.ink}" stroke-opacity="0.6" stroke-dasharray="5 4"/><text class="halo" x="${mg.l + 4}" y="${ys(1) - 5}">h = 1</text>`;
+      s += `<line x1="${xs(us)}" x2="${xs(us)}" y1="${ys(hs)}" y2="${H - mg.b}" stroke="${c.muted}" stroke-dasharray="3 4"/>`;
+      s += `<polyline fill="none" stroke="${c.td}" stroke-width="2.4" points="${UH.map((u) => `${xs(u).toFixed(2)},${ys(h(u)).toFixed(2)}`).join(' ')} ${xs(1)},${ys(1)}"/>`;
+      s += `<circle cx="${xs(us)}" cy="${ys(hs)}" r="4.5" fill="${c.td}" stroke="${c.bg}" stroke-width="1.5"/>`;
+      const right = xs(us) > (mg.l + W - mg.r) / 2;
+      s += `<text class="td halo" x="${xs(us) + (right ? -8 : 8)}" y="${ys(hs) + 4}" text-anchor="${right ? 'end' : 'start'}">u${STAR} = ${us.toFixed(us > 0.99 ? 4 : 3)}, h = ${gx(hs)}</text>`;
+      pic.innerHTML = `${s}</svg>`;
+      const ratio = (r === RHO_DG ? '32/33' : r.toFixed(r < 0.99 ? 2 : 3));
+      out.innerHTML = b === 1 ? 'With <i>b</i> = 1, a canvas is one query and <i>h</i> = 1 for every <i>u</i>.'
+        : `With <i>ν</i><sub>S</sub>/<i>ν</i> = ${ratio} and <i>b</i> = ${comma(b)}, <i>h</i> rises from 1 at <i>u</i> = 0 (<i>C</i> = <i>m</i>) to <b><i>h</i>(<i>u</i><sup>⋆</sup>) = ${gx(hs)}</b> at <i>u</i><sup>⋆</sup> = ${us.toFixed(4)}, i.e., <i>C</i><sup>⋆</sup> = <i>m</i>/(1 − <i>u</i><sup>⋆</sup>) ≈ ${gx(1 / (1 - us))} <i>m</i>, and falls back to 1 as <i>u</i> → 1 (<i>C</i> → ∞).`;
+    }
+    draw(); onTheme(draw); watchWidth(pic, draw);
+  }
+
   // ---------------------------------------------------------------- expandable TL;DR cards
   // Each card with a .card-more panel opens in place, across the full row.
   function initCards() {
@@ -895,7 +947,7 @@
   // ---------------------------------------------------------------- mount
   const FIGS = {
     reuse: figReuse, roofline: figRoofline, context: figContext, accel: figAccel,
-    weights: figWeights, linmap: figLinMap, attnread: figAttnRead, sparse: figSparse, logits: figLogits, 'sparse-ex': figSparseEx,
+    weights: figWeights, linmap: figLinMap, attnread: figAttnRead, sparse: figSparse, logits: figLogits, 'sparse-ex': figSparseEx, 'sparse-h': figSparseH,
   };
   document.querySelectorAll('[data-fig]').forEach((root) => {
     try { FIGS[root.dataset.fig](root); } catch (e) { root.textContent = 'This figure failed to load.'; console.error(e); }

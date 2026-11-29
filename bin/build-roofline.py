@@ -69,11 +69,14 @@ CHAPTERS = [
     ("linear", "2", "Weights and cache", "linear", "the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context."),
     ("calculator", "3", "Throughput calculator", "whole", "the exact maps over batch and context, the calculator and the exact accounting."),
     ("examples", "4", "Exercises", "examples", "three exercises with folded solutions: a smaller canvas, a dense model, a low-ridge accelerator."),
-    ("effective", "5", "Empirical rooflines", "effective", "the ceilings one H200 sustains, the experts each decoder actually touches, and the bound they give."),
-    ("stack", "6", "The measurement stack", "stack", "how every kernel of a step is timed and attributed, three defects of the stock engine and one of the harness, and where the stock kernels stand."),
-    ("kernels", "7", "Kernels", "kernelwork", "two rewrites, of the experts and of global attention, what they change in efficiency, throughput and quality, and the measured gain against the bound."),
-    ("conclusion", "8", "Conclusion", "conclusion", "what we found, limitations and open problems, code and sources."),
+    ("effective", "5", "Measured ceilings and routing", "effective", "the inputs of Proposition 1 on one H200: the rates it sustains and the experts each decoder touches."),
+    ("stack", "6", "The stock engine: where a step's time goes", "stack", "how every kernel of a step is timed and attributed, and how far vLLM's own kernels are from their rooflines."),
+    ("kernels", "7", "Kernels that close the gap", "kernelwork", "two rewrites, of the experts and of global attention, and what they change in efficiency, throughput and quality."),
+    ("bound", "8", "The measured gain against the bound", "gainbound", "the bound at measured inputs, and the measured gain as the bound times a ratio of efficiencies."),
+    ("conclusion", "9", "Conclusion", "conclusion", "what we found, limitations and open problems, code and sources."),
+    ("related", "", "Related work", "related", "prior work in eleven topics, from block diffusion models to kernels, and what this blogpost adds."),
     ("symbols", "A", "Symbols", "symbols", "every symbol, its meaning and where it is defined."),  # made by add_symbols
+    ("defects", "B", "Engine defects", "defects", "three defects of the stock engine and one of the harness, fixed in every measurement."),
 ]
 # Citation, and the comment threads (ids from https://giscus.app for the repository and category).
 CITATION = True  # the BibTeX citation at the end of the first page
@@ -450,6 +453,7 @@ def main():
             problems.append(f"takeaway link {fid} says {name}, the figure is {m.group(1) if m else 'missing'}")
     pages = {k: name_headings(v) for k, v in pages.items()}
     pages = link_references(pages)
+    pages = link_appendices(pages)
     import roofline_code
     pages = {k: roofline_code.mark_mentions(v, k or 'intro') for k, v in pages.items()}
     if problems:
@@ -538,6 +542,31 @@ def name_headings(html):
 ASSUME = re.compile(r'\((\s*)A([123])\)')
 
 
+def link_appendices(pages):
+    """Link each "Appendix A" or "Appendix B" in the prose to its page, outside links, headings,
+    scripts, SVG, code and the "Appendix B of" line at the top of a page."""
+    urls = {ch[1]: url_of(ch[0]) for ch in CHAPTERS if ch[1].isalpha()}
+    skip = re.compile(r'<(a|script|svg|style|h1|h2|nav|pre|title|summary|button)\b|<p class="book-part"', re.I)
+    for slug, html in pages.items():
+        out, depth = [], []
+        for part in re.split(r'(<[^>]+>)', html):
+            if part.startswith('<'):
+                m = re.match(r'<(/?)([a-zA-Z][\w-]*)', part)
+                if m:
+                    name = m.group(2).lower()
+                    if m.group(1) and depth and depth[-1] == name:
+                        depth.pop()
+                    elif not m.group(1) and skip.match(part) and not part.endswith('/>'):
+                        depth.append(name)
+                out.append(part)
+            elif depth:
+                out.append(part)
+            else:
+                out.append(re.sub(r'\bAppendix ([A-Z])\b', lambda mm: f'<a class="xref" href="{urls[mm.group(1)]}">{mm.group(0)}</a>' if mm.group(1) in urls else mm.group(0), part))
+        pages[slug] = "".join(out)
+    return pages
+
+
 def link_references(pages):
     """Anchor every figure and table label (#figure-N, #table-N) and link each "Figure N" or
     "Table N" in the prose to it, on its own page or across pages. Text inside links, scripts,
@@ -599,7 +628,7 @@ def link_references(pages):
                 word = m.group(1)
                 kind = next(k for k in ("Figure", "Table", "Proposition", "Definition", "Corollary", "Remark", "Lemma", "Part") if word.startswith(k))
                 nums = num.findall(m.group(2))
-                if len(nums) == 1:  # "Figure 24": the whole reference is the link
+                if len(nums) == 1:  # "Figure 25": the whole reference is the link
                     h = href_of(kind, int(nums[0]))
                     return f'<a class="xref" href="{h}">{m.group(0)}</a>' if h else m.group(0)
                 def one(mm):
@@ -633,7 +662,7 @@ def label_of(ch):
     return f"{num} · {title}" if num and slug else title
 
 
-PRACTICE_SLUGS = {"", "effective", "stack", "kernels", "conclusion"}
+PRACTICE_SLUGS = {"", "effective", "stack", "kernels", "bound", "conclusion", "defects"}
 
 
 def practice_json():
@@ -767,7 +796,7 @@ def split_book(body):
         # one line for the book, one for the previous chapter, one for the next
         links = "".join(f'<span class="bl-row">{w}: <a href="{url_of(c[0])}" rel="{r}">{label_of(c)}</a></span>' for c, r, w in ((prev, "prev", "Previous"), (nxt, "next", "Next")) if c)
         if slug:
-            part = f"Part {num} of" if num.isdigit() else {"A": "The symbols of"}.get(num, "The summary of")
+            part = f"Part {num} of" if num.isdigit() else {"A": "The symbols of", "B": "Appendix B of"}.get(num, {"related": "The related work of"}.get(slug, "The summary of"))
             head = f'<p class="book-part">{part} <a href="{BASE}">{TITLE}</a><span class="book-links">{links}</span></p>\n'
             desc = ""
         else:

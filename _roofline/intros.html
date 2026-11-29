@@ -52,10 +52,21 @@ Therefore, in the rest of this blogpost, *we do not concern ourselves with discu
   I am not an expert on these topics myself, and I hope that this blogpost serves as a gentle introduction for the curious reader.
 
 <!-- intro:effective -->
-Proposition 1 has two inputs that Parts 1–4 do not measure: the accelerator's rates, taken from its datasheet, and the experts each pass touches, taken from assumption (A3). This chapter measures both on one H200, for DiffusionGemma and Gemma 4. The measured ceilings lower the bound at every point, and routing moves it most: up at small batch, down at large batch.
+Parts 5–8 measure the gain on one H200, in four steps:
+
+1. Part 5: what are the inputs of Proposition 1 on real hardware, i.e., the rates that one H200 sustains and the experts that each pass touches?
+2. Part 6: with vLLM's stock kernels, where does the time of a step go, and how far is each component from its roofline?
+3. Part 7: what do kernels written to approach their rooflines change?
+4. Part 8: how does the measured gain compare with the bound?
+
+Proposition 1 takes the accelerator's rates from its datasheet and the experts each pass touches from assumption (A3). This chapter measures both, for DiffusionGemma and Gemma 4. The measured ceilings lower the bound at every point, and routing moves it most: up at small batch, down at large batch.
 <!-- intro:stack -->
-Part 5 gives a roofline time for each component of a forward pass; comparing it with the GPU needs a measured time for the same components. This chapter describes how roofscope splits the measured time of a pass in vLLM into these components, and the three defects of the stock engine, and one of the harness, that the measurements exposed.
+Part 5 gives a roofline time for each component of a forward pass; comparing it with the GPU needs a measured time for the same components. This chapter describes how roofscope splits the measured time of a pass in vLLM into these components, and measures how far each component of TD's step is from its roofline with vLLM's stock kernels. Three defects of the stock engine invalidate TD's timings; they are fixed in every measurement of Parts 5–8, and Appendix B describes them.
 <!-- intro:kernels -->
-With the engine fixed, two components of TD's step remain far below their rooflines: the routed experts, and global attention at head dimension 512. This chapter explains why each loses time, rewrites both, and measures what the rewrites change in efficiency, throughput and quality. It ends by comparing the measured gain with the bound of Part 5: their ratio is the ratio of the two decoders' efficiencies. It adds a few hardware terms to those of Part 6.
+With vLLM's stock kernels, two components of TD's step remain far below their rooflines (Part 6): the routed experts, and global attention at head dimension 512. This chapter explains why each loses time, rewrites both to approach their rooflines, and measures what the rewrites change in efficiency, throughput and quality. It adds a few hardware terms to those of Part 6.
+<!-- intro:bound -->
+Parts 5–7 give the inputs of the bound and the measured time of every component of both decoders. This chapter evaluates the bound at the measured inputs, then compares it with the measured gain: their ratio is the ratio of the two decoders' efficiencies (Proposition 10).
+<!-- intro:defects -->
+Our first runs of DiffusionGemma in stock vLLM 0.28.0 left TD far below its roofline. Tracing the largest components to their kernels revealed three defects of the engine and one of our harness, all fixed in every measurement of Parts 5–8. The sampler fix also replaces the stock sampler with a kernel of our own, the custom sampler that Part 8 counts among TD's tuning.
 <!-- intro:conclusion -->
 We state what the bound and the measurements of the previous chapters establish, then the limitations of this study and the open problems they leave.
