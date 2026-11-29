@@ -236,7 +236,7 @@
 
   // ---------------------------------------------------------------- efficiency of each component
   const COMPS = [['experts', 'experts'], ['attnG', 'global attention'], ['dense', 'dense GEMMs and router'], ['attnW', 'window attention'], ['head', 'head, sampler, self-cond.']];
-  // target efficiency of each component, Definition 7
+  // target efficiency of each component, Definition 6
   const TARGET = (dec, comp) => (comp === 'experts' ? (dec === 'td' ? 0.81 : 0.58) : comp === 'attnG' && dec === 'td' ? 0.73 : 0.8);
   function mComp(root) {
     const src0 = root.dataset.src || 'eta3';
@@ -255,12 +255,12 @@
       series.push({ label: fn, color: m === 'td' ? c.td : c.ar, width: 3, dots: true, bold: true, ys: Bs.map((B) => val(B, st.focus)) });
       lineChart(pic, series, {
         W: widthOf(pic), H: 310, y0: 0, y1: 1, ticks: [0, 0.2, 0.4, 0.6, 0.8, 1], yFmt: (v) => v.toFixed(1), yTitle: 'efficiency η = roofline / measured time',
-        ref: { y: tgt, label: `target η<tspan baseline-shift="super" font-size="0.75em">⋆</tspan> = ${tgt.toFixed(2)} (Definition 7)`, dash: '3 3', at: 'right' }, out, aria: `${name}: efficiency of each component against batch`,
+        ref: { y: tgt, label: `target η<tspan baseline-shift="super" font-size="0.75em">⋆</tspan> = ${tgt.toFixed(2)} (Definition 6)`, dash: '3 3', at: 'right' }, out, aria: `${name}: efficiency of each component against batch`,
         hover: (i) => {
           const r = (D[src][m] || {})[key(Bs[i], st.C)], head = `${name}, B = ${Bs[i]}, C = ${kc(st.C)}`;
           if (!r) return ro(head, [['not measured', '']]);
           const parts = COMPS.map(([k, n]) => [n, r[k], k === st.focus]).filter(([, v]) => v != null).sort((a, b) => a[1] - b[1]);
-          return ro(head, [['whole step', f2(r.step)], ...parts.map(([n, v, on]) => [n.replace('head, sampler, self-cond.', 'vocabulary head, sampler and self-conditioning'), f2(v), on ? 'hi' : '']), [`target of ${fn} (Definition 7)`, tgt.toFixed(2)]]);
+          return ro(head, [['whole step', f2(r.step)], ...parts.map(([n, v, on]) => [n.replace('head, sampler, self-cond.', 'vocabulary head, sampler and self-conditioning'), f2(v), on ? 'hi' : '']), [`target of ${fn} (Definition 6)`, tgt.toFixed(2)]]);
         },
       });
     }
@@ -368,14 +368,14 @@
 
   // ---------------------------------------------------------------- the chip, and what the two kernels of Part 7 change
   // Written for readers who do not write kernels. Every number is stated in Part 7 (or, for the chip,
-  // elsewhere in the text): the bytes each expert kernel writes per MoE layer at TD batch 32 (Figure 31),
-  // shared memory per thread block (Figure 34), the busy share of FlashAttention 4's tensor cores, and
-  // the per-tile timings of the pair kernel's exchange. Totals only add the sizes of Figure 31.
+  // elsewhere in the text): the bytes each expert kernel writes per MoE layer at TD batch 32 (Figure 32),
+  // shared memory per thread block (Figure 35), the busy share of FlashAttention 4's tensor cores, and
+  // the per-tile timings of the pair kernel's exchange. Totals only add the sizes of Figure 32.
   // rows: [kernel, how many kernels, MB written to HBM (null: no size given; 'L2': summed on the chip), what it does]
   const CHIP = {
     experts: {
       old: { name: "vLLM's kernels", short: 'vLLM', rows: [
-        ['quantise x', 2, null, 'Convert the layer input <i>x</i> to 8-bit numbers (FP8), the format the matrix multiplications read. vLLM does this in two kernels; Figure 31 gives no size for their output.'],
+        ['quantise x', 2, null, 'Convert the layer input <i>x</i> to 8-bit numbers (FP8), the format the matrix multiplications read. vLLM does this in two kernels; Figure 32 gives no size for their output.'],
         ['sort rows by expert', 1, null, 'Each token goes to 8 of the 128 experts. This kernel sorts the (token, expert) pairs by expert, so that the rows of one expert sit together.'],
         ['GEMM 1 (gate, up)', 1, 184, 'First matrix multiplication (GEMM): each row times its expert\'s gate and up matrices. The result leaves the chip: 184 MB written to HBM.'],
         ['act_and_mul', 1, 92, 'A separate kernel reads that result back from HBM, applies the activation gelu(gate) · up, and writes it to HBM again: 92 MB.'],
@@ -602,7 +602,7 @@
         if (h && h[0] === 'r') { const r = rows[+h.slice(1)]; return P(`${+h.slice(1) + 1}. ${r[0]}`, r[3]); }
         if (st.step != null) { const r = rows[st.step]; return P(`Kernel ${st.step + 1} of ${rows.length}: ${r[0]}`, r[3]); }
         return st.ver === 'old'
-          ? P("vLLM's expert path: 9 kernels", 'Between two kernels, an intermediate tensor goes through HBM: one kernel writes it, and the next reads it back. vLLM\'s path splits one MoE layer into 9 kernels, so its intermediate tensors make round trips through the slowest memory: 737 MB written per layer at TD batch 32 (the sum of the sizes in Figure 31). Half of it is the 369 MB of rows that the second GEMM writes and moe_sum reads back only to add them up.', 'Press ▶ to go through the kernels one at a time.')
+          ? P("vLLM's expert path: 9 kernels", 'Between two kernels, an intermediate tensor goes through HBM: one kernel writes it, and the next reads it back. vLLM\'s path splits one MoE layer into 9 kernels, so its intermediate tensors make round trips through the slowest memory: 737 MB written per layer at TD batch 32 (the sum of the sizes in Figure 32). Half of it is the 369 MB of rows that the second GEMM writes and moe_sum reads back only to add them up.', 'Press ▶ to go through the kernels one at a time.')
           : P('The rewrite (moe_ws): 6 kernels', 'The two matrix multiplications are as fast as vLLM\'s; the rewrite removes the traffic between them. The activation is applied in registers inside the first GEMM, and the second GEMM adds its rows straight into the output, where a token\'s 8 rows meet in the L2 cache. One MoE layer writes 173 MB instead of 737. The expert path takes 19–28% less time per pass, and the TD step 4–8% less.', 'Press ▶ to go through the kernels one at a time.');
       }
       return st.ver === 'old'

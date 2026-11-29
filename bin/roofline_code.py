@@ -81,7 +81,7 @@ CARDS = {
     "ceilings": ("roofscope/ert.py",
                  [(r"^def sustained\(", r"^    return statistics\.median\(t_per_call\)"),
                   (r"^def measure\(", r'^    return \{"t": t')],
-                 "How the sustained rates of Definition 5 are timed: the median over three repeats of the mean "
+                 "How the sustained rates of the empirical ceilings are timed: the median over three repeats of the mean "
                  "time per call over about half a second of back-to-back calls, with the SM clock and the power "
                  "sampled every 50 ms by <code>nvidia-smi</code> meanwhile. The ceiling is the highest rate of any "
                  "benchmark, except for attention; the FP8 and BF16 ceilings come from shorter bursts (CUDA-graph replays of about 2 ms, "
@@ -95,7 +95,7 @@ CARDS = {
                 "graph, so the timed passes are counted as well.", False),
     "ufreq": ("pages/campaign3/data3.py",
               [(r"^        meas = \(T > 0\)", r"^        pop = \(1 - q\)\.sum")],
-              "The counts of Definition 6 from one run: <code>meas</code> is the mean number of distinct "
+              "The counts of Definition 5 from one run: <code>meas</code> is the mean number of distinct "
               "experts per layer over the timed passes, and <code>pop</code> the count that independent "
               "tokens with the run's expert frequencies would touch, with each term estimated without bias "
               "by a ratio of binomial coefficients.", True),

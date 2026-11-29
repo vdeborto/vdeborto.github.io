@@ -465,26 +465,26 @@ C^X_{\mathrm{attn}}(B, x)
 
 \hat\pi
   what: empirical compute ceiling: the highest FLOP rate measured on this H200 (for attention, FlashAttention 3's sustained rate) (FP8 1,468, BF16 781, attention 638 TFLOP/s)
-  in: Definition 5
+  in: Part 5
   match: \\hat\{?\\pi
   rank: 550
 
 \hat\beta
   what: empirical bandwidth: 4.32 TB/s measured on this H200
-  in: Definition 5
+  in: Part 5
   match: \\hat\{?\\beta
   rank: 560
 
 \tau_c
   what: empirical roofline time of a component \(c\): \(\max(F_c/\hat\pi_c,\ Q_c/\hat\beta)\)
-  in: Definition 5
+  in: Part 5
   match: \\tau_c
   rank: 540
   scope: P
 
 \tau^X
   what: empirical roofline time of a step of decoder \(X\) (\(\tau^{\mathrm{AR}}\), \(\tau^{\mathrm{TD}}\)): the sum \(\sum_c \tau_c\) over its components
-  in: Definition 5
+  in: Part 5
   key: \tau
   match: \\tau(?!_c)
   rank: 541
@@ -492,14 +492,14 @@ C^X_{\mathrm{attn}}(B, x)
 
 t^X,\ t_c
   what: measured time of a step (\(t^{\mathrm{AR}}\), \(t^{\mathrm{TD}}\)) or of a component (\(t_c\))
-  in: Definition 7
+  in: Definition 6
   key: t
   match: (^|[^\\A-Za-z_])t(_c|\^\{?(X|\\mathrm\{(AR|TD)))
   rank: 580
 
 \eta^X,\ \eta_c
   what: efficiency: roofline time over measured time (1 means at the roofline)
-  in: Definition 7
+  in: Definition 6
   key: \eta
   match: \\eta
   rank: 570
@@ -526,28 +526,28 @@ n^X
 
 U_{\mathrm{meas}}
   what: distinct experts per layer that a pass touches, measured
-  in: Definition 6
+  in: Definition 5
   match: U(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{meas\}\}
   rank: 600
   scope: P
 
 U_{\mathrm{freq}}
   what: distinct experts predicted from the measured expert frequencies, tokens independent
-  in: Definition 6
+  in: Definition 5
   match: U(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{freq\}\}
   rank: 610
   scope: P
 
 N_{\mathrm{eff}}
   what: effective independent tokens: the \(N\) at which \(U_{E,k}(N)\) equals the measured count
-  in: Definition 6
+  in: Definition 5
   match: N(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{eff\}\}
   rank: 620
   scope: P
 
 \rho_e
   what: frequency with which a token selects expert \(e\)
-  in: Definition 6
+  in: Definition 5
   match: \\rho_
   rank: 630
   scope: P
@@ -601,11 +601,11 @@ h
 
 \eta^\star_c
   what: target efficiency of a component: that of the best kernel timed alone at representative shapes (the mean of three for global attention), 0.8 where none was timed
-  in: Definition 7
+  in: Definition 6
 
 \Delta t_c
   what: recoverable time of a component, \(\max(0,\ t_c - \tau_c/\eta^\star_c)\)
-  in: Definition 7
+  in: Definition 6
   match: \\Delta t_c
   rank: 655
   scope: P
