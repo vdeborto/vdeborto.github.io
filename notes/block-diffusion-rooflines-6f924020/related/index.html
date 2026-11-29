@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+  <!-- Head -->
+  <head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <!-- Metadata, OpenGraph and Schema.org -->
+
+
+
+
+<!-- Standard metadata -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>
+  
+  
+    
+      Related work | Valentin De Bortoli
+    
+  
+</title>
+<meta name="author" content="Valentin De Bortoli">
+<meta name="description" content="Related work of Block Diffusion Rooflines: prior work in eleven topics, from block diffusion models to kernels, and what this blogpost adds.">
+
+  <meta name="keywords" content="diffusion models, generative modelling, optimal transport, Schrodinger bridge, sampling, Markov chain Monte Carlo, machine learning">
+
+
+
+
+
+
+
+
+
+
+<!-- Security: Content Security Policy -->
+<!-- Permissive CSP suitable for academic websites. Allows external images, videos, and common embed services. -->
+<!-- To customize for your needs, see: https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; connect-src 'self' https:;">
+<style>
+  :root {
+    --max-content-width: 930px;
+  }
+</style>
+
+<!-- Tailwind-first core styles -->
+<link rel="stylesheet" href="/assets/css/tailwind.css?v=50c64c15cbb9fd1ce6056fdb8bcb4b62">
+
+
+
+
+
+
+
+<!-- Icons -->
+
+  
+<!-- Font Awesome -->
+<link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" integrity="sha256-MVopmdyC2tYTiJ8wlktf0uh0v4NgT+vNdyVFepi7Q0c=" crossorigin="anonymous">
+
+<!-- Academicons -->
+<link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css" integrity="sha256-SzrCOBJbGVFMahewkgjwnApaV2+av1DwMAA+/QGLyZw=" crossorigin="anonymous">
+
+<!-- Scholar Icons -->
+<link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/scholar-icons@1.0.3/css/scholar-icons.css" integrity="sha256-VY3hHVj/hNX3fYG6wtbA6TcKJQl7+FthzGSyIB64klY=" crossorigin="anonymous">
+
+
+
+<link defer rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&amp;display=swap">
+
+<!-- Code Syntax Highlighting -->
+<link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-github.css?v=591dab5a4e56573bf4ef7fd332894c99" media="" id="highlight_theme_light">
+
+<!-- Styles -->
+
+
+
+
+
+  <link rel="shortcut icon" href="data:image/svg+xml,&lt;svg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22&gt;&lt;text%20y=%22.9em%22%20font-size=%2290%22&gt;%F0%9F%8C%80&lt;/text&gt;&lt;/svg&gt;">
+
+
+
+
+<link rel="stylesheet" href="/assets/css/main.css?v=3116ba77db9ee1581d05bb3e86fbf7f1">
+
+<link rel="canonical" href="https://vdeborto.github.io/notes/block-diffusion-rooflines-6f924020/related/">
+
+  <meta name="robots" content="noindex, nofollow">
+
+
+
+  <!-- Dark Mode -->
+  <script src="/assets/js/theme.js?v=5286c3e4c334d0ecb8fc0c40ff4fa7ec"></script>
+  <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-native.css?v=5847e5ed4a4568527aa6cfab446049ca" media="none" id="highlight_theme_dark">
+  <script>
+    initTheme();
+  </script>
+
+
+
+
+
+
+
+  <!-- Image Features -->
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+  <!-- Right-to-left support -->
+  
+
+
+
+
+
+
+
+
+<!-- Custom typography and theme overrides -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="/assets/css/custom.css">
+
+  </head>
+
+  <!-- Body -->
+  <body class="fixed-top-nav sticky-bottom-footer">
+    <!-- Header -->
+    <header>
+  <!-- Nav Bar -->
+  <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top" role="navigation">
+    <div class="container">
+      
+        <a class="navbar-brand title font-weight-lighter" href="/">
+          
+            
+              <span class="font-weight-bold">Valentin</span>
+            
+            
+            De Bortoli
+          
+        </a>
+      
+      <!-- Navbar Toggle -->
+      <button class="navbar-toggler collapsed navbar-toggler-main" type="button" data-nav-toggle="navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="sr-only">Toggle navigation</span>
+        <span class="icon-bar top-bar"></span>
+        <span class="icon-bar middle-bar"></span>
+        <span class="icon-bar bottom-bar"></span>
+      </button>
+
+      <div class="collapse navbar-collapse navbar-collapse-main" id="navbarNav">
+        <ul class="navbar-nav navbar-menu-list flex-nowrap">
+          
+
+          <!-- About -->
+          <li class="nav-item ">
+            <a class="nav-link" href="/">about
+              
+            </a>
+          </li>
+
+          <!-- Other pages -->
+          
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+              
+                
+                <li class="nav-item ">
+                  <a class="nav-link" href="/publications/">publications
+                    
+                  </a>
+                </li>
+              
+            
+          
+            
+              
+                
+                <li class="nav-item ">
+                  <a class="nav-link" href="/teaching/">teaching
+                    
+                  </a>
+                </li>
+              
+            
+          
+          
+            <!-- Search -->
+            <li class="nav-item">
+              <button id="search-toggle" type="button" title="Search" aria-label="Open search">
+                <span class="nav-link">ctrl k <i class="fa-solid fa-magnifying-glass"></i></span>
+              </button>
+            </li>
+          
+          
+            <!-- Toogle theme mode -->
+            <li class="toggle-container">
+              <button id="light-toggle" type="button" title="Change theme" aria-label="Change color theme">
+                <i class="fa-half-sun-moon" id="light-toggle-system"></i>
+                <i class="fa-solid fa-moon" id="light-toggle-dark"></i>
+                <i class="fa-solid fa-sun" id="light-toggle-light"></i>
+              </button>
+            </li>
+          
+        </ul>
+      </div>
+    </div>
+  </nav>
+  
+    <!-- Scrolling Progress Bar -->
+    <progress id="progress" value="0">
+      <div class="progress-container">
+        <span class="progress-bar"></span>
+      </div>
+    </progress>
+  
+</header>
+
+
+    <!-- Content -->
+    <div class="container mt-5" role="main">
+      
+        
+  <!-- Page/Post style -->
+  <style type="text/css">
+    .post-header .post-description { display: none; }
+  </style>
+
+
+<div class="post">
+  <header class="post-header">
+    <h1 class="post-title">Related work</h1>
+    <p class="post-description">Related work of Block Diffusion Rooflines: prior work in eleven topics, from block diffusion models to kernels, and what this blogpost adds.</p>
+  </header>
+
+  <article>
+    <!-- Generated by bin/build-roofline.py. Do not edit by hand. -->
+<link rel="stylesheet" href="/assets/roofline/note.css?v=aaeca9a2fc">
+<link rel="stylesheet" href="/assets/roofline/theme.css?v=9919a89f17">
+<script type="application/json" id="bdr-book">{"title":"Block Diffusion Rooflines","home":"/notes/block-diffusion-rooflines-6f924020/","chapters":[{"slug":"","num":"0","title":"Introduction","url":"/notes/block-diffusion-rooflines-6f924020/"},{"slug":"summary","num":"","title":"Summary","url":"/notes/block-diffusion-rooflines-6f924020/summary/"},{"slug":"setup","num":"1","title":"Setup and the gain","url":"/notes/block-diffusion-rooflines-6f924020/setup/"},{"slug":"linear","num":"2","title":"Weights and cache","url":"/notes/block-diffusion-rooflines-6f924020/linear/"},{"slug":"calculator","num":"3","title":"Throughput calculator","url":"/notes/block-diffusion-rooflines-6f924020/calculator/"},{"slug":"examples","num":"4","title":"Exercises","url":"/notes/block-diffusion-rooflines-6f924020/examples/"},{"slug":"effective","num":"5","title":"Measured ceilings and routing","url":"/notes/block-diffusion-rooflines-6f924020/effective/"},{"slug":"stack","num":"6","title":"The stock engine: where a step's time goes","url":"/notes/block-diffusion-rooflines-6f924020/stack/"},{"slug":"kernels","num":"7","title":"Kernels that close the gap","url":"/notes/block-diffusion-rooflines-6f924020/kernels/"},{"slug":"bound","num":"8","title":"The measured gain against the bound","url":"/notes/block-diffusion-rooflines-6f924020/bound/"},{"slug":"conclusion","num":"9","title":"Conclusion","url":"/notes/block-diffusion-rooflines-6f924020/conclusion/"},{"slug":"related","num":"","title":"Related work","url":"/notes/block-diffusion-rooflines-6f924020/related/"},{"slug":"symbols","num":"A","title":"Symbols","url":"/notes/block-diffusion-rooflines-6f924020/symbols/"},{"slug":"defects","num":"B","title":"Engine defects","url":"/notes/block-diffusion-rooflines-6f924020/defects/"}],"current":"related"}</script>
+
+<script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
+<script defer src="/assets/roofline/note.js?v=be75e74258"></script>
+<script defer src="/assets/roofline/figures.js?v=508ff0cad0"></script>
+<script defer src="/assets/roofline/symbols.js?v=0c98bb4f9a"></script>
+<script defer src="/assets/roofline/reading.js?v=7cbeb4245d"></script>
+
+<div class="bdr book-chapter" id="top">
+<noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
+<p class="book-part">The related work of <a href="/notes/block-diffusion-rooflines-6f924020/">Block Diffusion Rooflines</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/conclusion/" rel="prev">9 · Conclusion</a></span><span class="bl-row">Next: <a href="/notes/block-diffusion-rooflines-6f924020/symbols/" rel="next">A · Symbols</a></span></span></p>
+<section class="bdr-col" id="related">
+  <p class="chapter-intro">This blogpost adds to prior work a closed form of the bound over batch, context, canvas and accelerator, the expert and selection penalties, sparse attention, and an attribution of the measured gap to kernels.</p>
+  <ul>
+    <li>
+<b>Diffusion against autoregressive decoding.</b> The <a href="https://arxiv.org/abs/2608.00146" rel="external nofollow noopener" target="_blank">DiffusionGemma technical report</a> (2026) measures this model against Gemma 4 on an H100 in FP8. At batch 1 it reports 7.1 times the throughput of AR decoding and 4.8 times that of AR decoding with multi-token prediction, and AR overtakes it near 32 concurrent requests. It attributes the 3.2 times slower step of TD to three operations: canvas attention, which runs on FlashAttention 4 and is about 4 times slower than the single-token decode attention of AR; sampling over the logits of the whole canvas (3.06 ms against 0.56 ms); and about 84 distinct experts per canvas and MoE layer against 8 per AR token, which makes the MoE kernel 4.3 times slower. Its gain is the tokens per forward pass divided by this slowdown, the measured counterpart of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>). <a href="https://arxiv.org/abs/2606.14620" rel="external nofollow noopener" target="_blank">Asaria et al. (2026)</a> find that DiffusionGemma commits tokens in large simultaneous groups, late in its step budget, with a partial left-to-right bias. <a href="https://arxiv.org/abs/2510.04146" rel="external nofollow noopener" target="_blank">Kim et al. (2025)</a> combine a roofline analysis with profiling of LLaDA-8B against LLaMA-3-8B: AR models batch better, and block-wise decoding makes arithmetic intensity independent of the generation length. <a href="https://arxiv.org/abs/2510.18480" rel="external nofollow noopener" target="_blank">Peng et al. (2025)</a> find AR faster than open diffusion models in most settings, with the gains of caching and parallel decoding mostly at small batch and shrinking as the batch grows, and <a href="https://arxiv.org/abs/2505.22618" rel="external nofollow noopener" target="_blank">Fast-dLLM</a> reports that the throughput of LLaDA stops growing beyond batch 8. <a href="https://arxiv.org/abs/2605.24832" rel="external nofollow noopener" target="_blank">Optimus</a> observes that fixed-size blocks saturate the accelerator early under load and chooses the number of positions denoised per pass at run time, and <a href="https://arxiv.org/abs/2601.23278" rel="external nofollow noopener" target="_blank">FOCUS</a> (Liang et al., 2026) observes that most FLOPs of a pass go to positions that do not commit in it and evicts them, which raises the effective batch. On an H200, <a href="https://arxiv.org/abs/2608.23807" rel="external nofollow noopener" target="_blank">Amin et al. (2026)</a> find that GPU compute is 24% of the wall-clock time of a single LLaDA-8B request, the rest being CPU dispatch. <a href="https://arxiv.org/abs/2502.09622" rel="external nofollow noopener" target="_blank">Feng et al. (2025)</a> prove that, under a sequence-level error metric, the steps of masked diffusion must grow linearly with the length, which removes its advantage over AR.</li>
+    <li>
+<b>Block diffusion models.</b> Block diffusion (<a href="https://arxiv.org/abs/2503.09573" rel="external nofollow noopener" target="_blank">Arriola et al., 2025</a>) denoises one block at a time over the KV cache of the previous blocks. <a href="https://arxiv.org/abs/2510.06303" rel="external nofollow noopener" target="_blank">SDAR</a>, <a href="https://arxiv.org/abs/2509.26328" rel="external nofollow noopener" target="_blank">Fast-dLLM v2</a> and <a href="https://arxiv.org/abs/2512.15745" rel="external nofollow noopener" target="_blank">LLaDA2.0</a> convert AR checkpoints into block diffusion models, SDAR up to a 30B MoE and LLaDA2.0 up to a 100B MoE, and <a href="https://arxiv.org/abs/2602.08676" rel="external nofollow noopener" target="_blank">LLaDA2.1</a> adds token editing; <a href="https://arxiv.org/abs/2509.24389" rel="external nofollow noopener" target="_blank">LLaDA-MoE</a>, a masked diffusion MoE trained from scratch, decodes block by block, and <a href="https://arxiv.org/abs/2611.24636" rel="external nofollow noopener" target="_blank">Clover-35B-A3B</a> (DiffuSpace, 2026) combines block diffusion with Gated DeltaNet layers. <a href="https://arxiv.org/abs/2508.02193" rel="external nofollow noopener" target="_blank">Seed Diffusion</a>, <a href="https://arxiv.org/abs/2506.17298" rel="external nofollow noopener" target="_blank">Mercury</a> and <a href="https://deepmind.google/models/gemini-diffusion/" rel="external nofollow noopener" target="_blank">Gemini Diffusion</a> report output speeds between about 700 and 2,100 tokens per second, without their batch sizes. These models differ in how a finished block enters the KV cache. DiffusionGemma runs a commit pass (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>); <a href="https://arxiv.org/abs/2509.04185" rel="external nofollow noopener" target="_blank">Set Block Decoding</a>, <a href="https://arxiv.org/abs/2506.01928" rel="external nofollow noopener" target="_blank">Eso-LMs</a> and <a href="https://arxiv.org/abs/2512.22737" rel="external nofollow noopener" target="_blank">WeDLM</a> keep attention causal so that committed tokens are cached exactly; <a href="https://arxiv.org/abs/2508.09192" rel="external nofollow noopener" target="_blank">D2F</a> and <a href="https://arxiv.org/abs/2606.29215" rel="external nofollow noopener" target="_blank">Multi-Block Diffusion</a> start the next blocks before the current one is finished.</li>
+    <li>
+<b>Tokens per forward pass.</b> Adaptive samplers commit a variable number of positions per pass: a confidence threshold (<a href="https://arxiv.org/abs/2505.22618" rel="external nofollow noopener" target="_blank">Fast-dLLM</a>), an entropy bound (<a href="https://arxiv.org/abs/2505.24857" rel="external nofollow noopener" target="_blank">Ben-Hamu et al., 2025</a>; DiffusionGemma's own sampler is of this kind), a small AR model (<a href="https://arxiv.org/abs/2506.00413" rel="external nofollow noopener" target="_blank">APD</a>), revocable commits (<a href="https://arxiv.org/abs/2507.18578" rel="external nofollow noopener" target="_blank">WINO</a>), early stopping (<a href="https://arxiv.org/abs/2508.19982" rel="external nofollow noopener" target="_blank">Prophet</a>), learned policies (<a href="https://arxiv.org/abs/2509.26488" rel="external nofollow noopener" target="_blank">dParallel</a>, <a href="https://arxiv.org/abs/2509.25188" rel="external nofollow noopener" target="_blank">Learn2PD</a>, <a href="https://arxiv.org/abs/2512.09106" rel="external nofollow noopener" target="_blank">Jazbec et al., 2025</a>, <a href="https://arxiv.org/abs/2610.35804" rel="external nofollow noopener" target="_blank">dSpark</a>), lookahead branches (<a href="https://arxiv.org/abs/2512.16229" rel="external nofollow noopener" target="_blank">LoPA</a>, which reports that confidence thresholds reach 1 to 3 tokens per pass) and soft parallel decoding (<a href="https://arxiv.org/abs/2604.08302" rel="external nofollow noopener" target="_blank">DMax</a>). <a href="https://arxiv.org/abs/2603.25702" rel="external nofollow noopener" target="_blank">S2D2</a> and <a href="https://arxiv.org/abs/2510.04147" rel="external nofollow noopener" target="_blank">SSD</a> add self-speculation to diffusion models, and <a href="https://arxiv.org/abs/2610.22543" rel="external nofollow noopener" target="_blank">SPOT</a> adds a small drafter that predicts the order in which positions commit. All of them make the tokens per forward pass, fixed at 17.1 here, a variable traded against quality.</li>
+    <li>
+<b>Caching and long context.</b> Approximate caches reuse keys, values or features of positions that change little between passes: <a href="https://arxiv.org/abs/2505.15781" rel="external nofollow noopener" target="_blank">dKV-Cache</a>, <a href="https://arxiv.org/abs/2506.06295" rel="external nofollow noopener" target="_blank">dLLM-Cache</a>, <a href="https://arxiv.org/abs/2510.14973" rel="external nofollow noopener" target="_blank">Elastic-Cache</a>, <a href="https://arxiv.org/abs/2509.23094" rel="external nofollow noopener" target="_blank">d2Cache</a> and <a href="https://arxiv.org/abs/2508.02558" rel="external nofollow noopener" target="_blank">Sparse-dLLM</a>. At long context, where every denoising pass reads the KV cache (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>), <a href="https://arxiv.org/abs/2602.05305" rel="external nofollow noopener" target="_blank">FlashBlock</a> reuses the attention to positions outside the block across passes, <a href="https://arxiv.org/abs/2602.14209" rel="external nofollow noopener" target="_blank">MAGE</a> and <a href="https://arxiv.org/abs/2606.21633" rel="external nofollow noopener" target="_blank">HERALD</a> reuse one top-k subset of the cache for all passes of a block, and <a href="https://arxiv.org/abs/2610.06996" rel="external nofollow noopener" target="_blank">MaskAhead</a> evicts cache entries. <a href="https://arxiv.org/abs/2609.26796" rel="external nofollow noopener" target="_blank">Flash-dLLM</a> finds that, once keys and values are cached, memory traffic is a dominant bottleneck of diffusion decoding.</li>
+    <li>
+<b>Serving.</b> <a href="https://arxiv.org/abs/2510.08666" rel="external nofollow noopener" target="_blank">dInfer</a> serves LLaDA-MoE on top of vLLM's backend, at over 1,100 tokens per second on HumanEval at batch 1 on eight H800s, and SGLang serves LLaDA2.0 (<a href="https://lmsys.org/blog/2025-12-19-diffusion-llm/" rel="external nofollow noopener" target="_blank">LMSYS, 2025</a>). <a href="https://arxiv.org/abs/2607.08930" rel="external nofollow noopener" target="_blank">BlockServe</a> batches requests continuously at block boundaries, <a href="https://arxiv.org/abs/2607.04206" rel="external nofollow noopener" target="_blank">Sangam</a> serves diffusion models with the AR serving stack, <a href="https://arxiv.org/abs/2606.29094" rel="external nofollow noopener" target="_blank">TeDiServe</a> schedules for latency targets, <a href="https://arxiv.org/abs/2610.00499" rel="external nofollow noopener" target="_blank">Zheng et al. (2026)</a> model the cost of a request over its output blocks and the denoising steps within each block, and <a href="https://arxiv.org/abs/2609.09748" rel="external nofollow noopener" target="_blank">Epoch</a> serves MoE block diffusion models by computing experts only for live positions.</li>
+    <li>
+<b>Speculative and multi-token decoding.</b> Blockwise parallel decoding (<a href="https://arxiv.org/abs/1811.03115" rel="external nofollow noopener" target="_blank">Stern et al., 2018</a>) and speculative decoding (<a href="https://arxiv.org/abs/2211.17192" rel="external nofollow noopener" target="_blank">Leviathan et al., 2023</a>; <a href="https://arxiv.org/abs/2302.01318" rel="external nofollow noopener" target="_blank">Chen et al., 2023</a>) commit several tokens per pass of an AR model by verifying a draft, and have the same accounting as TD: verifying a draft is a pass over several positions, and the gain is the accepted tokens per pass divided by the slowdown of that pass. Drafts come from token trees (<a href="https://arxiv.org/abs/2305.09781" rel="external nofollow noopener" target="_blank">SpecInfer</a>; <a href="https://arxiv.org/abs/2402.12374" rel="external nofollow noopener" target="_blank">Sequoia</a>, which sizes them for the hardware), extra heads (<a href="https://arxiv.org/abs/2401.10774" rel="external nofollow noopener" target="_blank">Medusa</a>), feature-level drafters (<a href="https://arxiv.org/abs/2401.15077" rel="external nofollow noopener" target="_blank">EAGLE</a>, <a href="https://arxiv.org/abs/2406.16858" rel="external nofollow noopener" target="_blank">EAGLE-2</a>, <a href="https://arxiv.org/abs/2503.01840" rel="external nofollow noopener" target="_blank">EAGLE-3</a>), multi-token prediction (<a href="https://arxiv.org/abs/2404.19737" rel="external nofollow noopener" target="_blank">Gloeckle et al., 2024</a>; <a href="https://arxiv.org/abs/2412.19437" rel="external nofollow noopener" target="_blank">DeepSeek-V3</a>, whose second token is accepted 85 to 90% of the time) and fixed-point iterations (<a href="https://arxiv.org/abs/2402.02057" rel="external nofollow noopener" target="_blank">lookahead decoding</a>, <a href="https://arxiv.org/abs/2403.00835" rel="external nofollow noopener" target="_blank">CLLMs</a>). As for TD, the gain shrinks with the batch: EAGLE-3 reports up to 6.5 times at small batch and 1.38 times the throughput at batch 64, <a href="https://arxiv.org/abs/2310.18813" rel="external nofollow noopener" target="_blank">Su et al. (2023)</a> find the best draft length to depend on the batch, and <a href="https://arxiv.org/abs/2404.15778" rel="external nofollow noopener" target="_blank">BASS</a> and <a href="https://arxiv.org/abs/2406.14066" rel="external nofollow noopener" target="_blank">TurboSpec</a> adapt speculation to batched serving. <a href="https://arxiv.org/abs/2408.11049" rel="external nofollow noopener" target="_blank">MagicDec</a> finds speculative decoding effective at large batch once the context exceeds a critical length at which KV-cache reads dominate, with a draft whose KV cache has a fixed size, the counterpart of the regime of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> in which attention dominates; <a href="https://arxiv.org/abs/2404.11912" rel="external nofollow noopener" target="_blank">TriForce</a> is its batch-1 precursor. Closest to our analysis, <a href="https://arxiv.org/abs/2610.40287" rel="external nofollow noopener" target="_blank">Ma et al. (2026)</a> measure on H100 and H200 that, at large batch, block drafters push verification past the ridge point into the compute-bound regime, where speculation costs energy instead of saving it. A canvas commits all its positions, which avoids the ragged acceptance across a batch that, according to <a href="https://arxiv.org/abs/2510.22876" rel="external nofollow noopener" target="_blank">Zhang et al. (2025)</a>, corrupts the outputs of common batched speculative decoding implementations. Diffusion models now serve as drafters (<a href="https://arxiv.org/abs/2408.05636" rel="external nofollow noopener" target="_blank">SpecDiff</a>, <a href="https://arxiv.org/abs/2510.02358" rel="external nofollow noopener" target="_blank">DiffuSpec</a>, <a href="https://arxiv.org/abs/2602.06036" rel="external nofollow noopener" target="_blank">DFlash</a>, <a href="https://arxiv.org/abs/2604.12989" rel="external nofollow noopener" target="_blank">DDTree</a>, <a href="https://arxiv.org/abs/2606.04446" rel="external nofollow noopener" target="_blank">D²SD</a>, <a href="https://arxiv.org/abs/2610.06011" rel="external nofollow noopener" target="_blank">D-Loop</a>, <a href="https://arxiv.org/abs/2608.08721" rel="external nofollow noopener" target="_blank">LibraSpec</a>), and one model can draft by diffusion and verify autoregressively (<a href="https://arxiv.org/abs/2511.08923" rel="external nofollow noopener" target="_blank">TiDAR</a>; <a href="https://arxiv.org/abs/2607.05722" rel="external nofollow noopener" target="_blank">Nemotron-Labs-Diffusion</a>, which also decodes by diffusion alone; <a href="https://arxiv.org/abs/2609.04010" rel="external nofollow noopener" target="_blank">Uno</a>, which samples exactly from the AR distribution).</li>
+    <li>
+<b>Experts touched by a pass.</b> <a href="https://arxiv.org/abs/2505.19645" rel="external nofollow noopener" target="_blank">MoESD</a> (2025) models the experts that a verification pass touches by assuming that tokens choose experts independently and uniformly, assumption (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>) of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>, and finds this count consistent with its measurements (its <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/#figure-1">Figure 1</a>). Verifying a draft touches more experts than one token (<a href="https://arxiv.org/abs/2506.20675" rel="external nofollow noopener" target="_blank">Cascade</a>, which reports 2 to 3 times the verification time), so <a href="https://arxiv.org/abs/2602.16052" rel="external nofollow noopener" target="_blank">MoE-Spec</a> caps the experts of a verification pass and <a href="https://arxiv.org/abs/2605.00342" rel="external nofollow noopener" target="_blank">EVICT</a> truncates the draft tree; <a href="https://arxiv.org/abs/2610.34440" rel="external nofollow noopener" target="_blank">Lan (2026)</a> writes the time of a step as bytes over the bandwidth of each kernel and finds that reading each distinct expert once pays, in llama.cpp and MLX, only from 5 to 8 tokens per pass, if at all. In batches of AR requests, the experts touched grow almost linearly with the batch (<a href="https://arxiv.org/abs/2411.08982" rel="external nofollow noopener" target="_blank">Lynx</a>), and routing tokens to experts that other requests already load cuts the time of the MoE layers (<a href="https://arxiv.org/abs/2511.02237" rel="external nofollow noopener" target="_blank">Oncescu et al., 2025</a>; <a href="https://arxiv.org/abs/2602.07265" rel="external nofollow noopener" target="_blank">XShare</a>). Routing is not independent: the <a href="https://arxiv.org/abs/2401.04088" rel="external nofollow noopener" target="_blank">Mixtral</a> report finds consecutive tokens choosing the same expert more often than chance beyond its first layer, <a href="https://arxiv.org/abs/2505.16056" rel="external nofollow noopener" target="_blank">Liang et al. (2025)</a> measure this local routing consistency across 20 MoE models, <a href="https://arxiv.org/abs/2402.01739" rel="external nofollow noopener" target="_blank">OpenMoE</a> finds routing determined mostly by the token's identity, and <a href="https://arxiv.org/abs/2401.08383" rel="external nofollow noopener" target="_blank">ExFlow</a>, <a href="https://arxiv.org/abs/2312.17238" rel="external nofollow noopener" target="_blank">Eliseev and Mazur (2023)</a> and <a href="https://arxiv.org/abs/2401.14361" rel="external nofollow noopener" target="_blank">MoE-Infinity</a> exploit such regularities to place, cache or prefetch experts. For MoE diffusion models, <a href="https://arxiv.org/abs/2602.08404" rel="external nofollow noopener" target="_blank">Wei et al. (2026)</a> observe that the masked positions of a block of SDAR-30B-A3B concentrate on a small set of experts; they route the newly accepted and likely-to-commit positions normally, restrict the other masked positions to the experts those chose and cache accepted positions, which lowers the distinct experts per pass from 55 to 34; <a href="https://arxiv.org/abs/2605.30876" rel="external nofollow noopener" target="_blank">Feng et al. (2026)</a> report that block decoding raises the count of distinct experts until MoE inference is memory-bound, and fine-tune LLaDA2.0-mini to route all positions of a block within one shared set of experts; <a href="https://arxiv.org/abs/2602.00879" rel="external nofollow noopener" target="_blank">Chen et al. (2026)</a> find the distinct experts growing almost linearly with the positions decoded in parallel. <a href="https://arxiv.org/abs/2605.20179" rel="external nofollow noopener" target="_blank">TIDE</a> and <a href="https://arxiv.org/abs/2608.01784" rel="external nofollow noopener" target="_blank">REFLEX</a> also exploit the structure of a block, and expert-choice routing sets the capacity of each expert by denoising step (<a href="https://arxiv.org/abs/2604.01622" rel="external nofollow noopener" target="_blank">Zhang et al., 2026</a>). <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 5</a> measures this dependence for DiffusionGemma and its effect on the bound.</li>
+    <li>
+<b>Rooflines and cost models of inference.</b> The roofline model has cache-aware (<a href="https://doi.org/10.1109/L-CA.2013.6" rel="external nofollow noopener" target="_blank">Ilic et al., 2014</a>), hierarchical (<a href="https://doi.org/10.1002/cpe.5547" rel="external nofollow noopener" target="_blank">Yang et al., 2020</a>) and instruction-based (<a href="https://doi.org/10.1109/PMBS49563.2019.00007" rel="external nofollow noopener" target="_blank">Ding and Williams, 2019</a>) variants for GPUs; <a href="https://arxiv.org/abs/2009.05257" rel="external nofollow noopener" target="_blank">Yang et al. (2021)</a> place each kernel of a deep-learning workload on the hierarchical roofline, as <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 6</a> does for the kernels of a decoding step. Empirical ceilings come from the Roofline Toolkit (<a href="https://doi.org/10.1007/978-3-319-17248-4_7" rel="external nofollow noopener" target="_blank">Lo et al., PMBS 2014</a>), now the Empirical Roofline Toolkit, and <a href="https://doi.org/10.1109/IPDPS.2013.77" rel="external nofollow noopener" target="_blank">Choi et al. (2013)</a> extend the model to energy. For transformers, <a href="https://arxiv.org/abs/2211.05102" rel="external nofollow noopener" target="_blank">Pope et al. (2022)</a> and <a href="https://jax-ml.github.io/scaling-book/" rel="external nofollow noopener" target="_blank">Austin et al. (2025)</a> give the standard accounting, and <a href="https://arxiv.org/abs/2402.16363" rel="external nofollow noopener" target="_blank">LLM-Viewer</a> (Yuan et al., 2024), <a href="https://arxiv.org/abs/2312.03134" rel="external nofollow noopener" target="_blank">LLMCompass</a>, <a href="https://arxiv.org/abs/2405.05465" rel="external nofollow noopener" target="_blank">Vidur</a>, <a href="https://arxiv.org/abs/2406.01698" rel="external nofollow noopener" target="_blank">GenZ</a> and <a href="https://arxiv.org/abs/2507.14397" rel="external nofollow noopener" target="_blank">LIMINAL</a> model or simulate inference on given hardware. <a href="https://arxiv.org/abs/2403.14123" rel="external nofollow noopener" target="_blank">Gholami et al. (2024)</a> document the growing gap between compute and memory bandwidth, <a href="https://arxiv.org/abs/2503.08311" rel="external nofollow noopener" target="_blank">Recasens et al. (2025)</a> find large-batch decoding still memory-bound, and <a href="https://arxiv.org/abs/2609.12923" rel="external nofollow noopener" target="_blank">Siavashi et al. (2026)</a> trace the low utilisation of small decode GEMMs on Hopper to its 64-row tensor-core fragments. <a href="https://arxiv.org/abs/2311.18677" rel="external nofollow noopener" target="_blank">Splitwise</a> and <a href="https://arxiv.org/abs/2401.09670" rel="external nofollow noopener" target="_blank">DistServe</a> separate the compute-bound prefill from the memory-bound decode; in intensity, a denoising pass over a canvas lies between the two. Attention with several queries per key, from <a href="https://arxiv.org/abs/1911.02150" rel="external nofollow noopener" target="_blank">MQA</a> and <a href="https://arxiv.org/abs/2305.13245" rel="external nofollow noopener" target="_blank">GQA</a> to <a href="https://arxiv.org/abs/2405.04434" rel="external nofollow noopener" target="_blank">MLA</a>, a shared prefix (<a href="https://arxiv.org/abs/2402.05099" rel="external nofollow noopener" target="_blank">Hydragen</a>) or several query positions per sequence (<a href="https://arxiv.org/abs/2505.21487" rel="external nofollow noopener" target="_blank">Zadouri et al., 2025</a>), raises intensity by the same argument as a canvas reading one KV cache, and <a href="https://arxiv.org/abs/2504.02263" rel="external nofollow noopener" target="_blank">MegaScale-Infer</a> notes that experts receive too few tokens at inference to be compute-bound.</li>
+    <li>
+<b>Sparse attention.</b> <a href="https://arxiv.org/abs/2502.11089" rel="external nofollow noopener" target="_blank">NSA</a>, <a href="https://arxiv.org/abs/2502.13189" rel="external nofollow noopener" target="_blank">MoBA</a> and the DeepSeek Sparse Attention of <a href="https://arxiv.org/abs/2512.02556" rel="external nofollow noopener" target="_blank">DeepSeek-V3.2</a> let each query read a subset of the KV cache. The indexer that selects this subset still scans the whole cache: <a href="https://arxiv.org/abs/2603.12201" rel="external nofollow noopener" target="_blank">IndexCache</a> reuses its selection across layers, and <a href="https://arxiv.org/abs/2611.03768" rel="external nofollow noopener" target="_blank">Dilbaz et al. (2026)</a> find that it dominates the decode time of DeepSeek Sparse Attention at long context.</li>
+    <li>
+<b>Measurement and power.</b> <a href="https://arxiv.org/abs/2501.12084" rel="external nofollow noopener" target="_blank">Luo et al. (2025)</a> microbenchmark Hopper on an H800 PCIe, and <a href="https://arxiv.org/abs/2512.02189" rel="external nofollow noopener" target="_blank">Jarmusch et al. (2025)</a> compare the B200 with the H200. <a href="https://foci.uw.edu/papers/asplos24-llmpower.pdf" rel="external nofollow noopener" target="_blank">Patel et al. (2024)</a> characterise the power draw of LLM inference on A100s under power capping and frequency locking, <a href="https://arxiv.org/abs/2505.06371" rel="external nofollow noopener" target="_blank">ML.ENERGY</a> measures the energy of inference across 40 models, and <a href="https://arxiv.org/abs/2208.11035" rel="external nofollow noopener" target="_blank">Sinha et al. (2022)</a> find GPUs of one model differing in speed by 8% on average because of power management, a reason to measure clocks rather than assume them.</li>
+    <li>
+<b>Kernels.</b> The kernels of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">Part 7</a> build on vLLM and PagedAttention (<a href="https://arxiv.org/abs/2309.06180" rel="external nofollow noopener" target="_blank">Kwon et al., 2023</a>), FlashAttention (<a href="https://arxiv.org/abs/2205.14135" rel="external nofollow noopener" target="_blank">1</a>, <a href="https://arxiv.org/abs/2307.08691" rel="external nofollow noopener" target="_blank">2</a>, <a href="https://arxiv.org/abs/2407.08608" rel="external nofollow noopener" target="_blank">3</a>, <a href="https://arxiv.org/abs/2603.05451" rel="external nofollow noopener" target="_blank">4</a>), <a href="https://crfm.stanford.edu/2023/10/12/flashdecoding.html" rel="external nofollow noopener" target="_blank">Flash-Decoding</a>, which splits the KV cache across thread blocks, and <a href="https://arxiv.org/abs/2501.01005" rel="external nofollow noopener" target="_blank">FlashInfer</a>. <a href="https://arxiv.org/abs/2412.05496" rel="external nofollow noopener" target="_blank">FlexAttention</a> compiles block-causal masks, the masks of block diffusion training; <a href="https://arxiv.org/abs/2410.18038" rel="external nofollow noopener" target="_blank">POD-Attention</a> runs prefill and decode attention on the same SM, and <a href="https://arxiv.org/abs/2404.00242" rel="external nofollow noopener" target="_blank">DeFT</a> attends a tree of queries to a shared prefix. For the experts, <a href="https://arxiv.org/abs/2211.15841" rel="external nofollow noopener" target="_blank">MegaBlocks</a> provides block-sparse kernels, and <a href="https://arxiv.org/abs/2403.08245" rel="external nofollow noopener" target="_blank">ScatterMoE</a> and <a href="https://github.com/deepseek-ai/DeepGEMM" rel="external nofollow noopener" target="_blank">DeepGEMM</a> grouped GEMMs, the last with a masked layout for decoding under CUDA graphs, and a <a href="https://pytorch.org/blog/accelerating-moe-model/" rel="external nofollow noopener" target="_blank">PyTorch study</a> tunes vLLM's fused MoE kernel for decode shapes. <a href="https://arxiv.org/abs/2512.14080" rel="external nofollow noopener" target="_blank">SonicMoE</a> fuses the gather into the loads of the up-projection and the activation into its epilogue, with the reduction in a separate kernel, and <a href="https://arxiv.org/abs/2609.04244" rel="external nofollow noopener" target="_blank">MonoMoE</a> fuses a whole MoE layer for decoding into one persistent kernel tiled over expert weights, 1.54 times faster than vLLM's grouped GEMM on an H200. FlashMLA's <a href="https://github.com/deepseek-ai/FlashMLA/blob/70b9468520615ee9407d42bfcdaa427be4c715ca/docs/20250422-new-kernel-deep-dive.md" rel="external nofollow noopener" target="_blank">kernel write-up</a> handles a 512-dimensional value head by splitting the output between two warpgroups, its release reaches 660 TFLOP/s on an H800 SXM5, and the write-up reports the clock throttling under load that <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 5</a> measures; we did not compare against it here. Launch overheads motivate megakernels (<a href="https://hazyresearch.stanford.edu/blog/2025-05-27-no-bubbles" rel="external nofollow noopener" target="_blank">Spector et al., 2025</a>; <a href="https://arxiv.org/abs/2512.22219" rel="external nofollow noopener" target="_blank">MPK</a>), though <a href="https://arxiv.org/abs/2611.00495" rel="external nofollow noopener" target="_blank">Qiang et al. (2026)</a> rebuild two megakernels as separate kernels with programmatic dependent launch and come within 3.4% of them or match them. For diffusion models, <a href="https://arxiv.org/abs/2611.21852" rel="external nofollow noopener" target="_blank">Samrat and Kompella (2026)</a> find that, once weights are quantised, the sampling pipeline over the logits of the whole canvas takes more decode time than the expert GEMMs for a 26B MoE diffusion model at batch 1 on a GB10, the traffic that Exercise 4 counts.</li>
+  </ul>
+</section>
+<nav class="book-nav" aria-label="Chapters"><a class="prev" href="/notes/block-diffusion-rooflines-6f924020/conclusion/"><span>Previous</span>9 · Conclusion</a><a class="next" href="/notes/block-diffusion-rooflines-6f924020/symbols/"><span>Next</span>A · Symbols</a></nav>
+<section class="book-comments" id="bdr-comments" data-repo="vdeborto/vdeborto.github.io" data-repo-id="MDEwOlJlcG9zaXRvcnkxMTY1OTk1ODA=" data-category="Announcements" data-category-id="DIC_kwDOBvMrHM4DLMnm" data-term="Block Diffusion Rooflines · Related work">
+  <h3 id="s-comments">Comments</h3>
+  <div class="comments-frame"></div>
+  <noscript><p class="small">The comment thread needs JavaScript.</p></noscript>
+</section>
+</div>
+
+
+  </article>
+
+  
+
+  
+    
+
+
+  
+</div>
+
+      
+    </div>
+
+    <!-- Footer -->
+    
+
+
+  <footer class="sticky-bottom mt-5" role="contentinfo">
+    
+
+    <div class="container">
+      
+  © Copyright 2026
+  Valentin
+  
+  De Bortoli. Built with <a href="https://jekyllrb.com/" target="_blank" rel="external nofollow noopener">Jekyll</a> and the <a href="https://github.com/alshedivat/al-folio" rel="external nofollow noopener" target="_blank">al-folio</a> theme. Hosted on <a href="https://pages.github.com/" target="_blank" rel="external nofollow noopener">GitHub Pages</a>.
+
+  
+  
+    Last updated: November 29, 2026.
+  
+
+    </div>
+  </footer>
+
+
+
+    <!-- JavaScripts -->
+    <script>
+  window.alFolio = {
+    compatBootstrap: false
+  };
+</script>
+
+<!-- Core navigation/runtime scripts -->
+<script src="/assets/js/nav-toggle.js?v=141bd79a73ebc0f0b6ea58e440ae79fc"></script>
+
+
+
+  <!-- Masonry & imagesLoaded -->
+  <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js" integrity="sha256-htrLFfZJ6v5udOG+3kNLINIKh2gvoKqwEhHYfTTMICc=" crossorigin="anonymous"></script>
+  <script defer src="/assets/js/masonry.js?v=e49affc7bd2646f6acdad1dbe02c2359" type="text/javascript"></script>
+
+
+
+  <!-- Charts and Diagrams -->
+  
+
+
+
+
+
+
+
+  <!-- Math and Tikzjax -->
+  
+<script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script>
+<script src="/assets/al_math/js/mathjax-setup.js"></script>
+
+
+
+
+
+<!-- Tooltips & popovers runtime -->
+<script src="/assets/js/tooltips-setup.js?v=fe487e99db6c43751e6e7bdb2d6a0611"></script>
+
+
+
+
+
+
+<!-- Load Common JS -->
+<script src="/assets/js/no_defer.js?v=53b1b1a645525975c963ce8bf8bfefcf"></script>
+<script defer src="/assets/js/common.js?v=87baac90f765f2f3362dcf6aaf312a8a"></script>
+<script defer src="/assets/js/copy_code.js?v=c8a01c11a92744d44b093fc3bda915df" type="text/javascript"></script>
+
+<!-- Jupyter Open External Links New Tab -->
+<script defer src="/assets/js/jupyter_new_tab.js?v=896d254890d9b47f0281f63bfccf0dee"></script>
+
+<!-- Badges -->
+
+  <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script>
+
+
+  <script async src="https://badge.dimensions.ai/badge.js"></script>
+
+
+
+
+  <!-- Analytics -->
+  
+
+
+
+
+
+  <!-- Image Features -->
+  
+<!-- Medium Zoom JS -->
+<script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js" integrity="sha256-ZgMyDAIYDYGxbcpJcfUnYwNevG/xi9OHKaR/8GK+jWc=" crossorigin="anonymous"></script>
+<script defer src="/assets/al_img_tools/js/zoom.js"></script>
+
+
+
+
+
+  <!-- Scrolling Progress Bar -->
+  <script defer src="/assets/js/progress-bar.js?v=499464c5c63ced6cf7ad62509f1e2610" type="text/javascript"></script>
+
+
+
+
+
+  <!-- Back to Top -->
+  
+  
+  
+    <script src="https://cdn.jsdelivr.net/npm/vanilla-back-to-top@7.2.1/dist/vanilla-back-to-top.min.js" integrity="sha256-uMJJ3EoTyfRBoTbR+lrfu1uRQ87RZG8AR3cVNuQVeFg=" crossorigin="anonymous"></script>
+  
+  <script>
+    addBackToTop();
+  </script>
+
+
+
+  <!-- Search -->
+  
+    
+<script type="module" src="/assets/al_search/js/search/ninja-keys.min.js"></script>
+<ninja-keys hidebreadcrumbs noautoloadmdicons placeholder="Type to start searching"></ninja-keys>
+<script src="/assets/al_search/js/search-setup.js"></script>
+<script>
+// get the ninja-keys element
+const ninja = document.querySelector('ninja-keys');
+
+// add the home and posts menu items
+ninja.data = [{
+    id: "nav-about",
+    title: "about",
+    section: "Navigation",
+    handler: () => {
+      window.location.href = "/";
+    },
+  },{id: "nav-publications",
+          title: "publications",
+          description: "Everything, newest first. Use the filter to search titles, authors and venues.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/publications/";
+          },
+        },{id: "nav-teaching",
+          title: "teaching",
+          description: "Course materials from teaching in Paris, 2015–2018.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/teaching/";
+          },
+        },{id: "news-distributional-diffusion-models-with-scoring-rules-accepted-at-icml-2025",
+          title: 'Distributional Diffusion Models with Scoring Rules accepted at ICML 2025.',
+          description: "",
+          section: "News",},{id: "news-three-papers-accepted-at-neurips-2025-on-inference-time-annealing-memorization-in-diffusion-models-and-proximal-mcmc-for-non-log-concave-sampling",
+          title: 'Three papers accepted at NeurIPS 2025, on inference-time annealing, memorization in diffusion models,...',
+          description: "",
+          section: "News",},{id: "news-the-diffusiongemma-technical-report-is-out",
+          title: 'The DiffusionGemma technical report is out.',
+          description: "",
+          section: "News",},{id: "news-simplex-diffusion-models-is-out-diffusion-on-the-probability-simplex-that-retains-uncertainty-during-discrete-denoising",
+          title: 'Simplex Diffusion Models is out — diffusion on the probability simplex that retains...',
+          description: "",
+          section: "News",},{id: "news-mass-spec-skills-for-google-antigravity-is-out-gemini-agents-that-identify-molecules-from-tandem-mass-spectra-recovering-the-exact-structure-in-about-97-of-attempts-on-a-100-compound-benchmark",
+          title: 'Mass Spec Skills for Google Antigravity is out: Gemini agents that identify molecules...',
+          description: "",
+          section: "News",},{
+        id: 'social-cv',
+        title: 'CV',
+        section: 'Socials',
+        handler: () => {
+          window.open("/assets/pdf/cv.pdf", "_blank");
+        },
+      },{
+        id: 'social-email',
+        title: 'email',
+        section: 'Socials',
+        handler: () => {
+          window.open("mailto:%76%61%6C%65%6E%74%69%6E.%64%65%62%6F%72%74%6F%6C%69@%67%6D%61%69%6C.%63%6F%6D", "_blank");
+        },
+      },{
+        id: 'social-github',
+        title: 'GitHub',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://github.com/vdeborto", "_blank");
+        },
+      },{
+        id: 'social-scholar',
+        title: 'Google Scholar',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://scholar.google.com/citations?user=dn_F9I4AAAAJ", "_blank");
+        },
+      },{
+        id: 'social-rss',
+        title: 'RSS Feed',
+        section: 'Socials',
+        handler: () => {
+          window.open("/feed.xml", "_blank");
+        },
+      },{
+      id: 'light-theme',
+      title: 'Change theme to light',
+      description: 'Change the theme of the site to Light',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("light");
+      },
+    },
+    {
+      id: 'dark-theme',
+      title: 'Change theme to dark',
+      description: 'Change the theme of the site to Dark',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("dark");
+      },
+    },
+    {
+      id: 'system-theme',
+      title: 'Use system default theme',
+      description: 'Change the theme of the site to System Default',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("system");
+      },
+    },];
+
+</script>
+<script src="/assets/al_search/js/shortcut-key.js"></script>
+
+
+  
+
+
+
+
+
+
+
+
+  </body>
+</html>
