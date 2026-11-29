@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the website version of the Block Diffusion Rooflines note.
+"""Build the website version of the Decoding at the Ridge note (formerly Block Diffusion Rooflines).
 
 Source of truth for the text, the cost model and the calculator: the private repo
 ~/code/diffusion-roofline (site/block-diffusion-rooflines.html). This script turns that standalone
@@ -60,7 +60,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SLUG = "block-diffusion-rooflines-6f924020"
 BOOK = ROOT / "notes" / SLUG
 BASE = f"/notes/{SLUG}/"
-TITLE = "Block Diffusion Rooflines"
+TITLE = "Decoding at the Ridge"
 # (page slug, part number, title, source element id, one-line description); "" is the first page.
 CHAPTERS = [
     ("", "0", "Introduction", "intro", "why the question matters, the mental model, rooflines and gains, the measurement setting, related work and how the blogpost is organised."),
