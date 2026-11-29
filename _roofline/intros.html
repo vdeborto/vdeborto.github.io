@@ -59,7 +59,7 @@ Parts 5–8 measure the gain on one H200, in four steps:
 3. Part 7: what do kernels written to approach their rooflines change?
 4. Part 8: how does the measured gain compare with the bound?
 
-Proposition 1 takes the accelerator's rates from its datasheet and the experts each pass touches from assumption (A3). This chapter measures both, for DiffusionGemma and Gemma 4. The measured ceilings lower the bound at every point, and routing moves it most: up at small batch, down at large batch.
+Proposition 1 takes the accelerator's rates from its datasheet and the experts each pass touches from assumption (A3). This chapter measures both, for DiffusionGemma and Gemma 4. The measured ceilings lower the bound at every point, and routing moves it most, up at small batch and down at large batch (Part 8).
 <!-- intro:stack -->
 Part 5 gives a roofline time for each component of a forward pass; comparing it with the GPU needs a measured time for the same components. This chapter describes how roofscope splits the measured time of a pass in vLLM into these components, and measures how far each component of TD's step is from its roofline with vLLM's stock kernels. Three defects of the stock engine invalidate TD's timings; they are fixed in every measurement of Parts 5–8, and Appendix B describes them.
 <!-- intro:kernels -->
