@@ -52,14 +52,16 @@ Therefore, in the rest of this blogpost, *we do not concern ourselves with discu
   I am not an expert on these topics myself, and I hope that this blogpost serves as a gentle introduction for the curious reader.
 
 <!-- intro:effective -->
-Parts 5–8 measure the gain on one H200, in four steps:
+The previous section concludes our theoretical investigations of rooflines. We have derived theoretical throughput gains in Proposition 1. This proposition and all the adjacent theory is an ideal scenario. In Part 5-8, we confront our theory with the reality of inference engineering: 
 
-1. Part 5: what are the inputs of Proposition 1 on real hardware, i.e., the rates that one H200 sustains and the experts that each pass touches?
-2. Part 6: with vLLM's stock kernels, where does the time of a step go, and how far is each component from its roofline?
-3. Part 7: what do kernels written to approach their rooflines change?
-4. Part 8: how does the measured gain compare with the bound?
+1. Part 5: How do our assumptions hold against reality? More precisely, we measure empirical ceilings on hardware and discuss expert routing assumptions. 
+2. Part 6: How far is each component of the model from its theoretical roofline?
+3. Part 7: Can we design better kernels to close the gap between theory and practice?
+4. Part 8: Putting everything together to discuss the theoretical and the measured throughput gains. 
 
-Proposition 1 takes the accelerator's rates from its datasheet and the experts each pass touches from assumption (A3). This chapter measures both, for DiffusionGemma and Gemma 4. The measured ceilings lower the bound at every point, and routing moves it most, up at small batch and down at large batch (Part 8).
+In this section, we start by discussing some of the assumptions of Proposition 1. In particular, we discuss how realistic are the announced hardware ceilings from the practical ones. Then, we discuss expert routing in practice instead of assuming uniform and independent expert selection[^expert-sel].
+
+[^expert-sel]: We do not discuss any other sparsity selection issue such as sparse attention indexing in the case of DSA, since DiffusionGemma and Gemma 4 do not use such kernels. 
 <!-- intro:stack -->
 Part 5 gives a roofline time for each component of a forward pass; comparing it with the GPU needs a measured time for the same components. This chapter describes how roofscope splits the measured time of a pass in vLLM into these components, and measures how far each component of TD's step is from its roofline with vLLM's stock kernels. Three defects of the stock engine invalidate TD's timings; they are fixed in every measurement of Parts 5–8, and Appendix B describes them.
 <!-- intro:kernels -->

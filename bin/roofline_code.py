@@ -21,7 +21,7 @@ from pygments.token import STANDARD_TYPES
 
 REPO = "vdeborto/roofscope"
 CLONE = Path.home() / "code/roofscope"
-SHA = "8ef00402eb8bf26b7c825c89f108f5397a59a3eb"
+SHA = "35877fe200f3bb12484cb78073097034b7e791b4"
 GH = f"https://github.com/{REPO}"
 # While the repository is private its GitHub links would 404 for readers: print the commit and
 # line numbers as plain text, and set PUBLIC = True (then rebuild) once it is public.
@@ -79,7 +79,7 @@ def mark_mentions(html: str, uid: str) -> str:
 # name: (file, [(first-line regex, last-line regex), ...], caption, open)
 CARDS = {
     "ceilings": ("roofscope/ert.py",
-                 [(r"^def sustained\(", r"^    return statistics\.median\(ts\)"),
+                 [(r"^def sustained\(", r"^    return statistics\.median\(t_per_call\)"),
                   (r"^def measure\(", r'^    return \{"t": t')],
                  "How the sustained rates of Definition 5 are timed: the median over three repeats of the mean "
                  "time per call over about half a second of back-to-back calls, with the SM clock and the power "
