@@ -1,0 +1,12 @@
+% Abstract of the PDF / Overleaf version (bin/build-roofline-latex.py copies it as is). Not on the website.
+% Every number is quoted from the book: Conclusion, "What we found".
+Block text diffusion (TD) commits a canvas of $b$ tokens per sequence after $S$ denoising passes and one commit pass, whereas autoregressive (AR) decoding commits one token per forward pass.
+Hence, TD spends about $S+1$ times more FLOPs per token than AR, but every byte that it reads from memory serves $b$ positions instead of one.
+We study when this trade makes TD faster than AR at inference.
+Under a roofline model, we show that the ratio of TD's throughput to AR's is
+$\Gamma = \min(\mathcal{I}^{\mathrm{TD}}, \mathcal{I}^\star)/\bigl(\omega \min(\mathcal{I}^{\mathrm{AR}}, \mathcal{I}^\star)\bigr)$,
+where $\omega$ is the number of forward passes per canvas, $\mathcal{I}^{\mathrm{AR}}$ and $\mathcal{I}^{\mathrm{TD}}$ are the arithmetic intensities of the two decoders and $\mathcal{I}^\star$ is the ridge point of the accelerator, and we write $\mathcal{I}^{\mathrm{TD}}/\mathcal{I}^{\mathrm{AR}}$ in terms of penalties for mixture-of-experts layers and sparse attention.
+For DiffusionGemma 26B-A4B on an H200 in BF16, with $b = 256$ and $S = 14$, this bound is largest, about 6.5, near batch 6; AR overtakes TD near batch 110; and at long context the bound tends to 1.72 at every batch.
+We then measure the gain of DiffusionGemma over Gemma 4 26B-A4B in vLLM on one H200 with FP8 weights: at context 1k, it is 7.0 at batch 1 and 1.04 at batch 32.
+Measured expert routing moves the bound the most; at batch 1, it raises the bound from 2.7 to 4.2.
+At the measured ceilings and routing, the measured gain equals the bound times the ratio of the two decoders' step efficiencies, which two new kernels, for the experts and for global attention, raise for TD.

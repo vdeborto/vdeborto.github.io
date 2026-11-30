@@ -1,0 +1,25 @@
+# Wording of the PDF / Overleaf version (bin/build-roofline-latex.py). The website is unchanged.
+#
+# One rule per line:   PATTERN => REPLACEMENT
+# PATTERN is a Python regular expression matched against each page's HTML (so it may span tags);
+# REPLACEMENT may be empty (the match is deleted) and may use \1, \2 for groups. Rules apply in order.
+# Whitespace in a pattern matches any run of whitespace. Lines starting with # are comments.
+# The build prints a note for every rule that no longer matches anything, so stale rules show up.
+
+# --- what the document is called ---
+\bblogpost's\b => paper's
+\bblogpost\b => paper
+
+# --- sentences that only make sense with JavaScript ---
+<p>You can click on any formula to see a definition of the symbols it uses\.</p> =>
+\s*Don't forget to click on a formula to get a reminder of the associated symbols!\s* =>
+\s*Hover or tap a cell for its values\. =>
+\s*In the other chapters, a click on a formula lists the symbols that it uses\. =>
+This page lists every symbol => This appendix lists every symbol
+Every symbol is defined on the <a href="([^"]*symbols/)">Symbols</a> page\. => Every symbol is defined in <a href="\1">Appendix A</a>.
+a click on a formula lists the symbols it uses, and the <a href="([^"]*symbols/)">Symbols</a> page lists them all\. => <a href="\1">Appendix A</a> lists every symbol, with its meaning and where it is introduced.
+and a calculator for any accelerator and model => and an online calculator for any accelerator and model
+we provide here a calculator to illustrate => we describe an online calculator that illustrates
+with folded solutions => with solutions
+or leave a comment if you have any questions => if you have any questions
+\s*Each box links to its chapter\. =>
