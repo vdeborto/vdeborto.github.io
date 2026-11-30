@@ -314,6 +314,9 @@ html { scroll-behavior: smooth; }
 @media (max-width: 700px) {
   .bdr .pfig-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .bdr .bdr-fig svg.pfig-wide { min-width: 560px; }
+  /* the pan-y rule above keeps sideways drags for the draggable markers; a figure that scrolls
+     sideways must let the finger pan it, or the swipe does nothing */
+  .bdr .bdr-fig .pfig-scroll svg { touch-action: auto; }
 }
 /* a wide practice figure leaves the column symmetrically, like the wide tables (the .bdr-fig
    margin shorthand above would otherwise reset the breakout's left margin) */
@@ -473,7 +476,7 @@ html { scroll-behavior: smooth; }
 .bdr .can-scroll:not(.at-start):not(.at-end) { -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 85%, transparent); mask-image: linear-gradient(to right, transparent, #000 12%, #000 85%, transparent); }
 @media (max-width: 600px) {
   .bdr .mapfig .chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .bdr .mapfig .chart > svg { min-width: 540px; }
+  .bdr .mapfig .chart > svg { min-width: 540px; touch-action: auto; }
   .bdr .mapfig .chart.can-scroll:not(.at-end) { -webkit-mask-image: linear-gradient(to right, #000 80%, transparent); mask-image: linear-gradient(to right, #000 80%, transparent); }
 }
 /* one caption style for every figure: serif, like the captions of figures.js */
