@@ -318,7 +318,7 @@
 <section class="bdr-col" id="gainbound">
   <p class="chapter-intro"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Parts 5</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">7</a> give the inputs of the bound and the measured time of every component of both decoders. We evaluate the bound at the measured inputs and compare it with the measured gain; their ratio is the ratio of the two decoders' efficiencies (<a class="xref" href="#prop8">Proposition 10</a>).</p>
   <h3 id="eff-bound">The bound at measured inputs</h3>
-  <p>We evaluate the exact accounting of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/calculator/">Part 3</a>, with the vocabulary head, activations and the KV cache, pass by pass at each measured point, with the kernel-by-kernel rule. Changing one input at a time gives three bounds (<a class="xref" href="#figure-41">Figure 41</a>):</p>
+  <p>The bound is the exact accounting of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/calculator/">Part 3</a> (vocabulary head, activations and KV cache included), evaluated pass by pass at each measured point with the kernel-by-kernel rule. Changing one input at a time gives three bounds (<a class="xref" href="#figure-41">Figure 41</a>):</p>
 
 <ul>
 <li>
@@ -334,18 +334,17 @@
     <p class="fig-title">Measured routing raises the bound at batch 1–2 and lowers it from batch 8 on.</p>
     <p class="fig-lede">Choose a context; hover over or tap a batch to read the three bounds.</p>
     <div data-mfig="ladder" data-series="a,b,c"></div>
-    <p class="fig-cap">Roofline bound on \(\Gamma\) against batch, with FP8 weights, at the measured points; each curve changes one input of the previous one. (a) the blogpost's exact accounting with datasheet rates and independent routing (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>); (b) the empirical ceilings of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 5</a>; (c) the expert counts measured in the same runs. The measured ceilings lower the bound at every point, by 0.08–0.53; the measured routing then raises it at batch 1–2, changes it by at most 0.06 at batch 4, and lowers it from batch 8 on. Below the parity line AR is faster. Missing points were not measured: the grid keeps \(BC \le 2^{21}\) tokens, and TD's batches at \((32, 64\text{k})\) and \((64, 16\text{k})\) did not fit in memory. The batch axis is logarithmic: the measured sizes 1, 2, 4, …, 64 are equally spaced.</p>
+    <p class="fig-cap">Roofline bound on \(\Gamma\) against batch, with FP8 weights, at the measured points; each curve changes one input of the previous one. Bounds (a)–(c) are defined in the text. Below the parity line AR is faster. Missing points were not measured: the grid keeps \(BC \le 2^{21}\) tokens, and TD's batches at \((32, 64\text{k})\) and \((64, 16\text{k})\) did not fit in memory. Logarithmic batch axis.</p>
   </div>
-  <p>The ceilings lower the bound at every point, from (a) to (b), to 0.88–0.97 of its value at batch 1 and to 0.76–0.88 from batch 8 on, where TD is compute-bound and AR is not. The measured routing then raises it, from (b) to (c), by a factor of 1.4–1.6 at batch 1, and lowers it to 0.68–0.78 of (b) from batch 32 on. At every context, bound (c) falls with the batch from batch 1, whereas up to context 16k bound (a) rises up to batch 4–8; at contexts 1k–4k, AR overtakes TD between batch 32 and 64 instead of beyond 64.</p>
+  <p>The ceilings lower the bound at every point, by up to a quarter where TD is compute-bound and AR is not. The measured routing then raises it at batch 1–2 and lowers it from batch 8 on. Hence bound (c) falls with the batch from batch 1, whereas up to context 16k bound (a) first rises up to batch 4–8, and at contexts 1k–4k AR overtakes TD between batch 32 and 64 instead of beyond 64.</p>
 
   <h3 id="kern-bound">A ratio of efficiencies</h3>
-  <p><a class="xref" href="#figure-42">Figure 42</a> compares bound (c) with the measured gain, and <a class="xref" href="#prop8">Proposition 10</a> relates the two through the step efficiencies of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/#def6">Definition 6</a>.</p>
   <div class="bdr-fig pfig" id="fig-conc-maps">
     <div class="fig-k" id="figure-42">Figure 42 · interactive</div>
     <p class="fig-title">The measured gain exceeds the bound up to batch 8 and falls below it from batch 16 on.</p>
     <p class="fig-lede">Choose a context; hover over or tap a batch to read both.</p>
     <div data-mfig="ladder" data-series="c,d"></div>
-    <p class="fig-cap">The bound (c) of <a class="xref" href="#figure-41">Figure 41</a>, in black, and the measured gain (d), in magenta: TD's tokens per second over AR's at equal \(B\) and \(C\), medians of three repeats. <a class="xref" href="#prop8">Proposition 10</a> says why the two differ. The batch axis is logarithmic: the measured sizes 1, 2, 4, …, 64 are equally spaced.</p>
+    <p class="fig-cap">The bound (c) of <a class="xref" href="#figure-41">Figure 41</a>, in black, and the measured gain (d), in magenta: TD's tokens per second over AR's at equal \(B\) and \(C\), medians of three repeats. <a class="xref" href="#prop8">Proposition 10</a> says why the two differ. Logarithmic batch axis.</p>
   </div>
   <div class="box prop" id="prop8">
     <div class="bdr-title">
@@ -358,24 +357,13 @@
   <p>Hence the bound \(\Gamma_{\mathrm{roof}}\), a ratio of two empirical roofline times, bounds the measured gain in neither direction. Each roofline time is a lower bound on time, except in attention, whose ceiling is a reference rate (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 5</a>).</p>
   <div class="bdr-fig pfig" id="fig-conc-dev">
     <div class="fig-k" id="figure-43">Figure 43 · interactive</div>
-    <p class="fig-title">The bound is conservative while TD runs closer to its roofline than AR, up to batch 8, and optimistic from batch 16 on.</p>
+    <p class="fig-title">AR's step efficiency rises with the batch, while TD's stays near half.</p>
     <p class="fig-lede">Choose a context; hover over or tap a batch to read the two efficiencies and their ratio.</p>
     <div data-mfig="eff"></div>
-    <p class="fig-cap">Step efficiency \(\eta^X = \tau^X/t^X\) of each decoder, its empirical roofline time over its measured step time, medians of three repeats. By <a class="xref" href="#prop8">Proposition 10</a> the measured gain over the bound is \(\class{mj-td}{\eta^{\mathrm{TD}}}/\class{mj-ar}{\eta^{\mathrm{AR}}}\): the band between the curves is orange where the measured gain exceeds the bound and blue where it falls short. From batch 1 to the largest measured batch, AR's efficiency rises from 0.27–0.32 to 0.62–0.69, while TD's stays between 0.42 and 0.61. The batch axis is logarithmic: the measured sizes 1, 2, 4, …, 64 are equally spaced.</p>
+    <p class="fig-cap">Step efficiency \(\eta^X = \tau^X/t^X\) of each decoder, its empirical roofline time over its measured step time, medians of three repeats. By <a class="xref" href="#prop8">Proposition 10</a> the measured gain over the bound is \(\class{mj-td}{\eta^{\mathrm{TD}}}/\class{mj-ar}{\eta^{\mathrm{AR}}}\): the band between the curves is orange where the measured gain exceeds the bound and blue where it falls short. From batch 1 to the largest measured batch, AR's efficiency rises from 0.27–0.32 to 0.62–0.69, while TD's stays between 0.42 and 0.61. Logarithmic batch axis.</p>
   </div>
-  <p>The ratio of <a class="xref" href="#prop8">Proposition 10</a> falls with the batch:</p>
-
-<ul>
-<li>
-<strong>Up to batch 4:</strong> The ratio is 1.22–1.88.</li>
-<li>
-<strong>Batch 8:</strong> The ratio is 1.02–1.07, and the bound and the measured gain agree within 8%.</li>
-<li>
-<strong>From batch 16 on:</strong> The ratio is 0.80–0.94, and the bound exceeds the measurement by 6–24%.</li>
-</ul>
-
-  <p>Indeed, AR's step efficiency rises faster with the batch than TD's (<a class="xref" href="#figure-43">Figure 43</a>). AR's latency-bound small GEMMs, idle time and time outside the model weigh less as its batch grows, while TD's batch is already large in tokens at batch 1. Ratios near 1 mean that the two decoders run at similar fractions of their rooflines, about half, not that either is close to its roofline.</p>
-  <p>By <a class="xref" href="#prop8">Proposition 10</a>, a kernel that raises the efficiency of one decoder more than the other moves the measured gain by the ratio of the two changes. TD received a custom sampler (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/defects/">Appendix B</a>) and the two kernels of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">Part 7</a>, and AR none. Hence tuning AR's small GEMMs, idle time and time outside the model would lower the measured gain at small batch, where it now exceeds the bound.</p>
+  <p>The ratio of <a class="xref" href="#prop8">Proposition 10</a> falls with the batch, from 1.22–1.88 up to batch 4 to 1.02–1.07 at batch 8 and 0.80–0.94 from batch 16 on (<a class="xref" href="#figure-42">Figures 42</a> and <a class="xref" href="#figure-43">43</a>). Indeed, AR's step efficiency rises faster with the batch than TD's: AR's latency-bound small GEMMs, idle time and time outside the model weigh less as its batch grows, while TD's batch is already large in tokens at batch 1. Ratios near 1 mean that the two decoders run at similar fractions of their rooflines, about half, not that either is close to its roofline.</p>
+  <p>TD received a custom sampler (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/defects/">Appendix B</a>) and the two kernels of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">Part 7</a>, and AR none. By <a class="xref" href="#prop8">Proposition 10</a>, tuning AR's small GEMMs, idle time and time outside the model would lower the measured gain by the factor by which it raises AR's efficiency, above all at small batch, where the measured gain now exceeds the bound.</p>
 </section>
 <nav class="book-nav" aria-label="Chapters"><a class="prev" href="/notes/block-diffusion-rooflines-6f924020/kernels/"><span>Previous</span>7 · Kernels that close the gap</a><a class="next" href="/notes/block-diffusion-rooflines-6f924020/conclusion/"><span>Next</span>9 · Conclusion</a></nav>
 <section class="book-comments" id="bdr-comments" data-repo="vdeborto/vdeborto.github.io" data-repo-id="MDEwOlJlcG9zaXRvcnkxMTY1OTk1ODA=" data-category="Announcements" data-category-id="DIC_kwDOBvMrHM4DLMnm" data-term="Decoding at the Ridge · Part 8 · The measured gain against the bound">

@@ -389,7 +389,7 @@ While this blogpost is mostly self-contained, we warmly recommend the following 
     <p class="fig-title">The measured gain exceeds the roofline bound (a) up to batch 4 and falls below it from batch 8 on.</p>
     <p class="fig-lede">Choose a context; hover over or tap a batch to read the three bounds and the measured gain.</p>
     <div data-mfig="ladder" data-series="a,b,c,d"></div>
-    <p class="fig-cap">DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the roofline bound of the exact accounting with datasheet rates and independent routing (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>); (b) uses the ceilings measured on this H200; (c) also uses the expert counts measured in the same runs; (d), in magenta, is the gain measured in vLLM. The batch axis is logarithmic: the measured sizes 1, 2, 4, …, 64 are equally spaced.</p>
+    <p class="fig-cap">DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the roofline bound of the exact accounting with datasheet rates and independent routing (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>); (b) uses the ceilings measured on this H200; (c) also uses the expert counts measured in the same runs; (d), in magenta, is the gain measured in vLLM. Logarithmic batch axis.</p>
   </div>
   <p>All the practical chapters, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Parts 5</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">8</a>, are evaluated under a common setting.</p>
   <ul>
