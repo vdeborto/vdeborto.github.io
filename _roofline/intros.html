@@ -63,7 +63,7 @@ In this section, we start by discussing some of the assumptions of Proposition 1
 
 [^expert-sel]: We do not discuss any other sparsity selection issue such as sparse attention indexing in the case of DSA, since DiffusionGemma and Gemma 4 do not use such kernels. 
 <!-- intro:stack -->
-A measured step can be slower than its roofline for reasons that the cost model does not see: kernels that run below their ceilings, work outside the model, and time during which the GPU waits. To tell them apart, roofscope splits the measured time of a pass in vLLM into the components of Part 5, and we compare each component of TD's step with its roofline under vLLM's stock kernels. Three defects of the stock engine invalidate TD's timings; they are fixed in every measurement of Parts 5–8, and Appendix B describes them.
+A measured step can be slower than its roofline for reasons that the cost model does not see: kernels that run below their ceilings, work outside the model, and time during which the GPU waits. To tell them apart, roofscope splits the measured time of a pass in vLLM into five components, and we compare each component of TD's step with its roofline under vLLM's stock kernels. Three defects of the stock engine invalidate TD's timings; they are fixed in every measurement of Parts 5–8, and Appendix B describes them.
 <!-- intro:kernels -->
 With vLLM's stock kernels, two components of TD's step remain far below their rooflines (Part 6): the routed experts, and global attention at head dimension 512. We explain why each loses time, rewrite both kernels, and measure what the rewrites change in efficiency, throughput and quality.
 <!-- intro:bound -->
