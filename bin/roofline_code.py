@@ -81,11 +81,12 @@ CARDS = {
     "ceilings": ("roofscope/ert.py",
                  [(r"^def sustained\(", r"^    return statistics\.median\(t_per_call\)"),
                   (r"^def measure\(", r'^    return \{"t": t')],
-                 "How the sustained rates of the empirical ceilings are timed: the median over three repeats of the mean "
-                 "time per call over about half a second of back-to-back calls, with the SM clock and the power "
-                 "sampled every 50 ms by <code>nvidia-smi</code> meanwhile. The ceiling is the highest rate of any "
-                 "benchmark, except for attention; the FP8 and BF16 ceilings come from shorter bursts (CUDA-graph replays of about 2 ms, "
-                 "and 20 back-to-back GEMMs).", False),
+                 "How the sustained rates of the empirical ceilings are timed. As PyTorch's "
+                 "<a href=\"https://github.com/pytorch/pytorch/blob/main/torch/utils/benchmark/utils/timer.py\"><code>blocked_autorange</code></a> does, the function times blocks of back-to-back calls "
+                 "and keeps the median over blocks of the mean time per call; its three blocks last about 0.5 s each, so that the clock "
+                 "settles under the power cap. Meanwhile, <code>nvidia-smi</code> samples the SM clock and the power every 50 ms. "
+                 "The ceiling is the highest rate of any benchmark, except for attention; the FP8 and BF16 ceilings come from shorter "
+                 "bursts (CUDA-graph replays of about 2 ms, and 20 back-to-back GEMMs).", False),
     "routing": ("roofscope/routing.py",
                 [(r"^def _rs_routing_hist\(", r"^    tl\.atomic_add\("),
                  (r"^    def capture\(", r"^            _rs_routing_step\[")],
