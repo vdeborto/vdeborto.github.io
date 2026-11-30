@@ -944,7 +944,7 @@ def t_eta(d):
         rows.append(r)
     rows.append(["whole step", rng([v["step"] for k, v in d["eta2"]["td"].items() if big(k)]), rng([v["step"] for k, v in d["eta3"]["td"].items() if big(k)]),
                  rng([v["step"] for k, v in d["eta3"]["ar"].items() if big(k)])])
-    return table(f"Table 8. Efficiency against the empirical roofline, \\(\\eta_c = \\tau_c/t_c\\), over the {sum(1 for k in d['eta3']['td'] if big(k))} measured points with batch 8 and above. Stock kernels: the three engine fixes of Appendix B with vLLM's kernels; new kernels: the same with the two kernels of this Part, in the same campaign; the new kernels are the median of three repeats, each on its own prompts, against one stock run on the first repeat's prompts. AR runs vLLM's kernels throughout.",
+    return table(f"Table 8. Efficiency against the empirical roofline, \\(\\eta_c = \\tau_c/t_c\\), over the {sum(1 for k in d['eta3']['td'] if big(k))} measured points with batch 8 and above. Stock kernels: the three engine fixes of Appendix B with vLLM's kernels; new kernels: the same with the two kernels of this Part, measured alongside; the new kernels are the median of three repeats, each on its own prompts, against one stock run on the first repeat's prompts. AR runs vLLM's kernels throughout.",
                  ["component", "TD, stock kernels", "TD, new kernels", "AR"], rows, fold="Figure 38")
 
 
@@ -962,7 +962,7 @@ def t_vs2(d):
         xs = [x["ratio"] for k, x in v[m].items() if Bp(int(k.split(",")[0])) and int(k.split(",")[1]) == C]
         return rng(xs)
     rows = [[kc(C), r("td", lambda b: b == 1, C), r("td", lambda b: b >= 2, C)] for C in d["Cs"]]
-    return table("Table 9. TD's throughput with the new kernels over its throughput with vLLM's kernels, at the same points and in the same campaign: the median of three repeats, each on its own prompts, against one run on the first repeat's prompts.",
+    return table("Table 9. TD's throughput with the new kernels over its throughput with vLLM's kernels, at the same points and measured alongside: the median of three repeats, each on its own prompts, against one run on the first repeat's prompts.",
                  ["context", "B = 1", "B = 2–64"], rows, fold="Figure 39")
 
 
@@ -1130,11 +1130,11 @@ def blocks():
                       "DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the roofline bound of the exact accounting with datasheet rates and independent routing (A3); (b) uses the ceilings measured on this H200; (c) also uses the expert counts measured in the same runs; (d), in magenta, is the gain measured in vLLM. Logarithmic batch axis."),
         "roofline": fig("fig-eff-roofline", "Figure 21", "The empirical FP8 ridge point is 340 FLOP/byte, against 412 on the datasheet.", "", fig_eff_roofline(d),
                         ""),
-        "clock": fig("fig-eff-clock", "Figure 22", "A sustained GEMM loses about as much to the clock as to the kernel", "", fig_gemm_clock(d),
-                     "Sustained rate of the GEMM runs against the clock of the SMs (the GPU's processors) held during the run, for the ten shapes from \\(4096^3\\) up (\\(2048^3\\) is left out: its calls are too short to reach the power cap). Dashed: the datasheet rate scaled by the clock, from its value at 1,830 MHz (dot), the clock at which the datasheet states it. The horizontal distance to that clock is what a run loses to the clock; the vertical distance to the dashed line is what it loses to the kernel. Filled: random inputs; hollow: constant inputs, which draw less power and so hold a higher clock. Every run lies at 0.73–0.87 of its dashed line."),
-        "attnrate": fig("fig-eff-attnrate", "Figure 23", "At head dimension 512, FlashAttention 4 runs at about half the attention ceiling", "", fig_attn_rate(d),
+        "clock": fig("fig-eff-clock", "Figure 22", "A sustained GEMM loses about as much to the clock as to the kernel.", "", fig_gemm_clock(d),
+                     "Sustained rate of the GEMM runs against the clock of the SMs (the GPU's processors) held during the run, for the ten shapes from \\(4096^3\\) up (\\(2048^3\\) is left out: its calls are too short to reach the power cap). Dashed: the datasheet rate scaled by the clock, from its value at 1,830 MHz (dot), the clock at which the datasheet states it. The horizontal distance to that clock is what a run loses to the clock; the vertical distance to the dashed line is what it loses to the kernel. Filled: random inputs; hollow: constant inputs, which draw less power and hold a higher clock. Every run lies at 0.73–0.87 of its dashed line."),
+        "attnrate": fig("fig-eff-attnrate", "Figure 23", "At head dimension 512, FlashAttention 4 runs at about half the attention ceiling.", "", fig_attn_rate(d),
                         "Sustained rate of each attention run, one dot per shape. FlashAttention 3: two or four sequences of 16k or 8k tokens, bidirectional. FlashAttention 4: TD's canvases, 256 queries per sequence against 16k or 64k keys, at batch 8 or 32. Dotted: the attention ceiling \\(\\hat\\pi_{\\mathrm{attn}}\\), the highest sustained rate. Amber: the head dimension of the global layers."),
-        "power": fig("fig-eff-power", "Figure 24", "Only the memory-bound runs hold the highest clock", "", fig_power_clock(d),
+        "power": fig("fig-eff-power", "Figure 24", "Only the memory-bound runs hold the highest clock.", "", fig_power_clock(d),
                      "SM clock against board power, both sampled by <code>nvidia-smi</code> during each sustained run of this Part: the GEMMs from \\(4096^3\\) up, the attention runs of Figure 23, and the reads, copies and writes of 0.25 to 8 GB. Dashed: the 700 W power cap; dotted: 1,980 MHz, the highest clock. The GEMMs on random inputs and the attention runs draw 669–695 W; the GEMMs on constant inputs draw 421–531 W and still hold only 1,635–1,830 MHz. Three FlashAttention 4 runs are left out, since their power samples fell outside the run (about 125 W)."),
         "routing": fig("fig-eff-routing", "Figure 25 · interactive", "Both decoders touch fewer experts than independent routing predicts, for different reasons.", "Choose the decoder and the context; hover over or tap a batch to read the counts.",
                        '<div data-mfig="routing"></div>',

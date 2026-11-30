@@ -69,7 +69,7 @@ CHAPTERS = [
     ("linear", "2", "Weights and cache", "linear", "the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context."),
     ("calculator", "3", "Throughput calculator", "whole", "the exact maps over batch and context, the calculator and the exact accounting."),
     ("examples", "4", "Exercises", "examples", "three exercises with folded solutions: a smaller canvas, a dense model, a low-ridge accelerator."),
-    ("effective", "5", "Measured ceilings and sparsity", "effective", "the inputs of Proposition 1 on one H200: the rates it sustains and the experts each decoder touches."),
+    ("effective", "5", "Measured ceilings and routing", "effective", "the inputs of Proposition 1 on one H200: the rates it sustains and the experts each decoder touches."),
     ("stack", "6", "The stock engine: where a step's time goes", "stack", "how every kernel of a step is timed and attributed, and how far vLLM's own kernels are from their rooflines."),
     ("kernels", "7", "Kernels that close the gap", "kernelwork", "two rewrites, of the experts and of global attention, and what they change in efficiency, throughput and quality."),
     ("bound", "8", "The measured gain against the bound", "gainbound", "the bound at measured inputs, and the measured gain as the bound times a ratio of efficiencies."),
