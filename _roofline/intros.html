@@ -63,11 +63,11 @@ In this section, we start by discussing some of the assumptions of Proposition 1
 
 [^expert-sel]: We do not discuss any other sparsity selection issue such as sparse attention indexing in the case of DSA, since DiffusionGemma and Gemma 4 do not use such kernels. 
 <!-- intro:stack -->
-Part 5 gives a roofline time for each component of a forward pass; comparing it with the GPU needs a measured time for the same components. This chapter describes how roofscope splits the measured time of a pass in vLLM into these components, and measures how far each component of TD's step is from its roofline with vLLM's stock kernels. Three defects of the stock engine invalidate TD's timings; they are fixed in every measurement of Parts 5–8, and Appendix B describes them.
+A measured step can be slower than its roofline for reasons that the cost model does not see: kernels that run below their ceilings, work outside the model, and time during which the GPU waits. To tell them apart, roofscope splits the measured time of a pass in vLLM into the components of Part 5, and we compare each component of TD's step with its roofline under vLLM's stock kernels. Three defects of the stock engine invalidate TD's timings; they are fixed in every measurement of Parts 5–8, and Appendix B describes them.
 <!-- intro:kernels -->
-With vLLM's stock kernels, two components of TD's step remain far below their rooflines (Part 6): the routed experts, and global attention at head dimension 512. This chapter explains why each loses time, rewrites both to approach their rooflines, and measures what the rewrites change in efficiency, throughput and quality. It adds a few hardware terms to those of Part 6.
+With vLLM's stock kernels, two components of TD's step remain far below their rooflines (Part 6): the routed experts, and global attention at head dimension 512. We explain why each loses time, rewrite both kernels, and measure what the rewrites change in efficiency, throughput and quality.
 <!-- intro:bound -->
-Parts 5–7 give the inputs of the bound and the measured time of every component of both decoders. This chapter evaluates the bound at the measured inputs, then compares it with the measured gain: their ratio is the ratio of the two decoders' efficiencies (Proposition 10).
+Parts 5–7 give the inputs of the bound and the measured time of every component of both decoders. We evaluate the bound at the measured inputs and compare it with the measured gain; their ratio is the ratio of the two decoders' efficiencies (Proposition 10).
 <!-- intro:defects -->
 Our first runs of DiffusionGemma in stock vLLM 0.28.0 left TD far below its roofline. Tracing the largest components to their kernels revealed three defects of the engine and one of our harness, all fixed in every measurement of Parts 5–8. The sampler fix also replaces the stock sampler with a kernel of our own, the custom sampler that Part 8 counts among TD's tuning.
 <!-- intro:conclusion -->
