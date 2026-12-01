@@ -80,11 +80,14 @@ def mark_mentions(html: str, uid: str) -> str:
 CARDS = {
     "ceilings": ("roofscope/ert.py",
                  [(r"^def sustained\(", r"^    return statistics\.median\(t_per_call\)"),
+                  (r"^def graph_time\(", r"^    return statistics\.median\(t_per_call\)"),
                   (r"^def measure\(", r'^    return \{"t": t')],
-                 "How the sustained runs of Part 5 are timed: three blocks of about 0.5 s of back-to-back calls, of which "
-                 "the median time per call is kept, while <code>nvidia-smi</code> samples the clock and the power. "
-                 "Each GEMM ceiling is the highest rate on random inputs, from shorter bursts (CUDA-graph replays of about 2 ms, "
-                 "and 20 back-to-back GEMMs); the attention ceiling is the highest sustained rate.", False),
+                 "How the runs of Part 5 are timed. A sustained run (<code>sustained</code>) is three blocks of about 0.5 s "
+                 "of back-to-back calls, of which the median time per call is kept, while <code>nvidia-smi</code> samples "
+                 "the clock and the power (<code>measure</code>). A burst of the model's projections (<code>graph_time</code>) "
+                 "records its calls once in a CUDA graph and replays them five times, keeping the median time per call. "
+                 "Each GEMM ceiling is the highest rate on random inputs, reached in bursts; the attention ceiling is the "
+                 "highest sustained rate.", False),
     "routing": ("roofscope/routing.py",
                 [(r"^def _rs_routing_hist\(", r"^    tl\.atomic_add\("),
                  (r"^    def capture\(", r"^            _rs_routing_step\[")],
