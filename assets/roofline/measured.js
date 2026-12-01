@@ -3,7 +3,7 @@
 // page (#bdr-practice), itself exported from the campaign data by roofscope's pages/book/export.py.
 // Nothing is computed here beyond ratios of those values.
 //
-// Mounts on [data-mfig]: ladder (data-series="a,b,c" or "c,d"), eff, comp (data-src="eta2" or
+// Mounts on [data-mfig]: prop1, routing, lorenz, ladder (data-series="a,b,c" or "c,d"), eff, comp (data-src="eta2" or
 // "eta3"), recover, vs2, chip (Part 7: the H200 and the two kernels).
 (function () {
   'use strict';
@@ -368,14 +368,14 @@
 
   // ---------------------------------------------------------------- the chip, and what the two kernels of Part 7 change
   // Written for readers who do not write kernels. Every number is stated in Part 7 (or, for the chip,
-  // elsewhere in the text): the bytes each expert kernel writes per MoE layer at TD batch 32 (Figure 33),
-  // shared memory per thread block (Figure 36), the busy share of FlashAttention 4's tensor cores, and
-  // the per-tile timings of the pair kernel's exchange. Totals only add the sizes of Figure 33.
+  // elsewhere in the text): the bytes each expert kernel writes per MoE layer at TD batch 32 (Figure 35),
+  // shared memory per thread block (Figure 38), the busy share of FlashAttention 4's tensor cores, and
+  // the per-tile timings of the pair kernel's exchange. Totals only add the sizes of Figure 35.
   // rows: [kernel, how many kernels, MB written to HBM (null: no size given; 'L2': summed on the chip), what it does]
   const CHIP = {
     experts: {
       old: { name: "vLLM's kernels", short: 'vLLM', rows: [
-        ['quantise x', 2, null, 'Convert the layer input <i>x</i> to 8-bit numbers (FP8), the format the matrix multiplications read. vLLM does this in two kernels; Figure 33 gives no size for their output.'],
+        ['quantise x', 2, null, 'Convert the layer input <i>x</i> to 8-bit numbers (FP8), the format the matrix multiplications read. vLLM does this in two kernels; Figure 35 gives no size for their output.'],
         ['sort rows by expert', 1, null, 'Each token goes to 8 of the 128 experts. This kernel sorts the (token, expert) pairs by expert, so that the rows of one expert sit together.'],
         ['GEMM 1 (gate, up)', 1, 184, 'First matrix multiplication (GEMM): each row times its expert\'s gate and up matrices. The result leaves the chip: 184 MB written to HBM.'],
         ['act_and_mul', 1, 92, 'A separate kernel reads that result back from HBM, applies the activation gelu(gate) · up, and writes it to HBM again: 92 MB.'],
@@ -602,7 +602,7 @@
         if (h && h[0] === 'r') { const r = rows[+h.slice(1)]; return P(`${+h.slice(1) + 1}. ${r[0]}`, r[3]); }
         if (st.step != null) { const r = rows[st.step]; return P(`Kernel ${st.step + 1} of ${rows.length}: ${r[0]}`, r[3]); }
         return st.ver === 'old'
-          ? P("vLLM's expert path: 9 kernels", 'Between two kernels, an intermediate tensor goes through HBM: one kernel writes it, and the next reads it back. vLLM\'s path splits one MoE layer into 9 kernels, so its intermediate tensors make round trips through the slowest memory: 737 MB written per layer at TD batch 32 (the sum of the sizes in Figure 33). Half of it is the 369 MB of rows that the second GEMM writes and moe_sum reads back only to add them up.', 'Press ▶ to go through the kernels one at a time.')
+          ? P("vLLM's expert path: 9 kernels", 'Between two kernels, an intermediate tensor goes through HBM: one kernel writes it, and the next reads it back. vLLM\'s path splits one MoE layer into 9 kernels, so its intermediate tensors make round trips through the slowest memory: 737 MB written per layer at TD batch 32 (the sum of the sizes in Figure 35). Half of it is the 369 MB of rows that the second GEMM writes and moe_sum reads back only to add them up.', 'Press ▶ to go through the kernels one at a time.')
           : P('The rewrite (moe_ws): 6 kernels', 'The two matrix multiplications are as fast as vLLM\'s; the rewrite removes the traffic between them. The activation is applied in registers inside the first GEMM, and the second GEMM adds its rows straight into the output, where a token\'s 8 rows meet in the L2 cache. One MoE layer writes 173 MB instead of 737. The expert path takes 19–28% less time per pass, and the TD step 4–8% less.', 'Press ▶ to go through the kernels one at a time.');
       }
       return st.ver === 'old'
@@ -612,7 +612,179 @@
     draw(); watch(pic, draw);
   }
 
-  const MF = { prop1: mProp1, routing: mRouting, ladder: mLadder, eff: mEff, comp: mComp, recover: mRecover, vs2: mVs2, chip: mChip };
+  // ---------------------------------------------------------------- concentration of expert selections (Lorenz curve)
+  function mLorenz(root) {
+    if (!D.lorenz) return;
+    const E = 128, R = 64, K = 8;
+    const st = { B: 16, C: 'all' };
+    const { ctl, pic, out } = frame(root);
+    ctl.append(
+      seg('batch B', Bs.map((B) => [B, String(B)]), st.B, (v) => { st.B = v; draw(); }),
+      seg('context C', [['all', 'all (1k–64k)'], ...Cs.map((C) => [C, kc(C)])], st.C, (v) => { st.C = v; draw(); }),
+    );
+    const qOf = (arr, q) => arr.findIndex((x) => x >= q);
+    const span = (vals, fmt = String) => {
+      const lo = Math.min(...vals), hi = Math.max(...vals);
+      return fmt(lo) === fmt(hi) ? fmt(lo) : `${fmt(lo)}–${fmt(hi)}`;
+    };
+    function draw() {
+      const c = colors(), W = widthOf(pic), H = 310, narrow = W < 520;
+      const labW = narrow ? 0 : 124;
+      const m = { l: 46, r: narrow ? 12 : labW + 8, t: 30, b: 42 };
+      const X = (r) => m.l + (r / R) * (W - m.l - m.r);
+      const Y = (v) => m.t + (1 - v) * (H - m.t - m.b);
+      const op = [0.38, 0.60, 0.80, 1];
+      const allMode = st.C === 'all';
+      const ctxs = allMode ? Cs : [st.C];
+
+      const curves = [];
+      const tdMeasured = ctxs.filter((C) => D.lorenz.td[key(st.B, C)]);
+      const tdTopC = tdMeasured.length ? tdMeasured[tdMeasured.length - 1] : null;
+      ctxs.forEach((C) => {
+        const j = Cs.indexOf(C), v = D.lorenz.ar[key(st.B, C)];
+        if (v) curves.push({ mode: 'ar', C, v, col: c.ar, w: allMode ? 1.6 : 2.6, op: allMode ? op[j] : 1, bold: !allMode, band: !allMode });
+      });
+      ctxs.forEach((C) => {
+        const j = Cs.indexOf(C), v = D.lorenz.td[key(st.B, C)];
+        if (v) curves.push({ mode: 'td', C, v, col: c.td, w: allMode ? 1.6 + 0.4 * j : 2.6, op: allMode ? op[j] : 1, bold: !allMode || C === tdTopC, band: !allMode });
+      });
+
+      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of a layer's expert selections S(r) against r at batch ${st.B}${allMode ? ', contexts 1k to 64k' : `, context ${kc(st.C)}`}">`;
+      for (const t of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
+        s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${c.rule}"/><text x="${m.l - 7}" y="${Y(t) + 4}" text-anchor="end">${t.toFixed(1)}</text>`;
+      }
+      for (let r = 0; r <= R; r += 8) s += `<text x="${X(r)}" y="${H - m.b + 16}" text-anchor="middle">${r}</text>`;
+      s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">most selected experts r (of E = 128)</text>`;
+      s += `<text x="4" y="14" class="ink">share of a layer's selections, S(r)</text>`;
+
+      // uniform routing S(r) = r / E and guide at r = k = 8
+      s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(R)}" y2="${Y(R / E)}" stroke="${c.muted}" stroke-width="1.4" stroke-dasharray="6 4"/>`;
+      const ang = -Math.atan2(Y(0) - Y(R / E), X(R) - X(0)) * 180 / Math.PI;
+      s += `<text transform="translate(${X(44).toFixed(1)},${(Y(44 / E) + 15).toFixed(1)}) rotate(${ang.toFixed(1)})" text-anchor="middle" fill="${c.muted}">uniform S(r) = r/E</text>`;
+      s += `<line x1="${X(K)}" y1="${Y(0)}" x2="${X(K)}" y2="${m.t}" stroke="${c.muted}" stroke-width="1" stroke-dasharray="2 3"/>`;
+      s += `<text x="${X(K) + 5}" y="${m.t + 12}" fill="${c.muted}">r = k = 8</text>`;
+
+      // ±1 SD bands in single-context mode
+      for (const cv of curves) {
+        if (!cv.band) continue;
+        const mn = cv.v.mean, sd = cv.v.sd;
+        const pts = [];
+        for (let r = 0; r <= R; r++) pts.push(`${X(r).toFixed(1)},${Y(Math.min(1, mn[r] + sd[r])).toFixed(1)}`);
+        for (let r = R; r >= 0; r--) pts.push(`${X(r).toFixed(1)},${Y(Math.max(0, mn[r] - sd[r])).toFixed(1)}`);
+        s += `<polygon points="${pts.join(' ')}" fill="${cv.col}" fill-opacity="0.15"/>`;
+      }
+
+      // curves
+      for (const cv of curves) {
+        const mn = cv.v.mean;
+        const pts = [];
+        for (let r = 0; r <= R; r++) pts.push(`${X(r).toFixed(1)},${Y(mn[r]).toFixed(1)}`);
+        s += `<polyline fill="none" stroke="${cv.col}" stroke-width="${cv.w}" stroke-opacity="${cv.op}" stroke-linejoin="round" stroke-linecap="round" points="${pts.join(' ')}"/>`;
+      }
+
+      // right-margin labels on desktop
+      const labels = [];
+      if (allMode) {
+        const arCurves = curves.filter((cv) => cv.mode === 'ar');
+        if (arCurves.length) {
+          const arCs = arCurves.map((cv) => kc(cv.C));
+          const arLab = arCs.length > 1 ? `AR (${arCs[0]}–${arCs[arCs.length - 1]})` : `AR (${arCs[0]})`;
+          const yEnd = arCurves.reduce((a, cv) => a + Y(cv.v.mean[R]), 0) / arCurves.length;
+          const sortV = arCurves.reduce((a, cv) => a + cv.v.mean[16], 0) / arCurves.length;
+          labels.push({ label: arLab, col: c.ar, op: 1, bold: false, yEnd, sortV });
+        }
+        curves.filter((cv) => cv.mode === 'td').forEach((cv) => {
+          labels.push({ label: `TD, ${kc(cv.C)}`, col: c.td, op: cv.op, bold: cv.bold, yEnd: Y(cv.v.mean[R]), sortV: cv.v.mean[16] });
+        });
+      } else {
+        curves.forEach((cv) => {
+          labels.push({ label: `${cv.mode.toUpperCase()} (±1 SD)`, col: cv.col, op: 1, bold: true, yEnd: Y(cv.v.mean[R]), sortV: cv.v.mean[16] });
+        });
+      }
+      // order top-to-bottom by height at r = 16 so right-margin labels match visual curve order
+      labels.sort((a, b) => b.sortV - a.sortV);
+      if (!narrow && labels.length) {
+        const y0 = Math.max(m.t + 10, Math.min(...labels.map((l) => l.yEnd)) + 4);
+        labels.forEach((l, k) => {
+          const ly = y0 + k * 16;
+          s += `<line x1="${X(R) + 4}" x2="${W - m.r + 4}" y1="${l.yEnd.toFixed(1)}" y2="${(ly - 4).toFixed(1)}" stroke="${l.col}" stroke-opacity="${(0.45 * l.op).toFixed(2)}" stroke-dasharray="1.5 3"/>`;
+          s += `<line x1="${W - m.r + 6}" x2="${W - m.r + 18}" y1="${(ly - 4).toFixed(1)}" y2="${(ly - 4).toFixed(1)}" stroke="${l.col}" stroke-opacity="${l.op}" stroke-width="${l.bold ? 2.6 : 1.8}"/>`;
+          s += `<text x="${W - m.r + 22}" y="${ly.toFixed(1)}" style="fill:${l.col};font-weight:${l.bold ? 600 : 400}">${l.label}</text>`;
+        });
+      }
+
+      // crosshair and active dots at selected r
+      s += `<line class="cross" pointer-events="none" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="${c.ink2}" stroke-width="1" visibility="hidden"/>`;
+      s += '<g class="sel" pointer-events="none">';
+      curves.forEach((cv, idx) => {
+        s += `<circle data-idx="${idx}" cx="0" cy="0" r="${cv.bold ? 4.8 : 3.8}" fill="${cv.col}" fill-opacity="${cv.op}" stroke="${c.bg}" stroke-width="1.6" visibility="hidden"/>`;
+      });
+      s += '</g>';
+      s += `<rect class="hov-area" x="${m.l - 8}" y="${m.t}" width="${W - m.l - m.r + 16}" height="${H - m.b - m.t}" fill="transparent" style="cursor:crosshair"/>`;
+
+      const legItems = narrow ? labels : [];
+      const legend = legItems.length ? `<div class="mlegend">${legItems.map((l) => `<span><svg width="22" height="10" aria-hidden="true"><line x1="1" x2="21" y1="5" y2="5" stroke="${l.col}" stroke-opacity="${l.op}" stroke-width="${l.bold ? 2.6 : 2}"/></svg>${l.label}</span>`).join('')}</div>` : '';
+      pic.innerHTML = `${s}</svg>${legend}`;
+
+      const svg = pic.querySelector('svg'), cross = svg.querySelector('.cross'), dots = svg.querySelectorAll('.sel circle');
+      const show = (r) => {
+        const rr = Math.max(1, Math.min(R, r));
+        pic.dataset.sel = rr;
+        cross.setAttribute('x1', X(rr)); cross.setAttribute('x2', X(rr)); cross.setAttribute('visibility', 'visible');
+        curves.forEach((cv, idx) => {
+          const dot = dots[idx];
+          dot.setAttribute('cx', X(rr)); dot.setAttribute('cy', Y(cv.v.mean[rr])); dot.setAttribute('visibility', 'visible');
+        });
+        const head = `r = ${rr} most selected experts (of ${E}), B = ${st.B}${allMode ? '' : `, C = ${kc(st.C)}`}`;
+        const items = [];
+        if (allMode) {
+          Cs.forEach((C) => {
+            const v = D.lorenz.td[key(st.B, C)];
+            if (!v) items.push([`TD, context ${kc(C)}`, 'not measured (did not fit in memory)']);
+            else items.push([`TD, context ${kc(C)}`, `${f2(v.mean[rr])} (±${f2(v.sd[rr])}) · 50% in ${qOf(v.mean, 0.5)}, 80% in ${qOf(v.mean, 0.8)}`, 'td']);
+          });
+          const arMeasured = Cs.map((C) => [C, D.lorenz.ar[key(st.B, C)]]).filter(([, v]) => v);
+          if (arMeasured.length) {
+            const arCs = arMeasured.map(([C]) => kc(C));
+            const arLab = arCs.length > 1 ? `AR, contexts ${arCs[0]}–${arCs[arCs.length - 1]}` : `AR, context ${arCs[0]}`;
+            const sh = span(arMeasured.map(([, v]) => v.mean[rr]), f2);
+            const sds = span(arMeasured.map(([, v]) => v.sd[rr]), f2);
+            const r50 = span(arMeasured.map(([, v]) => qOf(v.mean, 0.5)));
+            const r80 = span(arMeasured.map(([, v]) => qOf(v.mean, 0.8)));
+            items.push([arLab, `${sh} (±${sds}) · 50% in ${r50}, 80% in ${r80}`, 'ar']);
+          }
+        } else {
+          const td = D.lorenz.td[key(st.B, st.C)], ar = D.lorenz.ar[key(st.B, st.C)];
+          items.push(['TD, DiffusionGemma', td ? `${f2(td.mean[rr])} (±${f2(td.sd[rr])}) · 50% in ${qOf(td.mean, 0.5)} experts, 80% in ${qOf(td.mean, 0.8)}` : 'not measured (did not fit in memory)', td ? 'td' : '']);
+          items.push(['AR, Gemma 4 26B-A4B', ar ? `${f2(ar.mean[rr])} (±${f2(ar.sd[rr])}) · 50% in ${qOf(ar.mean, 0.5)} experts, 80% in ${qOf(ar.mean, 0.8)}` : 'not measured', ar ? 'ar' : '']);
+        }
+        items.push(['uniform routing (A3)', `${f2(rr / E)} · 50% in 64, 80% in 103`]);
+        out.innerHTML = ro(head, items);
+      };
+
+      const pick = (ev) => {
+        const rect = svg.getBoundingClientRect();
+        const x = (ev.clientX - rect.left) * (W / rect.width);
+        show(Math.round(((x - m.l) / (W - m.l - m.r)) * R));
+      };
+      const hov = svg.querySelector('.hov-area');
+      hov.addEventListener('pointermove', pick);
+      hov.addEventListener('pointerdown', pick);
+      svg.setAttribute('tabindex', '0');
+      svg.addEventListener('keydown', (ev) => {
+        const step = ev.shiftKey ? 8 : 1;
+        const cur = +(pic.dataset.sel || K);
+        if (ev.key === 'ArrowRight') { ev.preventDefault(); show(cur + step); }
+        else if (ev.key === 'ArrowLeft') { ev.preventDefault(); show(cur - step); }
+        else if (ev.key === 'Home') { ev.preventDefault(); show(1); }
+        else if (ev.key === 'End') { ev.preventDefault(); show(R); }
+      });
+      show(pic.dataset.sel ? +pic.dataset.sel : K);
+    }
+    draw(); watch(pic, draw);
+  }
+
+  const MF = { prop1: mProp1, routing: mRouting, lorenz: mLorenz, ladder: mLadder, eff: mEff, comp: mComp, recover: mRecover, vs2: mVs2, chip: mChip };
   document.querySelectorAll('[data-mfig]').forEach((root) => {
     try { MF[root.dataset.mfig](root); } catch (e) { root.textContent = 'This figure failed to load.'; console.error(e); }
   });

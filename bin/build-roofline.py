@@ -628,7 +628,7 @@ def link_references(pages):
                 word = m.group(1)
                 kind = next(k for k in ("Figure", "Table", "Proposition", "Definition", "Corollary", "Remark", "Lemma", "Part") if word.startswith(k))
                 nums = num.findall(m.group(2))
-                if len(nums) == 1:  # "Figure 26": the whole reference is the link
+                if len(nums) == 1:  # "Figure 28": the whole reference is the link
                     h = href_of(kind, int(nums[0]))
                     return f'<a class="xref" href="{h}">{m.group(0)}</a>' if h else m.group(0)
                 def one(mm):
@@ -654,7 +654,7 @@ def link_references(pages):
 def practice_tags(slug):
     if slug not in PRACTICE_SLUGS:
         return ""
-    return f'<script type="application/json" id="bdr-practice">{practice_json()}</script>\n<script defer src="/assets/roofline/measured.js"></script>'
+    return f'<script type="application/json" id="bdr-practice">{practice_json(slug)}</script>\n<script defer src="/assets/roofline/measured.js"></script>'
 
 
 def label_of(ch):
@@ -665,11 +665,12 @@ def label_of(ch):
 PRACTICE_SLUGS = {"", "effective", "stack", "kernels", "bound", "conclusion", "defects"}
 
 
-def practice_json():
+def practice_json(slug=None):
     """The measurements that assets/roofline/measured.js charts, rounded to 4 digits."""
     d = json.loads((ROOT / "_roofline" / "practice-data.json").read_text())
     r4 = lambda v: round(v, 4) if isinstance(v, float) else v
-    clean = lambda x: {k: clean(v) for k, v in x.items()} if isinstance(x, dict) else r4(x)
+    clean = lambda x: ({k: clean(v) for k, v in x.items()} if isinstance(x, dict)
+                       else [r4(v) for v in x] if isinstance(x, list) else r4(x))
     keep = {"gains": ("roof_ind_ds", "roof_ind", "roof", "measured", "eta_td", "eta_ar")}
     out = {"Bs": d["Bs"], "Cs": d["Cs"],
            "gains": {k: {kk: v.get(kk) for kk in keep["gains"]} for k, v in d["gains"].items()},
@@ -677,6 +678,8 @@ def practice_json():
            "vs2": {"td": {k: {"ratio": v["ratio"]} for k, v in d["vs2"]["td"].items()}},
            "prop1": {k: {kk: v[kk] for kk in ("gain_ind", "gain_meas", "Pi_ind", "Pi_meas")} for k, v in d["prop1"]["fp8_empirical"]["pts"].items()},
            "routing": {m: {k: {kk: v[kk] for kk in ("N", "uni", "pop", "meas", "meas_lo", "meas_hi", "neff")} for k, v in d["routing"][m].items()} for m in d["routing"]}}
+    if slug == "effective":
+        out["lorenz"] = {m: {k: {"mean": v["mean"][:65], "sd": v["sd"][:65]} for k, v in d["lorenz"][m].items()} for m in d["lorenz"]}
     return json.dumps(clean(out), separators=(",", ":"))
 
 

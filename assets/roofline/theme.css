@@ -19,8 +19,10 @@
   --bdr-int-comp: #5a4fa0;
   --bdr-s3: #2f9a72;
   --bdr-s4: #b98410;
-  /* measured quantities (Parts 0, 8-11): their own hue, apart from TD, AR and the compute-bound purple */
+  /* measured quantities (Parts 0 and 5-8): their own hue, apart from TD, AR and the compute-bound purple */
   --bdr-meas: #c453c8;
+  /* GEMM runs by format (Figure 22): shades of the compute-bound purple */
+  --bdr-gemm-bf16: #9a92d4; --bdr-gemm-fp8: #5a4fa0; --bdr-gemm-fp8f: #2f2670;
   /* neutral highlight for markers and selected points (the site's --accent equals AR blue) */
   --bdr-hi: #47464d;
   --bdr-font-body: "Source Serif 4", Charter, Georgia, serif;
@@ -33,14 +35,14 @@
     --bdr-bg: #16171a; --bdr-surface: #1c1e22; --bdr-ink-2: #c4c2bc; --bdr-muted: #8d8f97; --bdr-accent-soft: #1d2a35;
     --bdr-ar: #9dc6e2; --bdr-td: #e39468; --bdr-critical: #e06c6c; --bdr-div-neg: #6fa3c7; --bdr-div-mid: #2a2b2e;
     --bdr-div-pos: #e39468; --bdr-int-mem: #4cc093; --bdr-int-comp: #9a90e6; --bdr-s3: #3bbf8b; --bdr-s4: #e0a83a;
-    --bdr-meas: #c24ba1; --bdr-hi: #c4c2bc;
+    --bdr-meas: #c24ba1; --bdr-hi: #c4c2bc; --bdr-gemm-bf16: #d4cff7; --bdr-gemm-fp8: #9a90e6; --bdr-gemm-fp8f: #6a5fd0;
   }
 }
 html[data-theme="dark"] {
   --bdr-bg: #16171a; --bdr-surface: #1c1e22; --bdr-ink-2: #c4c2bc; --bdr-muted: #8d8f97; --bdr-accent-soft: #1d2a35;
   --bdr-ar: #9dc6e2; --bdr-td: #e39468; --bdr-critical: #e06c6c; --bdr-div-neg: #6fa3c7; --bdr-div-mid: #2a2b2e;
   --bdr-div-pos: #e39468; --bdr-int-mem: #4cc093; --bdr-int-comp: #9a90e6; --bdr-s3: #3bbf8b; --bdr-s4: #e0a83a;
-    --bdr-meas: #c24ba1; --bdr-hi: #c4c2bc;
+    --bdr-meas: #c24ba1; --bdr-hi: #c4c2bc; --bdr-gemm-bf16: #d4cff7; --bdr-gemm-fp8: #9a90e6; --bdr-gemm-fp8f: #6a5fd0;
 }
 
 /* ---------------------------------------------------------------- page */
