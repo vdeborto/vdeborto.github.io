@@ -450,7 +450,7 @@
     { id: 'h100', label: 'H100 SXM', tflops: 989, tbps: 3.35, gb: 80 },
     { id: 'h20', label: 'H20', tflops: 148, tbps: 4.0, gb: 96 },
     { id: 'h200', label: 'H200 SXM', tflops: 989, tbps: 4.8, gb: 141 },
-    { id: 'h200meas', label: 'H200 SXM, measured ceilings (Part 5)', tflops: 781, tflops8: 1468, tflopsAttn: 638, tbps: 4.32, gb: 141, prec: 'fp8' },
+    { id: 'h200meas', label: 'H200 SXM, measured ceilings (Part 5)', tflops: 833, tflops8: 1598, tflopsAttn: 760, tbps: 4.26, gb: 141, prec: 'fp8' },
     { id: 'b200', label: 'B200 (HGX)', tflops: 2250, tbps: 8.0, gb: 180 },
     { id: 'gb200', label: 'GB200, per GPU', tflops: 2500, tbps: 8.0, gb: 186 },
     { id: 'b300', label: 'B300 / GB300, per GPU (≈)', tflops: 2500, tbps: 8.0, gb: 288 },

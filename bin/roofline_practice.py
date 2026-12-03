@@ -73,7 +73,7 @@ def fig(fid, kicker, title, lede, inner, cap, wide=False):
 
 
 def table(caption, head, rows, cls="pt", fold=None):
-    """A table; with `fold` (the figure it backs, e.g. "Figure 28"), collapsed under a disclosure."""
+    """A table; with `fold` (the figure it backs, e.g. "Figure 31"), collapsed under a disclosure."""
     th = "".join(f'<th class="l">{h}</th>' for h in head)
     tr = "".join("<tr>" + "".join(f'<td class="l">{c}</td>' for c in r) + "</tr>" for r in rows)
     t = (f'  <div class="table-wrap nofold"><table class="{cls}">\n    <caption>{caption}</caption>\n'
@@ -240,7 +240,7 @@ def fig_eff_roofline(d):
 
 
 def fig_gemm_clock(d):
-    """Figure 24: sustained GEMM rate against the SM clock held during the run, for the sweep shapes
+    """Figure 25: sustained GEMM rate against the SM clock held during the run, for the sweep shapes
     from 4096^3 up, against the datasheet rate scaled by the clock."""
     rows = [r for r in d["gemm_sweep"] if r["M"] * r["N"] * r["K"] >= 4096 ** 3]
     W, H, ml, mr, mt, mb = 660, 430, 62, 150, 84, 50
@@ -284,7 +284,7 @@ def fig_gemm_clock(d):
         x += 40 + 7.5 * len(lab)
     s.append(mark("circle", ml + 5, 36, INK2, True) + f'<text x="{ml + 14}" y="40" font-size="12" fill="{MUT}">filled: random inputs</text>')
     s.append(mark("circle", ml + 215, 36, INK2, False) + f'<text x="{ml + 224}" y="40" font-size="12" fill="{MUT}">hollow: constant inputs</text>')
-    return svg(W, H, "Sustained GEMM rate against SM clock: every run lies at 0.73 to 0.87 of the datasheet rate scaled by its clock", "".join(s))
+    return svg(W, H, "Sustained GEMM rate against SM clock: every run lies at 0.71 to 0.89 of the datasheet rate scaled by its clock", "".join(s))
 
 
 def fig_power_clock(d):
@@ -317,7 +317,7 @@ def fig_power_clock(d):
     for i, (kind, col, filled, lab) in enumerate(legend):
         x, y = ml + (i % 2) * 230, 14 + (i // 2) * 22
         s.append(mark(kind, x + 5, y, col, filled) + f'<text x="{x + 14}" y="{y + 4}" font-size="12" fill="{INK}">{lab}</text>')
-    return svg(W, H, "SM clock against board power: only the memory-bound runs hold the highest clock, and GEMMs on constant inputs lose clock far below the power cap", "".join(s))
+    return svg(W, H, "SM clock against board power: memory-bound runs keep the highest clock, and most GEMMs lose it, those on constant inputs far below the power cap", "".join(s))
 
 
 POWER_AXES = (100, 800, 1200, 2050)  # W and MHz, shared by Figure 22 (microbenchmarks) and Figure 23 (engine)
@@ -383,30 +383,115 @@ def fig_engine_power(d, C=1024):
     return svg(W, H, "Engine power and clock at the end of the timed window, context 1k, marker size by batch: AR stays below the power cap at every batch, TD reaches it from batch 8", "".join(s))
 
 
+def fig_run_protocol():
+    """Figure 24: schematic of the SM clock during one case of the burst/sustained sweep (not to scale): setup,
+    a burst of five timed windows W1-W5 (each after an idle gap, with an untimed pre-roll if the pilot finds a
+    clock ramp-up), the sustained run (lead-in, then S1-S5 inside the tail T_tail), and the release of the inputs."""
+    W, H = 660, 272
+    xl, xr, yb = 78, 650, 196
+    yB, yS, yI = 62, 128, 180
+    mix = lambda c, p: f"color-mix(in srgb, {c} {p}%, {BG})"
+    s = []
+    # phase headers
+    for x0, x1, lab, col in ((xl, 148, "setup", MUT), (152, 392, "burst", GEMM_C),
+                             (396, 588, "sustained", GREEN), (592, xr, "free", MUT)):
+        s.append(f'<rect x="{x0}" y="6" width="{x1 - x0}" height="22" rx="4" style="fill:{mix(col, 14)}" stroke="{col}" stroke-opacity="0.5"/>'
+                 f'<text x="{(x0 + x1) / 2}" y="21" text-anchor="middle" font-size="11.5" font-weight="600" fill="{col}">{lab}</text>')
+    for x in (150, 394, 590):
+        s.append(f'<line x1="{x}" y1="32" x2="{x}" y2="{yb}" stroke="{RULE}" stroke-dasharray="3 3"/>')
+    # levels and axes
+    for y, a, b, note in ((yB, "f", "boost", "1,980 MHz"), (yS, "f", "sust", "700 W cap"), (yI, "f", "idle", "")):
+        s.append(f'<line x1="{xl}" y1="{y}" x2="{xr}" y2="{y}" stroke="{RULE}" stroke-dasharray="3 4"/>'
+                 f'<text x="{xl - 6}" y="{y + 3}" text-anchor="end" font-size="13" fill="{INK}">{sub(a, b)}</text>')
+        if note:  # below the label and its subscript, clear of both
+            s.append(f'<text x="{xl - 6}" y="{y + 25}" text-anchor="end" font-size="10.5" fill="{MUT}">{note}</text>')
+    s.append(f'<line x1="{xl}" y1="{yb}" x2="{xr}" y2="{yb}" stroke="{MUT}"/><line x1="{xl}" y1="36" x2="{xl}" y2="{yb}" stroke="{MUT}"/>')
+    # setup: warm-up calls, then the clock falls to idle during g_sustained
+    s.append(f'<path d="M{xl},{yI} L86,{yI} L90,{yB + 18} L104,{yB + 18} L107,{yB + 48} L110,{yB} L124,{yB} L127,{yB + 40} '
+             f'L130,{yB} L142,{yB} C152,{yB} 160,{yI} 172,{yI} L200,{yI}" fill="none" stroke="{MUT}" stroke-width="2.2" stroke-linejoin="round"/>')
+    # burst: pre-roll (untimed), window at boost, then the idle governor (dashed) until the next pre-roll
+    x, y_prev = 200, yI
+    for k in range(5):
+        s.append(f'<rect x="{x}" y="36" width="6" height="{yb - 36}" style="fill:{mix(AMBER, 40)}"/>'
+                 f'<rect x="{x + 6}" y="36" width="14" height="{yb - 36}" style="fill:{mix(GEMM_C, 22)}"/>')
+        s.append(f'<path d="M{x},{y_prev} L{x + 6},{yB}" fill="none" stroke="{AMBER}" stroke-width="2.2"/>'
+                 f'<path d="M{x + 6},{yB} L{x + 20},{yB}" fill="none" stroke="{GEMM_C}" stroke-width="2.6"/>')
+        s.append(f'<text x="{x + 13}" y="{yB - 8}" text-anchor="middle" font-size="11" fill="{GEMM_C}">{sub("W", k + 1)}</text>')
+        if k < 4:
+            y_prev = yS + 22
+            s.append(f'<path d="M{x + 20},{yB} C{x + 30},{yB} {x + 34},{y_prev} {x + 44},{y_prev}" fill="none" stroke="{GEMM_C}" stroke-width="1.6" stroke-dasharray="3 3"/>')
+        x += 44
+    x_s = x - 24  # end of W5: the sustained run starts at once
+    # sustained: lead-in at boost, throttling to the capped clock, S1-S5 inside the tail
+    s.append(f'<rect x="520" y="36" width="70" height="{yb - 36}" style="fill:{mix(GREEN, 16)}"/>')
+    s.append(f'<path d="M{x_s},{yB} L410,{yB} C440,{yB} 445,{yS} 475,{yS} L590,{yS}" fill="none" stroke="{GREEN}" stroke-width="2.4"/>')
+    s.append(f'<text x="452" y="{yB + 22}" font-size="11" fill="{MUT}">throttling</text>')
+    for k in range(5):
+        s.append(f'<rect x="{565 + 5 * k}" y="{yS}" width="5" height="{yb - yS}" style="fill:{mix(GREEN, 55)}" stroke="{BG}" stroke-width="0.6"/>')
+    s.append(f'<text x="555" y="{yS - 22}" text-anchor="middle" font-size="11" fill="{GREEN}">{sub("T", "tail")} = 200 ms</text>'
+             f'<text x="577" y="{yS - 6}" text-anchor="middle" font-size="10.5" fill="{GREEN}">{sub("S", "1")}–{sub("S", "5")}</text>')
+    s.append(f'<circle cx="590" cy="{yb}" r="3.5" fill="{GREEN}"/><text x="596" y="{yb - 6}" font-size="11" fill="{GREEN}">{sub("t", "end")}</text>')
+    # free: the clock falls back to idle; the next case's setup starts at once
+    s.append(f'<path d="M590,{yS} C605,{yS} 610,{yI} 625,{yI} L{xr},{yI}" fill="none" stroke="{MUT}" stroke-width="2.2"/>')
+    # the quantities the text defines: g_sustained, g_burst, t_w, L (and T_tail, above)
+    def span(x0, x1, y, col):
+        s.append(f'<line x1="{x0 + 2}" y1="{y}" x2="{x1 - 2}" y2="{y}" stroke="{col}" stroke-width="1.4"/>'
+                 f'<path d="M{x0},{y} l5,-3.5 v7 z M{x1},{y} l-5,-3.5 v7 z" fill="{col}"/>')
+    y1, y2 = 214, 232
+    span(150, 200, y1, GEMM_C)
+    s.append(f'<text x="175" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("g", "sustained")}</text>')
+    span(220, 244, y1, GEMM_C)
+    s.append(f'<text x="232" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("g", "burst")}</text>')
+    span(294, 308, y1, GEMM_C)
+    s.append(f'<text x="301" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("t", "w")}</text>')
+    span(x_s, 565, y1, GREEN)
+    s.append(f'<text x="{(x_s + 565) / 2}" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">lead-in ≥ {sub("T", "lead")}</text>')
+    # key
+    yk = 262
+    s.append(f'<rect x="{xl}" y="{yk - 10}" width="10" height="12" style="fill:{mix(AMBER, 40)}"/>'
+             f'<text x="{xl + 16}" y="{yk}" font-size="11" fill="{MUT}">untimed pre-roll, if needed</text>')
+    xk = xl + 16 + tw("untimed pre-roll, if needed", 11) + 24
+    s.append(f'<line x1="{xk}" y1="{yk - 4}" x2="{xk + 20}" y2="{yk - 4}" stroke="{GEMM_C}" stroke-width="1.6" stroke-dasharray="3 3"/>'
+             f'<text x="{xk + 26}" y="{yk}" font-size="11" fill="{MUT}">idle: clock set</text>')
+    return svg(W, H, "Schematic of the SM clock during one case: setup, a burst of five timed windows each after an idle gap, a sustained run of a lead-in then five windows inside the 200 ms tail, and the release of the inputs", "".join(s))
+
+
 def fig_attn_rate(d):
-    """Figure 25: sustained rate of each attention run, by kernel and head dimension, against the
-    attention ceiling."""
+    """Figure 26: burst and sustained rate of each attention run from the unified sweep, by kernel
+    and head dimension, against the burst attention ceiling and sustained reference."""
     rows = d["attn_sweep"]
-    groups = [("fa3", 128, "FlashAttention 3, d = 128"), ("fa4", 128, "FlashAttention 4, d = 128"),
-              ("fa4", 256, "FlashAttention 4, d = 256"), ("fa4", 512, "FlashAttention 4, d = 512")]
-    W, H, ml, mr, mt, mb = 660, 250, 200, 40, 20, 50
-    x_lo, x_hi = 0, 800
+    groups = [
+        ("FlashAttention 3, d = 128", lambda r: r["kernel"] == "fa3" and r["d"] == 128),
+        ("FlashAttention 4, d = 512 (B ≥ 8)", lambda r: r["kernel"] == "fa4" and r["d"] == 512 and r["B"] >= 8),
+        ("FlashAttention 4, d = 512 (B = 1)", lambda r: r["kernel"] == "fa4" and r["d"] == 512 and r["B"] == 1),
+    ]
+    W, H, ml, mr, mt, mb = 660, 250, 224, 40, 44, 50
+    x_lo, x_hi = 0, 820
     X = lambda t: ml + (t - x_lo) / (x_hi - x_lo) * (W - ml - mr)
     row_h = (H - mt - mb) / len(groups)
     s = []
     for v in range(0, 801, 200):
         s.append(f'<line x1="{X(v)}" y1="{mt}" x2="{X(v)}" y2="{H - mb}" stroke="{RULE}"/><text x="{X(v)}" y="{H - mb + 18}" text-anchor="middle" font-size="12" fill="{MUT}">{v:,}</text>')
-    s.append(f'<text x="{(ml + W - mr) / 2}" y="{H - 10}" text-anchor="middle" font-size="12" fill="{MUT}">sustained TFLOP/s over 0.5 s</text>')
+    s.append(f'<text x="{(ml + W - mr) / 2}" y="{H - 10}" text-anchor="middle" font-size="12" fill="{MUT}">TFLOP/s</text>')
     pa = d["ceil"]["pi_attn"] / 1e12
-    for i, (k, dim, lab) in enumerate(groups):
+    pa_s = (d.get("ceil_sust") or {}).get("pi_attn")
+    if pa_s:
+        pa_s /= 1e12
+        s.append(f'<line x1="{X(pa_s)}" y1="{mt}" x2="{X(pa_s)}" y2="{H - mb}" stroke="{MUT}" stroke-width="1.4" stroke-dasharray="4 4"/>')
+        s.append(f'<text x="{X(pa_s) - 6}" y="{H - mb - 8}" text-anchor="end" font-size="11.5" fill="{MUT}">sustained {pa_s:,.0f}</text>')
+    for i, (lab, pred) in enumerate(groups):
         y = mt + (i + 0.5) * row_h
         s.append(f'<text x="{ml - 12}" y="{y + 4}" text-anchor="end" font-size="12" fill="{INK}">{lab}</text>')
         for r in rows:
-            if r["kernel"] == k and r["d"] == dim:
-                s.append(f'<circle cx="{X(r["TFLOPs"])}" cy="{y}" r="5" fill="{AMBER}" fill-opacity="0.85"/>')
-    s.append(f'<line x1="{X(pa)}" y1="{mt - 6}" x2="{X(pa)}" y2="{H - mb}" stroke="{MEAS}" stroke-width="2" stroke-dasharray="2 3"/>')
-    s.append(f'<text x="{X(pa) + 6}" y="{mt + 4}" font-size="12" fill="{MEAS}">ceiling {pa:,.0f}</text>')
-    return svg(W, H, "Sustained attention rate by kernel and head dimension: about half the ceiling at head dimension 512", "".join(s))
+            if pred(r):
+                s.append(f'<circle cx="{X(r["TFLOPs"])}" cy="{y}" r="4.6" fill="{BG}" stroke="{AMBER}" stroke-width="1.8"/>')
+                if r.get("burst_TFLOPs"):
+                    s.append(f'<circle cx="{X(r["burst_TFLOPs"])}" cy="{y}" r="4.6" fill="{AMBER}" fill-opacity="0.88"/>')
+    s.append(f'<line x1="{X(pa)}" y1="{mt - 4}" x2="{X(pa)}" y2="{H - mb}" stroke="{MEAS}" stroke-width="2" stroke-dasharray="2 3"/>')
+    s.append(f'<text x="{X(pa) - 6}" y="{mt - 8}" text-anchor="end" font-size="12" fill="{MEAS}">burst ceiling {pa:,.0f}</text>')
+    s.append(f'<circle cx="{ml + 5}" cy="16" r="4.5" fill="{AMBER}"/><text x="{ml + 15}" y="20" font-size="12" fill="{MUT}">filled: burst</text>')
+    s.append(f'<circle cx="{ml + 145}" cy="16" r="4.5" fill="{BG}" stroke="{AMBER}" stroke-width="1.8"/><text x="{ml + 155}" y="20" font-size="12" fill="{MUT}">hollow: sustained</text>')
+    return svg(W, H, "Burst and sustained attention rate by kernel and head dimension: below half the burst ceiling at head dimension 512", "".join(s))
 
 
 def spread(ys, gap=15):
@@ -502,6 +587,107 @@ def fig_lorenz(d, B=16, Cs=(1024, 4096, 16384, 65536)):
              f'<text x="{ml + 30}" y="42" font-size="12" fill="{INK}">AR, Gemma 4 26B-A4B, batch {B}, contexts 1k–64k (the four curves coincide)</text>')
     s.append(f'<text x="{ml}" y="66" font-size="12" fill="{MUT}">band: ±1 standard deviation over layers and repeats; hover for values</text>')
     return svg(W, H, f"Share of a layer's expert selections taken by its most selected experts, batch {B}: AR's curve does not change with the context, TD's rises as the context grows", "".join(s))
+
+
+def fig_td_steps(d):
+    """Distinct experts U across the 15 passes of a TD canvas (14 denoising passes and the causal commit
+    pass) at context 1k, for in-phase batches B = 1, 4, 8, 16 (data: export.py, td_passes)."""
+    tp = d["td_passes"]
+    W, H, ml, mr, mt, mb = 660, 336, 58, 144, 36, 52
+    pw, ph = W - ml - mr, H - mt - mb
+    X = lambda s: ml + (s if s < 14 else 14.6) / 14.6 * pw
+    Y = lambda v: mt + (1 - v / 128) * ph
+    x_sep = (X(13) + X(14)) / 2
+    s = []
+    # subtle tint behind the causal commit column
+    s.append(f'<rect x="{x_sep:.1f}" y="{mt}" width="{W - mr - x_sep + 8:.1f}" height="{ph}" fill="{MUT}" fill-opacity="0.08"/>')
+    for v in (0, 32, 64, 96, 128):
+        dash = ' stroke-dasharray="5 4"' if v == 128 else ""
+        s.append(f'<line x1="{ml}" y1="{Y(v):.1f}" x2="{W - mr + 8}" y2="{Y(v):.1f}" stroke="{MUT if v == 128 else RULE}"{dash}/>'
+                 f'<text x="{ml - 8}" y="{Y(v) + 4:.1f}" text-anchor="end" font-size="12" fill="{MUT}">{v}</text>')
+    s.append(f'<text x="{ml + 6}" y="{Y(128) + 15:.1f}" font-size="12" fill="{MUT}">all E = 128 experts, (A3)</text>')
+    s.append(f'<line x1="{x_sep:.1f}" y1="{mt - 6}" x2="{x_sep:.1f}" y2="{H - mb}" stroke="{MUT}" stroke-dasharray="3 3"/>')
+    s.append(f'<text x="{(X(0) + X(13)) / 2:.1f}" y="20" text-anchor="middle" font-size="12" fill="{MUT}">14 bidirectional denoising passes</text>')
+    s.append(f'<text x="{X(14):.1f}" y="20" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">commit</text>')
+    for i in range(14):
+        s.append(f'<text x="{X(i):.1f}" y="{H - mb + 17}" text-anchor="middle" font-size="12" fill="{MUT}">{i + 1}</text>')
+    s.append(f'<text x="{X(14):.1f}" y="{H - mb + 17}" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">cm</text>')
+    s.append(f'<text x="{(ml + W - mr) / 2:.1f}" y="{H - 10}" text-anchor="middle" font-size="12" fill="{MUT}">pass within a canvas (denoising 1–14, then causal commit)</text>')
+    s.append(f'<text transform="translate(16,{(mt + H - mb) / 2:.1f}) rotate(-90)" text-anchor="middle" font-size="12" fill="{MUT}">distinct experts per MoE layer, U (of 128)</text>')
+    shade = lambda p: f"color-mix(in srgb, {TD} {p}%, {BG})"
+    spec = [("16", 100, 2.7, "B = 16"), ("8", 84, 2.3, "B = 8"), ("4", 68, 2.1, "B = 4"), ("1", 54, 1.9, "B = 1 (text-like)")]
+    ly = spread([Y(tp["U"][b][14]) + 4 for b, *_ in spec], 17)
+    for (b, p, w_, lab), yl in zip(spec, ly):
+        ys = tp["U"][b]
+        col = shade(p)
+        pts_d = " ".join(f"{X(i):.1f},{Y(ys[i]):.1f}" for i in range(14))
+        s.append(f'<polyline points="{pts_d}" fill="none" style="stroke:{col}" stroke-width="{w_}" stroke-linejoin="round"/>')
+        s.append(f'<line x1="{X(13):.1f}" y1="{Y(ys[13]):.1f}" x2="{X(14):.1f}" y2="{Y(ys[14]):.1f}" style="stroke:{col}" stroke-width="{w_}" stroke-dasharray="3 3"/>')
+        for i, u in enumerate(ys):
+            pn = f"denoising pass {i + 1}" if i < 14 else "causal commit pass"
+            r = 4.0 if i in (0, 14) else 2.8
+            s.append(f'<circle cx="{X(i):.1f}" cy="{Y(u):.1f}" r="{r}" style="fill:{col}"><title>B = {b}, {pn}: U = {u:.1f} experts per layer</title></circle>')
+        y_end = Y(ys[14])
+        if abs(yl - 4 - y_end) > 3:
+            s.append(f'<line x1="{X(14) + 6:.1f}" y1="{y_end:.1f}" x2="{X(14) + 12:.1f}" y2="{yl - 4:.1f}" stroke="{RULE}"/>')
+        s.append(f'<text x="{X(14) + 14:.1f}" y="{yl:.1f}" font-size="12" font-weight="{600 if b == "16" else 400}" style="fill:{col}">{fits(lab, 12, mr - 16, "td_steps")}</text>')
+    return svg(W, H, "Distinct experts touched per MoE layer across the 15 passes of a TD canvas at context 1k: U rises over the first ten denoising passes as positions unmask and stays at its peak on the causal commit pass", "".join(s))
+
+
+def fig_td_shift(d):
+    """Expert concentration S(8), share of pass 1's top-8 experts, and total variation distance to AR
+    across the 15 passes of an in-phase TD canvas at batch 16, context 1k (data: export.py, td_passes)."""
+    sh = d["td_passes"]["shift16"]
+    W, H, ml, mr, mt, mb = 660, 348, 58, 168, 36, 52
+    pw, ph = W - ml - mr, H - mt - mb
+    ymax = 0.70
+    X = lambda s: ml + (s if s < 14 else 14.6) / 14.6 * pw
+    Y = lambda v: mt + (1 - v / ymax) * ph
+    x_sep = (X(13) + X(14)) / 2
+    s = []
+    s.append(f'<rect x="{x_sep:.1f}" y="{mt}" width="{W - mr - x_sep + 8:.1f}" height="{ph}" fill="{MUT}" fill-opacity="0.08"/>')
+    for k in range(8):
+        v = k * 0.1
+        s.append(f'<line x1="{ml}" y1="{Y(v):.1f}" x2="{W - mr + 8}" y2="{Y(v):.1f}" stroke="{RULE}"/>'
+                 f'<text x="{ml - 8}" y="{Y(v) + 4:.1f}" text-anchor="end" font-size="12" fill="{MUT}">{v:.1f}</text>')
+    s.append(f'<line x1="{x_sep:.1f}" y1="{mt - 6}" x2="{x_sep:.1f}" y2="{H - mb}" stroke="{MUT}" stroke-dasharray="3 3"/>')
+    s.append(f'<text x="{(X(0) + X(13)) / 2:.1f}" y="20" text-anchor="middle" font-size="12" fill="{MUT}">14 bidirectional denoising passes</text>')
+    s.append(f'<text x="{X(14):.1f}" y="20" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">commit</text>')
+    for i in range(14):
+        s.append(f'<text x="{X(i):.1f}" y="{H - mb + 17}" text-anchor="middle" font-size="12" fill="{MUT}">{i + 1}</text>')
+    s.append(f'<text x="{X(14):.1f}" y="{H - mb + 17}" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">cm</text>')
+    s.append(f'<text x="{(ml + W - mr) / 2:.1f}" y="{H - 10}" text-anchor="middle" font-size="12" fill="{MUT}">pass within a canvas (denoising 1–14, then causal commit)</text>')
+    s.append(f'<text transform="translate(16,{(mt + H - mb) / 2:.1f}) rotate(-90)" text-anchor="middle" font-size="12" fill="{MUT}">share of a layer\'s selections / TV distance</text>')
+    # AR top-8 share horizontal reference line
+    ar_s8 = sh["ar_s8"]
+    s.append(f'<line x1="{ml}" y1="{Y(ar_s8):.1f}" x2="{W - mr + 8}" y2="{Y(ar_s8):.1f}" stroke="{AR}" stroke-width="1.6" stroke-dasharray="5 4"/>')
+    curves = [
+        ("ar_ref", None, AR, 1.6, "5 4", f"AR top-8 ({ar_s8:.2f})", ar_s8, False),
+        ("s8", sh["s8"], TD, 2.6, "", "top-8 share, S(8)", sh["s8"][14], True),
+        ("tv_ar", sh["tv_ar"], MEAS, 2.6, "", "TV distance to AR", sh["tv_ar"][14], True),
+        ("d1_top8", sh["d1_top8"], TD, 2.0, "6 4", "pass 1 top-8 experts", sh["d1_top8"][14], False),
+    ]
+    ly = spread([Y(y_end) + 4 for *_, y_end, _ in curves], 18)
+    # draw dashed d1_top8 before solid tv_ar so the magenta commit marker sits cleanly in front
+    draw_order = [0, 3, 1, 2]
+    for idx in draw_order:
+        (key, ys, col, w_, dash, lab, y_val, bold), yl = curves[idx], ly[idx]
+        if ys is not None:
+            pts_d = " ".join(f"{X(i):.1f},{Y(ys[i]):.1f}" for i in range(14))
+            d_attr = f' stroke-dasharray="{dash}"' if dash else ""
+            s.append(f'<polyline points="{pts_d}" fill="none" stroke="{col}" stroke-width="{w_}"{d_attr} stroke-linejoin="round"/>')
+            s.append(f'<line x1="{X(13):.1f}" y1="{Y(ys[13]):.1f}" x2="{X(14):.1f}" y2="{Y(ys[14]):.1f}" stroke="{col}" stroke-width="{w_}" stroke-dasharray="3 3"/>')
+            for i, v in enumerate(ys):
+                pn = f"denoising pass {i + 1}" if i < 14 else "causal commit pass"
+                r = 4.0 if i in (0, 14) else 2.8
+                fill = BG if dash else col
+                extra_s = f' stroke="{col}" stroke-width="1.6"' if dash else ""
+                s.append(f'<circle cx="{X(i):.1f}" cy="{Y(v):.1f}" r="{r}" fill="{fill}"{extra_s}><title>{lab}, {pn}: {v:.3f}</title></circle>')
+        y_end = Y(y_val)
+        if abs(yl - 4 - y_end) > 3:
+            s.append(f'<line x1="{X(14) + 6:.1f}" y1="{y_end:.1f}" x2="{X(14) + 12:.1f}" y2="{yl - 4:.1f}" stroke="{RULE}"/>')
+        s.append(f'<text x="{X(14) + 14:.1f}" y="{yl:.1f}" font-size="12" font-weight="{600 if bold else 400}" fill="{col}">{fits(lab, 12, mr - 16, "td_shift")}</text>')
+    return svg(W, H, "Concentration S(8), share of pass 1's top-8 experts, and total variation distance to AR across the 15 passes of a TD canvas at batch 16, context 1k", "".join(s))
 
 
 def fig_eager():
@@ -689,7 +875,7 @@ def fig_decoders_narrow():
 def fig_map_narrow(base=BOOK_URL):
     """Figure 4 for a phone: the parts as a list of links."""
     top = [p for _, _, parts in MAP_TOP for p in parts]
-    li = lambda slug, part, title, lines: (f'<li><a href="{base}{slug}/"><span class="mn-p">{part.title()}</span> '
+    li = lambda slug, part, title, lines: (f'<li><a href="{base}{slug}/"><span class="mn-p">{part.title()}</span>{" " if part else ""}'
                                            f'<b>{title}</b>{(" · " + " ".join(lines)) if lines else ""}</a></li>')
     return ('<div class="map-narrow"><div class="mn-h">On paper · Parts 1–4</div><ol>' + "".join(li(*p) for p in top) + '</ol>'
             '<div class="mn-h">On an H200 · Parts 5–8</div><ol class="mn-h200">' + "".join(li(*p) for p in MAP_BOT) + '</ol>'
@@ -707,13 +893,13 @@ MAP_BOT = [("effective", "PART 5", "Inputs", ["Ceilings and", "routing"]),
            ("stack", "PART 6", "Stock engine", ["Where a step's", "time goes"]),
            ("kernels", "PART 7", "Kernels", ["Closing the gap"]),
            ("bound", "PART 8", "Gain vs bound", ["Measured gain", "and the bound"]),
-           ("conclusion", "PART 9", "Conclusion", ["What we found", "Open problems"])]
+           ("conclusion", "", "Conclusion", ["What we found", "Open problems"])]
 MAP_SIDE = [("summary", "Summary", "Main results"), ("related", "Related work", ""), ("symbols", "Symbols", "All notation"), ("defects", "Engine defects", "")]
 
 
 def linkbox(x, y, w, h, href, part, title, lines, col, tip):
     """One part of the book: a box that is a link to its chapter."""
-    r = [f'<a href="{href}" class="pfig-link" aria-label="{part.title()}, {title}"><title>{tip}</title>'
+    r = [f'<a href="{href}" class="pfig-link" aria-label="{(part.title() + ", ") if part else ""}{title}"><title>{tip}</title>'
          f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="var(--bdr-surface)" stroke="{col}" stroke-width="1.4"/>']
     yy = y + 16
     r.append(f'<text x="{x + 10}" y="{yy}" font-size="10" letter-spacing=".06em" fill="{MUT}">{fits(part, 11, w - 20, "map")}</text>')
@@ -735,12 +921,12 @@ def fig_map(base=BOOK_URL):
         pad = 0 if len(parts) == 1 else 3  # a stacked pair sits in a frame, on which the arrows end
         if len(parts) == 1:
             slug, part, title, lines = parts[0]
-            s.append(linkbox(x, y1, w, h1, f"{base}{slug}/", part, title, lines, MUT, f"Go to {part.title()}: {title}"))
+            s.append(linkbox(x, y1, w, h1, f"{base}{slug}/", part, title, lines, MUT, f"Go to {(part.title() + ": ") if part else "the "}{title}"))
         else:
             s.append(f'<rect x="{x - pad}" y="{y1 - pad}" width="{w + 2 * pad}" height="{h1 + 2 * pad}" rx="8" fill="none" stroke="{MUT}" stroke-dasharray="3 3" stroke-opacity="0.7"/>')
             hh = (h1 - 8) / 2
             for j, (slug, part, title, lines) in enumerate(parts):
-                s.append(linkbox(x, y1 + j * (hh + 8), w, hh, f"{base}{slug}/", part, title, lines, MUT, f"Go to {part.title()}: {title}"))
+                s.append(linkbox(x, y1 + j * (hh + 8), w, hh, f"{base}{slug}/", part, title, lines, MUT, f"Go to {(part.title() + ": ") if part else "the "}{title}"))
         if prev is not None:
             s.append(f'<line x1="{prev + 1}" y1="{y1 + h1 / 2}" x2="{x - pad - 1}" y2="{y1 + h1 / 2}" stroke="currentColor" marker-end="url(#pa1)"/>')
         prev = x + w + pad
@@ -749,7 +935,7 @@ def fig_map(base=BOOK_URL):
     X = lambda i: bx + i * (bw + gap)
     for i, (slug, part, title, lines) in enumerate(MAP_BOT):
         # the measured half in ink, the paper half in grey: no hue, since orange and blue mean TD and AR
-        s.append(linkbox(X(i), y2, bw, h2, f"{base}{slug}/", part, title, lines, INK, f"Go to {part.title()}: {title}"))
+        s.append(linkbox(X(i), y2, bw, h2, f"{base}{slug}/", part, title, lines, INK, f"Go to {(part.title() + ": ") if part else "the "}{title}"))
         if i:
             s.append(f'<line x1="{X(i) - gap + 1}" y1="{y2 + h2 / 2}" x2="{X(i) - 1}" y2="{y2 + h2 / 2}" stroke="currentColor" marker-end="url(#pa1)"/>')
     # Part 5 measures the inputs of Part 1's proposition, and evaluates Part 3's exact accounting at them.
@@ -999,11 +1185,11 @@ def fig_smem():
 # ---------------------------------------------------------------- tables
 def t_ceilings(d):
     ce = d["ceil"]
-    rows = [["FP8 GEMM (TFLOP/s)", "1,979", f"{ce['pi_fp8'] / 1e12:,.0f}", f"{ce['pi_fp8'] / 1979e12:.2f}", "the model's own projections, CUDA-graph bursts of about 6 ms"],
-            ["BF16 GEMM (TFLOP/s)", "989", f"{ce['pi_bf16'] / 1e12:,.0f}", f"{ce['pi_bf16'] / 989e12:.2f}", "\\(8192^3\\), short burst"],
-            ["attention (TFLOP/s)", "989", f"{ce['pi_attn'] / 1e12:,.0f}", f"{ce['pi_attn'] / 989e12:.2f}", "FlashAttention 3, head dim. 128, 2 × 16k tokens, sustained"],
-            ["HBM bandwidth (TB/s)", "4.80", f"{ce['beta'] / 1e12:.2f}", f"{ce['beta'] / 4.8e12:.2f}", "read of a 4 GB buffer, sustained"]]
-    return table("Table 4. Datasheet and empirical ceilings of one H200 SXM. The empirical ceiling is the highest rate any measurement reached on random data, except for attention, whose ceiling is FlashAttention 3's sustained rate; the ridge point for FP8 linear layers moves from 412 to "
+    rows = [["FP8 GEMM (TFLOP/s)", "1,979", f"{ce['pi_fp8'] / 1e12:,.0f}", f"{ce['pi_fp8'] / 1979e12:.2f}", "4096 × 4096 × 32768, cuBLAS FP8 fast, CUDA-graph burst (5.8 ms)"],
+            ["BF16 GEMM (TFLOP/s)", "989", f"{ce['pi_bf16'] / 1e12:,.0f}", f"{ce['pi_bf16'] / 989e12:.2f}", "4096 × 4096 × 32768, cuBLAS BF16, CUDA-graph burst (4.5 ms)"],
+            ["attention (TFLOP/s)", "989", f"{ce['pi_attn'] / 1e12:,.0f}", f"{ce['pi_attn'] / 989e12:.2f}", "FlashAttention 3, head dim. 128, 2 × 16k tokens, burst (6.6 ms)"],
+            ["HBM bandwidth (TB/s)", "4.80", f"{ce['beta'] / 1e12:.2f}", f"{ce['beta'] / 4.8e12:.2f}", "read of a 4 GB buffer, burst (5.1 ms)"]]
+    return table("Table 4. Datasheet and empirical burst ceilings of one H200 SXM. Each ceiling is the highest burst rate (window ≤ 10 ms) measured on random normal inputs on one H200; the ridge point for FP8 linear layers moves from 412 to "
                  f"{ce['pi_fp8'] / ce['beta']:.0f} FLOP/byte.", ["rate", "datasheet", "empirical", "ratio", "measured on"], rows, fold="Figure 21")
 
 
@@ -1018,8 +1204,8 @@ def t_neff(d):
                 neff = v and (v.get("neff") or (v.get("meas") and math.log(1 - v["meas"] / 128) / math.log(1 - 8 / 128)))  # U_{E,k}(N) = meas, E = 128, k = 8
                 r.append(f"{neff:.1f}" if neff else "–")
         rows.append(r)
-    return table("Table 5. Effective number of independent tokens per pass, \\(N_{\\mathrm{eff}}\\), the number of uniformly routed independent tokens that would touch the measured \\(U\\) (Definition 5). A TD pass holds \\(256B\\) positions, an AR step \\(B\\).",
-                 ["", "TD, 1k", "TD, 64k", "AR, 1k", "AR, 64k"], rows, fold="Figure 26")
+    return table("Table 4. Effective number of independent tokens per pass, \\(N_{\\mathrm{eff}}\\), the number of uniformly routed independent tokens that would touch the measured \\(U\\) (Definition 5). A TD pass holds \\(256B\\) positions, an AR step \\(B\\).",
+                 ["", "TD, 1k", "TD, 64k", "AR, 1k", "AR, 64k"], rows, fold="Figure 27")
 
 
 def t_prop1(d):
@@ -1033,7 +1219,7 @@ def t_prop1(d):
         x = p[k]
         rows.append([f"B = {B}", f"{x['Pi_ind']:.2f}", f"{x['Pi_meas']:.2f}", f"{x['gain_ind']:.2f}", f"{x['gain_meas']:.2f}", f"{g[k]['measured']:.2f}"])
     return table("Table 4. Proposition 1 at independent and at measured routing, against the measured gain; DiffusionGemma against Gemma 4 26B-A4B on one H200, FP8 weights, empirical ceilings, context 1k. Proposition 1 leaves out the vocabulary head, activations and kernel efficiency, and charges attention at the FP8 ceiling.",
-                 ["", "\\(\\Pi_{\\mathrm{lin}}\\), independent", "\\(\\Pi_{\\mathrm{lin}}\\), measured", "\\(\\Gamma\\), Prop. 1, independent", "\\(\\Gamma\\), Prop. 1, measured routing", "\\(\\Gamma\\), measured"], rows, fold="Figure 28")
+                 ["", "\\(\\Pi_{\\mathrm{lin}}\\), independent", "\\(\\Pi_{\\mathrm{lin}}\\), measured", "\\(\\Gamma\\), Prop. 1, independent", "\\(\\Gamma\\), Prop. 1, measured routing", "\\(\\Gamma\\), measured"], rows, fold="Figure 31")
 
 
 COMP = [("experts", "experts"), ("dense", "dense GEMMs and router"), ("attnW", "window attention"), ("attnG", "global attention"), ("head", "vocabulary head, sampler and self-conditioning")]
@@ -1052,7 +1238,7 @@ def t_eta(d):
         rows.append(r)
     rows.append(["whole step", rng([v["step"] for k, v in d["eta2"]["td"].items() if big(k)]), rng([v["step"] for k, v in d["eta3"]["td"].items() if big(k)]),
                  rng([v["step"] for k, v in d["eta3"]["ar"].items() if big(k)])])
-    return table(f"Table 8. Efficiency against the empirical roofline, \\(\\eta_c = \\tau_c/t_c\\), over the {sum(1 for k in d['eta3']['td'] if big(k))} measured points with batch 8 and above. Stock kernels: the three engine fixes of Appendix B with vLLM's kernels; new kernels: the same with the two kernels of this Part, measured alongside; the new kernels are the median of three repeats, each on its own prompts, against one stock run on the first repeat's prompts. AR runs vLLM's kernels throughout.",
+    return table(f"Table 7. Efficiency against the empirical roofline, \\(\\eta_c = \\tau_c/t_c\\), over the {sum(1 for k in d['eta3']['td'] if big(k))} measured points with batch 8 and above. Stock kernels: the three engine fixes of Appendix B with vLLM's kernels; new kernels: the same with the two kernels of this Part, measured alongside; the new kernels are the median of three repeats, each on its own prompts, against one stock run on the first repeat's prompts. AR runs vLLM's kernels throughout.",
                  ["component", "TD, stock kernels", "TD, new kernels", "AR"], rows, fold="Figure 40")
 
 
@@ -1060,7 +1246,7 @@ def t_stock(d):
     rows = []
     for c, name in COMP:
         rows.append([name] + [rng([v.get(c) for k, v in d["eta2"]["td"].items() if int(k.split(",")[0]) in Bset]) for Bset in ((1, 2, 4), (8, 16, 32, 64))])
-    return table("Table 5. TD with the three engine fixes and vLLM's own kernels: efficiency of each component against its empirical roofline, at batch 1–4 and at batch 8–64, over all contexts: the 27 points of this run, which also fitted \\((32, 64\\text{k})\\) and \\((64, 16\\text{k})\\); Table 8 keeps the points measured with both sets of kernels.",
+    return table("Table 4. TD with the three engine fixes of Appendix B and vLLM's own kernels: efficiency of each component against its empirical roofline, at batch 1–4 and at batch 8–64, over all contexts: the 27 points of this run, which also fitted \\((32, 64\\text{k})\\) and \\((64, 16\\text{k})\\); Table 7 keeps the points measured with both sets of kernels.",
                  ["component", "B = 1–4", "B = 8–64"], rows, fold="Figure 33")
 
 
@@ -1070,7 +1256,7 @@ def t_vs2(d):
         xs = [x["ratio"] for k, x in v[m].items() if Bp(int(k.split(",")[0])) and int(k.split(",")[1]) == C]
         return rng(xs)
     rows = [[kc(C), r("td", lambda b: b == 1, C), r("td", lambda b: b >= 2, C)] for C in d["Cs"]]
-    return table("Table 9. TD's throughput with the new kernels over its throughput with vLLM's kernels, at the same points and measured alongside: the median of three repeats, each on its own prompts, against one run on the first repeat's prompts.",
+    return table("Table 8. TD's throughput with the new kernels over its throughput with vLLM's kernels, at the same points and measured alongside: the median of three repeats, each on its own prompts, against one run on the first repeat's prompts.",
                  ["context", "B = 1", "B = 2–64"], rows, fold="Figure 41")
 
 
@@ -1098,33 +1284,33 @@ def dumbbell(rows, lo, hi, ticks, fmtx, refs, xlabel, label_w=150):
 
 
 def fig_moe_eff():
-    rows = [("B = 8, C = 1k", 0.27, 0.33, "time −19%"), ("B = 32, C = 1k", 0.34, 0.47, "time −26%"),
-            ("B = 32, C = 16k", 0.35, 0.48, "time −27%"), ("B = 64, C = 1k", 0.37, 0.52, "time −28%")]
-    return dumbbell(rows, 0, 1, [0, 0.2, 0.4, 0.6, 0.8, 1], lambda v: f"{v:.2f}".rstrip("0").rstrip(".") if v in (0, 0.2, 0.4, 0.6, 0.8, 1) else f"{v:.2f}", [(0.81, "cuBLAS reference 0.81")],
+    rows = [("B = 8, C = 1k", 0.27, 0.33, "time −19%"), ("B = 32, C = 1k", 0.31, 0.43, "time −26%"),
+            ("B = 32, C = 16k", 0.32, 0.44, "time −27%"), ("B = 64, C = 1k", 0.34, 0.48, "time −28%")]
+    return dumbbell(rows, 0, 1, [0, 0.2, 0.4, 0.6, 0.8, 1], lambda v: f"{v:.2f}".rstrip("0").rstrip(".") if v in (0, 0.2, 0.4, 0.6, 0.8, 1) else f"{v:.2f}", [(0.75, "cuBLAS reference 0.75")],
                     "experts: fraction of empirical roofline, vLLM's kernel (open) → moe_ws (filled)")
 
 
 def fig_attn_eff():
     rows = [("B = 8, C = 16k", 335, 455, "step −8.2%"), ("B = 32, C = 16k", 320, 436, "step −6.4%"), ("B = 8, C = 64k", 330, 453, "step −18.0%")]
-    return dumbbell(rows, 0, 700, [0, 100, 200, 300, 400, 500, 600, 700], lambda v: f"{v:.0f}", [(638, "ceiling 638")],
+    return dumbbell(rows, 0, 800, [0, 100, 200, 300, 400, 500, 600, 700, 800], lambda v: f"{v:.0f}", [(760, "ceiling 760")],
                     "global attention, TFLOP/s: FlashAttention 4 (open) → pair kernel (filled)")
 
 
 def t_moe():
-    return table("Table 6. The expert path per denoising pass in the engine, vLLM's kernel against the new one, and its efficiency against the empirical roofline at the measured routing. These are dedicated runs of the expert kernel (three per arm), separate from the grid of Parts 5–8, so their efficiencies differ slightly from Table 8's.",
+    return table("Table 5. The expert path per denoising pass in the engine, vLLM's kernel against the new one, and its efficiency against the empirical roofline at the measured routing. These are dedicated runs of the expert kernel (three per arm), separate from the grid of Parts 5–8, so their efficiencies differ slightly from Table 7's.",
                  ["TD point (B, C)", "expert path per pass (ms)", "fraction of empirical roofline", "TD step (ms)"],
                  [["(8, 1k)", "15.03 → 12.23 (−19%)", "0.27 → 0.33", "43.56 → 40.07 (−8.0%)"],
-                  ["(32, 1k)", "46.60 → 34.26 (−26%)", "0.34 → 0.47", "158.75 → 147.81 (−6.9%)"],
-                  ["(32, 16k)", "45.59 → 33.37 (−27%)", "0.35 → 0.48", "227.44 → 217.54 (−4.4%)"],
-                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.37 → 0.52", "326.30 → 299.23 (−8.3%)"]], fold="Figure 36")
+                  ["(32, 1k)", "46.60 → 34.26 (−26%)", "0.31 → 0.43", "158.75 → 147.81 (−6.9%)"],
+                  ["(32, 16k)", "45.59 → 33.37 (−27%)", "0.32 → 0.44", "227.44 → 217.54 (−4.4%)"],
+                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.34 → 0.48", "326.30 → 299.23 (−8.3%)"]], fold="Figure 36")
 
 
 def t_attn():
-    return table("Table 7. Global attention in the engine, TFLOP/s and fraction of the 638 TFLOP/s attention ceiling, one run each; the last column is the TD step with FA4 at 64-token pages against the pair kernel at 80-token pages. At (32, 16k), the pair kernel's step, 208.24 ms, is 12 ms above the sum of its kernel times (196.2 ms), which suggests host-side noise in that run; a run with 96-key tiles measured 199.48 ms.",
+    return table("Table 6. Global attention in the engine, TFLOP/s and fraction of the 760 TFLOP/s attention ceiling, one run each; the last column is the TD step with FA4 at 64-token pages against the pair kernel at 80-token pages. At (32, 16k), the pair kernel's step, 208.24 ms, is 12 ms above the sum of its kernel times (196.2 ms), which suggests host-side noise in that run; a run with 96-key tiles measured 199.48 ms.",
                  ["TD point (B, C)", "FA4, page 64: TFLOP/s (fraction of ceiling)", "pair kernel, page 80: TFLOP/s (fraction of ceiling)", "TD step (ms)"],
-                 [["(8, 16k)", "335 (0.52)", "455 (0.71)", "58.05 → 53.27 (−8.2%)"],
-                  ["(32, 16k)", "320 (0.50)", "436 (0.68)", "222.37 → 208.24 (−6.4%)"],
-                  ["(8, 64k)", "330 (0.52)", "453 (0.71)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 39")
+                 [["(8, 16k)", "335 (0.44)", "455 (0.60)", "58.05 → 53.27 (−8.2%)"],
+                  ["(32, 16k)", "320 (0.42)", "436 (0.57)", "222.37 → 208.24 (−6.4%)"],
+                  ["(8, 64k)", "330 (0.43)", "453 (0.60)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 39")
 
 
 def t_recover(d):
@@ -1141,7 +1327,7 @@ def t_recover(d):
             top = sorted(x.items(), key=lambda kv: -kv[1])[:2]
             r.append("; ".join(f"{names[c]} {100 * v:.1f}%" for c, v in top))
         rows.append(r)
-    return table("Table 10. The two largest recoverable shares of TD's step after the kernel work: measured time minus the time of the target kernel (\\(\\tau_c/\\eta^\\star_c\\) of Definition 6: the best standalone kernel where one was timed, else a kernel at 0.8 of the empirical roofline), as a share of the step. Time outside the model and idle time count in full.",
+    return table("Table 9. The two largest recoverable shares of TD's step after the kernel work: measured time minus the time of the target kernel (\\(\\tau_c/\\eta^\\star_c\\) of Definition 6: the best standalone kernel where one was timed, else a kernel at 0.8 of the empirical roofline), as a share of the step. Time outside the model and idle time count in full.",
                  ["", "context 1k", "context 64k"], rows, fold="Figure 42")
 
 
@@ -1202,7 +1388,7 @@ RECOVER_ROWS = [("experts", "experts"), ("dense", "dense GEMMs and router"), ("a
 
 
 def fig_recover(d, C):
-    """Recoverable share of TD's step by component and batch, at one context (Table 10 lists the two largest)."""
+    """Recoverable share of TD's step by component and batch, at one context (Table 9 lists the two largest)."""
     rec = d["recoverable"]["td"]
     cols = [(B, f"B = {B}" if B == d["Bs"][0] else str(B)) for B in d["Bs"]]
     return cell_grid(RECOVER_ROWS, cols, lambda c, B: (rec.get(f"{B},{C}") or {}).get(c), lambda v: f"{100 * v:.0f}%", 0.2, label_w=190,
@@ -1210,7 +1396,7 @@ def fig_recover(d, C):
 
 
 def fig_vs2(d):
-    """TD's throughput with the new kernels over its throughput with vLLM's kernels (Table 9 gives the ranges)."""
+    """TD's throughput with the new kernels over its throughput with vLLM's kernels (Table 8 gives the ranges)."""
     v = d["vs2"]["td"]
     g = {k: {"v": x["ratio"]} for k, x in v.items()}
     return heat({"gains": g, "Bs": d["Bs"], "Cs": d["Cs"]}, lambda r: r["v"], "new kernels / vLLM's kernels", 1,
@@ -1238,20 +1424,22 @@ def blocks():
                       "DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the roofline bound of the exact accounting with datasheet rates and independent routing (A3); (b) uses the ceilings measured on this H200; (c) also uses the expert counts measured in the same runs; (d), in magenta, is the gain measured in vLLM. Logarithmic batch axis."),
         "roofline": fig("fig-eff-roofline", "Figure 21", "Empirical and datasheet rooflines.", "", fig_eff_roofline(d),
                         ""),
-        "clock": fig("fig-eff-clock", "Figure 24", "A sustained GEMM loses about as much to the clock as to the kernel.", "", fig_gemm_clock(d),
+        "runs": fig("fig-eff-runs", "Figure 24", "Burst and sustained runs.", "", fig_run_protocol(),
+                    ""),
+        "clock": fig("fig-eff-clock", "Figure 25", "Sustained runs of GEMMs lose more than just the clock.", "", fig_gemm_clock(d),
                      ""),
-        "attnrate": fig("fig-eff-attnrate", "Figure 25", "At head dimension 512, FlashAttention 4 runs at about half the attention ceiling.", "", fig_attn_rate(d),
-                        "Sustained rate of each attention run, one dot per shape. FlashAttention 3: two or four sequences of 16k or 8k tokens, bidirectional. FlashAttention 4: TD's canvases, 256 queries per sequence against 16k or 64k keys, at batch 8 or 32. Dotted: the attention ceiling \\(\\hat\\pi_{\\mathrm{attn}}\\), the highest sustained rate."),
-        "power": fig("fig-eff-power", "Figure 22", "Only the memory-bound runs run with the highest clock.", "", fig_power_clock(d),
+        "attnrate": fig("fig-eff-attnrate", "Figure 26", "The FlashAttention 4 letdown.", "", fig_attn_rate(d),
+                        ""),
+        "power": fig("fig-eff-power", "Figure 22", "Memory-bound runs keep the highest clock; most GEMMs lose it, on constant inputs far below the 700 W cap.", "", fig_power_clock(d),
                      ""),
         "engine": fig("fig-eff-engine", "Figure 23", "Clock and power of AR and TD workloads.", "", fig_engine_power(d),
                       ""),
-        "routing": fig("fig-eff-routing", "Figure 26 · interactive", "Both decoders touch fewer experts than independent routing predicts, for different reasons.", "Choose the decoder and the context; hover over or tap a batch to read the counts.",
+        "routing": fig("fig-eff-routing", "Figure 27 · interactive", "Both decoders touch fewer experts than independent routing predicts.", "",
                        '<div data-mfig="routing"></div>',
-                       "Distinct experts per MoE layer and forward pass \\(U\\), averaged over the 30 layers and the timed passes, against batch size: the median of three repeats with different prompts, and the band spanning them. Dotted: independent tokens with uniform routing (A3), \\(U_{E,k}(N)\\) of Definition 1. Dashed: independent tokens with each expert's measured popularity (Definition 5). Solid: the measured count, in the decoder's colour. Logarithmic batch axis."),
-        "lorenz": fig("fig-eff-lorenz", "Figure 27 · interactive", "As the context grows, TD's selections concentrate on fewer experts, while AR's do not change.", "Choose the batch and context; hover over or tap \\(r\\) to read the shares.",
+                       ""),
+        "lorenz": fig("fig-eff-lorenz", "Figure 28 · interactive", "Expert concentration.", "Choose the batch and context.",
                       '<div data-mfig="lorenz"></div>',
-                      "The share \\(S(r)\\) of a layer's selections taken by its \\(r\\) most selected experts, obtained by averaging \\(S_\\ell(r)\\) over the 30 MoE layers and three repeats from each repeat's frequencies \\(\\rho_{\\ell,e}\\) (Definition 5). Dashed: uniform routing, \\(S(r) = r/E\\). Choose a single context to show the ±1 standard-deviation band over layers and repeats. The axis stops at \\(r = 64\\), where every curve exceeds 0.96."),
+                      ""),
         "maps_abc": fig("fig-eff-maps", "Figure 43 · interactive", "Measured routing raises the bound at batch 1–2 and lowers it from batch 8 on.", "Choose a context; hover over or tap a batch to read the three bounds.",
                         '<div data-mfig="ladder" data-series="a,b,c"></div>',
                         "Roofline bound on \\(\\Gamma\\) against batch, with FP8 weights, at the measured points; each curve changes one input of the previous one. Bounds (a)–(c) are defined in the text. Below the parity line AR is faster. Missing points were not measured: the grid keeps \\(BC \\le 2^{21}\\) tokens, and TD's batches at \\((32, 64\\text{k})\\) and \\((64, 16\\text{k})\\) did not fit in memory. Logarithmic batch axis."),
@@ -1275,34 +1463,31 @@ def blocks():
                     "Each thread block holds half of the head dimension. Both blocks process the same 128 query rows. The crossing arrows are the exchange: each block writes its \\(M_q \\times M_k\\) partial scores into the partner's shared memory and waits for the partner's before the softmax."),
         "smem": fig("fig-smem", "Figure 38", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
                     "Shared memory per thread block, in KB, against the 227 KB of one SM. FA4 at head dimension 512 holds full-width tiles and fits one stage; a block of the pair holds half-width tiles and fits two stages of 64 keys plus two exchange buffers."),
-        "maps_cd": fig("fig-conc-maps", "Figure 44 · interactive", "The measured gain exceeds the bound up to batch 8 and falls below it from batch 16 on.", "Choose a context; hover over or tap a batch to read both.",
+        "maps_cd": fig("fig-conc-maps", "Figure 44 · interactive", "The measured gain exceeds the bound up to batch 4 and falls below it from batch 8 on.", "Choose a context; hover over or tap a batch to read both.",
                        '<div data-mfig="ladder" data-series="c,d"></div>',
                        "The bound (c) of Figure 43, in black, and the measured gain (d), in magenta: TD's tokens per second over AR's at equal \\(B\\) and \\(C\\), medians of three repeats. Proposition 10 says why the two differ. Logarithmic batch axis."),
         "dev": fig("fig-conc-dev", "Figure 45 · interactive", "AR's step efficiency rises with the batch, while TD's stays near half.", "Choose a context; hover over or tap a batch to read the two efficiencies and their ratio.",
                    '<div data-mfig="eff"></div>',
-                   "Step efficiency \\(\\eta^X = \\tau^X/t^X\\) of each decoder, its empirical roofline time over its measured step time, medians of three repeats. By Proposition 10 the measured gain over the bound is \\(\\eta^{\\mathrm{TD}}/\\eta^{\\mathrm{AR}}\\): the band between the curves is orange where the measured gain exceeds the bound and blue where it falls short. From batch 1 to the largest measured batch, AR's efficiency rises from 0.27–0.32 to 0.62–0.69, while TD's stays between 0.42 and 0.61. Logarithmic batch axis."),
-        "eta_maps": fig("fig-eta-maps", "Figure 40 · interactive", "After the kernel work, every component of TD's step runs at half its roofline or more from batch 8 on, the experts aside.", "Choose the decoder, highlight a component and choose a context; hover over or tap a batch to read every component.",
+                   "Step efficiency \\(\\eta^X = \\tau^X/t^X\\) of each decoder, its empirical roofline time over its measured step time, medians of three repeats. By Proposition 10 the measured gain over the bound is \\(\\eta^{\\mathrm{TD}}/\\eta^{\\mathrm{AR}}\\): the band between the curves is orange where the measured gain exceeds the bound and blue where it falls short. From batch 1 to the largest measured batch, AR's efficiency rises from 0.27–0.32 to 0.62–0.74, while TD's stays between 0.37 and 0.53. Logarithmic batch axis."),
+        "eta_maps": fig("fig-eta-maps", "Figure 40 · interactive", "After the kernel work, every component of TD's step runs at about half its roofline or more from batch 8 on, the experts aside.", "Choose the decoder, highlight a component and choose a context; hover over or tap a batch to read every component.",
                         '<div data-mfig="comp" data-src="eta3"></div>',
                         "Efficiency \\(\\eta_c = \\tau_c/t_c\\) of each component, its empirical roofline time over its measured kernel time, medians of three repeats (one run for TD with vLLM kernels); dashed, the whole step \\(\\eta^X = \\tau^X/t^X\\), which also counts time outside the model and idle time. The highlighted component is drawn in its decoder's colour, and the dotted line is its target efficiency \\(\\eta^\\star_c\\) of Definition 6. The choice TD with vLLM kernels repeats Figure 33 for comparison. Logarithmic batch axis."),
-        "prop1": fig("fig-prop1", "Figure 28 · interactive", "At contexts 1k–4k, Proposition 1 underestimates the measured gain at batch 1–2 and overestimates it from batch 4 on, at either routing.", "Choose a context; hover over or tap a batch to read the penalties and gains.",
-                     '<div data-mfig="prop1"></div>',
-                     "Gain against batch with FP8 weights and the empirical ceilings; Table 4 lists the values at context 1k. Grey, dashed: Proposition 1 under independent uniform routing (A3). Dark grey, dotted: Proposition 1 with the measured expert counts of both decoders. Magenta: the measured gain, median of three repeats. Logarithmic batch axis."),
         "eta_stock": fig("fig-eta-stock", "Figure 33 · interactive", "With vLLM's own kernels, the experts and global attention are the furthest from their rooflines from batch 8 on.", "Highlight a component and choose a context; hover over or tap a batch to read every component.",
                          '<div data-mfig="comp" data-src="eta2"></div>',
-                         "Efficiency \\(\\eta_c = \\tau_c/t_c\\) of each component of TD's step with the three engine fixes and vLLM's own kernels, one run per point; dashed, the whole step, \\(\\eta = \\tau/t\\), which also counts time outside the model and idle time. The highlighted component is drawn in TD's colour, and the dotted line is its target efficiency \\(\\eta^\\star_c\\) of Definition 6. Table 5 gives the ranges, and Figure 40 the same curves after the kernel work of Part 7. Logarithmic batch axis."),
+                         "Efficiency \\(\\eta_c = \\tau_c/t_c\\) of each component of TD's step with the three engine fixes of Appendix B and vLLM's own kernels, one run per point; dashed, the whole step, \\(\\eta = \\tau/t\\), which also counts time outside the model and idle time. The highlighted component is drawn in TD's colour, and the dotted line is its target efficiency \\(\\eta^\\star_c\\) of Definition 6. Table 4 gives the ranges, and Figure 40 the same curves after the kernel work of Part 7. Logarithmic batch axis."),
         "vs2": fig("fig-vs2", "Figure 41 · interactive", "The two kernels raise TD's throughput at every measured point, by 4% to 22%, most at long context.", "Hover over or tap a batch to read the four contexts.",
                    '<div data-mfig="vs2"></div>',
-                   "TD's tokens per second with the kernels of this chapter over its tokens per second with vLLM's kernels, at the same batch and context: the median of three repeats, each on its own prompts, over one run on the first repeat's prompts. Table 9 gives the ranges. Logarithmic batch axis."),
-        "recover": fig("fig-recover", "Figure 42 · interactive", "After the kernel work, the largest recoverable share of TD's step is the experts' at batch 2–8 and the time outside the model from batch 16 on.", "Choose a context and a batch.",
+                   "TD's tokens per second with the kernels of this chapter over its tokens per second with vLLM's kernels, at the same batch and context: the median of three repeats, each on its own prompts, over one run on the first repeat's prompts. Table 8 gives the ranges. Logarithmic batch axis."),
+        "recover": fig("fig-recover", "Figure 42 · interactive", "After the kernel work, the largest recoverable share of TD's step is the experts' at batch 4–8 and the time outside the model from batch 16 on.", "Choose a context and a batch.",
                        '<div data-mfig="recover"></div>',
-                       "Each component's share of TD's step after the kernel work, split into the time its target kernel would keep and the recoverable rest (Definition 6); time outside the model and idle time count in full. Grey: the time the component would take at its target efficiency \\(\\eta^\\star_c\\); orange: the recoverable rest; the number is the recoverable share of the step. At batch 1 the dense layers lead at contexts 1k–16k, with 8–10% of the step, and global attention at 64k, with 17%. Table 10 lists the two largest entries at contexts 1k and 64k."),
-        "moe_eff": fig("fig-moe-eff", "Figure 36", "The new expert path raises the experts to 0.33–0.52 of their roofline at the four measured points, short of the 0.81 that cuBLAS reaches.", "",
+                       "Each component's share of TD's step after the kernel work, split into the time its target kernel would keep and the recoverable rest (Definition 6); time outside the model and idle time count in full. Grey: the time the component would take at its target efficiency \\(\\eta^\\star_c\\); orange: the recoverable rest; the number is the recoverable share of the step. At batch 1 the dense layers lead at contexts 1k–16k, with 9–11% of the step, and global attention at 64k, with 17%. Table 9 lists the two largest entries at contexts 1k and 64k."),
+        "moe_eff": fig("fig-moe-eff", "Figure 36", "The new expert path raises the experts to 0.33–0.48 of their roofline at the four measured points, short of the 0.75 that cuBLAS reaches.", "",
                        fig_moe_eff(),
-                       "Efficiency of the expert path against its empirical roofline at the measured routing, in dedicated runs of the kernel, three per arm and separate from the grid of Parts 5–8; the label gives the change in time per pass. The dashed line is the stacked cuBLAS reference at batch 32, the target of Definition 6. Table 6 gives the times."),
-        "attn_eff": fig("fig-attn-eff", "Figure 39", "The pair kernel raises global attention from about half to about 0.7 of the attention ceiling.", "",
+                       "Efficiency of the expert path against its empirical roofline at the measured routing, in dedicated runs of the kernel, three per arm and separate from the grid of Parts 5–8; the label gives the change in time per pass. The dashed line is the stacked cuBLAS reference at batch 32, the target of Definition 6. Table 5 gives the times."),
+        "attn_eff": fig("fig-attn-eff", "Figure 39", "The pair kernel raises global attention from about 0.43 to about 0.60 of the attention ceiling.", "",
                         fig_attn_eff(),
-                        "Global attention in the engine at three points, one run each: FlashAttention 4 with 64-token pages against the pair kernel with 80-token pages; the label gives the change in TD's step time. The ceiling is FlashAttention 3's sustained rate (Part 5). Table 7 gives the numbers."),
-        "t_prop1": t_prop1(d), "t_stock": t_stock(d), "t_eta": t_eta(d), "t_vs2": t_vs2(d),
+                        "Global attention in the engine at three points, one run each: FlashAttention 4 with 64-token pages against the pair kernel with 80-token pages; the label gives the change in TD's step time. The ceiling is FlashAttention 3's burst rate (Part 5). Table 6 gives the numbers."),
+        "t_stock": t_stock(d), "t_eta": t_eta(d), "t_vs2": t_vs2(d),
         "t_moe": t_moe(), "t_attn": t_attn(), "t_recover": t_recover(d),
     }
     if FIT:

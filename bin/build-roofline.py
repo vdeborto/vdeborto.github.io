@@ -69,11 +69,11 @@ CHAPTERS = [
     ("linear", "2", "Weights and cache", "linear", "the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context."),
     ("calculator", "3", "Throughput calculator", "whole", "the exact maps over batch and context, the calculator and the exact accounting."),
     ("examples", "4", "Exercises", "examples", "three exercises with folded solutions: a smaller canvas, a dense model, a low-ridge accelerator."),
-    ("effective", "5", "Measured ceilings and routing", "effective", "the inputs of Proposition 1 on one H200: the rates it sustains and the experts each decoder touches."),
-    ("stack", "6", "The stock engine: where a step's time goes", "stack", "how every kernel of a step is timed and attributed, and how far vLLM's own kernels are from their rooflines."),
-    ("kernels", "7", "Kernels that close the gap", "kernelwork", "two rewrites, of the experts and of global attention, and what they change in efficiency, throughput and quality."),
+    ("effective", "5", "Ceilings and routing", "effective", "the inputs of Proposition 1 on one H200: the rates it sustains and the experts each decoder touches."),
+    ("stack", "6", "Stock kernels", "stack", "how every kernel of a step is timed and attributed, and how far vLLM's own kernels are from their rooflines."),
+    ("kernels", "7", "Optimised kernels", "kernelwork", "two rewrites, of the experts and of global attention, and what they change in efficiency, throughput and quality."),
     ("bound", "8", "The measured gain against the bound", "gainbound", "the bound at measured inputs, and the measured gain as the bound times a ratio of efficiencies."),
-    ("conclusion", "9", "Conclusion", "conclusion", "what we found, limitations and open problems, code and sources."),
+    ("conclusion", "", "Conclusion", "conclusion", "what we found, limitations and open problems, code and sources."),
     ("related", "", "Related work", "related", "prior work in eleven topics, from block diffusion models to kernels, and what this blogpost adds."),
     ("symbols", "A", "Symbols", "symbols", "every symbol, its meaning and where it is defined."),  # made by add_symbols
     ("defects", "B", "Engine defects", "defects", "three defects of the stock engine and one of the harness, fixed in every measurement."),
@@ -124,8 +124,9 @@ def place_figures(body, figs):
         used.append(name)
         return figs[name]
     body = re.sub(r"[ \t]*<!-- figure:([\w-]+) -->\n?", put, body)
-    for name in sorted(set(figs) - set(used)):
-        problems.append(f"figure {name!r} of _roofline/figures.html is not placed: add <!-- figure:{name} --> to the text")
+    for name in sorted(set(figs) - set(used)):  # taken out of the text: kept, not shown
+        print(f"note: figure {name!r} of _roofline/figures.html is not placed; it is not shown (add <!-- figure:{name} --> to put it back)",
+              file=sys.stderr)
     for name in sorted({n for n in used if used.count(n) > 1}):
         problems.append(f"figure {name!r} is placed {used.count(name)} times")
     return body
@@ -247,8 +248,9 @@ def add_practice(body):
         used.add(name)
         return blocks[name]
     body = re.sub(r"[ \t]*<!-- pfig:([\w-]+) -->\n?", put, body)
-    for name in sorted(set(blocks) - used):
-        problems.append(f"practice figure {name!r} not placed")
+    for name in sorted(set(blocks) - used):  # taken out of the text (the editor's "Remove from the book"): kept, not shown
+        print(f"note: practice figure or table {name!r} is not placed; it is not shown (write <!-- pfig:{name} --> to put it back)",
+              file=sys.stderr)
     return body
 
 
@@ -267,8 +269,9 @@ def add_code(body):
         used.add(name)
         return blocks[name]
     body = re.sub(r"[ \t]*<!-- code:([\w-]+) -->\n?", put, body)
-    for name in sorted(set(blocks) - used):
-        problems.append(f"code card {name!r} not placed")
+    for name in sorted(set(blocks) - used):  # taken out of the text (the editor's "Remove from the book"): kept, not shown
+        print(f"note: code card {name!r} is not placed; it is not shown (write <!-- code:{name} --> to put it back, "
+              f"or delete its entry in bin/roofline_code.py when convenient)", file=sys.stderr)
     return body
 
 
@@ -329,6 +332,9 @@ def add_symbols(body):
                 print(f"note: symbols.txt line {e['line']} ({e['sym']}): {ref}: {why}; listed under {new} instead (update symbols.txt)", file=sys.stderr)
             else:
                 print(f"note: symbols.txt line {e['line']} ({e['sym']}): {ref}: {why}, and no formula uses it any more (remove the entry?)", file=sys.stderr)
+    for e in entries:  # the Introduction is not numbered
+        if e.get("in") == "Part 0":
+            e["in"] = '<a class="xref" href="#intro">Introduction</a>'
     return body.rstrip() + "\n\n" + roofline_symbols.section(intro, groups, entries) + "\n"
 
 
@@ -628,7 +634,7 @@ def link_references(pages):
                 word = m.group(1)
                 kind = next(k for k in ("Figure", "Table", "Proposition", "Definition", "Corollary", "Remark", "Lemma", "Part") if word.startswith(k))
                 nums = num.findall(m.group(2))
-                if len(nums) == 1:  # "Figure 28": the whole reference is the link
+                if len(nums) == 1:  # "Figure 31": the whole reference is the link
                     h = href_of(kind, int(nums[0]))
                     return f'<a class="xref" href="{h}">{m.group(0)}</a>' if h else m.group(0)
                 def one(mm):
@@ -703,7 +709,7 @@ def cite_block():
 def comments_block(ch):
     """The comment thread of a chapter: a GitHub Discussion found by its title (reading.js loads giscus)."""
     slug, num, title = ch[:3]
-    term = f"{TITLE} · " + (f"Part {num} · {title}" if num.isdigit() else title)
+    term = f"{TITLE} · " + (f"Part {num} · {title}" if num.isdigit() and num != "0" else title)
     g = GISCUS
     return (f'<section class="book-comments" id="bdr-comments" data-repo="{g["repo"]}" data-repo-id="{g["repo-id"]}" data-category="{g["category"]}" '
             f'data-category-id="{g["category-id"]}" data-term="{html.escape(term, quote=True)}">\n'
@@ -799,11 +805,11 @@ def split_book(body):
         # one line for the book, one for the previous chapter, one for the next
         links = "".join(f'<span class="bl-row">{w}: <a href="{url_of(c[0])}" rel="{r}">{label_of(c)}</a></span>' for c, r, w in ((prev, "prev", "Previous"), (nxt, "next", "Next")) if c)
         if slug:
-            part = f"Part {num} of" if num.isdigit() else {"A": "The symbols of", "B": "Appendix B of"}.get(num, {"related": "The related work of"}.get(slug, "The summary of"))
+            part = f"Part {num} of" if num.isdigit() else {"A": "The symbols of", "B": "Appendix B of"}.get(num, {"related": "The related work of", "conclusion": "The conclusion of"}.get(slug, "The summary of"))
             head = f'<p class="book-part">{part} <a href="{BASE}">{TITLE}</a><span class="book-links">{links}</span></p>\n'
             desc = ""
         else:
-            head = f'<p class="book-part">Part 0 · Introduction<span class="book-links">{links}</span></p>\n'
+            head = f'<p class="book-part">Introduction<span class="book-links">{links}</span></p>\n'
             desc = "when block text diffusion beats autoregressive decoding · a blogpost on its inference cost"
         foot = '<nav class="book-nav" aria-label="Chapters">' + "".join(
             f'<a class="{r}" href="{url_of(c[0])}"><span>{w}</span>{label_of(c)}</a>' for c, r, w in ((prev, "prev", "Previous"), (nxt, "next", "Next")) if c) + "</nav>\n"

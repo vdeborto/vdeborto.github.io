@@ -237,7 +237,7 @@
   // ---------------------------------------------------------------- efficiency of each component
   const COMPS = [['experts', 'experts'], ['attnG', 'global attention'], ['dense', 'dense GEMMs and router'], ['attnW', 'window attention'], ['head', 'head, sampler, self-cond.']];
   // target efficiency of each component, Definition 6
-  const TARGET = (dec, comp) => (comp === 'experts' ? (dec === 'td' ? 0.81 : 0.58) : comp === 'attnG' && dec === 'td' ? 0.73 : 0.8);
+  const TARGET = (dec, comp) => (comp === 'experts' ? (dec === 'td' ? 0.75 : 0.58) : comp === 'attnG' && dec === 'td' ? 0.61 : 0.8);
   function mComp(root) {
     const src0 = root.dataset.src || 'eta3';
     const st = { C: Cs[0], focus: 'experts', mode: src0 === 'eta2' ? 'td2' : 'td3' };
@@ -356,10 +356,8 @@
         hover: (i) => {
           const r = R[key(Bs[i], st.C)], head = `${st.m.toUpperCase()}, B = ${Bs[i]}, C = ${kc(st.C)}`;
           if (!r) return ro(head, [['not measured', '']]);
-          // U_{E,k}(N) = U with E = 128, k = 8, solved for N where the export leaves it out (as the export does)
-          const neff = r.neff || (r.meas != null && r.meas < 128 ? Math.log(1 - r.meas / 128) / Math.log(1 - 8 / 128) : null);
           return ro(`${head}: ${Math.round(r.N)} tokens per pass`, [['measured U', `${r.meas.toFixed(1)} (repeats ${r.meas_lo.toFixed(0)}–${r.meas_hi.toFixed(0)})`, st.m],
-            ['as many as', `${neff != null ? neff.toFixed(1) : '–'} independent uniform tokens`], ['independent, measured popularity', r.pop.toFixed(1)], ['independent, uniform', r.uni.toFixed(1)]]);
+            ['independent, measured popularity', r.pop.toFixed(1)], ['independent, uniform', r.uni.toFixed(1)]]);
         },
       });
     }
@@ -618,15 +616,11 @@
     const E = 128, R = 64, K = 8;
     const st = { B: 16, C: 'all' };
     const { ctl, pic, out } = frame(root);
+    out.remove();
     ctl.append(
       seg('batch B', Bs.map((B) => [B, String(B)]), st.B, (v) => { st.B = v; draw(); }),
       seg('context C', [['all', 'all (1k–64k)'], ...Cs.map((C) => [C, kc(C)])], st.C, (v) => { st.C = v; draw(); }),
     );
-    const qOf = (arr, q) => arr.findIndex((x) => x >= q);
-    const span = (vals, fmt = String) => {
-      const lo = Math.min(...vals), hi = Math.max(...vals);
-      return fmt(lo) === fmt(hi) ? fmt(lo) : `${fmt(lo)}–${fmt(hi)}`;
-    };
     function draw() {
       const c = colors(), W = widthOf(pic), H = 310, narrow = W < 520;
       const labW = narrow ? 0 : 124;
@@ -655,7 +649,7 @@
       }
       for (let r = 0; r <= R; r += 8) s += `<text x="${X(r)}" y="${H - m.b + 16}" text-anchor="middle">${r}</text>`;
       s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">most selected experts r (of E = 128)</text>`;
-      s += `<text x="4" y="14" class="ink">share of a layer's selections, S(r)</text>`;
+      s += `<text x="4" y="14" class="ink"></text>`;
 
       // uniform routing S(r) = r / E and guide at r = k = 8
       s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(R)}" y2="${Y(R / E)}" stroke="${c.muted}" stroke-width="1.4" stroke-dasharray="6 4"/>`;
@@ -713,73 +707,9 @@
         });
       }
 
-      // crosshair and active dots at selected r
-      s += `<line class="cross" pointer-events="none" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="${c.ink2}" stroke-width="1" visibility="hidden"/>`;
-      s += '<g class="sel" pointer-events="none">';
-      curves.forEach((cv, idx) => {
-        s += `<circle data-idx="${idx}" cx="0" cy="0" r="${cv.bold ? 4.8 : 3.8}" fill="${cv.col}" fill-opacity="${cv.op}" stroke="${c.bg}" stroke-width="1.6" visibility="hidden"/>`;
-      });
-      s += '</g>';
-      s += `<rect class="hov-area" x="${m.l - 8}" y="${m.t}" width="${W - m.l - m.r + 16}" height="${H - m.b - m.t}" fill="transparent" style="cursor:crosshair"/>`;
-
       const legItems = narrow ? labels : [];
       const legend = legItems.length ? `<div class="mlegend">${legItems.map((l) => `<span><svg width="22" height="10" aria-hidden="true"><line x1="1" x2="21" y1="5" y2="5" stroke="${l.col}" stroke-opacity="${l.op}" stroke-width="${l.bold ? 2.6 : 2}"/></svg>${l.label}</span>`).join('')}</div>` : '';
       pic.innerHTML = `${s}</svg>${legend}`;
-
-      const svg = pic.querySelector('svg'), cross = svg.querySelector('.cross'), dots = svg.querySelectorAll('.sel circle');
-      const show = (r) => {
-        const rr = Math.max(1, Math.min(R, r));
-        pic.dataset.sel = rr;
-        cross.setAttribute('x1', X(rr)); cross.setAttribute('x2', X(rr)); cross.setAttribute('visibility', 'visible');
-        curves.forEach((cv, idx) => {
-          const dot = dots[idx];
-          dot.setAttribute('cx', X(rr)); dot.setAttribute('cy', Y(cv.v.mean[rr])); dot.setAttribute('visibility', 'visible');
-        });
-        const head = `r = ${rr} most selected experts (of ${E}), B = ${st.B}${allMode ? '' : `, C = ${kc(st.C)}`}`;
-        const items = [];
-        if (allMode) {
-          Cs.forEach((C) => {
-            const v = D.lorenz.td[key(st.B, C)];
-            if (!v) items.push([`TD, context ${kc(C)}`, 'not measured (did not fit in memory)']);
-            else items.push([`TD, context ${kc(C)}`, `${f2(v.mean[rr])} (±${f2(v.sd[rr])}) · 50% in ${qOf(v.mean, 0.5)}, 80% in ${qOf(v.mean, 0.8)}`, 'td']);
-          });
-          const arMeasured = Cs.map((C) => [C, D.lorenz.ar[key(st.B, C)]]).filter(([, v]) => v);
-          if (arMeasured.length) {
-            const arCs = arMeasured.map(([C]) => kc(C));
-            const arLab = arCs.length > 1 ? `AR, contexts ${arCs[0]}–${arCs[arCs.length - 1]}` : `AR, context ${arCs[0]}`;
-            const sh = span(arMeasured.map(([, v]) => v.mean[rr]), f2);
-            const sds = span(arMeasured.map(([, v]) => v.sd[rr]), f2);
-            const r50 = span(arMeasured.map(([, v]) => qOf(v.mean, 0.5)));
-            const r80 = span(arMeasured.map(([, v]) => qOf(v.mean, 0.8)));
-            items.push([arLab, `${sh} (±${sds}) · 50% in ${r50}, 80% in ${r80}`, 'ar']);
-          }
-        } else {
-          const td = D.lorenz.td[key(st.B, st.C)], ar = D.lorenz.ar[key(st.B, st.C)];
-          items.push(['TD, DiffusionGemma', td ? `${f2(td.mean[rr])} (±${f2(td.sd[rr])}) · 50% in ${qOf(td.mean, 0.5)} experts, 80% in ${qOf(td.mean, 0.8)}` : 'not measured (did not fit in memory)', td ? 'td' : '']);
-          items.push(['AR, Gemma 4 26B-A4B', ar ? `${f2(ar.mean[rr])} (±${f2(ar.sd[rr])}) · 50% in ${qOf(ar.mean, 0.5)} experts, 80% in ${qOf(ar.mean, 0.8)}` : 'not measured', ar ? 'ar' : '']);
-        }
-        items.push(['uniform routing (A3)', `${f2(rr / E)} · 50% in 64, 80% in 103`]);
-        out.innerHTML = ro(head, items);
-      };
-
-      const pick = (ev) => {
-        const rect = svg.getBoundingClientRect();
-        const x = (ev.clientX - rect.left) * (W / rect.width);
-        show(Math.round(((x - m.l) / (W - m.l - m.r)) * R));
-      };
-      const hov = svg.querySelector('.hov-area');
-      hov.addEventListener('pointermove', pick);
-      hov.addEventListener('pointerdown', pick);
-      svg.setAttribute('tabindex', '0');
-      svg.addEventListener('keydown', (ev) => {
-        const step = ev.shiftKey ? 8 : 1;
-        const cur = +(pic.dataset.sel || K);
-        if (ev.key === 'ArrowRight') { ev.preventDefault(); show(cur + step); }
-        else if (ev.key === 'ArrowLeft') { ev.preventDefault(); show(cur - step); }
-        else if (ev.key === 'Home') { ev.preventDefault(); show(1); }
-        else if (ev.key === 'End') { ev.preventDefault(); show(R); }
-      });
-      show(pic.dataset.sel ? +pic.dataset.sel : K);
     }
     draw(); watch(pic, draw);
   }

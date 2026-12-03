@@ -464,13 +464,13 @@ C^X_{\mathrm{attn}}(B, x)
 == Measurements
 
 \hat\pi
-  what: empirical compute ceiling: the highest FLOP rate measured on this H200 (for attention, FlashAttention 3's sustained rate) (FP8 1,468, BF16 781, attention 638 TFLOP/s)
+  what: empirical compute ceiling: the highest burst FLOP rate measured on this H200 (FP8 1,598, BF16 833, attention 760 TFLOP/s)
   in: Part 5
   match: \\hat\{?\\pi
   rank: 550
 
 \hat\beta
-  what: empirical bandwidth: 4.32 TB/s measured on this H200
+  what: empirical bandwidth: 4.26 TB/s measured on this H200
   in: Part 5
   match: \\hat\{?\\beta
   rank: 560
@@ -527,22 +527,15 @@ n^X
 U_{\mathrm{meas}}
   what: distinct experts per layer that a pass touches, measured
   in: Definition 5
-  match: U(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{meas\}\}
+  match: U(\^(\{\\mathrm\{(AR|TD)\}\}|X))?_\{\\mathrm\{meas\}\}
   rank: 600
   scope: P
 
 U_{\mathrm{freq}}
   what: distinct experts predicted from the measured expert frequencies, tokens independent
   in: Definition 5
-  match: U(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{freq\}\}
+  match: U(\^(\{\\mathrm\{(AR|TD)\}\}|X))?_\{\\mathrm\{freq\}\}
   rank: 610
-  scope: P
-
-N_{\mathrm{eff}}
-  what: effective independent tokens: the \(N\) at which \(U_{E,k}(N)\) equals the measured count
-  in: Definition 5
-  match: N(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{eff\}\}
-  rank: 620
   scope: P
 
 \rho_e

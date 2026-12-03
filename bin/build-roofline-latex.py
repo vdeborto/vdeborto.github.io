@@ -199,17 +199,40 @@ def ref_key(url):
 
 
 def fetch_references(urls, cache, warn):
-    """Complete the cache with metadata for new links: arXiv API, Crossref, else the page title."""
+    """Complete the cache with metadata for new links: arXiv API (else the arXiv abstract page's citation_*
+    meta tags), Crossref, else the page title. An arXiv entry left blank by an earlier failed fetch is retried."""
+    import time
     import xml.etree.ElementTree as ET
-    todo = [u for u in urls if ref_key(u) not in cache]
+    todo = [u for u in urls if ref_key(u) not in cache
+            or (ARXIV_RX.search(u) and not cache[ref_key(u)].get("title"))]
+    for u in todo:
+        cache.pop(ref_key(u), None)
     ids = sorted({ARXIV_RX.search(u).group(1) for u in todo if ARXIV_RX.search(u)})
     ns = {"a": "http://www.w3.org/2005/Atom"}
     for k in range(0, len(ids), 80):
         chunk = ids[k:k + 80]
         try:
-            xml = fetch("http://export.arxiv.org/api/query?max_results=100&id_list=" + ",".join(chunk))
+            xml = fetch("https://export.arxiv.org/api/query?max_results=100&id_list=" + ",".join(chunk))
         except Exception as e:  # noqa: BLE001
-            warn(f"arXiv API: {e}")
+            # The export API has answered 403 since 2026-12-02; the abstract pages still carry citation_* tags.
+            print(f"note: arXiv API: {e}; reading abstract pages instead", file=sys.stderr)
+            for aid in ids:
+                try:
+                    page = fetch(f"https://arxiv.org/abs/{aid}")
+                except Exception as e2:  # noqa: BLE001
+                    warn(f"arXiv abstract page {aid}: {e2}")
+                    continue
+                meta = lambda n: [htmlmod.unescape(v) for v in re.findall(  # noqa: E731
+                    rf'<meta name="citation_{n}" content="([^"]*)"', page)]
+                title = " ".join((meta("title") or [""])[0].split())
+                if not title:
+                    warn(f"arXiv abstract page {aid}: no citation_title")
+                    continue
+                cache["arxiv:" + aid] = {
+                    "authors": [" ".join(reversed([p.strip() for p in a.split(",", 1)])) for a in meta("author")],
+                    "title": title, "year": (meta("date") or [""])[0][:4],
+                    "venue": f"arXiv:{aid}", "url": f"https://arxiv.org/abs/{aid}"}
+                time.sleep(3)
             break
         for ent in ET.fromstring(xml).findall("a:entry", ns):
             aid = re.search(r"abs/(\d{4}\.\d{4,5})", ent.findtext("a:id", "", ns) or "")
@@ -221,7 +244,6 @@ def fetch_references(urls, cache, warn):
                 "title": title, "year": (ent.findtext("a:published", "", ns) or "")[:4],
                 "venue": f"arXiv:{aid.group(1)}", "url": f"https://arxiv.org/abs/{aid.group(1)}"}
         if k + 80 < len(ids):
-            import time
             time.sleep(3)  # the arXiv API asks for 3 s between calls
     for u in todo:
         key = ref_key(u)
@@ -451,9 +473,13 @@ class Converter:
             if self.env:
                 return f"\n\n\\boxhead{{{t}}}{self.anchor(el)}\n\n"
             keep = self.keep_with_next(el)
+            # A link in a heading overflows TeX's input stack once moved to the TOC and running heads:
+            # those get the heading's text without links.
+            plain = re.sub(r"\\hyperlink\{[^{}]*\}|\\hyperref\[[^\]]*\]", "", t)
             if self.numbered:
-                return f"\n\n{keep}\\section{{{t}}}{self.anchor(el)}\n\n"
-            return f"\n\n{keep}\\section*{{{t}}}\\addcontentsline{{toc}}{{section}}{{{t}}}{self.anchor(el)}\n\n"
+                short = f"[{plain}]" if plain != t else ""
+                return f"\n\n{keep}\\section{short}{{{t}}}{self.anchor(el)}\n\n"
+            return f"\n\n{keep}\\section*{{{t}}}\\addcontentsline{{toc}}{{section}}{{{plain}}}{self.anchor(el)}\n\n"
         if name == "h4":
             t = self.deferred(lambda: self.children(el)).strip()
             if self.env:
@@ -957,7 +983,19 @@ async def capture(chapters, outdir, warn, only=None):
         for slug in chapters:
             if only is not None and slug not in only:
                 continue
-            await page.goto(SITE + BASE + (slug + "/" if slug else ""), wait_until="networkidle")
+            # A third-party request (comments, CDN) can keep the network busy: retry, then settle for "load"
+            # followed by a longer wait.
+            url = SITE + BASE + (slug + "/" if slug else "")
+            for attempt, until in enumerate(("networkidle", "networkidle", "load")):
+                try:
+                    await page.goto(url, wait_until=until, timeout=60000)
+                    break
+                except Exception as e:  # noqa: BLE001
+                    if attempt == 2:
+                        raise
+                    print(f"note: {url}: {str(e).splitlines()[0]}; retrying", file=sys.stderr)
+            if until == "load":
+                await page.wait_for_timeout(8000)
             await page.add_style_tag(content=FONT_CSS)
             await page.wait_for_timeout(2000)
             # Folded parts (solutions, proofs, number tables) are printed open, so their figures too.
