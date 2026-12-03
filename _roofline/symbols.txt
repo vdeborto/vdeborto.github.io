@@ -7,7 +7,7 @@
 #           and checks that a formula there uses the symbol
 #   match:  JavaScript regular expression on a formula's TeX (the symbol key)
 #   rank:   order in the symbol key, which keeps the 14 lowest ranks of a formula
-#   scope:  T = only in Parts 1-4, P = only in Parts 5-8
+#   scope:  T = only in Parts 1, 2, 7 and 8, P = only in Parts 3-6 and the appendices
 #   key:    the symbol as the key shows it, when it differs from the page's
 #   page:   no = in the key only
 # A symbol that is not math is written "plain A1–A3". After a change: python3 -I bin/build-roofline.py
@@ -68,14 +68,14 @@ r
 
 P,\ G
   what: prompt tokens and generated tokens per sequence (1,024 and 8,192)
-  in: Part 3
+  in: Proposition 1
 
 \lambda
   what: logit-sized reads and writes of HBM per output position (5 for TD, 2 for AR); 0 means the logits stay on-chip
-  in: Part 3
+  in: Part 5
 
 t
-  what: noise level of a canvas, from 1 to 0 over the denoising passes (Figure 2); in Parts 5–8, \(t\) is a measured time
+  what: noise level of a canvas, from 1 to 0 over the denoising passes (Figure 2); in Parts 3–6, \(t\) is a measured time
   in: Part 0
 
 \Delta t
@@ -140,13 +140,13 @@ L
 
 d
   what: hidden size (2816)
-  in: Part 3
+  in: Part 4
   match: (^|[^\\A-Za-z_])d(?![A-Za-z_])
   rank: 511
 
 V
   what: vocabulary size (262,144)
-  in: Part 3
+  in: Definition 1
 
 \mathcal{L}_{\mathrm{G}},\ \mathcal{L}_{\mathrm{W}},\ \mathcal{L}_{\mathrm{S}}
   what: sets of the global-attention, sliding-window and sparse layers (5, 25 and none in DiffusionGemma)
@@ -200,7 +200,7 @@ W^{\mathrm{e}}
 
 f_{\mathrm{E}}
   what: width of one expert (704)
-  in: Part 3
+  in: Part 4
   match: f_\{\\mathrm\{E\}\}
   rank: 650
 
@@ -465,19 +465,19 @@ C^X_{\mathrm{attn}}(B, x)
 
 \hat\pi
   what: empirical compute ceiling: the highest burst FLOP rate measured on this H200 (FP8 1,598, BF16 833, attention 760 TFLOP/s)
-  in: Part 5
+  in: Part 4
   match: \\hat\{?\\pi
   rank: 550
 
 \hat\beta
   what: empirical bandwidth: 4.26 TB/s measured on this H200
-  in: Part 5
+  in: Part 4
   match: \\hat\{?\\beta
   rank: 560
 
 \tau_c
   what: empirical roofline time of a component \(c\): \(\max(F_c/\hat\pi_c,\ Q_c/\hat\beta)\)
-  in: Part 5
+  in: Part 4
   match: \\tau_c
   rank: 540
   scope: P
@@ -486,7 +486,7 @@ C^X_{\mathrm{attn}}(B, x)
   what: empirical roofline time of a step of decoder \(X\) (\(\tau^{\mathrm{AR}}\), \(\tau^{\mathrm{TD}}\)): the sum \(\sum_c \tau_c\) over its components
   in: Definition 6
   key: \tau
-  match: \\tau(?!_c)
+  match: (?<!\\bar)\\tau(?!_c|\^\{(\\circ|\+))
   rank: 541
   scope: P
 
@@ -514,13 +514,13 @@ n^X
 
 \Gamma_{\mathrm{meas}}
   what: measured gain: TD tokens per second over AR tokens per second
-  in: Proposition 10
+  in: Proposition 11
   match: \\Gamma_\{\\mathrm\{meas\}\}
   rank: 520
 
 \Gamma_{\mathrm{roof}}
   what: roofline bound at the measured ceilings and routing
-  in: Proposition 10
+  in: Proposition 11
   match: \\Gamma_\{\\mathrm\{roof\}\}
   rank: 530
 
@@ -547,47 +547,47 @@ U_{\mathrm{freq}}
 
 \mu
   what: rows per touched expert, \(Nk/U\)
-  in: Part 7
+  in: Appendix C
   match: \\mu(?![A-Za-z])
   rank: 640
   scope: P
 
 M_q,\ M_k
   what: query rows and keys of one attention tile
-  in: Part 7
+  in: Appendix C
   match: M_q|M_k|M_\{?[qk]
   rank: 660
   scope: P
 
 \mathbf{Q},\ \mathbf{K},\ \mathbf{V}
   what: query, key and value tiles of one attention block, split in two halves \(\mathbf{Q}_0, \mathbf{Q}_1\) (bold: not the bytes \(Q\))
-  in: Part 7
+  in: Appendix C
   match: \\mathbf(\{| )[QKV]
   rank: 685
   scope: P
 
 \mathbf{O}_i
-  what: output rows of query tile \(i\)
-  in: Part 7
+  what: half \(i\) of the head-dimension columns of the attention output tile (\(\mathbf{O}_0, \mathbf{O}_1\))
+  in: Appendix C
   match: \\mathbf(\{| )O
   rank: 686
   scope: P
 
 U
   what: experts touched by \(N\) tokens in one MoE layer (\(U_{\mathrm{meas}}\) when measured)
-  in: Part 7
+  in: Part 4
   scope: P
 
 \mathbf{Z}
   what: attention scores \(\mathbf{Q}\mathbf{K}^\top\) of one tile
-  in: Part 7
+  in: Appendix C
   match: \\mathbf(\{| )Z
   rank: 680
   scope: P
 
 h
   what: head dimension of a global layer (512)
-  in: Part 7
+  in: Appendix C
   match: (^|[^\\A-Za-z_])h(?![A-Za-z_])
   rank: 690
   scope: P
@@ -603,18 +603,126 @@ h
   rank: 655
   scope: P
 
+t_{\mathrm{launch}}
+  what: launch floor: the least time of one kernel inside a CUDA graph (3 µs)
+  in: Part 4
+  match: t_\{\\mathrm\{launch\}\}
+  rank: 601
+  scope: P
+
+\Lambda_c,\ \Lambda_{\mathrm{out}}
+  what: kernel launches per step of a component, and outside the model
+  in: Part 4
+  match: \\Lambda
+  rank: 605
+  scope: P
+
+\zeta
+  what: exponent of the Zipf law for the experts, \(\zeta(N) = 0.605 + 0.194 \ln N\)
+  in: Part 4
+  match: \\zeta
+  rank: 609
+  scope: P
+
+\rho_{(j)}
+  what: probability that a token selects the expert of popularity rank \(j\), under the Zipf law
+  in: Part 4
+  match: \\rho_\{\(
+  rank: 611
+  scope: P
+
+U_{\mathrm{Zipf}}
+  what: experts per layer touched by \(N\) tokens under the Zipf law
+  in: Part 4
+  match: U_\{\\mathrm\{Zipf\}\}
+  rank: 612
+  scope: P
+
+a_\ell
+  what: activation elements that a token moves to and from HBM in layer \(\ell\)
+  in: Part 4
+  match: a_\\ell
+  rank: 620
+  scope: P
+
+\kappa^p_\ell
+  what: projected key and value tensors of layer \(\ell\) (1 on the global layers, 2 elsewhere)
+  in: Part 4
+  match: \\kappa\^p
+  rank: 621
+
+f_{\mathrm{D}}
+  what: width of the dense MLP (2,112)
+  in: Part 4
+  match: f_\{\\mathrm\{D\}\}
+  rank: 622
+
+Q_{\mathrm{act}}
+  what: activation bytes of a pass, \(2N\sum_\ell a_\ell\) in BF16
+  in: Part 4
+  match: Q_\{\\mathrm\{act\}\}
+  rank: 623
+  scope: P
+
+\hat\pi^{\mathrm{s}}_c
+  what: sustained compute ceiling of a component (FP8 1,327, BF16 690, attention 650 TFLOP/s)
+  in: Definition 7
+  match: \\hat\\pi\^\{\\mathrm\{s\}\}
+  rank: 549
+
+\bar\tau_c,\ \bar\tau
+  what: complete roofline time of a component or of a step
+  in: Definition 7
+  match: \\bar\\tau
+  rank: 542
+  scope: P
+
+\bar\eta_c,\ \bar\eta
+  what: complete efficiency: complete roofline time over measured time
+  in: Definition 7
+  match: \\bar\\eta
+  rank: 571
+  scope: P
+
+Q^{+}_{\mathrm{H}}
+  what: bytes of the vocabulary head's input activations, logits and probabilities
+  in: Definition 7
+  match: Q\^\{\+\}
+  rank: 624
+  scope: P
+
+\tau^{\circ X},\ \tau^{+X}
+  what: sum of the component rooflines of a step, and the launch floor and added bytes of its complete roofline
+  in: Proposition 10
+  match: \\tau\^\{(\\circ|\+)
+  rank: 543
+  scope: P
+
+\delta^X
+  what: launch floor and added bytes of a step over its component rooflines, \(\tau^{+X}/\tau^{\circ X}\)
+  in: Proposition 10
+  match: \\delta
+  rank: 544
+  scope: P
+
+\bar\Gamma,\ \Gamma^\circ
+  what: gain under the complete roofline, and under the sum of the component rooflines
+  in: Proposition 10
+  match: \\bar\\Gamma|\\Gamma\^\\circ
+  rank: 519
+
 p_{i,e}
   what: routing weight of expert \(e\) for token \(i\)
-  in: Part 7
+  in: Appendix C
 
 a_{i,e}
   what: activation of token \(i\) in expert \(e\)
-  in: Part 7
+  in: Appendix C
 
 W_g,\ W_u
   what: gate and up matrices of an expert
-  in: Part 7
+  in: Appendix C
 
 W_d
   what: down matrix of an expert
-  in: Part 7
+  in: Appendix C

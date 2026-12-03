@@ -23,9 +23,9 @@ Similarly, we need to compute how many bytes are moved during a forward pass of 
 By doing so, we will be able to establish the arithmetic intensities of both models, i.e., to answer the question: "how many FLOPs are used for each byte that is moved by the model?".
 <!-- intro:linear -->
 <!-- intro:calculator -->
-In the previous section, we have given the setup to obtain a closed simplified formula for the throughput gains of TD over AR in Proposition 1.
+In Parts 1 and 2, we have given the setup to obtain a closed simplified formula for the throughput gains of TD over AR in Proposition 1.
 Then we have turned to two different regimes which arise at different context length for both AR and TD.
-In this final section, before diving into the practice of AR and TD inference engines, we provide here a calculator to illustrate the throughput gains of TD over AR.
+In this section, we provide a calculator to illustrate the throughput gains of TD over AR.
 In particular, our calculator accounts not only for model choices but also for hardware specifications. 
 <!-- intro:introduction -->
 
@@ -52,23 +52,25 @@ Therefore, in the rest of this blogpost, *we do not concern ourselves with discu
   I am not an expert on these topics myself, and I hope that this blogpost serves as a gentle introduction for the curious reader.
 
 <!-- intro:effective -->
-The previous section concludes our theoretical investigations of rooflines. We have derived theoretical throughput gains in Proposition 1. This proposition and all the adjacent theory is an *ideal scenario*. In Parts 5–8, we confront our theory with the reality of inference engineering: 
-
-1. Part 5: How do our assumptions hold against reality? More precisely, we measure empirical ceilings on hardware and discuss expert routing assumptions. 
-2. Part 6: How far is each component of the model from its theoretical roofline?
-3. Part 7: Can we design better kernels to close the gap between theory and practice?
-4. Part 8: Putting everything together to discuss the theoretical and the measured throughput gains. 
-
-In this section, we start by discussing some of the assumptions of Proposition 1. In particular, we compare the hardware ceilings announced in the datasheet with the ones we measure. Then, we discuss expert routing in practice instead of assuming uniform and independent expert selection[^expert-sel].
+In this section, we discuss some of the assumptions of Proposition 1. In particular, we compare the hardware ceilings announced in the datasheet with the ones we measure, and measure the minimum time of a kernel launch. Then, we discuss expert routing in practice instead of assuming uniform and independent expert selection[^expert-sel], fit a law to it, and count the launches and activation bytes of a step.
 
 [^expert-sel]: We do not discuss any other sparsity selection issue such as sparse attention indexing in the case of DSA, since DiffusionGemma and Gemma 4 do not use such kernels. 
 <!-- intro:stack -->
-A measured step can be slower than its roofline for reasons that the cost model does not see: kernels that run below their ceilings, work outside the model, and time during which the GPU waits. To tell them apart, roofscope splits the measured time of a pass in vLLM into components, and we compare each component of TD's step with its roofline under vLLM's stock kernels. Three defects of the stock engine invalidate TD's timings; they are fixed in every measurement of Parts 5–8, and Appendix B describes them.
+The previous section concludes our theoretical investigations of rooflines. We have derived theoretical throughput gains in Proposition 1. This proposition and all the adjacent theory is an *ideal scenario*. In Parts 3–6, we confront our theory with the reality of inference engineering: 
+
+1. Part 3: How do we measure the time of every component of a step?
+2. Part 4: How do our assumptions hold against reality? More precisely, we measure empirical ceilings on hardware and the cost of a kernel launch, and discuss expert routing assumptions. 
+3. Part 5: How far is each component of the model from its roofline, and what does a roofline with launches and activations predict for the gain?
+4. Part 6: Can we design better kernels to close the gap between theory and practice, and how does the measured gain then compare with the bound?
+
+A measured step can be slower than its roofline for three reasons that the cost model does not see: kernels running below their ceilings, work outside the model, and time during which the GPU waits. To separate them, roofscope attributes the time of each forward pass in vLLM to individual components, which Part 5 then compares against their rooflines under vLLM's stock kernels. Three defects of vLLM 0.28 that otherwise invalidate TD's timings are fixed throughout Parts 3–6 (Appendix B).
 <!-- intro:kernels -->
-With vLLM's stock kernels, two components of TD's step remain far below their rooflines (Part 6): the routed experts, and global attention at head dimension 512. We explain why each loses time, rewrite both kernels, and measure what the rewrites change in efficiency, throughput and quality.
+With vLLM's stock kernels, two components of TD's step remain far below their rooflines (Part 5): the routed experts, and global attention at head dimension 512. We set target efficiencies, show where the stock engine loses time, rewrite both kernels (Appendix C derives them), and measure what the rewrites change in efficiency, throughput and quality. We end with the measured gain against the bound and against the complete roofline.
 <!-- intro:bound -->
-Parts 5–7 give the inputs of the bound and the measured time of every component of both decoders. We evaluate the bound at the measured inputs and compare it with the measured gain; their ratio is the ratio of the two decoders' efficiencies (Proposition 10).
+Part 4 gives the inputs of the roofline and Part 3 the measured time of every component of both decoders. We define the efficiency of a component and the complete roofline, which adds the launch floor and the activation bytes of Part 4 to the empirical roofline; under it, the gain is the gain of the component rooflines times one factor per decoder (Proposition 10). We then evaluate the bound at the measured inputs and go from it to the complete roofline, against the gain measured with vLLM's kernels.
 <!-- intro:defects -->
-Our first runs of DiffusionGemma in stock vLLM 0.28.0 left TD far below its roofline. Tracing the largest components to their kernels revealed three defects of the engine and one of our harness, all fixed in every measurement of Parts 5–8. The sampler fix also replaces the stock sampler with a kernel of our own, the custom sampler that Part 8 counts among TD's tuning.
+Our first runs of DiffusionGemma in stock vLLM 0.28.0 left TD far below its roofline. Tracing the largest components to their kernels revealed three defects of the engine and one of our harness, all fixed in every measurement of Parts 3–6. The sampler fix also replaces the stock sampler with a kernel of our own, the custom sampler that Part 6 counts among TD's tuning.
+<!-- intro:kernel-design -->
+Part 6 replaces two of vLLM's kernels for TD: the routed experts, and global attention at head dimension 512. This appendix explains why each loses time, derives both rewrites, and times them alone and in the engine.
 <!-- intro:conclusion -->
 We state what the bound and the measurements of the previous chapters establish, then the limitations of this study and the open problems they leave.

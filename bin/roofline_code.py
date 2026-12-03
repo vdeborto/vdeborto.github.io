@@ -83,7 +83,7 @@ CARDS = {
     "ceilings": ("src/roofscope/measure/sweep.py",
                  [(r"^        # Step 3: Burst", r"^            burst_times\.append\("),
                   (r"^        # Step 4: Sustained", r"^        sust_times = \[", r"^        \]$")],
-                 "One case of the burst-and-sustained sweep (Figure 24): after an idle gap "
+                 "One case of the burst-and-sustained sweep (Figure 21): after an idle gap "
                  "(<code>g_sustained</code> before W<sub>1</sub>, <code>g_burst</code> before W<sub>2</sub>–W<sub>5</sub>) "
                  "and the optional pre-roll, five burst replays are timed; the sustained run follows immediately "
                  "with <code>k_lead</code> untimed replays and five contiguous timed replays under NVML polling. "
@@ -107,8 +107,8 @@ CARDS = {
                  (r"^def _wrap_exact\(", r"^    return frame$"),
                  (r'^        elif mode == "essay":', r"^            tail = enc\(ESSAY_TAIL\) \+ enc\(post\)$")],
                 "Building the essay prompts: <code>windows</code> slices \\(B\\) consecutive \\(C\\)-token "
-                "windows from the concatenated PG-19 stream (wrapping around), and <code>framer(\"essay\", ...)</code> "
-                "wraps each window between a fixed head and tail inside the model's chat template so that the "
+                "passages from the concatenated PG-19 stream (wrapping around), and <code>framer(\"essay\", ...)</code> "
+                "wraps each passage between a fixed head and tail inside the model's chat template so that the "
                 "whole prompt has length \\(C\\).", False),
     "windows": ("src/roofscope/engine/vllm/bench.py",
                 [(r"^            # 3\. profiled window P", r"^            tok_prof = sum\(produced\.values\(\)\) - tok1$"),
@@ -163,7 +163,7 @@ CARDS = {
 REPRO = """# empirical ceilings (pilot + burst/sustained sweep) on one H200
 modal run src/roofscope/backends/modal_app.py::sweep_pilot --gpu h200
 modal run src/roofscope/backends/modal_app.py::sweep --gpu h200
-# the grid of Parts 5-8, one H200 per configuration
+# the grid of Parts 3-6, one H200 per configuration
 for cfg in campaigns/book/configs/*.yaml; do
     roofscope run "$cfg" --backend modal
 done
@@ -268,7 +268,7 @@ def card(name: str) -> str:
 def repo_card() -> str:
     return ('<div class="repo-card">' + logo(52, "rsl-repo", label=True) +
             f'<div><div class="repo-name">{_a(f"{GH}/tree/{LIB_BRANCH}", "roofscope")}</div>'
-            '<div class="repo-desc">The measurement library behind Parts 5–8: it runs vLLM (or SGLang) '
+            '<div class="repo-desc">The measurement library behind Parts 3–6: it runs vLLM (or SGLang) '
             'on Modal, measures empirical ceilings, records every kernel and every routing decision, '
             'and turns them into the components, rooflines and efficiencies of these chapters. '
             f'Every code excerpt in the book quotes the <code>{LIB_BRANCH}</code> branch with its line numbers'
@@ -279,7 +279,7 @@ def repro_card() -> str:
     return ('<details class="code-card" id="code-reproduce" open>'
             f'<summary><span class="code-top">{logo(18, "rsl-repro")}<span class="code-file">'
             '<span class="code-dir">campaigns/book/</span>README.md</span><span class="code-n">pipeline</span></span>'
-            '<span class="code-cap">From the GPU runs to the numbers of Parts 5–8. Raw traces and routing '
+            '<span class="code-cap">From the GPU runs to the numbers of Parts 3–6. Raw traces and routing '
             'arrays stay on the Modal volume; the repository keeps the analysed summaries.</span></summary>'
             f'<div class="code-body nolines mathjax_ignore tex2jax_ignore"><pre><code>{_rows(REPRO.split(chr(10)), BashLexer(), None)}</code></pre></div>'
             f'<div class="code-foot">roofscope ({_a(f"{GH}/tree/{LIB_BRANCH}/campaigns/book/README.md", f"<code>{LIB_BRANCH}</code>")}): '

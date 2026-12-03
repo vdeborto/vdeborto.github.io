@@ -10,7 +10,7 @@ interactive figures kept in this repo:
                                 (main() below places each one at an anchor of the note's text)
   _roofline/cards.html          "more" panels of the TL;DR cards, one <!-- card:TITLE PREFIX --> block each
   _roofline/intros.html         opening paragraph of each chapter page
-  bin/roofline_practice.py      figures and tables of the practice chapters (Parts 0, 6-9), from
+  bin/roofline_practice.py      figures and tables of the practice chapters (Parts 0, 3-6 and the appendices), from
                                 _roofline/practice-data.json (exported by roofscope's pages/book/export.py)
   assets/roofline/reading.js    contents rail, reading progress, the
                                 steppers, the symbol key, the citation's copy button and the comment thread
@@ -67,16 +67,17 @@ CHAPTERS = [
     ("summary", "", "Summary", "tldr", "the main formula, four takeaways, the three possible regimes, and the hyperparameters that move the gain."),
     ("setup", "1", "Setup and the gain", "setup", "notation, costs, intensities and penalties; Proposition 1, what the formulas leave out, which side wins and the best batch, and the split of each intensity into a linear part and an attention part."),
     ("linear", "2", "Weights and cache", "linear", "the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context."),
-    ("calculator", "3", "Throughput calculator", "whole", "the exact maps over batch and context, the calculator and the exact accounting."),
-    ("examples", "4", "Exercises", "examples", "three exercises with folded solutions: a smaller canvas, a dense model, a low-ridge accelerator."),
-    ("effective", "5", "Ceilings and routing", "effective", "the inputs of Proposition 1 on one H200: the rates it sustains and the experts each decoder touches."),
-    ("stack", "6", "Stock kernels", "stack", "how every kernel of a step is timed and attributed, and how far vLLM's own kernels are from their rooflines."),
-    ("kernels", "7", "Optimised kernels", "kernelwork", "two rewrites, of the experts and of global attention, and what they change in efficiency, throughput and quality."),
-    ("bound", "8", "The measured gain against the bound", "gainbound", "the bound at measured inputs, and the measured gain as the bound times a ratio of efficiencies."),
+    ("stack", "3", "Measuring a step", "stack", "the roofscope harness, and how every kernel of a CUDA-graphed step is timed and attributed to a component."),
+    ("effective", "4", "Benchmarks", "effective", "the rates one H200 sustains, the launch floor, the experts each decoder touches and a Zipf law for them, and the launches and activations of a step."),
+    ("bound", "5", "The complete roofline", "gainbound", "the exact accounting, efficiency, the complete roofline and gain, how far vLLM's own kernels are from their rooflines, and the bounds against the measured gain."),
+    ("kernels", "6", "Optimised kernels", "kernelwork", "where vLLM's kernels lose time, two rewrites and what they change, and the measured gain as the bound times a ratio of efficiencies."),
+    ("calculator", "7", "Throughput calculator", "whole", "the exact maps over batch and context, and the calculator."),
+    ("examples", "8", "Exercises", "examples", "seven exercises with folded solutions, from reading the roofline to a Zipf law for the experts."),
     ("conclusion", "", "Conclusion", "conclusion", "what we found, limitations and open problems, code and sources."),
     ("related", "", "Related work", "related", "prior work in eleven topics, from block diffusion models to kernels, and what this blogpost adds."),
     ("symbols", "A", "Symbols", "symbols", "every symbol, its meaning and where it is defined."),  # made by add_symbols
     ("defects", "B", "Engine defects", "defects", "three defects of the stock engine and one of the harness, fixed in every measurement."),
+    ("kernel-design", "C", "Kernel design", "kerneldesign", "the expert kernel and the global-attention pair kernel of Part 6: their design, their profiles and their timings."),
 ]
 # Citation, and the comment threads (ids from https://giscus.app for the repository and category).
 CITATION = True  # the BibTeX citation at the end of the first page
@@ -206,7 +207,7 @@ def add_cards(body):
 
 # An AR or TD quantity in TeX: a letter or macro, optional ^\star, then _{\mathrm{AR}} or ^{\mathrm{AR}}
 # (or the older _{AR}) with an optional subscript (same for TD).
-_TOK = r"(?:\\mathcal\{[A-Za-z]\}|\\[a-zA-Z]+|[A-Za-z])(?:\^\\star)?"
+_TOK = r"(?:\\bar\\[a-zA-Z]+|\\mathcal\{[A-Za-z]\}|\\[a-zA-Z]+|[A-Za-z])(?:\^\\star)?"  # \bar\tau^{TD} is coloured whole
 _SUB = r"(?:_\{(?:[^{}]|\{[^{}]*\})*\}|_\\[A-Za-z]+|_[A-Za-z0-9])"
 QTY = re.compile(_TOK + r"(?:_\{(?:\\mathrm\{)?(AR|TD)\}?\}|\^\{(?:\\mathrm\{)?(AR|TD)\}?\}" + _SUB + r"?)")
 MATH = re.compile(r"\\\((.*?)\\\)|\\\[(.*?)\\\]", re.S)
@@ -234,7 +235,7 @@ def link_takeaways(body):
 
 
 def add_practice(body):
-    """Figures and tables of the practice chapters (Parts 0, 6-9): each <!-- pfig:NAME --> in the
+    """Figures and tables of the practice chapters (Parts 0, 3-6 and the appendices): each <!-- pfig:NAME --> in the
     note is replaced by bin/roofline_practice.py's block NAME."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import roofline_practice
@@ -255,7 +256,7 @@ def add_practice(body):
 
 
 def add_code(body):
-    """Code cards (Parts 6-9): each <!-- code:NAME --> in the note is replaced by
+    """Code cards (Parts 3-6 and the appendices): each <!-- code:NAME --> in the note is replaced by
     bin/roofline_code.py's card NAME, an excerpt of roofscope at a pinned commit."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import roofline_code
@@ -314,7 +315,7 @@ def add_symbols(body):
         ref = e.get("in")
         if not ref:
             continue
-        m = re.fullmatch(r"Part (\d+)", ref)
+        m = re.fullmatch(r"(?:Part|Appendix) (\w+)", ref)
         if m:
             where = parts.get(m.group(1))
         else:
@@ -496,13 +497,13 @@ def url_of(slug):
 # original caption as a subtitle.
 LEGACY_CLAIMS = {
     13: "Smallest compute-bound batch as a function of context.",
-    # Figure 14 has four tabs, each with its own claim; figures.js shows the title of the selected tab.
-    14: ('<span data-tab-title="m-gain">In the roofline bound, AR catches up with TD at batch 110 at context 1k, and at a larger batch as the context grows, beyond 1,024 from 64k tokens on.</span>'
+    # Figure 37 has four tabs, each with its own claim; figures.js shows the title of the selected tab.
+    37: ('<span data-tab-title="m-gain">In the roofline bound, AR catches up with TD at batch 110 at context 1k, and at a larger batch as the context grows, beyond 1,024 from 64k tokens on.</span>'
          '<span data-tab-title="m-ar" hidden>An AR step never reaches the ridge, and at long context its intensity tends to 8 whatever the batch.</span>'
          '<span data-tab-title="m-td" hidden>A TD canvas crosses the ridge at a batch that falls as the context grows, from 5 at 1k to 1 at 256k, and its intensity tends to 2,048.</span>'
          '<span data-tab-title="m-sparse" hidden>With sparse global layers, the roofline bound has AR catch up with TD near batch 90–110 at every context up to 1M tokens.</span>'),
-    16: "",
-    17: "Roofline for a dense model",
+    39: "",
+    40: "Roofline for a dense model",
 }
 
 
@@ -521,11 +522,11 @@ def card_legacy_figures(body):
     for mm in re.finditer(r'<div class="bdr-card">.*?</figure>', body, re.S):
         out.append(body[pos:mm.end()] + "\n  </div>"); pos = mm.end()
     body = "".join(out) + body[pos:]
-    tabs = '<div class="fig-k">Figure 14 · interactive</div>'
+    tabs = '<div class="fig-k">Figure 37 · interactive</div>'
     if tabs in body:
-        body = body.replace(tabs, f'{tabs}\n  <p class="fig-title tabs-title">{LEGACY_CLAIMS[14]}</p>', 1)
+        body = body.replace(tabs, f'{tabs}\n  <p class="fig-title tabs-title">{LEGACY_CLAIMS[37]}</p>', 1)
     else:
-        problems.append("Figure 14 kicker not found")
+        problems.append("Figure 37 kicker not found")
     if k != 3:
         problems.append(f"legacy figures carded: {k}, expected 3")
     return body
@@ -634,7 +635,7 @@ def link_references(pages):
                 word = m.group(1)
                 kind = next(k for k in ("Figure", "Table", "Proposition", "Definition", "Corollary", "Remark", "Lemma", "Part") if word.startswith(k))
                 nums = num.findall(m.group(2))
-                if len(nums) == 1:  # "Figure 31": the whole reference is the link
+                if len(nums) == 1:  # "Figure 16": the whole reference is the link
                     h = href_of(kind, int(nums[0]))
                     return f'<a class="xref" href="{h}">{m.group(0)}</a>' if h else m.group(0)
                 def one(mm):
@@ -668,7 +669,7 @@ def label_of(ch):
     return f"{num} · {title}" if num and slug else title
 
 
-PRACTICE_SLUGS = {"", "effective", "stack", "kernels", "bound", "conclusion", "defects"}
+PRACTICE_SLUGS = {"", "effective", "stack", "kernels", "bound", "conclusion", "defects", "kernel-design"}
 
 
 def practice_json(slug=None):
@@ -677,16 +678,21 @@ def practice_json(slug=None):
     r4 = lambda v: round(v, 4) if isinstance(v, float) else v
     clean = lambda x: ({k: clean(v) for k, v in x.items()} if isinstance(x, dict)
                        else [r4(v) for v in x] if isinstance(x, list) else r4(x))
-    keep = {"gains": ("roof_ind_ds", "roof_ind", "roof", "measured", "eta_td", "eta_ar")}
+    keep = {"gains": ("roof_ind_ds", "roof_ind", "roof", "measured", "measured2", "eta_td", "eta_ar")}
+    # the complete roofline of Part 5 (bin/roofline_complete.py): ladder rungs e-h and the prediction, the efficiency maps, the Zipf counts
+    comp = json.loads((ROOT / "_roofline" / "complete-data.json").read_text())
     out = {"Bs": d["Bs"], "Cs": d["Cs"],
-           "gains": {k: {kk: v.get(kk) for kk in keep["gains"]} for k, v in d["gains"].items()},
-           "eta2": d["eta2"], "eta3": d["eta3"], "share": d["share"], "recoverable": d["recoverable"],
+           "gains": {k: {**{kk: v.get(kk) for kk in keep["gains"]}, **comp["gains"].get(k, {})} for k, v in d["gains"].items()},
+           "eta2": d["eta2"], "eta3": d["eta3"], "eta2c": comp["eta2c"], "share": d["share"], "recoverable": d["recoverable"],
            "vs2": {"td": {k: {"ratio": v["ratio"]} for k, v in d["vs2"]["td"].items()}},
            "prop1": {k: {kk: v[kk] for kk in ("gain_ind", "gain_meas", "Pi_ind", "Pi_meas")} for k, v in d["prop1"]["fp8_empirical"]["pts"].items()},
-           "routing": {m: {k: {kk: v[kk] for kk in ("N", "uni", "pop", "meas", "meas_lo", "meas_hi", "neff")} for k, v in d["routing"][m].items()} for m in d["routing"]}}
+           "routing": {m: {k: {kk: v[kk] for kk in ("N", "uni", "pop", "meas", "meas_lo", "meas_hi", "neff")} | {"zipf": comp["routing"][m][k.split(",")[0]]} for k, v in d["routing"][m].items()} for m in d["routing"]}}
     if slug == "effective":
         out["lorenz"] = {m: {k: {"mean": v["mean"][:65], "sd": v["sd"][:65]} for k, v in d["lorenz"][m].items()} for m in d["lorenz"]}
-    return json.dumps(clean(out), separators=(",", ":"))
+    cleaned = clean(out)
+    if slug in (None, "kernels") and "time2" in d:
+        cleaned["time2"] = {m: {k: {c: round(v, 6) for c, v in row.items()} for k, row in d["time2"][m].items()} for m in d["time2"]}
+    return json.dumps(cleaned, separators=(",", ":"))
 
 
 def bibtex(url):
@@ -805,7 +811,7 @@ def split_book(body):
         # one line for the book, one for the previous chapter, one for the next
         links = "".join(f'<span class="bl-row">{w}: <a href="{url_of(c[0])}" rel="{r}">{label_of(c)}</a></span>' for c, r, w in ((prev, "prev", "Previous"), (nxt, "next", "Next")) if c)
         if slug:
-            part = f"Part {num} of" if num.isdigit() else {"A": "The symbols of", "B": "Appendix B of"}.get(num, {"related": "The related work of", "conclusion": "The conclusion of"}.get(slug, "The summary of"))
+            part = f"Part {num} of" if num.isdigit() else {"A": "The symbols of", "B": "Appendix B of", "C": "Appendix C of"}.get(num, {"related": "The related work of", "conclusion": "The conclusion of"}.get(slug, "The summary of"))
             head = f'<p class="book-part">{part} <a href="{BASE}">{TITLE}</a><span class="book-links">{links}</span></p>\n'
             desc = ""
         else:

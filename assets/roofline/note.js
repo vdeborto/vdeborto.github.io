@@ -72,7 +72,7 @@
   // Expected number of distinct experts a layer touches when N tokens each pick a
   // uniformly random k-subset of the E experts.
   const distinctExperts = (m, N) => (m.E > 0 ? m.E * (1 - Math.pow(1 - m.k / m.E, N)) : 0);
-  // Measured routing (Part 5): m.routing = { td: [[B, Neff], ...], ar: [[B, Neff], ...] }, the independent
+  // Measured routing (Part 4): m.routing = { td: [[B, Neff], ...], ar: [[B, Neff], ...] }, the independent
   // tokens N_eff that would touch as many experts as a pass of that decoder did at batch B (canvas 256).
   // Between measured batches N_eff is interpolated log-log, beyond them extrapolated with the last slope;
   // a canvas of b positions is taken to touch what b/256 of a 256-position canvas would. Nothing was measured
@@ -320,7 +320,7 @@
     };
   }
 
-  // ------------------------------------------------------------ compact per-token model (Parts 1–3)
+  // ------------------------------------------------------------ compact per-token model (Parts 1, 2 and 7)
 
   // Costs per generated token (batch-amortised): FLOPs f, bytes q. TD costs are per committed token.
   function compact(m, w, o, hw) {
@@ -442,7 +442,7 @@
   // "≈": derived from vendor material or disputed between sources. The FP8 peak defaults to twice BF16;
   // chips without an FP8 matrix rate above BF16's (A100, TPU v5e, v5p, v6e) dequantise FP8 weights, so tflops8 = tflops.
   // Memory in GB (10^9 bytes): Google lists TPU HBM in GiB (16, 95, 32, 192), converted here.
-  // tflopsAttn: the attention ceiling (Part 5, Attention), used in place of the BF16 peak for attention kernels.
+  // tflopsAttn: the attention ceiling (Part 4, Attention), used in place of the BF16 peak for attention kernels.
   const HW = [
     { group: 'NVIDIA data centre' },
     { id: 'a100', label: 'A100 SXM 80 GB', tflops: 312, tflops8: 312, tbps: 2.039, gb: 80 },
@@ -450,7 +450,7 @@
     { id: 'h100', label: 'H100 SXM', tflops: 989, tbps: 3.35, gb: 80 },
     { id: 'h20', label: 'H20', tflops: 148, tbps: 4.0, gb: 96 },
     { id: 'h200', label: 'H200 SXM', tflops: 989, tbps: 4.8, gb: 141 },
-    { id: 'h200meas', label: 'H200 SXM, measured ceilings (Part 5)', tflops: 833, tflops8: 1598, tflopsAttn: 760, tbps: 4.26, gb: 141, prec: 'fp8' },
+    { id: 'h200meas', label: 'H200 SXM, measured ceilings (Part 4)', tflops: 833, tflops8: 1598, tflopsAttn: 760, tbps: 4.26, gb: 141, prec: 'fp8' },
     { id: 'b200', label: 'B200 (HGX)', tflops: 2250, tbps: 8.0, gb: 180 },
     { id: 'gb200', label: 'GB200, per GPU', tflops: 2500, tbps: 8.0, gb: 186 },
     { id: 'b300', label: 'B300 / GB300, per GPU (≈)', tflops: 2500, tbps: 8.0, gb: 288 },
@@ -852,7 +852,7 @@
     if (gSegs.length) { const p = mid(pick(gSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, 'Γ = 1'); }
     if (kvSegs.length) { const yT = Y(24); const p = mid(pick(kvSegs, (sg) => Math.abs(mid(sg)[1] - yT))); s += label(Math.min(p[0] + 10, W - mg.r - 4), p[1] + 4, 'AR: KV bytes &gt; weight bytes →', p[0] > W - 230 ? 'end' : 'start'); }
     s += '</svg><div class="tip" hidden></div>';
-    el.innerHTML = s + (st.noNote ? '' : memNoteBoth(hw, anyOver, anyBoth));  // noNote: a map shown without the note under it (Figure 16)
+    el.innerHTML = s + (st.noNote ? '' : memNoteBoth(hw, anyOver, anyBoth));  // noNote: a map shown without the note under it (Figure 39)
     mapLegend(legendEl);
 
     const svg = el.querySelector('svg'), tip = el.querySelector('.tip');

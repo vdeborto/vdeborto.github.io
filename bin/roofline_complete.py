@@ -1,0 +1,178 @@
+"""The complete roofline of Part 5 (Proposition 10) at the measured points: writes _roofline/complete-data.json.
+
+Run with roofscope's environment (it imports roofscope's cost model and the book campaign's data):
+    cd ~/code/roofscope-library && .venv/bin/python -I ~/code/vdeborto.github.io/bin/roofline_complete.py
+
+The complete roofline of a step adds four things to the empirical roofline of Definition 6:
+  - a latency floor t0 per kernel launch (from the ceiling sweep), times the launches per step;
+  - activation bytes of the layers (2 B per element), as memory time outside the model;
+  - the head's activation, logit and probability bytes added to its memory time, not inside its max;
+  - sustained ceilings instead of burst ceilings, and a Zipf law for the experts touched.
+With t0 = 0, no added bytes, burst ceilings and measured expert counts, it reproduces the book's
+component rooflines exactly (checked below).
+
+Output:
+  eta2c: per decoder, efficiency of each component, of the time outside the model and of the step
+         under the complete roofline, vLLM's kernels (the grid of Figure 34);
+  eta3c: the same with the kernels of Part 6 for TD;
+  gains: per point of Figure 44, the gain under each rung of the ladder from bound (c) to the complete
+         roofline with vLLM's kernels: e (+ launch floor), f (+ activation and logit bytes),
+         g (+ sustained ceilings), h (+ Zipf routing: the complete roofline); and pred, the complete
+         roofline with the kernels of Part 6;
+  routing: per decoder and N, the experts per layer under the Zipf law;
+  launches, t0, alpha: the constants.
+"""
+import json
+import math
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+LIB = Path.home() / "code/roofscope-library"
+SITE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(LIB / "campaigns/book"))
+import report_data as rd  # noqa: E402
+from roofscope.core import costmodel as cm  # noqa: E402
+from roofscope.core.components import BOOK  # noqa: E402
+from roofscope.core.decoders import DECODERS  # noqa: E402
+from roofscope.models import book_model  # noqa: E402
+
+D = json.loads((LIB / "campaigns/book/data/report_data.json").read_text())
+BURST, SUST = D["ceil"], D["ceil_sust"]
+T0 = 3.0e-6  # s per kernel launch: the smallest kernels of the ceiling sweep run 2.7-3.5 us above their roofline
+ALPHA = (0.605, 0.194)  # alpha(N) = a0 + a1 ln N, least squares on the measured expert counts (Definition 5)
+E, K, b = 128, 8, 256
+
+
+def alpha(N):
+    return ALPHA[0] + ALPHA[1] * math.log(N)
+
+
+def u_zipf(N):
+    """Experts per layer touched by N tokens when expert j (popularity rank) is chosen with probability
+    rho_j = min(1, k j^-alpha / sum_s s^-alpha), independently across tokens."""
+    w = [j ** -alpha(N) for j in range(1, E + 1)]
+    s = sum(w)
+    return sum(1 - (1 - min(1.0, K * x / s)) ** N for x in w)
+
+
+def launches(mode, B, kern):
+    """Kernel launches per step and component, counted in the campaign-4 traces (CUDA-graph runs)."""
+    if mode == "ar":
+        return {"experts": 330, "dense": 180, "attnW": 62.5, "attnG": 12.5, "head": 11, "outside": 244}
+    return {"experts": 240 if kern == "new" else 330, "dense": 180, "attnW": 62.5, "attnG": 12.5,
+            "head": 9 + 46 * B, "outside": (174 if kern == "new" else 234) + 16.5 * B}
+
+
+def step_classes(mode, B, C, U, o):
+    """Cycle-averaged FLOPs and bytes per step and cost class (as decoders.step_cost, with free Opts)."""
+    model, dec = book_model(mode), DECODERS[mode]
+    w = replace(cm.Work(), B=B)
+    F = dict.fromkeys(cm.CLASSES, 0.0)
+    Q = dict.fromkeys(cm.CLASSES, 0.0)
+    for mult, spec in dec.cycle(w, C, U):
+        pc = cm.pass_cost(model, spec, o)
+        for c in cm.CLASSES:
+            F[c] += mult * pc.cls[c]["F"]
+            Q[c] += mult * pc.cls[c]["Q"]
+    n = dec.steps_per_cycle(w)
+    return {c: F[c] / n for c in F}, {c: Q[c] / n for c in Q}
+
+
+def pi(ceil, cls):
+    if cls in ("dense", "expert"):
+        return ceil["pi_fp8"]
+    if cls in ("attnG", "attnW", "attnS", "index"):
+        return ceil["pi_attn"]
+    return ceil["pi_bf16"]
+
+
+def roofline(mode, B, C, U, kern, floor=True, added=True, ceil=SUST):
+    """Roofline time per step and component; the book's empirical roofline with floor=False, added=False, ceil=BURST."""
+    o0 = cm.Opts(bw=1.0, bkv=2.0, ba=0.0, bl=0.0) if added else cm.Opts(bw=1.0, bkv=2.0)
+    F, Q = step_classes(mode, B, C, U, o0)
+    n = launches(mode, B, kern)
+    tau = {}
+    for name, (_, cls) in BOOK.accounted.items():
+        tau[name] = (n[name] * T0 if floor else 0.0) + max(F[cls] / pi(ceil, cls), Q[cls] / ceil["beta"])
+    tau["outside"] = n["outside"] * T0 if floor else 0.0
+    if added:
+        _, Qa = step_classes(mode, B, C, U, cm.Opts(bw=1.0, bkv=2.0, ba=2.0, bl=0.0))
+        _, Ql = step_classes(mode, B, C, U, cm.Opts(bw=1.0, bkv=2.0, ba=0.0, bl=2.0))
+        tau["head"] += ((Qa["head"] - Q["head"]) + (Ql["head"] - Q["head"])) / ceil["beta"]
+        tau["outside"] += (Qa["dense"] - Q["dense"]) / ceil["beta"]
+    return tau
+
+
+def main():
+    records = json.loads((LIB / "campaigns/book/results/c2/c4/analysis2.json").read_text())
+    grids = {"stock": rd.grid_of(records, "tdstock_graph_fp8"), "new": rd.grid_of(records, "td_graph_fp8"),
+             "ar": rd.grid_of(records, "ar_graph_fp8")}
+    acc = {"stock": D["acc2"]["td"], "new": D["acc"]["td"], "ar": D["acc"]["ar"]}
+    worst = 0.0
+    out = {"t0": T0, "alpha": list(ALPHA), "launches": {
+        "ar": launches("ar", 1, "stock"),
+        "td_stock": {k: (v if k not in ("head", "outside") else None) for k, v in launches("td", 1, "stock").items()},
+        "td_new": {k: (v if k not in ("head", "outside") else None) for k, v in launches("td", 1, "new").items()},
+        "td_per_sequence": {"head": 46, "outside": 16.5}, "td_fixed": {"head": 9, "outside_stock": 234, "outside_new": 174}},
+        "eta2c": {"td": {}, "ar": {}}, "eta3c": {"td": {}, "ar": {}}, "gains": {}, "routing": {}}
+    for run in ("stock", "new", "ar"):
+        mode = "ar" if run == "ar" else "td"
+        for key, p in grids[run].items():
+            if key not in acc[run]:
+                continue
+            B, C = int(key.split(",")[0]), p["C_mid"]
+            book = acc[run][key]
+            # the book's component rooflines: burst ceilings, profiled-window expert counts, no floor, no added bytes
+            ref = roofline(mode, B, C, p.get("U_P") or p["U_meas"], run, floor=False, added=False, ceil=BURST)
+            for name in BOOK.accounted:
+                worst = max(worst, abs(ref[name] / book["comp"][name]["roof"] - 1))
+            N = B * (b if mode == "td" else 1)
+            tau = roofline(mode, B, C, u_zipf(N), run)
+            row = {name: tau[name] / book["comp"][name]["t"] for name in tau}
+            row["step"] = sum(tau.values()) / book["t"]
+            row["t"] = book["t"]
+            tgt = "eta2c" if run in ("stock", "ar") else "eta3c"
+            out[tgt][mode][key] = {k: round(v, 4) for k, v in row.items()}
+            if run == "ar":
+                out["eta3c"]["ar"][key] = out["eta2c"]["ar"][key]
+    print(f"reproduction of the book's component rooflines: max relative difference {worst:.1e}")
+    if worst > 1e-9:
+        raise SystemExit("the cost model no longer reproduces the book")
+
+    # the ladder from bound (c) to the complete roofline, at the points of Figure 44
+    tps = {k: v["tokens_per_step"] for k, v in grids["new"].items()}
+    for C, rows in D["gains"].items():
+        for r in rows:
+            key = f"{r['B']},{C}"
+            B = r["B"]
+            pt, pa = grids["new"][key], grids["ar"][key]
+            at, aa = D["acc"]["td"][key], D["acc"]["ar"][key]
+            gain = lambda tt, ta: (tps[key] / tt) / (B / ta)
+            step = lambda mode, p, U, kern, **kw: sum(roofline(mode, B, p["C_mid"], U, kern, **kw).values())
+            # (c) itself: the step roofline at the timed window's expert counts (the book's bound (c))
+            c = gain(step("td", pt, at["U"], "stock", floor=False, added=False, ceil=BURST),
+                     step("ar", pa, aa["U"], "stock", floor=False, added=False, ceil=BURST))
+            worst = max(worst, abs(c / r["roof"] - 1))
+            e = gain(step("td", pt, at["U"], "stock", added=False, ceil=BURST), step("ar", pa, aa["U"], "stock", added=False, ceil=BURST))
+            f = gain(step("td", pt, at["U"], "stock", ceil=BURST), step("ar", pa, aa["U"], "stock", ceil=BURST))
+            g = gain(step("td", pt, at["U"], "stock"), step("ar", pa, aa["U"], "stock"))
+            Ut, Ua = u_zipf(B * b), u_zipf(B)
+            h = gain(step("td", pt, Ut, "stock"), step("ar", pa, Ua, "stock"))
+            pred = gain(step("td", pt, Ut, "new"), step("ar", pa, Ua, "stock"))
+            out["gains"][key] = {k: round(v, 4) for k, v in
+                                 {"e": e, "f": f, "g": g, "h": h, "pred": pred, "pred_ratio": pred / r["measured"]}.items()}
+    print(f"bound (c) reproduced: max relative difference {worst:.1e}")
+    if worst > 1e-6:
+        raise SystemExit("bound (c) is not reproduced")
+    for mode, scale in (("td", b), ("ar", 1)):
+        out["routing"][mode] = {str(B): round(u_zipf(B * scale), 2) for B in D["Bs"]}
+    path = SITE / "_roofline" / "complete-data.json"
+    path.write_text(json.dumps(out, separators=(",", ":")) + "\n")
+    xs = [v["pred_ratio"] for v in out["gains"].values()]
+    print(f"wrote {path}: {len(out['eta2c']['td'])} + {len(out['eta3c']['td'])} TD points, {len(out['gains'])} gain points; "
+          f"predicted/measured gain {min(xs):.2f}-{max(xs):.2f}, mean |error| {100 * sum(abs(x - 1) for x in xs) / len(xs):.1f}%")
+
+
+if __name__ == "__main__":
+    main()

@@ -133,10 +133,10 @@
   // ---------------------------------------------------------------- symbol key
   // [pattern on a formula's TeX, symbol in TeX, meaning, scope]: assets/roofline/symbols.js, which the
   // build makes from _roofline/symbols.txt, the file behind the Symbols page as well.
-  // A scope keeps a letter that means two things to its chapters: T is Parts 1-4, P is Parts 5-8.
+  // A scope keeps a letter that means two things to its chapters: T is Parts 1, 2, 7 and 8, P is Parts 3-6 and the appendices.
   const SYMBOLS = (window.BDR_SYMBOLS || []).map(([re, sym, what, scope]) => [new RegExp(re), sym, what, scope]);
   const sheet = chapters.find((c) => c.slug === 'symbols');
-  const PRACTICE = new Set(['effective', 'stack', 'kernelwork', 'conclusion']);
+  const PRACTICE = new Set(['effective', 'stack', 'gainbound', 'kernelwork', 'conclusion', 'kerneldesign']);
   const key = el('<div class="sym-key" role="dialog" aria-label="Symbols in this formula" hidden></div>');
   document.body.appendChild(key);
   let keyTurn = 0; // a key that is still being typeset is dropped when another click comes first
