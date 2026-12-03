@@ -8,7 +8,7 @@ https://www.overleaf.com/project/6b0d68fa5cb1cf1cf598934d (cloned at ~/research/
   wording   _roofline/latex/rewrites.txt: regular-expression rules applied to each page's HTML first
             ("blogpost" -> "paper", sentences that only make sense with JavaScript). The website is unchanged.
   abstract  _roofline/latex/abstract.tex, copied as is (the website has none).
-  text      every chapter's HTML is walked element by element: headings (numbered N.M in Parts 1-9 and
+  text      every chapter's HTML is walked element by element: headings (numbered N.M in Parts 1-8 and
             the appendices), paragraphs, lists, the definition / proposition statements, tables,
             footnotes, code listings, cross-references (labels "<chapter slug>:<html id>"), MathJax math
             (\\class{mj-ar}{..} -> \\arq{..}, \\class{mj-td}{..} -> \\tdq{..}, the AR / TD colours).
@@ -68,7 +68,7 @@ STATES = {
     "eff": [[c] for c in CTX],
     "recover": [[c] for c in CTX],
     "routing": [[d, c] for d in ("TD:", "AR:") for c in CTX],
-    "fig-eta-stock": [[c] for c in CTX],
+    "fig-eta-stock": [[d, r] for d in ("TD, vLLM kernels", "AR") for r in ("empirical (Definition 6)", "complete (Definition 7)")],
     "fig-eta-maps": [["TD, new kernels", c] for c in CTX] + [["TD, vLLM kernels", "1k"], ["AR", "1k"]],
     "attnread": [["dense"], ["sliding window"], ["sparse (DSA)"]],
     "logits": [["AR"], ["TD"]],
