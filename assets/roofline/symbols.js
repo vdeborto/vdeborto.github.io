@@ -71,6 +71,7 @@ window.BDR_SYMBOLS = [
   ["\\\\eta", "\\eta", "efficiency: roofline time over measured time (1 means at the roofline)", ""],
   ["\\\\bar\\\\eta", "\\bar\\eta_c,\\ \\bar\\eta", "complete efficiency: complete roofline time over measured time", "P"],
   ["(^|[^\\\\A-Za-z_])t(_c|\\^\\{?(X|\\\\mathrm\\{(AR|TD)))", "t", "measured time of a step (\\(\\class{mj-ar}{t^{\\mathrm{AR}}}\\), \\(\\class{mj-td}{t^{\\mathrm{TD}}}\\)) or of a component (\\(t_c\\))", ""],
+  ["t_\\{\\\\mathrm\\{(out|idle)\\}\\}", "t_{\\mathrm{out}},\\ t_{\\mathrm{idle}}", "measured time of a step outside the model (\\(t_{\\mathrm{out}}\\)) and idle time (\\(t_{\\mathrm{idle}}\\))", "P"],
   ["(^|[^\\\\A-Za-z_])n\\^\\{?(X|\\\\mathrm\\{(AR|TD))", "n", "tokens a step commits: \\(B\\) for AR, \\(Bb/\\omega\\) for TD", "P"],
   ["U(\\^(\\{\\\\mathrm\\{(AR|TD)\\}\\}|X))?_\\{\\\\mathrm\\{meas\\}\\}", "U_{\\mathrm{meas}}", "distinct experts per layer that a pass touches, measured", "P"],
   ["t_\\{\\\\mathrm\\{launch\\}\\}", "t_{\\mathrm{launch}}", "launch floor: the least time of one kernel inside a CUDA graph (3 µs)", "P"],

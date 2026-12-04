@@ -16,7 +16,7 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=541166a60a"></script>
 <script defer src="/assets/roofline/figures.js?v=6d2f9da2a3"></script>
-<script defer src="/assets/roofline/symbols.js?v=dd0f928ceb"></script>
+<script defer src="/assets/roofline/symbols.js?v=5864c816cf"></script>
 <script defer src="/assets/roofline/reading.js?v=fcc7517ade"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -44,7 +44,7 @@ sitemap: false
   </div>
   <p>For TD, whole-step efficiency stays flat at 0.40–0.45 across the grid (whereas AR's rises from 0.27–0.32 at batch 1 to 0.62–0.74 at large batch). Four features govern what kernel rewrites can recover in TD:</p>
 
-<ul><li><strong>Small batch (\(B = 1\text{–}4\)):</strong> dense GEMMs and window attention run well below their rooflines, but take modest shares of TD's step (at most 16% and 7% respectively), while the vocabulary head stays closer to its roofline.</li><li><strong>Short context (1k), \(B \ge 8\):</strong> dense GEMMs approach their roofline, whereas the <strong>experts</strong> fall to roughly a third of theirs while taking 26–34% of TD's step (47% at batch 1), on par with the vocabulary head, sampler and self-conditioning (26–30%).</li><li><strong>Long context (64k):</strong> <strong>global attention</strong> dominates, taking 63–66% of TD's step from batch 8 on (46% at batch 1) while running below half the attention ceiling.</li><li><strong>Non-model floor:</strong> time outside the model (12–13% at 1k from batch 8 on, 5% at 64k) and idle time (3–9% at 1k, under 1% at 64k) have no roofline and cap what kernel rewrites alone can recover.</li></ul>
+<ul><li><strong>Small batch (\(B = 1\text{–}4\)):</strong> dense GEMMs and window attention run well below their rooflines, but take modest shares of TD's step (at most 16% and 7% respectively), while the vocabulary head stays closer to its roofline.</li><li><strong>Short context (1k), \(B \ge 8\):</strong> dense GEMMs approach their roofline, whereas the <strong>experts</strong> fall to roughly a third of theirs while taking 26–34% of TD's step (47% at batch 1), on par with the vocabulary head, sampler and self-conditioning (26–30%).</li><li><strong>Long context (64k):</strong> <strong>global attention</strong> dominates, taking 63–66% of TD's step from batch 8 on (46% at batch 1) while running below half the attention ceiling.</li><li><strong>Non-model floor:</strong> time outside the model (12–13% at 1k from batch 8 on, 5% at 64k, against 5–19% of AR's step) and idle time (3–9% at 1k, under 1% at 64k) have no roofline and cap what kernel rewrites alone can recover.</li></ul>
 
   <p>Hence, from batch 8 on, the experts and global attention are both the furthest from their rooflines and the largest components of TD's step. We now rewrite both kernels; <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernel-design/">Appendix C</a> gives their design.</p>
 

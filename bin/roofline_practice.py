@@ -1036,11 +1036,11 @@ def fig_stack():
                  [("Parts 1, 2 and 5", 11, 400, INK2),
                   (f'{Fc}, {Qc} at {it("B")}, {it("C")}, {it("U")}', 11, 400, INK)], INK, 1.3))
 
-    # 5. Roofline time (Part 4) — vertically centred inside h=124 so inputs at y=50 and y=121 enter cleanly
+    # 5. Roofline time (Part 5) — vertically centred inside h=124 so inputs at y=50 and y=121 enter cleanly
     tau_c, eta_c, tc = sub("τ", "c"), sub("η", "c"), sub(it("t"), "c")
     pic, bet = sub(hat("π", 11), "c"), hat("β", 11)
     s.append(f'<rect x="454" y="26" width="200" height="124" rx="5" fill="var(--bdr-surface)" stroke="{INK}" stroke-width="1.4"/>')
-    s.append(f'<text x="464" y="54" font-size="11.5" font-weight="600" fill="{INK}">{fits("Roofline time (Part 4)", 11.5, 180, "stack")}</text>')
+    s.append(f'<text x="464" y="54" font-size="11.5" font-weight="600" fill="{INK}">{fits("Roofline time (Part 5)", 11.5, 180, "stack")}</text>')
     rt_lines = [
         (f'{tau_c} = max({Fc}/{pic}, {Qc}/{bet})', 11, INK),
         (f'τ = Σ{sub("", "c")} {tau_c}', 11, INK),
@@ -1556,9 +1556,9 @@ def blocks():
         "maps_abc": fig("fig-eff-maps", "Figure 27 · interactive", "Measured routing raises the bound at batch 1–2 and lowers it from batch 8 on.", "Choose a context; hover over or tap a batch to read the three bounds.",
                         '<div data-mfig="ladder" data-series="a,b,c"></div>',
                         "Roofline bound on \\(\\Gamma\\) against batch, with FP8 weights, at the measured points; each curve changes one input of the previous one. Bounds (a)–(c) are defined in the text. Below the parity line AR is faster. Missing points were not measured: the grid keeps \\(BC \\le 2^{21}\\) tokens, and TD's batches at \\((32, 64\\text{k})\\) and \\((64, 16\\text{k})\\) did not fit in memory. Logarithmic batch axis."),
-        "eager": fig("fig-eager", "Figure 14", "In eager mode the GPU waits for each launch; a CUDA graph runs the kernels of a pass back to back.", "", fig_eager(),
+        "eager": fig("fig-eager", "Figure 15", "In eager mode the GPU waits for each launch; a CUDA graph runs the kernels of a pass back to back.", "", fig_eager(),
                      "Four kernels of one forward pass at small batch, launched one by one in eager mode and replayed from a CUDA graph."),
-        "stack": fig("fig-stack", "Figure 15", "Ceilings, workload and routing build the roofline numerator; the trace and wall clock supply the measured denominators.", "", fig_stack(),
+        "stack": fig("fig-stack", "Figure 14", "Ceilings, workload and routing build the roofline numerator; the trace and wall clock supply the measured denominators.", "", fig_stack(),
                      "Magenta arrows mark quantities measured on the H200; neutral arrows mark derived roofline terms. Top left: the ceilings \\(\\hat\\pi_c, \\hat\\beta\\) come once per H200 from Part 4's microbenchmarks, outside any serving run. Below: a point \\((B, C)\\) enters both the cost model of Parts 1, 2 and 5 and the serving run in vLLM 0.28, where roofscope reads the experts touched \\(U\\) in both windows, the per-component kernel time \\(t_c\\) from the profiled window (with module labels from an eager run), and the step time \\(t\\) from the timed window. Combining \\((F_c, Q_c)\\) with the ceilings gives the roofline numerators \\(\\tau_c\\) and \\(\\tau\\), which Definition 6 divides by \\(t_c\\) and \\(t\\)."),
         "run": fig("fig-run", "Figure 16", "One measured point: a profiled window for the kernels, a timed window for the step time.", "", fig_run(),
                    "TD at batch size \\(B\\) and context \\(C\\): after prefill (which produces the first canvas) and one warm-up canvas, the two measurement windows cover canvases three through six of the last request to finish prefill. For AR, each window spans 48 steps after 976 warm-up steps, aligning AR's mid-window context with TD's."),

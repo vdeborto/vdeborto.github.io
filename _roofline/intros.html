@@ -59,11 +59,11 @@ In this section, we discuss some of the assumptions of Proposition 1. In particu
 The previous section concludes our theoretical investigations of rooflines. We have derived theoretical throughput gains in Proposition 1. This proposition and all the adjacent theory is an *ideal scenario*. In Parts 3–6, we confront our theory with the reality of inference engineering: 
 
 1. Part 3: How do we measure the time of every component of a step?
-2. Part 4: How do our assumptions hold against reality? More precisely, we measure empirical ceilings on hardware and the cost of a kernel launch, and discuss expert routing assumptions. 
-3. Part 5: How far is each component of the model from its roofline, and what does a roofline with launches and activations predict for the gain?
+2. Part 4: How do our assumptions hold against reality? More precisely, we measure empirical ceilings on hardware and discuss expert routing assumptions. 
+3. Part 5: How far is each component of the model from its roofline?
 4. Part 6: Can we design better kernels to close the gap between theory and practice, and how does the measured gain then compare with the bound?
 
-A measured step can be slower than its roofline for three reasons that the cost model does not see: kernels running below their ceilings, work outside the model, and time during which the GPU waits. To separate them, roofscope attributes the time of each forward pass in vLLM to individual components, which Part 5 then compares against their rooflines under vLLM's stock kernels. Three defects of vLLM 0.28 that otherwise invalidate TD's timings are fixed throughout Parts 3–6 (Appendix B).
+A measured step can be slower than what the theory covers so far for many reasons, from hardware limitation to kernel deficiencies. We will go through most of them and update our rooflines through those sections. We begin by describing the roofscope tool which will be the main framework through which we understand those gains and deficiencies. 
 <!-- intro:kernels -->
 With vLLM's stock kernels, two components of TD's step remain far below their rooflines (Part 5): the routed experts, and global attention at head dimension 512. We set target efficiencies, show where the stock engine loses time, rewrite both kernels (Appendix C derives them), and measure what the rewrites change in efficiency, throughput and quality. We end with the measured gain against the bound and against the complete roofline.
 <!-- intro:bound -->
