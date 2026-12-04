@@ -13,9 +13,9 @@ component rooflines exactly (checked below).
 
 Output:
   eta2c: per decoder, efficiency of each component, of the time outside the model and of the step
-         under the complete roofline, vLLM's kernels (the grid of Figure 34);
+         under the complete roofline, vLLM's kernels (the grid of Figure 25);
   eta3c: the same with the kernels of Part 6 for TD;
-  gains: per point of Figure 44, the gain under each rung of the ladder from bound (c) to the complete
+  gains: per point of Figure 26, the gain under each rung of the ladder from bound (c) to the complete
          roofline with vLLM's kernels: e (+ launch floor), f (+ activation and logit bytes),
          g (+ sustained ceilings), h (+ Zipf routing: the complete roofline); and pred, the complete
          roofline with the kernels of Part 6;
@@ -140,7 +140,7 @@ def main():
     if worst > 1e-9:
         raise SystemExit("the cost model no longer reproduces the book")
 
-    # the ladder from bound (c) to the complete roofline, at the points of Figure 44
+    # the ladder from bound (c) to the complete roofline, at the points of Figure 26
     tps = {k: v["tokens_per_step"] for k, v in grids["new"].items()}
     for C, rows in D["gains"].items():
         for r in rows:

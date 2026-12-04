@@ -83,7 +83,7 @@ CARDS = {
     "ceilings": ("src/roofscope/measure/sweep.py",
                  [(r"^        # Step 3: Burst", r"^            burst_times\.append\("),
                   (r"^        # Step 4: Sustained", r"^        sust_times = \[", r"^        \]$")],
-                 "One case of the burst-and-sustained sweep (Figure 21): after an idle gap "
+                 "One case of the burst-and-sustained sweep (Figure 20): after an idle gap "
                  "(<code>g_sustained</code> before W<sub>1</sub>, <code>g_burst</code> before W<sub>2</sub>–W<sub>5</sub>) "
                  "and the optional pre-roll, five burst replays are timed; the sustained run follows immediately "
                  "with <code>k_lead</code> untimed replays and five contiguous timed replays under NVML polling. "
