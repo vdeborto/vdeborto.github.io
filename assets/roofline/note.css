@@ -77,6 +77,7 @@
 .bdr .chart .isolbl { fill: var(--ink); font-size: 12px; paint-order: stroke; stroke: var(--bdr-surface); stroke-width: 3px; stroke-linejoin: round; }
 .bdr .chart .ridge { stroke: var(--ink); stroke-width: 2.25; }
 .bdr .chart .halo-l { stroke: var(--bdr-surface); stroke-width: 5; stroke-opacity: 0.85; }
+.bdr .chart .best-dot { fill: var(--ink); stroke: var(--bdr-surface); stroke-width: 1.5; }
 .bdr .chart .curve { fill: none; stroke: var(--ink); stroke-width: 1.75; }
 .bdr .chart .halo { fill: none; stroke: var(--bdr-surface); stroke-width: 4; stroke-opacity: 0.85; }
 .bdr .chart .clbl { fill: var(--ink); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--bdr-surface); stroke-width: 2px; stroke-opacity: .85; stroke-linejoin: round; }
@@ -97,6 +98,28 @@
 .bdr table.defs td { vertical-align: middle; }
 .bdr table.defs td:first-child { white-space: nowrap; padding-right: 18px; }
 .bdr table.defs td:last-child { white-space: normal; color: var(--bdr-ink-2); }
+.bdr #labels-box tr.key-group th {
+  font-family: var(--bdr-font-ui); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 8px 10px 4px; border-bottom: 1px solid var(--rule);
+  text-align: left; color: var(--bdr-muted);
+}
+.bdr #labels-box tr.key-group.is-key th {
+  color: var(--accent); background: var(--bdr-accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent); padding-left: 12px;
+}
+.bdr #labels-box tbody tr:not(.match-key):not(.is-key) { background: transparent; }
+.bdr #labels-box tr.match-key { background: var(--bdr-accent-soft); }
+.bdr #labels-box tr.match-key td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent); padding-left: 12px;
+  font-weight: 600; color: var(--ink);
+}
+.bdr #labels-box tr.match-key td.num { color: var(--ink); font-weight: 500; }
+.bdr #labels-box tr.match-key code, .bdr #labels-box td.kept code, .bdr #labels-box strong code { color: var(--ink); font-weight: 600; background: transparent; padding: 0; }
+.bdr #labels-box td.discarded { color: var(--bdr-muted); }
+.bdr #labels-box td.kept { color: var(--ink); font-weight: 600; }
+.bdr #labels-box .sub { display: block; font-size: 12px; font-weight: 400; color: var(--bdr-muted); }
+.bdr #labels-box .box-note { margin: 10px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--bdr-ink-2); }
 .bdr .tldr .tiles { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
 .bdr section[id], .bdr header[id] { scroll-margin-top: 20px; }
 .bdr .breakout { width: min(1000px, 100cqw); position: relative; left: 0; transform: none; }
