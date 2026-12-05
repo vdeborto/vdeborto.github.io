@@ -827,7 +827,7 @@
     const pick = (segs, key) => segs.reduce((best, sg) => (key(sg) < key(best) ? sg : best));
     const mid = (sg) => [(sg[0][0] + sg[1][0]) / 2, (sg[0][1] + sg[1][1]) / 2];
 
-    const GS = hw.complete ? 'Γ̄' : 'Γ';  // the complete gain in the calculator, the exact bound in Figures 40 and 42
+    const GS = hw.complete ? 'Γ̄' : 'Γ';  // the complete gain in the calculator, the exact bound in Figures 39 and 41
     const tdSegs = contour(ltd, nx, ny, 0, xc, yc);
     const gSegs = contour(lg, nx, ny, 0, xc, yc);
     const kvSegs = contour(lkv, nx, ny, 0, xc, yc);
@@ -841,7 +841,7 @@
     if (c50In) s += `<line x1="${X(C50)}" x2="${X(C50)}" y1="${mg.t}" y2="${H - mg.b}" class="curve" stroke-dasharray="2 4"/>`;
     let bestLive = [];
     if (!st.best && tdSegs.length) { const p = mid(pick(tdSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, st.hw.kernels === 'sum' ? 'every TD kernel compute-bound above' : 'TD compute-bound above'); }
-    // Figure 40 and the calculator: the batch of largest gain at each context, among the batches at which TD fits. The grid's best row
+    // Figure 39 and the calculator: the batch of largest gain at each context, among the batches at which TD fits. The grid's best row
     // is refined by a parabola through log Γ of its two neighbours, in log2 B.
     if (st.best) {
       const h = by1 / ny, pts = [];
@@ -898,7 +898,7 @@
     if (gSegs.length) { const p = mid(pick(gSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, `${GS} = 1`); }
     if (!st.best && kvSegs.length) { const yT = Y(24); const p = mid(pick(kvSegs, (sg) => Math.abs(mid(sg)[1] - yT))); s += label(Math.min(p[0] + 10, W - mg.r - 4), p[1] + 4, 'AR: KV bytes &gt; weight bytes →', p[0] > W - 230 ? 'end' : 'start'); }
     s += '</svg><div class="tip" hidden></div>';
-    el.innerHTML = s + (st.noNote ? '' : memNoteBoth(hw, anyOver, anyBoth));  // noNote: a map shown without the note under it (Figure 42)
+    el.innerHTML = s + (st.noNote ? '' : memNoteBoth(hw, anyOver, anyBoth));  // noNote: a map shown without the note under it (Figure 41)
     mapLegend(legendEl);
 
     const svg = el.querySelector('svg'), tip = el.querySelector('.tip');

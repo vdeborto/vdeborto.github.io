@@ -107,6 +107,8 @@ def tex_escape(s):
             out.append("\\^{}")
         elif ch == "~":
             out.append("\\textasciitilde{}")
+        elif ch == "\u0304" and out and out[-1].startswith("$\\"):  # a combining macron: Γ̄ is $\bar\Gamma$
+            out[-1] = "$\\bar" + out[-1][1:]
         elif ch in UNICODE:
             out.append(UNICODE[ch])
         elif ord(ch) > 127 and unicodedata.name(ch, "").startswith("GREEK"):

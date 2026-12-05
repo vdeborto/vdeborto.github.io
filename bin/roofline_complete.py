@@ -15,10 +15,12 @@ Output:
   eta2c: per decoder, efficiency of each component, of the other kernels and of the step
          under the complete roofline, vLLM's kernels (the grid of Figure 25);
   eta3c: the same with the kernels of Part 6 for TD;
-  gains: per point of Figure 26, the gain under each rung of the ladder from bound (c) to the complete
-         roofline with vLLM's kernels: e (+ launch floor), f (+ activation and logit bytes),
-         g (+ sustained ceilings), h (+ exponential routing law: the complete roofline); and pred, the complete
-         roofline with the kernels of Part 6;
+  gains: per measured point, the gain under each rung of the ladder of Part 5, at datasheet rates and under
+         independent routing (A3) up to bound (a): sum (Proposition 1 with one roofline per component at its own
+         rate in place of one per pass), masks (+ exact attention pairs, embedding rows and KV writes), vocab
+         (+ vocabulary head), then bound (a) (+ self-conditioning, practice-data's roof_ind_ds); law (+ exponential
+         routing law), act (+ activation and logit bytes), floor (+ launch floor), h (+ sustained ceilings: the
+         complete roofline); and pred, the complete roofline with the kernels of Part 6;
   routing: per decoder and B, the experts per layer under the exponential-effective-canvas law;
   launches, t0, gamma, xi: the constants.
 """
@@ -39,6 +41,7 @@ from roofscope.models import book_model  # noqa: E402
 
 D = json.loads((LIB / "campaigns/book/data/report_data.json").read_text())
 BURST, SUST = D["ceil"], D["ceil_sust"]
+DATASHEET = {"pi_bf16": 989e12, "pi_fp8": 1979e12, "pi_attn": 989e12, "beta": 4.8e12}  # as report_data.DATASHEET
 T0 = 3.0e-6  # s per kernel launch: the smallest kernels of the ceiling sweep run 2.7-3.5 us above their roofline
 # Exponential per-token popularity (gamma) + effective canvas size b_eff = b^xi, fitted on 16 clean AR
 # consecutive-token points (B in {1,2,4,8}, b in {1,4,16,64}) and validated out-of-sample on AR and clean TD.
@@ -77,6 +80,36 @@ def step_classes(mode, B, C, U, o):
             Q[c] += mult * pc.cls[c]["Q"]
     n = dec.steps_per_cycle(w)
     return {c: F[c] / n for c in F}, {c: Q[c] / n for c in Q}
+
+
+def split_rung(mode, B, C, U, a1=False, masks=True, vocab=True, sc=True):
+    """Step time at datasheet rates, without floor or added bytes, with parts of the exact accounting removed.
+
+    a1: one roofline over the step at the FP8 datasheet rate, in place of one per component (assumption A1);
+    masks=False: Definition 2's attention (every query reads min(C, window) cached keys, no in-canvas keys),
+    no embedding rows and no KV writes; vocab=False: no vocabulary head; sc=False: no self-conditioning.
+    All False (a1=True) reproduces Proposition 1 (bin/roofline_prop1.js); all True, bound (a)."""
+    global book_model
+    keys0, pass0, model0 = cm.attended_keys, cm.pass_cost, book_model
+
+    def keys2(m, layer, C_, n, mask, o):
+        return n * min(C_, cm.reach(m, layer, o))
+
+    def pass2(model, spec, o):
+        r = pass0(model, replace(spec, kvWrite=0), o)
+        r.cls["dense"]["Q"] -= spec.B * spec.n * model.d * o.bwOther
+        return r
+
+    book_model = lambda md: replace(model0(md), V=model0(md).V if vocab else 0, self_cond=model0(md).self_cond and sc)
+    if not masks:
+        cm.attended_keys, cm.pass_cost = keys2, pass2
+    try:
+        F, Q = step_classes(mode, B, C, U, cm.Opts(bw=1.0, bkv=2.0))
+    finally:
+        cm.attended_keys, cm.pass_cost, book_model = keys0, pass0, model0
+    if a1:
+        return max(sum(F.values()) / DATASHEET["pi_fp8"], sum(Q.values()) / DATASHEET["beta"])
+    return sum(max(F[cls] / pi(DATASHEET, cls), Q[cls] / DATASHEET["beta"]) for _, (_, cls) in BOOK.accounted.items())
 
 
 def pi(ceil, cls):
@@ -139,7 +172,9 @@ def main():
     if worst > 1e-9:
         raise SystemExit("the cost model no longer reproduces the book")
 
-    # the ladder from bound (c) to the complete roofline, at the points of Figure 26
+    # the ladder of Part 5, from Proposition 1 to the complete roofline, at the measured points
+    P1 = json.loads((SITE / "_roofline" / "prop1-data.json").read_text())
+    worst_p1 = 0.0
     tps = {k: v["tokens_per_step"] for k, v in grids["new"].items()}
     for C, rows in D["gains"].items():
         for r in rows:
@@ -153,17 +188,28 @@ def main():
             c = gain(step("td", pt, at["U"], "stock", floor=False, added=False, ceil=BURST),
                      step("ar", pa, aa["U"], "stock", floor=False, added=False, ceil=BURST))
             worst = max(worst, abs(c / r["roof"] - 1))
-            e = gain(step("td", pt, at["U"], "stock", added=False, ceil=BURST), step("ar", pa, aa["U"], "stock", added=False, ceil=BURST))
-            f = gain(step("td", pt, at["U"], "stock", ceil=BURST), step("ar", pa, aa["U"], "stock", ceil=BURST))
-            g = gain(step("td", pt, at["U"], "stock"), step("ar", pa, aa["U"], "stock"))
             Ut, Ua = u_exp(B, b), u_exp(B, 1)
-            h = gain(step("td", pt, Ut, "stock"), step("ar", pa, Ua, "stock"))
+            a3t, a3a = (E * (1 - (1 - K / E) ** (B * n)) for n in (b, 1))  # independent uniform routing (A3)
+            rung = lambda Uts, Uas, **kw: gain(step("td", pt, Uts, "stock", **kw), step("ar", pa, Uas, "stock", **kw))
+            a = rung(a3t, a3a, floor=False, added=False, ceil=DATASHEET)
+            worst = max(worst, abs(a / r["roof_ind_ds"] - 1))
+            sr = lambda **kw: gain(split_rung("td", B, pt["C_mid"], a3t, **kw), split_rung("ar", B, pa["C_mid"], a3a, **kw))
+            worst = max(worst, abs(sr() / a - 1))
+            p1 = sr(a1=True, masks=False, vocab=False, sc=False)  # Proposition 1, at 1,979 TFLOP/s against 1,978
+            worst_p1 = max(worst_p1, abs(p1 / P1[key] - 1))
+            split = {"sum": sr(masks=False, vocab=False, sc=False), "masks": sr(vocab=False, sc=False), "vocab": sr(sc=False)}
+            law = rung(Ut, Ua, floor=False, added=False, ceil=DATASHEET)
+            act = rung(Ut, Ua, floor=False, ceil=DATASHEET)
+            flo = rung(Ut, Ua, ceil=DATASHEET)
+            h = rung(Ut, Ua)
             pred = gain(step("td", pt, Ut, "new"), step("ar", pa, Ua, "stock"))
             out["gains"][key] = {k: round(v, 4) for k, v in
-                                 {"e": e, "f": f, "g": g, "h": h, "pred": pred, "pred_ratio": pred / r["measured"]}.items()}
-    print(f"bound (c) reproduced: max relative difference {worst:.1e}")
+                                 {**split, "law": law, "act": act, "floor": flo, "h": h, "pred": pred, "pred_ratio": pred / r["measured"]}.items()}
+    print(f"bounds (a) and (c) reproduced: max relative difference {worst:.1e}; Proposition 1 (bin/roofline_prop1.js): {worst_p1:.1e}")
+    if worst_p1 > 2e-3:
+        raise SystemExit("Proposition 1 is not reproduced")
     if worst > 1e-6:
-        raise SystemExit("bound (c) is not reproduced")
+        raise SystemExit("bound (a) or (c) is not reproduced")
     for mode, canvas in (("td", b), ("ar", 1)):
         out["routing"][mode] = {str(B): round(u_exp(B, canvas), 2) for B in D["Bs"]}
     path = SITE / "_roofline" / "complete-data.json"

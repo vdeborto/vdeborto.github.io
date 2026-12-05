@@ -4,7 +4,7 @@
 // Nothing is computed here beyond ratios of those values.
 //
 // Mounts on [data-mfig]: prop1, routing, lorenz, ladder (data-series="a,b,c" or "c,d"), eff, comp (data-src="eta2" or
-// "eta3"), breakdown, etagrid, recover, vs2, chip (Part 6: the H200 and the two kernels).
+// "eta3"), breakdown, etagrid, gaingrid (Part 5: the gain ladder), recover, vs2, chip (Part 6: the H200 and the two kernels).
 (function () {
   'use strict';
   const node = document.getElementById('bdr-practice');
@@ -180,11 +180,6 @@
     b: { k: 'roof_ind', label: '(b) empirical ceilings', long: '(b) empirical ceilings, independent routing', dash: '7 4', w: 1.8, col: 'muted' },
     c: { k: 'roof', label: '(c) empirical ceilings,\nmeasured routing', long: '(c) empirical ceilings and measured routing', dash: '', w: 2.2, col: 'ink' },
     d: { k: 'measured', label: '(d) measured', long: '(d) measured in vLLM', dash: '', w: 2.8, col: 'meas', dots: true },
-    // Part 5: from bound (c) to the complete roofline (Definition 6, Proposition 10), against the gain measured with vLLM's kernels
-    e: { k: 'e', label: '(e) launch floor', long: '(e) (c) with the launch floor', dash: '2 3', w: 1.6, col: 'muted' },
-    f: { k: 'f', label: '(f) activations,\nlogits', long: '(f) (e) with the activation, logit and probability bytes', dash: '6 3', w: 1.6, col: 'muted' },
-    g: { k: 'g', label: '(g) sustained', long: '(g) (f) at the sustained ceilings', dash: '10 3 2 3', w: 1.6, col: 'muted' },
-    h: { k: 'h', label: '(h) complete', long: '(h) (g) with the exponential–effective-canvas law: the complete roofline', dash: '', w: 2.4, col: 'ink' },
     m: { k: 'measured2', label: 'measured,\nvLLM kernels', long: 'measured with vLLM kernels', dash: '', w: 2.8, col: 'meas', dots: true },
   };
   const MEASURED = new Set(['d', 'm']);
@@ -198,9 +193,9 @@
     function draw() {
       const c = colors();
       const series = keys.map((k) => {
-        const L = LADDER[k], quiet = k === 'c' && keys.includes('h');  // in Part 5, (c) is the start and (h) the end
-        return { label: L.label, color: c[quiet ? 'muted' : L.col], labelColor: L.col === 'muted' || quiet ? c.ink2 : undefined, width: L.w, dash: quiet ? '4 3' : L.dash,
-          dots: L.dots || (k === 'c' && !quiet), bold: MEASURED.has(k) || (k === 'c' && !quiet) || k === 'h',
+        const L = LADDER[k];
+        return { label: L.label, color: c[L.col], labelColor: L.col === 'muted' ? c.ink2 : undefined, width: L.w, dash: L.dash,
+          dots: L.dots || k === 'c', bold: MEASURED.has(k) || k === 'c',
           ys: Bs.map((B) => (D.gains[key(B, st.C)] || {})[L.k] ?? null) };
       });
       lineChart(pic, series, {
@@ -268,7 +263,7 @@
           const r = (D[src][m] || {})[key(Bs[i], st.C)], head = `${name}, B = ${Bs[i]}, C = ${kc(st.C)}`;
           if (!r) return ro(head, [['not measured', '']]);
           const parts = COMPS.map(([k, n]) => [n, r[k], k === st.focus]).filter(([, v]) => v != null).sort((a, b) => a[1] - b[1]);
-          return ro(head, [['whole step', f2(r.step)], ...parts.map(([n, v, on]) => [n.replace('head, sampler, self-cond.', 'vocabulary head, sampler and self-conditioning'), f2(v), on ? 'hi' : '']), [`target of ${fn} (Definition 6)`, tgt.toFixed(2)]]);
+          return ro(head, [['whole step', f2(r.step)], ...parts.map(([n, v, on]) => [n.replace('head, sampler, self-cond.', 'vocabulary head, sampler and self-conditioning'), f2(v), on ? 'hi' : '']), [`target of ${fn} (Definition 7)`, tgt.toFixed(2)]]);
         },
       });
     }
@@ -375,14 +370,14 @@
 
   // ---------------------------------------------------------------- the chip, and what the two kernels of Part 6 change
   // Written for readers who do not write kernels. Every number is stated in Appendix C (or, for the chip,
-  // elsewhere in the text): the bytes each expert kernel writes per MoE layer at TD batch 32 (Figure 49),
-  // shared memory per thread block (Figure 52), the busy share of FlashAttention 4's tensor cores, and
-  // the per-tile timings of the pair kernel's exchange. Totals only add the sizes of Figure 49.
+  // elsewhere in the text): the bytes each expert kernel writes per MoE layer at TD batch 32 (Figure 48),
+  // shared memory per thread block (Figure 51), the busy share of FlashAttention 4's tensor cores, and
+  // the per-tile timings of the pair kernel's exchange. Totals only add the sizes of Figure 48.
   // rows: [kernel, how many kernels, MB written to HBM (null: no size given; 'L2': summed on the chip), what it does]
   const CHIP = {
     experts: {
       old: { name: "vLLM's kernels", short: 'vLLM', rows: [
-        ['quantise x', 2, null, 'Convert the layer input <i>x</i> to 8-bit numbers (FP8), the format the matrix multiplications read. vLLM does this in two kernels; Figure 49 gives no size for their output.'],
+        ['quantise x', 2, null, 'Convert the layer input <i>x</i> to 8-bit numbers (FP8), the format the matrix multiplications read. vLLM does this in two kernels; Figure 48 gives no size for their output.'],
         ['sort rows by expert', 1, null, 'Each token goes to 8 of the 128 experts. This kernel sorts the (token, expert) pairs by expert, so that the rows of one expert sit together.'],
         ['GEMM 1 (gate, up)', 1, 185, 'First matrix multiplication (GEMM): each row times its expert\'s gate and up matrices. The result leaves the chip: 185 MB written to HBM.'],
         ['act_and_mul', 1, 92, 'A separate kernel reads that result back from HBM, applies the activation gelu(gate) · up, and writes it to HBM again: 92 MB.'],
@@ -610,7 +605,7 @@
         if (h && h[0] === 'r') { const r = rows[+h.slice(1)]; return P(`${+h.slice(1) + 1}. ${r[0]}`, r[3]); }
         if (st.step != null) { const r = rows[st.step]; return P(`Kernel ${st.step + 1} of ${rows.length}: ${r[0]}`, r[3]); }
         return st.ver === 'old'
-          ? P("vLLM's expert path: 9 kernels", 'Between two kernels, an intermediate tensor goes through HBM: one kernel writes it, and the next reads it back. vLLM\'s path splits one MoE layer into 9 kernels, so its intermediate tensors make round trips through the slowest memory: 738 MB written per layer at TD batch 32 (the sum of the sizes in Figure 49). Half of it is the 369 MB of rows that the second GEMM writes and moe_sum reads back only to add them up.', 'Press ▶ to go through the kernels one at a time.')
+          ? P("vLLM's expert path: 9 kernels", 'Between two kernels, an intermediate tensor goes through HBM: one kernel writes it, and the next reads it back. vLLM\'s path splits one MoE layer into 9 kernels, so its intermediate tensors make round trips through the slowest memory: 738 MB written per layer at TD batch 32 (the sum of the sizes in Figure 48). Half of it is the 369 MB of rows that the second GEMM writes and moe_sum reads back only to add them up.', 'Press ▶ to go through the kernels one at a time.')
           : P('The rewrite (moe_ws): 6 kernels', 'The two matrix multiplications are as fast as vLLM\'s; the rewrite removes the traffic between them. The activation is applied in registers inside the first GEMM, and the second GEMM adds its rows straight into the output, where a token\'s 8 rows meet in the L2 cache. One MoE layer writes 174 MB instead of 738. The expert path takes 19–28% less time per pass, and the TD step 4–8% less.', 'Press ▶ to go through the kernels one at a time.');
       }
       return st.ver === 'old'
@@ -897,10 +892,10 @@
       const bgRgb = hexToRgb(c.bg.startsWith('#') ? c.bg : '#f6f4ef');
       const dark = (0.299 * bgRgb[0] + 0.587 * bgRgb[1] + 0.114 * bgRgb[2]) / 255 < 0.5;
       const PANELS = panels(), ncols = narrow ? 2 : 3, nrows = Math.ceil(PANELS.length / ncols);
-      const ylw = 30, colGap = 14, rowGap = 36, padR = 6, topBar = 34;
+      const ylw = 44, colGap = 14, rowGap = 36, padR = 6, topBar = 34;
       const pw = (W - ylw - (ncols - 1) * colGap - padR) / ncols;
-      const cw = pw / Bs.length, ch = 24;
-      const ph = ch * Cs.length;
+      const cw = pw / Cs.length, ch = 20, RB = [...Bs].reverse();  // context across, batch up
+      const ph = ch * RB.length;
       const headH = 18, footH = 18;
       const H = topBar + nrows * (headH + ph + footH) + (nrows - 1) * (rowGap - footH) + 18;
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Efficiency heatmap across batch and context for each component (${st.m.toUpperCase()})">`;
@@ -927,10 +922,10 @@
           const tgt = TARGET(st.m, comp);
           s += `<text x="${(px + pw).toFixed(1)}" y="${py - 6}" text-anchor="end" style="fill:${c.muted};font-size:9.5px">η<tspan baseline-shift="super" font-size="0.72em">⋆</tspan> ${tgt.toFixed(2)}</text>`;
         }
-        Cs.forEach((C, ri) => {
+        RB.forEach((B, ri) => {
           const y = py + ri * ch;
-          if (gc === 0) s += `<text x="${px - 6}" y="${(y + ch / 2 + 3.5).toFixed(1)}" text-anchor="end" style="fill:${c.muted};font-size:10px">${kc(C)}</text>`;
-          Bs.forEach((B, ci) => {
+          if (gc === 0) s += `<text x="${px - 6}" y="${(y + ch / 2 + 3.5).toFixed(1)}" text-anchor="end" style="fill:${c.muted};font-size:10px">${B}</text>`;
+          Cs.forEach((C, ci) => {
             const x = px + ci * cw, row = data[key(B, C)], v = row ? row[comp] : null;
             const isSel = st.sel[0] === B && st.sel[1] === C;
             if (v == null) {
@@ -946,12 +941,13 @@
             }
           });
         });
-        // batch ticks under each panel
-        Bs.forEach((B, ci) => {
-          s += `<text x="${(px + (ci + 0.5) * cw).toFixed(1)}" y="${py + ph + 13}" text-anchor="middle" style="fill:${c.muted};font-size:9.5px">${B}</text>`;
+        // context ticks under each panel
+        Cs.forEach((C, ci) => {
+          s += `<text x="${(px + (ci + 0.5) * cw).toFixed(1)}" y="${py + ph + 13}" text-anchor="middle" style="fill:${c.muted};font-size:9.5px">${kc(C)}</text>`;
         });
       });
-      s += `<text x="${(ylw + (W - padR)) / 2}" y="${H - 3}" text-anchor="middle" style="fill:${c.muted};font-size:10.5px">batch B</text>`;
+      s += `<text x="${(ylw + (W - padR)) / 2}" y="${H - 3}" text-anchor="middle" style="fill:${c.muted};font-size:10.5px">context C</text>`;
+      s += `<text transform="translate(11 ${(topBar + (H - topBar) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" style="fill:${c.muted};font-size:10.5px">batch B</text>`;
       pic.innerHTML = `${s}</svg>`;
       pic.querySelectorAll('.eg-cell').forEach((g) => {
         const pick = () => { st.sel = [+g.dataset.b, +g.dataset.c]; draw(); };
@@ -963,7 +959,100 @@
     draw(); watch(pic, draw);
   }
 
-  const MF = { prop1: mProp1, routing: mRouting, lorenz: mLorenz, ladder: mLadder, eff: mEff, comp: mComp, breakdown: mBreakdown, etagrid: mEtaGrid, recover: mRecover, vs2: mVs2, chip: mChip };
+  // ---------------------------------------------------------------- Part 5: from Proposition 1 to the complete gain
+  // One panel per step of the ladder, each changing one input of the previous one. A cell shows the gain at (B, C);
+  // its colour is the ratio of that gain to the gain measured with vLLM's kernels, on a log scale, pale at 1.
+  const GLADDER = [
+    ['p1', 'Proposition 1', 'Prop. 1', 'Proposition 1: datasheet rates, (A3), no vocabulary head'],
+    ['sum', 'kernel-by-kernel', 'per kernel', '+ kernel-by-kernel rooflines'],
+    ['masks', 'masks, embeddings, KV', 'masks', '+ masks, embeddings and KV writes'],
+    ['vocab', 'vocabulary head', 'vocabulary', '+ vocabulary head'],
+    ['roof_ind_ds', 'self-conditioning', 'self-cond.', '+ self-conditioning: bound (a) of Figure 3'],
+    ['law', 'routing law', 'law', '+ routing law'],
+    ['act', 'activations, logits', 'bytes', '+ activation and logit bytes'],
+    ['floor', 'launch floor', 'floor', '+ launch floor'],
+    ['h', 'sustained ceilings', 'sustained', '+ sustained ceilings: complete gain'],
+    ['measured2', 'measured, vLLM kernels', 'measured', 'measured with vLLM kernels'],
+  ];
+  function ratioStyle(r, dark) {
+    const under = hexToRgb(dark ? '#6a5a9a' : '#7d68b3'), mid = hexToRgb(dark ? '#4c4536' : '#f1ead9'), over = hexToRgb(dark ? '#9e3b33' : '#c95544');
+    const x = Math.max(-1, Math.min(1, Math.log2(r) / 1.5));  // full colour at a factor of 2.8 either way
+    const rgb = x < 0 ? lerpRgb(mid, under, -x) : lerpRgb(mid, over, x);
+    const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+    return { bg: `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`, fg: lum < 0.54 ? '#faf9f5' : '#1f1e1c' };
+  }
+  function mGainGrid(root) {
+    const st = { sel: [8, 16384] };
+    const { pic, out } = frame(root);
+    const meas = (B, C) => (D.gains[key(B, C)] || {}).measured2;
+    const err = (k) => {
+      const rs = Object.values(D.gains).filter((r) => r.measured2 != null && r[k] != null).map((r) => Math.abs(r[k] / r.measured2 - 1));
+      return rs.reduce((a, x) => a + x, 0) / rs.length;
+    };
+    const ERR = Object.fromEntries(GLADDER.map(([k]) => [k, err(k)]));
+    function renderReadout() {
+      const [B, C] = st.sel, m = meas(B, C);
+      out.innerHTML = ro(`B = ${B}, C = ${kc(C)}: gain, and ratio to the measured gain`, GLADDER.map(([k, , , long]) => {
+        const v = (D.gains[key(B, C)] || {})[k];
+        return [long, k === 'measured2' ? `${f2(v)}×` : `${f2(v)}× (${f2(v / m)} of measured)`, k === 'measured2' ? 'meas' : k === 'h' ? 'hi' : ''];
+      }));
+    }
+    function draw() {
+      const c = colors(), W = widthOf(pic), narrow = W < 540;
+      const bgRgb = hexToRgb(c.bg.startsWith('#') ? c.bg : '#f6f4ef');
+      const dark = (0.299 * bgRgb[0] + 0.587 * bgRgb[1] + 0.114 * bgRgb[2]) / 255 < 0.5;
+      const ncols = narrow ? 2 : 3, nrows = Math.ceil(GLADDER.length / ncols);
+      const ylw = 44, colGap = 14, rowGap = 36, padR = 6, topBar = 34, RB = [...Bs].reverse();  // context across, batch up
+      const pw = (W - ylw - (ncols - 1) * colGap - padR) / ncols, cw = pw / Cs.length, ch = 20, ph = ch * RB.length, headH = 18;
+      const H = topBar + nrows * (headH + ph) + (nrows - 1) * rowGap + 36;
+      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gain of TD over AR at each measured batch and context, from Proposition 1 to the complete gain and the measurement, coloured by the ratio to the measured gain">`;
+      const tiny = cw < 25, cbW = tiny ? 84 : narrow ? 110 : 150, cbH = 9, cbX = W - padR - cbW, cbY = 8;
+      s += `<text x="4" y="16" class="ink">${tiny || narrow ? 'colour: gain ÷ measured' : 'gain TD / AR; colour: gain over measured gain'}</text>`;
+      for (let i = 0; i < 24; i++) {
+        const r = 2 ** (-1.5 + (3 * i) / 23);
+        s += `<rect x="${(cbX + (i / 24) * cbW).toFixed(1)}" y="${cbY}" width="${(cbW / 24 + 0.6).toFixed(1)}" height="${cbH}" fill="${ratioStyle(r, dark).bg}"/>`;
+      }
+      s += `<rect x="${cbX}" y="${cbY}" width="${cbW}" height="${cbH}" fill="none" stroke="${c.rule}"/>`;
+      const tk = (r) => cbX + ((Math.log2(r) + 1.5) / 3) * cbW;
+      for (const [r, t] of [[0.5, '½'], [1, '1'], [2, '2']]) s += `<text x="${tk(r).toFixed(1)}" y="${cbY + 20}" text-anchor="middle" style="fill:${c.muted};font-size:9.5px">${t}</text>`;
+      GLADDER.forEach(([k, title, short], idx) => {
+        const gc = idx % ncols, gr = Math.floor(idx / ncols);
+        const px = ylw + gc * (pw + colGap), py = topBar + gr * (headH + ph + rowGap) + headH;
+        const isMeas = k === 'measured2';
+        s += `<text x="${px}" y="${py - 6}" style="fill:${isMeas ? c.meas : c.ink};font-weight:600;font-size:11px">${narrow ? short : title}</text>`;
+        if (!isMeas) s += `<text x="${(px + pw).toFixed(1)}" y="${py - 6}" text-anchor="end" style="fill:${c.muted};font-size:9.5px">${Math.round(100 * ERR[k])}%</text>`;
+        RB.forEach((B, ri) => {
+          const y = py + ri * ch;
+          if (gc === 0) s += `<text x="${px - 6}" y="${(y + ch / 2 + 3.5).toFixed(1)}" text-anchor="end" style="fill:${c.muted};font-size:10px">${B}</text>`;
+          Cs.forEach((C, ci) => {
+            const x = px + ci * cw, v = (D.gains[key(B, C)] || {})[k], m = meas(B, C);
+            const box = `x="${(x + 0.8).toFixed(1)}" y="${(y + 0.8).toFixed(1)}" width="${(cw - 1.6).toFixed(1)}" height="${(ch - 1.6).toFixed(1)}" rx="2"`;
+            if (v == null || m == null) {
+              s += `<rect ${box} fill="${c.surface}" stroke="${c.rule}" stroke-dasharray="2 2"/><text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 3.5).toFixed(1)}" text-anchor="middle" style="fill:${c.muted};font-size:9.5px">–</text>`;
+              return;
+            }
+            const sty = ratioStyle(v / m, dark), isSel = st.sel[0] === B && st.sel[1] === C;
+            s += `<g class="eg-cell" data-b="${B}" data-c="${C}" style="cursor:pointer"><rect ${box} fill="${sty.bg}"/>`;
+            s += `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 3.5).toFixed(1)}" text-anchor="middle" style="fill:${sty.fg};font-size:${tiny ? 9 : 9.5}px;font-weight:${isSel ? 700 : 500}">${v.toFixed(tiny ? 1 : 2)}</text>`;
+            if (isSel) s += `<rect ${box} fill="none" stroke="${c.ink}" stroke-width="1.8"/>`;
+            s += '</g>';
+          });
+        });
+        Cs.forEach((C, ci) => { s += `<text x="${(px + (ci + 0.5) * cw).toFixed(1)}" y="${py + ph + 13}" text-anchor="middle" style="fill:${c.muted};font-size:9.5px">${kc(C)}</text>`; });
+      });
+      s += `<text x="${(ylw + (W - padR)) / 2}" y="${H - 3}" text-anchor="middle" style="fill:${c.muted};font-size:10.5px">context C</text>`;
+      s += `<text transform="translate(11 ${(topBar + (H - topBar) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" style="fill:${c.muted};font-size:10.5px">batch B</text>`;
+      pic.innerHTML = `${s}</svg>`;
+      pic.querySelectorAll('.eg-cell').forEach((g) => {
+        const pick = () => { st.sel = [+g.dataset.b, +g.dataset.c]; draw(); };
+        g.addEventListener('pointerenter', pick);
+        g.addEventListener('pointerdown', pick);
+      });
+      renderReadout();
+    }
+    draw(); watch(pic, draw);
+  }
+  const MF = { gaingrid: mGainGrid, prop1: mProp1, routing: mRouting, lorenz: mLorenz, ladder: mLadder, eff: mEff, comp: mComp, breakdown: mBreakdown, etagrid: mEtaGrid, recover: mRecover, vs2: mVs2, chip: mChip };
   document.querySelectorAll('[data-mfig]').forEach((root) => {
     try { MF[root.dataset.mfig](root); } catch (e) { root.textContent = 'This figure failed to load.'; console.error(e); }
   });
