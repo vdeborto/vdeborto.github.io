@@ -69,7 +69,7 @@ CHAPTERS = [
     ("linear", "2", "Weights and cache", "linear", "the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context."),
     ("stack", "3", "Measuring a step", "stack", "the roofscope harness, and how every kernel of a CUDA-graphed step is timed and attributed to a component."),
     ("effective", "4", "Measured inputs", "effective", "the rates one H200 sustains, the launch floor and the launches of a step, the experts each decoder touches and an exponential–effective-canvas law for them."),
-    ("bound", "5", "The complete roofline", "gainbound", "the exact accounting, the complete roofline and gain behind the calculator, the bounds against the measured gain, and efficiency, by which the gap is a ratio."),
+    ("bound", "5", "The complete roofline", "gainbound", "the cost of a pass, the complete roofline and gain behind the calculator, efficiency, and the bounds from the datasheet to the complete gain against the measured gain."),
     ("kernels", "6", "Optimised kernels", "kernelwork", "where vLLM's kernels lose time, two rewrites and what they change, and the measured gain against the bound and the complete roofline."),
     ("calculator", "7", "Throughput calculator", "whole", "the exact maps over batch and context, and a calculator of the complete roofline."),
     ("examples", "8", "Exercises", "examples", "seven exercises with folded solutions, from reading the roofline to the exponential–effective-canvas routing law."),
