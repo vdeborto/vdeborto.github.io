@@ -67,6 +67,7 @@ window.BDR_SYMBOLS = [
   ["\\\\delta", "\\delta^X", "launch floor and added bytes of a step over its component rooflines, <span class=\"nobr\">\\(\\tau^{+X}/\\tau^{\\circ X}\\)</span>", "P"],
   ["\\\\hat\\\\pi\\^\\{\\\\mathrm\\{s\\}\\}", "\\hat\\pi^{\\mathrm{s}}_c", "sustained compute ceiling of a component (FP8 1,327, BF16 690, attention 650 TFLOP/s)", ""],
   ["\\\\hat\\{?\\\\pi", "\\hat\\pi", "empirical compute ceiling: the highest burst FLOP rate measured on this H200 (FP8 1,598, BF16 833, attention 760 TFLOP/s)", ""],
+  ["\\\\hat\\\\beta\\^\\{\\\\mathrm\\{s\\}\\}", "\\hat\\beta^{\\mathrm{s}}", "sustained bandwidth: 4.27 TB/s on this H200", ""],
   ["\\\\hat\\{?\\\\beta", "\\hat\\beta", "empirical bandwidth: 4.26 TB/s measured on this H200", ""],
   ["\\\\eta\\^\\\\star|\\\\eta_c\\^\\\\star", "\\eta^\\star_c", "target efficiency of a component: that of the best kernel timed alone at representative shapes (the mean of three for global attention), 0.8 where none was timed", "P"],
   ["\\\\eta", "\\eta", "efficiency: roofline time over measured time (1 means at the roofline)", ""],
