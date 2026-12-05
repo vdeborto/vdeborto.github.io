@@ -4,7 +4,7 @@
 // Nothing is computed here beyond ratios of those values.
 //
 // Mounts on [data-mfig]: prop1, routing, lorenz, ladder (data-series="a,b,c" or "c,d"), eff, comp (data-src="eta2" or
-// "eta3"), breakdown, etagrid, gaingrid (Part 5: the gain ladder), recover, vs2, chip (Part 6: the H200 and the two kernels).
+// "eta3"), breakdown, etagrid, terms and gaingrid (Part 5: a step term by term, the gain ladder), recover, vs2, chip (Part 6: the H200 and the two kernels).
 (function () {
   'use strict';
   const node = document.getElementById('bdr-practice');
@@ -370,14 +370,14 @@
 
   // ---------------------------------------------------------------- the chip, and what the two kernels of Part 6 change
   // Written for readers who do not write kernels. Every number is stated in Appendix C (or, for the chip,
-  // elsewhere in the text): the bytes each expert kernel writes per MoE layer at TD batch 32 (Figure 48),
-  // shared memory per thread block (Figure 51), the busy share of FlashAttention 4's tensor cores, and
-  // the per-tile timings of the pair kernel's exchange. Totals only add the sizes of Figure 48.
+  // elsewhere in the text): the bytes each expert kernel writes per MoE layer at TD batch 32 (Figure 49),
+  // shared memory per thread block (Figure 52), the busy share of FlashAttention 4's tensor cores, and
+  // the per-tile timings of the pair kernel's exchange. Totals only add the sizes of Figure 49.
   // rows: [kernel, how many kernels, MB written to HBM (null: no size given; 'L2': summed on the chip), what it does]
   const CHIP = {
     experts: {
       old: { name: "vLLM's kernels", short: 'vLLM', rows: [
-        ['quantise x', 2, null, 'Convert the layer input <i>x</i> to 8-bit numbers (FP8), the format the matrix multiplications read. vLLM does this in two kernels; Figure 48 gives no size for their output.'],
+        ['quantise x', 2, null, 'Convert the layer input <i>x</i> to 8-bit numbers (FP8), the format the matrix multiplications read. vLLM does this in two kernels; Figure 49 gives no size for their output.'],
         ['sort rows by expert', 1, null, 'Each token goes to 8 of the 128 experts. This kernel sorts the (token, expert) pairs by expert, so that the rows of one expert sit together.'],
         ['GEMM 1 (gate, up)', 1, 185, 'First matrix multiplication (GEMM): each row times its expert\'s gate and up matrices. The result leaves the chip: 185 MB written to HBM.'],
         ['act_and_mul', 1, 92, 'A separate kernel reads that result back from HBM, applies the activation gelu(gate) · up, and writes it to HBM again: 92 MB.'],
@@ -605,7 +605,7 @@
         if (h && h[0] === 'r') { const r = rows[+h.slice(1)]; return P(`${+h.slice(1) + 1}. ${r[0]}`, r[3]); }
         if (st.step != null) { const r = rows[st.step]; return P(`Kernel ${st.step + 1} of ${rows.length}: ${r[0]}`, r[3]); }
         return st.ver === 'old'
-          ? P("vLLM's expert path: 9 kernels", 'Between two kernels, an intermediate tensor goes through HBM: one kernel writes it, and the next reads it back. vLLM\'s path splits one MoE layer into 9 kernels, so its intermediate tensors make round trips through the slowest memory: 738 MB written per layer at TD batch 32 (the sum of the sizes in Figure 48). Half of it is the 369 MB of rows that the second GEMM writes and moe_sum reads back only to add them up.', 'Press ▶ to go through the kernels one at a time.')
+          ? P("vLLM's expert path: 9 kernels", 'Between two kernels, an intermediate tensor goes through HBM: one kernel writes it, and the next reads it back. vLLM\'s path splits one MoE layer into 9 kernels, so its intermediate tensors make round trips through the slowest memory: 738 MB written per layer at TD batch 32 (the sum of the sizes in Figure 49). Half of it is the 369 MB of rows that the second GEMM writes and moe_sum reads back only to add them up.', 'Press ▶ to go through the kernels one at a time.')
           : P('The rewrite (moe_ws): 6 kernels', 'The two matrix multiplications are as fast as vLLM\'s; the rewrite removes the traffic between them. The activation is applied in registers inside the first GEMM, and the second GEMM adds its rows straight into the output, where a token\'s 8 rows meet in the L2 cache. One MoE layer writes 174 MB instead of 738. The expert path takes 19–28% less time per pass, and the TD step 4–8% less.', 'Press ▶ to go through the kernels one at a time.');
       }
       return st.ver === 'old'
@@ -959,6 +959,98 @@
     draw(); watch(pic, draw);
   }
 
+  // ---------------------------------------------------------------- Part 5: the complete roofline of a step, term by term
+  // Per generated token, in microseconds (bin/roofline_complete.py, breakdown): the sustained roofline max of each
+  // component, then the two terms outside the maxima (activation and logit bytes, launches), whose sum over the
+  // maxima is the delta of Proposition 10.
+  const TERMS = [
+    ['experts', 'experts', () => css('--bdr-td') || '#b8582e', 0.92, 0],
+    ['dense', 'dense GEMMs & router', () => css('--bdr-int-comp') || '#5a4fa0', 0.88, 0],
+    ['attnW', 'window attention', () => css('--bdr-int-mem') || '#2f7d63', 0.88, 0],
+    ['attnG', 'global attention', () => css('--bdr-ar') || '#3c6480', 0.92, 0],
+    ['head', 'vocabulary head', () => css('--bdr-s4') || '#b98410', 0.88, 0],
+    ['sc', 'self-conditioning', () => css('--bdr-s4') || '#b98410', 0.42, 0],
+    ['act', 'activation & logit bytes', () => css('--bdr-muted') || '#6e6f77', 0.5, 1],
+    ['launch', 'launch floor', () => css('--bdr-ink-2') || '#3d3d3a', 0.75, 1],
+  ];
+  function mTerms(root) {
+    if (!D.terms) return;
+    const st = { B: 1, C: 1024, hover: null };
+    const has = (B, C) => !!D.terms[key(B, C)];
+    const { ctl, pic, out } = frame(root);
+    const bSeg = seg('batch B', Bs.map((B) => [B, String(B)]), st.B, (v) => { st.B = v; fix(); draw(); });
+    const cSeg = seg('context C', Cs.map((C) => [C, kc(C)]), st.C, (v) => { st.C = v; fix(); draw(); });
+    ctl.append(bSeg, cSeg);
+    // a point outside the grid (BC > 2^21) moves to the longest context measured at that batch
+    function fix() {
+      if (has(st.B, st.C)) return;
+      st.C = [...Cs].reverse().find((C) => has(st.B, C));
+      cSeg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.textContent === kc(st.C))));
+    }
+    const us = (v) => (v >= 100 ? Math.round(v).toLocaleString('en') : v.toFixed(1));
+    const split = (r) => { const plus = r.act + r.launch, tot = TERMS.reduce((a, [k]) => a + r[k], 0); return { tot, plus, base: tot - plus, delta: plus / (tot - plus) }; };
+    function ticksFor(vmax) {
+      const raw = vmax / 4, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((m) => m * p10).find((s) => s >= raw);
+      const ticks = []; for (let v = 0; v <= vmax + 1e-9; v += step) ticks.push(v);
+      return { ticks, top: ticks[ticks.length - 1] < vmax ? ticks[ticks.length - 1] + step : ticks[ticks.length - 1] };
+    }
+    function renderReadout() {
+      const r = D.terms[key(st.B, st.C)], a = split(r.ar), d = split(r.td);
+      const rows = TERMS.map(([k, lab, fn, op]) => {
+        const sw = `<span style="display:inline-block;width:8px;height:8px;border-radius:1.5px;background:${fn()};opacity:${op};margin-right:6px;vertical-align:baseline"></span>`;
+        return [`${sw}${lab}`, `AR ${r.ar[k] > 0 ? us(r.ar[k]) : '–'} · TD ${us(r.td[k])} µs/token`, st.hover === k ? 'hi' : ''];
+      });
+      rows.push(['δ (Proposition 10)', `AR ${f2(a.delta)} · TD ${f2(d.delta)}`, '']);
+      out.innerHTML = ro(`B = ${st.B}, C = ${kc(st.C)}: complete gain ${f2(a.tot / d.tot)}; from the maxima alone, ${f2(a.base / d.base)}`, rows);
+    }
+    function draw() {
+      const c = colors(), W = widthOf(pic), narrow = W < 520;
+      const r = D.terms[key(st.B, st.C)];
+      const S = { ar: split(r.ar), td: split(r.td) };
+      const { ticks, top } = ticksFor(Math.max(S.ar.tot, S.td.tot));
+      const ml = 34, mr = narrow ? 10 : 112, bh = 30, gap = 62, mt = 52;
+      const X = (v) => ml + (v / top) * (W - ml - mr);
+      const H = mt + 2 * bh + gap + (narrow ? 58 : 40);
+      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Complete roofline time per generated token of AR and TD at batch ${st.B} and context ${kc(st.C)}, split into its terms">`;
+      s += '<defs>' + TERMS.filter((t) => t[4]).map(([k, , fn, op]) => `<pattern id="bdr-terms-${k}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="${fn()}" fill-opacity="${op * 0.45}"/><line x1="0" y1="0" x2="0" y2="5" stroke="${fn()}" stroke-opacity="${op}" stroke-width="2.4"/></pattern>`).join('') + '</defs>';
+      s += `<text x="4" y="14" class="ink">µs per generated token, complete roofline</text>`;
+      for (const t of ticks) {
+        s += `<line x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${mt - 18}" y2="${H - 26}" stroke="${c.rule}"/>`;
+        s += `<text x="${X(t).toFixed(1)}" y="${H - 12}" text-anchor="middle">${t.toLocaleString('en')}</text>`;
+      }
+      [['ar', 'AR', c.ar], ['td', 'TD', c.td]].forEach(([m, name, col], i) => {
+        const y = mt + i * (bh + gap), row = r[m], sp = S[m];
+        s += `<text x="${ml - 6}" y="${y + bh / 2 + 4}" text-anchor="end" style="fill:${col};font-weight:600;font-size:12px">${name}</text>`;
+        let acc = 0;
+        for (const [k, lab, fn, op, plus] of TERMS) {
+          const v = row[k];
+          if (v <= 0) continue;
+          const x0 = X(acc), x1 = X(acc + v), w = Math.max(0.8, x1 - x0), isH = st.hover === k;
+          s += `<g class="tm-seg" data-k="${k}" style="cursor:pointer"><rect x="${x0.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${bh}" fill="${plus ? `url(#bdr-terms-${k})` : fn()}" fill-opacity="${plus ? 1 : op}" stroke="${isH ? c.ink : c.bg}" stroke-width="${isH ? 1.8 : 0.8}"><title>${lab}: ${us(v)} µs per token</title></rect></g>`;
+          acc += v;
+        }
+        // brackets: the maxima (tau°) and what Proposition 10 puts outside them (tau+)
+        const xb = X(sp.base), xe = X(sp.tot), yb = y - 7;
+        const br = (x0, x1, lab) => `<path d="M${(x0 + 1).toFixed(1)} ${yb + 4} V${yb} H${(x1 - 1).toFixed(1)} V${yb + 4}" fill="none" stroke="${c.ink2}" stroke-width="1"/>` +
+          (x1 - x0 > 16 ? `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${yb - 4}" text-anchor="middle" style="fill:${c.ink};font-size:13px">${lab}</text>` : '');
+        s += br(ml, xb, 'τ<tspan baseline-shift="super" font-size="10">∘</tspan>');
+        s += br(xb, xe, 'τ<tspan baseline-shift="super" font-size="10">+</tspan>');
+        const lbl = `${us(sp.tot)} µs · δ = ${f2(sp.delta)}`;
+        if (narrow) s += `<text x="${(W - mr).toFixed(1)}" y="${y + bh + 15}" text-anchor="end" style="fill:${c.ink};font-size:11px">${lbl}</text>`;
+        else s += `<text x="${(xe + 8).toFixed(1)}" y="${y + bh / 2 + 4}" style="fill:${c.ink};font-size:11px">${us(sp.tot)} µs</text><text x="${(xe + 8).toFixed(1)}" y="${y + bh / 2 + 18}" style="fill:${c.ink2};font-size:11px">δ = ${f2(sp.delta)}</text>`;
+      });
+      const legend = `<div class="mlegend">${TERMS.map(([k, lab, fn, op, plus]) => `<span><svg width="12" height="10" aria-hidden="true"><rect x="0" y="1" width="11" height="8" rx="1.5" fill="${plus ? `url(#bdr-terms-${k})` : fn()}" fill-opacity="${plus ? 1 : op}"/></svg>${lab}</span>`).join('')}</div>`;
+      pic.innerHTML = `${s}</svg>${legend}`;
+      pic.querySelectorAll('.tm-seg').forEach((g) => {
+        const pick = () => { st.hover = g.dataset.k; draw(); };
+        g.addEventListener('pointerenter', pick);
+        g.addEventListener('pointerdown', pick);
+      });
+      renderReadout();
+    }
+    draw(); watch(pic, draw);
+  }
+
   // ---------------------------------------------------------------- Part 5: from Proposition 1 to the complete gain
   // One panel per step of the ladder, each changing one input of the previous one. A cell shows the gain at (B, C);
   // its colour is the ratio of that gain to the gain measured with vLLM's kernels, on a log scale, pale at 1.
@@ -1052,7 +1144,7 @@
     }
     draw(); watch(pic, draw);
   }
-  const MF = { gaingrid: mGainGrid, prop1: mProp1, routing: mRouting, lorenz: mLorenz, ladder: mLadder, eff: mEff, comp: mComp, breakdown: mBreakdown, etagrid: mEtaGrid, recover: mRecover, vs2: mVs2, chip: mChip };
+  const MF = { terms: mTerms, gaingrid: mGainGrid, prop1: mProp1, routing: mRouting, lorenz: mLorenz, ladder: mLadder, eff: mEff, comp: mComp, breakdown: mBreakdown, etagrid: mEtaGrid, recover: mRecover, vs2: mVs2, chip: mChip };
   document.querySelectorAll('[data-mfig]').forEach((root) => {
     try { MF[root.dataset.mfig](root); } catch (e) { root.textContent = 'This figure failed to load.'; console.error(e); }
   });

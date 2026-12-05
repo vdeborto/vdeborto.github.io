@@ -90,7 +90,7 @@ window.BDR_SYMBOLS = [
   ["\\\\kappa\\^p", "\\kappa^p_\\ell", "projected key and value tensors of layer <span class=\"nobr\">\\(\\ell\\)</span> (1 on the global layers, 2 elsewhere)", ""],
   ["f_\\{\\\\mathrm\\{D\\}\\}", "f_{\\mathrm{D}}", "width of the dense MLP (2,112)", ""],
   ["Q_\\{\\\\mathrm\\{act\\}\\}", "Q_{\\mathrm{act}}", "activation bytes of a pass, <span class=\"nobr\">\\(2N\\sum_\\ell a_\\ell\\)</span> in BF16", "P"],
-  ["Q\\^\\{\\+\\}", "Q^{+}_{\\mathrm{H}}", "bytes of the vocabulary head's input activations, logits and probabilities", "P"],
+  ["Q\\^\\{\\+\\}", "Q^{+}_{\\mathrm{H}}", "bytes of the vocabulary head's input activations, logits and probabilities and of the self-conditioning activations", "P"],
   ["\\\\rho_(?!\\{\\()", "\\rho_{\\ell,e}", "probability that a token selects expert <span class=\"nobr\">\\(e\\)</span> in layer <span class=\"nobr\">\\(\\ell\\)</span>", "P"],
   ["\\\\mu(?![A-Za-z])", "\\mu", "rows per touched expert, <span class=\"nobr\">\\(Nk/U\\)</span>", "P"],
   ["f_\\{\\\\mathrm\\{E\\}\\}", "f_{\\mathrm{E}}", "width of one expert (704)", ""],

@@ -64,6 +64,7 @@ CTX = ["1k", "4k", "16k", "64k"]
 # clicked in order inside the figure (exact text, else prefix), or {"clicks": [...], "label": "..."}.
 STATES = {
     "ladder": [[c] for c in CTX],
+    "terms": [["1", "1k"], ["64", "1k"], ["16", "64k"]],
     "prop1": [[c] for c in CTX],
     "eff": [[c] for c in CTX],
     "recover": [[c] for c in CTX],

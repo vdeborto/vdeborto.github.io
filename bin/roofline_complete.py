@@ -137,6 +137,28 @@ def roofline(mode, B, C, U, kern, floor=True, added=True, ceil=SUST):
     return tau
 
 
+def breakdown(mode, B, C, U, kern):
+    """Complete roofline time of a step, split into the terms that Figure 30 of Part 5 adds: the sustained roofline
+    max(F/pi, Q/beta) of each component (the vocabulary head without self-conditioning), the time that self-conditioning
+    adds to the head's max, the activation, logit and probability bytes, and the launch floor. Sums to roofline()."""
+    global book_model
+    tau = roofline(mode, B, C, U, kern, floor=False, added=False)
+    model0 = book_model
+    book_model = lambda md: replace(model0(md), self_cond=False)
+    try:
+        head0 = roofline(mode, B, C, U, kern, floor=False, added=False)["head"]
+    finally:
+        book_model = model0
+    full = roofline(mode, B, C, U, kern)
+    n = launches(mode, B, kern)
+    out = {k: tau[k] for k in ("experts", "dense", "attnW", "attnG")}
+    out["head"], out["sc"] = head0, tau["head"] - head0
+    out["launch"] = sum(n.values()) * T0
+    out["act"] = sum(full.values()) - sum(tau.values()) - out["launch"]
+    assert abs(sum(out.values()) / sum(full.values()) - 1) < 1e-12
+    return out
+
+
 def main():
     records = json.loads((LIB / "campaigns/book/results/c2/c4/analysis2.json").read_text())
     grids = {"stock": rd.grid_of(records, "tdstock_graph_fp8"), "new": rd.grid_of(records, "td_graph_fp8"),
@@ -210,6 +232,16 @@ def main():
         raise SystemExit("Proposition 1 is not reproduced")
     if worst > 1e-6:
         raise SystemExit("bound (a) or (c) is not reproduced")
+    # the complete roofline of a step per generated token, term by term (Figure 29 of Part 5), in microseconds
+    out["breakdown"] = {}
+    for C, rows in D["gains"].items():
+        for r in rows:
+            key, B = f"{r['B']},{C}", r["B"]
+            row = {}
+            for mode, p, canvas, n_tok in (("td", grids["new"][key], b, tps[key]), ("ar", grids["ar"][key], 1, B)):
+                parts = breakdown(mode, B, p["C_mid"], u_exp(B, canvas), "stock")
+                row[mode] = {k: round(1e6 * v / n_tok, 4) for k, v in parts.items()}
+            out["breakdown"][key] = row
     for mode, canvas in (("td", b), ("ar", 1)):
         out["routing"][mode] = {str(B): round(u_exp(B, canvas), 2) for B in D["Bs"]}
     path = SITE / "_roofline" / "complete-data.json"
