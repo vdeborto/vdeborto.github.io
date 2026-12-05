@@ -3,7 +3,7 @@
 Run with roofscope's environment (it imports roofscope's cost model and the book campaign's data):
     cd ~/code/roofscope-library && .venv/bin/python -I ~/code/vdeborto.github.io/bin/roofline_complete.py
 
-The complete roofline of a step adds four things to the empirical roofline of Definition 6:
+The complete roofline of a step adds four things to the empirical roofline of Part 4:
   - a latency floor t0 per kernel launch (from the ceiling sweep), times the launches per step;
   - activation bytes of the layers (2 B per element), as memory time of the other kernels;
   - the head's activation, logit and probability bytes added to its memory time, not inside its max;

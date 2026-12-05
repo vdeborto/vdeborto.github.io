@@ -484,7 +484,7 @@ C^X_{\mathrm{attn}}(B, x)
 
 \tau^X
   what: empirical roofline time of a step of decoder \(X\) (\(\tau^{\mathrm{AR}}\), \(\tau^{\mathrm{TD}}\)): the sum \(\sum_c \tau_c\) over its components
-  in: Definition 6
+  in: Definition 7
   key: \tau
   match: (?<!\\bar)\\tau(?!_c|\^\{(\\circ|\+))
   rank: 541
@@ -492,14 +492,14 @@ C^X_{\mathrm{attn}}(B, x)
 
 t^X
   what: measured time of a step of decoder \(X\), written \(t\) when the decoder is clear
-  in: Definition 6
+  in: Definition 7
   key: t
   match: (^|[^\\A-Za-z_])t(?![A-Za-z_{(])
   rank: 580
 
 t_c
   what: measured time of component \(c\) per step
-  in: Definition 6
+  in: Definition 7
   match: (^|[^\\A-Za-z_])t_c
   rank: 581
 
@@ -519,7 +519,7 @@ t_{\mathrm{idle}}
 
 \eta^X,\ \eta_c
   what: efficiency: roofline time over measured time (1 means at the roofline)
-  in: Definition 6
+  in: Definition 7
   key: \eta
   match: \\eta
   rank: 570
@@ -616,14 +616,14 @@ h
 
 \eta^\star_c
   what: target efficiency of a component: that of the best kernel timed alone at representative shapes (the mean of three for global attention), 0.8 where none was timed
-  in: Definition 6
+  in: Definition 7
   match: \\eta\^\\star|\\eta_c\^\\star
   rank: 565
   scope: P
 
 \Delta t_c
   what: recoverable time of a component, \(\max(0,\ t_c - \tau_c/\eta^\star_c)\)
-  in: Definition 6
+  in: Definition 7
   match: \\Delta t_c
   rank: 655
   scope: P
@@ -698,13 +698,13 @@ Q_{\mathrm{act}}
 
 \hat\pi^{\mathrm{s}}_c
   what: sustained compute ceiling of a component (FP8 1,327, BF16 690, attention 650 TFLOP/s)
-  in: Definition 7
+  in: Definition 6
   match: \\hat\\pi\^\{\\mathrm\{s\}\}
   rank: 549
 
 \bar\tau_c,\ \bar\tau
   what: complete roofline time of a component or of a step
-  in: Definition 7
+  in: Definition 6
   match: \\bar\\tau
   rank: 542
   scope: P
@@ -718,7 +718,7 @@ Q_{\mathrm{act}}
 
 Q^{+}_{\mathrm{H}}
   what: bytes of the vocabulary head's input activations, logits and probabilities
-  in: Definition 7
+  in: Definition 6
   match: Q\^\{\+\}
   rank: 624
   scope: P

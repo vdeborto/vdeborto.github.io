@@ -877,6 +877,88 @@ def fig_launch_floor():
     return svg(W, H, "Share of the timed step taken by the launch floor, for AR and TD, at batch 1 to 64 and context 1k", "".join(s))
 
 
+def fig_ulaw():
+    """Expert counts of both decoders against the effective token count N_eff = B b^xi (campaign 4, H200,
+    vLLM 0.28, FP8, CUDA-graph runs, ~/code/roofscope-campaign2/results/c2/c4/*/B*_C*_r*.routing.npz).
+    AR: distinct experts per layer in the union of b consecutive decode steps (non-overlapping blocks of the
+    96 recorded steps), averaged over layers, blocks, contexts 1k-64k and three repeats. TD: distinct experts
+    per layer and pass, averaged over the runs (vLLM's and the new kernels, contexts 1k-64k) whose canvases
+    are at least 75% text-like (textq.json). The law uses GAMMA = 0.060 and XI = 0.86, fitted by relative
+    least squares on the 16 AR points with B <= 8 and b in {1, 4, 16, 64}."""
+    E_, K_, G_, X_ = 128, 8, 0.060, 0.86
+    bs = (1, 2, 4, 8, 16, 32, 64, 96)
+    AR_U = {
+        1: (8.0, 12.5, 19.1, 28.0, 39.0, 50.0, 59.7, 65.1),
+        2: (13.9, 20.7, 29.8, 40.3, 50.8, 60.5, 69.1, 73.4),
+        4: (22.5, 31.6, 42.1, 52.6, 62.0, 70.3, 77.1, 81.4),
+        8: (33.3, 43.6, 53.9, 63.0, 70.9, 78.0, 84.7, 88.2),
+        16: (47.0, 57.2, 66.1, 73.7, 80.6, 87.0, 93.1, 96.2),
+        32: (59.2, 68.0, 75.4, 82.1, 88.3, 94.1, 99.1, 101.7),
+        64: (69.2, 76.6, 83.2, 89.3, 95.0, 100.2, 104.9, 107.2),
+    }
+    TD_U = {1: 70.8, 2: 83.0, 4: 91.9, 8: 99.5, 16: 104.5, 32: 111.5, 64: 116.5}
+    c0 = K_ * (1 - math.exp(-G_)) / (1 - math.exp(-G_ * E_))
+    law = lambda N: sum(1 - (1 - c0 * math.exp(-G_ * j)) ** N for j in range(E_))
+    uni = lambda N: E_ * (1 - (1 - K_ / E_) ** N)
+    W, H = 640, 430
+    ml, mr, top, ph = 58, 22, 78, 270
+    pw, yb, xmax = W - ml - mr, top + ph, 13.0
+    X = lambda N: ml + pw * math.log2(N) / xmax
+    Y = lambda u: yb - ph * u / E_
+    s = []
+    # legend: two rows
+    lx = [ml, ml + 300]
+    s.append(f'<circle cx="{lx[0] + 6}" cy="18" r="4" fill="{AR}"/>'
+             f'<text x="{lx[0] + 18}" y="22" font-size="12" fill="{INK}">AR, the 16 fitting points</text>')
+    s.append(f'<circle cx="{lx[1] + 6}" cy="18" r="3.6" fill="{BG}" stroke="{AR}" stroke-width="1.5"/>'
+             f'<text x="{lx[1] + 18}" y="22" font-size="12" fill="{INK}">AR, the 40 other points</text>')
+    s.append(f'<path d="M{lx[0] + 6},{38 - 5.5} L{lx[0] + 11.5},38 L{lx[0] + 6},{38 + 5.5} L{lx[0] + 0.5},38 Z" fill="{TD}"/>'
+             f'<text x="{lx[0] + 18}" y="42" font-size="12" fill="{INK}">TD, canvases of b = 256</text>')
+    s.append(f'<line x1="{lx[1]}" y1="38" x2="{lx[1] + 13}" y2="38" stroke="{INK}" stroke-width="2.2"/>'
+             f'<text x="{lx[1] + 18}" y="42" font-size="12" fill="{INK}">law {sub("U", "exp")}, γ = 0.060, ξ = 0.86</text>')
+    s.append(f'<line x1="{lx[0]}" y1="58" x2="{lx[0] + 13}" y2="58" stroke="{MUT}" stroke-width="1.6" stroke-dasharray="5 4"/>'
+             f'<text x="{lx[0] + 18}" y="62" font-size="12" fill="{INK}">independent, uniform routing (A3)</text>')
+    # grid and axes
+    for u in (0, 32, 64, 96, 128):
+        s.append(f'<line x1="{ml}" y1="{Y(u):.1f}" x2="{W - mr}" y2="{Y(u):.1f}" stroke="{RULE}" stroke-width="{1 if u == 0 else .6}"/>'
+                 f'<text x="{ml - 7}" y="{Y(u) + 4:.1f}" text-anchor="end" font-size="11" fill="{MUT}">{u}</text>')
+    for e in range(0, 14, 2):
+        n = 2 ** e
+        lab = f"{n // 1024}k" if n >= 1024 else str(n)
+        s.append(f'<line x1="{X(n):.1f}" y1="{yb}" x2="{X(n):.1f}" y2="{yb + 4}" stroke="{MUT}"/>'
+                 f'<text x="{X(n):.1f}" y="{yb + 17}" text-anchor="middle" font-size="11" fill="{MUT}">{lab}</text>')
+    s.append(f'<text x="{ml + pw / 2:.1f}" y="{yb + 40}" text-anchor="middle" font-size="12" fill="{INK2}">'
+             f'effective tokens per pass, {sub("N", "eff")} = B b<tspan baseline-shift="super" font-size="0.75em">ξ</tspan> (log scale)</text>')
+    s.append(f'<text transform="translate(16 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">distinct experts per layer, U (of 128)</text>')
+    # curves
+    xs = [2 ** (xmax * i / 260) for i in range(261)]
+    pts = lambda fn: " ".join(f"{X(n):.1f},{Y(fn(n)):.1f}" for n in xs)
+    s.append(f'<polyline points="{pts(uni)}" fill="none" stroke="{MUT}" stroke-width="1.6" stroke-dasharray="5 4"/>')
+    s.append(f'<polyline points="{pts(law)}" fill="none" stroke="{INK}" stroke-width="2.2"/>')
+    # AR points: held-out first, fitting points on top
+    for train in (False, True):
+        for B, row in AR_U.items():
+            for b, u in zip(bs, row):
+                if (B <= 8 and b in (1, 4, 16, 64)) != train:
+                    continue
+                N = B * b ** X_
+                p = law(N)
+                tip = f"AR, B = {B}, b = {b}: measured {u:.1f}, law {p:.1f} ({100 * (p / u - 1):+.1f}%)"
+                if train:
+                    s.append(f'<circle cx="{X(N):.1f}" cy="{Y(u):.1f}" r="4" fill="{AR}"><title>{tip}, fitting point</title></circle>')
+                else:
+                    s.append(f'<circle cx="{X(N):.1f}" cy="{Y(u):.1f}" r="3.6" fill="{BG}" stroke="{AR}" stroke-width="1.5"><title>{tip}</title></circle>')
+    # TD points with their batch
+    for B, u in TD_U.items():
+        N = B * 256 ** X_
+        p = law(N)
+        x, y = X(N), Y(u)
+        s.append(f'<path d="M{x:.1f},{y - 6:.1f} L{x + 6:.1f},{y:.1f} L{x:.1f},{y + 6:.1f} L{x - 6:.1f},{y:.1f} Z" fill="{TD}" stroke="{BG}" stroke-width=".8">'
+                 f'<title>TD, B = {B}, b = 256: measured {u:.1f}, law {p:.1f} ({100 * (p / u - 1):+.1f}%)</title></path>')
+        s.append(f'<text x="{x:.1f}" y="{y + 19:.1f}" text-anchor="middle" font-size="10.5" font-weight="600" fill="{TD}">{"B = 1" if B == 1 else B}</text>')
+    return svg(W, H, "Distinct experts per layer against the effective token count, for AR with b consecutive steps per sequence and TD canvases, with the fitted law and the uniform independent count", "".join(s))
+
+
 def fig_label_shares():
     """Share of kernel time by attribution path, averaged over all full-batch points (campaign 4:
     27 AR points / 81 runs and 25 TD points / 75 runs, H200, vLLM 0.28, FP8)."""
@@ -1085,7 +1167,7 @@ MAP_TOP = [  # (x, width, [(slug, part label, title, lines)]); two entries are s
 ]
 MAP_TOOLS = 2  # MAP_TOP from this entry on: the standalone tools, after the measured half
 MAP_BOT = [("stack", "PART 3", "Measuring", ["Timing every", "kernel"]),
-           ("effective", "PART 4", "Benchmarks", ["Ceilings and", "routing"]),
+           ("effective", "PART 4", "Inputs", ["Ceilings and", "routing"]),
            ("bound", "PART 5", "Roofline", ["Launches added,", "gain predicted"]),
            ("kernels", "PART 6", "Kernels", ["Closing the gap"]),
            ("conclusion", "", "Conclusion", ["What we found", "Open problems"])]
@@ -1242,7 +1324,7 @@ def fig_stack():
         fits(line.replace("^", ""), fs, 180, "stack")
         s.append(f'<text x="464" y="{76 + j * 19}" font-size="{fs}" fill="{fc}">{line}</text>')
 
-    # 6. Definition 6 outputs: Component efficiency and Step efficiency
+    # 6. Definition 7 outputs: Component efficiency and Step efficiency
     s.append(box(260, 250, 170, 60, "Component efficiency",
                  [(f'{eta_c} = {tau_c} / {tc}', 12, 600, INK),
                   ("5 model components", 10.5, 400, MUT)], INK, 1.6))
@@ -1287,7 +1369,7 @@ def fig_stack():
     s.append(f'<line x1="215" y1="343" x2="452" y2="343" stroke="{MEAS}" stroke-width="1.3" marker-end="url(#pa31)"/>')
     s.append(f'<text x="334" y="336" text-anchor="middle" font-size="11" fill="{MEAS}">step time {it("t")}</text>')
 
-    return svg(W, H, "How roofscope combines offline H200 microbenchmarks, workload parameters, and three serving-run records into the roofline numerators and measured denominators of Definition 6", "".join(s))
+    return svg(W, H, "How roofscope combines offline H200 microbenchmarks, workload parameters, and three serving-run records into the roofline numerators and measured denominators of Definition 7", "".join(s))
 
 
 def fig_attrib():
@@ -1320,7 +1402,7 @@ def fig_attrib():
 
 
 def fig_defects_waterfall(d):
-    """Figure 46: step-time waterfall at TD (B = 16, C = 16k) across the Appendix B fixes,
+    """Figure 47: step-time waterfall at TD (B = 16, C = 16k) across the Appendix B fixes,
     from flags-fixed vLLM 0.28 down to the stock-kernel baseline."""
     W, H = 660, 272
     xl, xr, yt, yb = 56, 646, 66, 214
@@ -1536,16 +1618,16 @@ def t_eta(d):
         rows.append(r)
     rows.append(["whole step", rng([v["step"] for k, v in d["eta2"]["td"].items() if big(k)]), rng([v["step"] for k, v in d["eta3"]["td"].items() if big(k)]),
                  rng([v["step"] for k, v in d["eta3"]["ar"].items() if big(k)])])
-    return table(f"Table 4. Efficiency against the empirical roofline, \\(\\eta_c = \\tau_c/t_c\\), over the {sum(1 for k in d['eta3']['td'] if big(k))} measured points with batch 8 and above. Stock kernels: the three engine fixes of Appendix B with vLLM's kernels; new kernels: the same with the two kernels of Part 6, measured alongside; the new kernels are the median of three repeats, each on its own prompts, against one stock run on the first repeat's prompts. AR runs vLLM's kernels throughout.",
-                 ["component", "TD, stock kernels", "TD, new kernels", "AR"], rows, fold="Figure 33")
+    return table(f"Table 3. Efficiency against the empirical roofline, \\(\\eta_c = \\tau_c/t_c\\), over the {sum(1 for k in d['eta3']['td'] if big(k))} measured points with batch 8 and above. Stock kernels: the three engine fixes of Appendix B with vLLM's kernels; new kernels: the same with the two kernels of Part 6, measured alongside; the new kernels are the median of three repeats, each on its own prompts, against one stock run on the first repeat's prompts. AR runs vLLM's kernels throughout.",
+                 ["component", "TD, stock kernels", "TD, new kernels", "AR"], rows, fold="Figure 34")
 
 
 def t_stock(d):
     rows = []
     for c, name in COMP:
         rows.append([name] + [rng([v.get(c) for k, v in d["eta2"]["td"].items() if int(k.split(",")[0]) in Bset]) for Bset in ((1, 2, 4), (8, 16, 32, 64))])
-    return table("Table 3. TD with the three engine fixes of Appendix B and vLLM's own kernels: efficiency of each component against its empirical roofline, at batch 1–4 and at batch 8–64, over all contexts: the 27 points of this run, which also fitted \\((32, 64\\text{k})\\) and \\((64, 16\\text{k})\\); Table 4 keeps the points measured with both sets of kernels.",
-                 ["component", "B = 1–4", "B = 8–64"], rows, fold="Figure 28")
+    return table("Table 3. TD with the three engine fixes of Appendix B and vLLM's own kernels: efficiency of each component against its empirical roofline, at batch 1–4 and at batch 8–64, over all contexts: the 27 points of this run, which also fitted \\((32, 64\\text{k})\\) and \\((64, 16\\text{k})\\); Table 3 keeps the points measured with both sets of kernels.",
+                 ["component", "B = 1–4", "B = 8–64"], rows, fold="Figure 31")
 
 
 def t_vs2(d):
@@ -1554,8 +1636,8 @@ def t_vs2(d):
         xs = [x["ratio"] for k, x in v[m].items() if Bp(int(k.split(",")[0])) and int(k.split(",")[1]) == C]
         return rng(xs)
     rows = [[kc(C), r("td", lambda b: b == 1, C), r("td", lambda b: b >= 2, C)] for C in d["Cs"]]
-    return table("Table 5. TD's throughput with the new kernels over its throughput with vLLM's kernels, at the same points and measured alongside: the median of three repeats, each on its own prompts, against one run on the first repeat's prompts.",
-                 ["context", "B = 1", "B = 2–64"], rows, fold="Figure 34")
+    return table("Table 4. TD's throughput with the new kernels over its throughput with vLLM's kernels, at the same points and measured alongside: the median of three repeats, each on its own prompts, against one run on the first repeat's prompts.",
+                 ["context", "B = 1", "B = 2–64"], rows, fold="Figure 35")
 
 
 def dumbbell(rows, lo, hi, ticks, fmtx, refs, xlabel, label_w=150):
@@ -1595,20 +1677,20 @@ def fig_attn_eff():
 
 
 def t_moe():
-    return table("Table 8. The expert path per denoising pass in the engine, vLLM's kernel against the new one, and its efficiency against the empirical roofline at the measured routing. These are dedicated runs of the expert kernel (three per arm), separate from the grid of Parts 3–6, so their efficiencies differ slightly from Table 4's.",
+    return table("Table 7. The expert path per denoising pass in the engine, vLLM's kernel against the new one, and its efficiency against the empirical roofline at the measured routing. These are dedicated runs of the expert kernel (three per arm), separate from the grid of Parts 3–6, so their efficiencies differ slightly from Table 3's.",
                  ["TD point (B, C)", "expert path per pass (ms)", "fraction of empirical roofline", "TD step (ms)"],
                  [["(8, 1k)", "15.03 → 12.23 (−19%)", "0.24 → 0.30", "43.56 → 40.07 (−8.0%)"],
                   ["(32, 1k)", "46.60 → 34.26 (−26%)", "0.31 → 0.43", "158.75 → 147.81 (−6.9%)"],
                   ["(32, 16k)", "45.59 → 33.37 (−27%)", "0.32 → 0.44", "227.44 → 217.54 (−4.4%)"],
-                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.34 → 0.48", "326.30 → 299.23 (−8.3%)"]], fold="Figure 49")
+                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.34 → 0.48", "326.30 → 299.23 (−8.3%)"]], fold="Figure 50")
 
 
 def t_attn():
-    return table("Table 9. Global attention in the engine, TFLOP/s and fraction of the 760 TFLOP/s attention ceiling, one run each; the last column is the TD step with FA4 at 64-token pages against the pair kernel at 80-token pages. At (32, 16k), the pair kernel's step, 208.24 ms, is 12 ms above the sum of its kernel times (196.2 ms), which suggests host-side noise in that run; a run with 96-key tiles measured 199.48 ms.",
+    return table("Table 8. Global attention in the engine, TFLOP/s and fraction of the 760 TFLOP/s attention ceiling, one run each; the last column is the TD step with FA4 at 64-token pages against the pair kernel at 80-token pages. At (32, 16k), the pair kernel's step, 208.24 ms, is 12 ms above the sum of its kernel times (196.2 ms), which suggests host-side noise in that run; a run with 96-key tiles measured 199.48 ms.",
                  ["TD point (B, C)", "FA4, page 64: TFLOP/s (fraction of ceiling)", "pair kernel, page 80: TFLOP/s (fraction of ceiling)", "TD step (ms)"],
                  [["(8, 16k)", "335 (0.44)", "455 (0.60)", "58.05 → 53.27 (−8.2%)"],
                   ["(32, 16k)", "320 (0.42)", "436 (0.57)", "222.37 → 208.24 (−6.4%)"],
-                  ["(8, 64k)", "330 (0.43)", "453 (0.60)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 52")
+                  ["(8, 64k)", "330 (0.43)", "453 (0.60)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 53")
 
 
 def t_recover(d):
@@ -1625,8 +1707,8 @@ def t_recover(d):
             top = sorted(x.items(), key=lambda kv: -kv[1])[:2]
             r.append("; ".join(f"{names[c]} {100 * v:.1f}%" for c, v in top))
         rows.append(r)
-    return table("Table 6. The two largest recoverable shares of TD's step after the kernel work: measured time minus the time of the target kernel (\\(\\tau_c/\\eta^\\star_c\\) of Definition 6: the best standalone kernel where one was timed, else a kernel at 0.8 of the empirical roofline), as a share of the step. The other kernels and the idle time count in full.",
-                 ["", "context 1k", "context 64k"], rows, fold="Figure 35")
+    return table("Table 5. The two largest recoverable shares of TD's step after the kernel work: measured time minus the time of the target kernel (\\(\\tau_c/\\eta^\\star_c\\) of Definition 7: the best standalone kernel where one was timed, else a kernel at 0.8 of the empirical roofline), as a share of the step. The other kernels and the idle time count in full.",
+                 ["", "context 1k", "context 64k"], rows, fold="Figure 36")
 
 
 # ---------------------------------------------------------------- figures that show what the tables list
@@ -1686,7 +1768,7 @@ RECOVER_ROWS = [("experts", "experts"), ("dense", "dense GEMMs and router"), ("a
 
 
 def fig_recover(d, C):
-    """Recoverable share of TD's step by component and batch, at one context (Table 6 lists the two largest)."""
+    """Recoverable share of TD's step by component and batch, at one context (Table 5 lists the two largest)."""
     rec = d["recoverable"]["td"]
     cols = [(B, f"B = {B}" if B == d["Bs"][0] else str(B)) for B in d["Bs"]]
     return cell_grid(RECOVER_ROWS, cols, lambda c, B: (rec.get(f"{B},{C}") or {}).get(c), lambda v: f"{100 * v:.0f}%", 0.2, label_w=190,
@@ -1694,7 +1776,7 @@ def fig_recover(d, C):
 
 
 def fig_vs2(d):
-    """TD's throughput with the new kernels over its throughput with vLLM's kernels (Table 5 gives the ranges)."""
+    """TD's throughput with the new kernels over its throughput with vLLM's kernels (Table 4 gives the ranges)."""
     v = d["vs2"]["td"]
     g = {k: {"v": x["ratio"]} for k, x in v.items()}
     return heat({"gains": g, "Bs": d["Bs"], "Cs": d["Cs"]}, lambda r: r["v"], "new kernels / vLLM's kernels", 1,
@@ -1749,6 +1831,8 @@ def blocks():
         "lorenz": fig("fig-eff-lorenz", "Figure 27 · interactive", "Expert concentration.", "Choose the batch and context.",
                       '<div data-mfig="lorenz"></div>',
                       ""),
+        "ulaw": fig("fig-eff-ulaw", "Figure 28", "Fitted on 16 AR points, one curve of the effective token count follows the other 40 AR points and lies 6–12% above TD's canvases.", "Hover over a point to read its batch, canvas size and error.", fig_ulaw(),
+                    "AR points take the union of the experts of \\(b\\) consecutive decode steps of each sequence, \\(b = 1\\) to 96 at \\(B = 1\\) to 64, averaged over contexts 1k–64k. TD points are the runs whose canvases are at least 75% text-like, with vLLM's kernels and with ours. Mean relative error of the law: 2.5% on the fitting points, 5.3% on the other AR points, 8.6% on TD."),
         "maps_abc": fig("fig-eff-maps", "Figure 29 · interactive", "Measured routing raises the bound at batch 1–2 and lowers it from batch 8 on.", "Choose a context; hover over or tap a batch to read the three bounds.",
                         '<div data-mfig="ladder" data-series="a,b,c"></div>',
                         "Roofline bound on \\(\\Gamma\\) against batch, with FP8 weights, at the measured points; each curve changes one input of the previous one. Bounds (a)–(c) are defined in the text. Below the parity line AR is faster. Missing points were not measured: the grid keeps \\(BC \\le 2^{21}\\) tokens, and TD's batches with the new kernels at \\((32, 64\\text{k})\\) and \\((64, 16\\text{k})\\) did not fit in memory (whereas stock TD fitted both, Table 3). Logarithmic batch axis."),
@@ -1762,53 +1846,53 @@ def blocks():
                             ""),
         "run": fig("fig-run", "Figure 16", "From prefill to timed window", "", fig_run(),
                    ""),
-        "defects_waterfall": fig("fig-defects-waterfall", "Figure 46", "Fixing the window override and the sampler cuts TD's step time by 36% at batch 16, context 16k.", "", fig_defects_waterfall(d),
+        "defects_waterfall": fig("fig-defects-waterfall", "Figure 47", "Fixing the window override and the sampler cuts TD's step time by 36% at batch 16, context 16k.", "", fig_defects_waterfall(d),
                                  "TD step time per pass at \\(B = 16, C = 16\\text{k}\\). The stock-kernel baseline (110.6 ms) of Parts 5 and 6 is measured in vLLM 0.28 with all three fixes applied; the preceding bars add back the two in-engine reductions reported below (47.1 ms from window attention, 14.0 ms from the fused sampler) after the prerequisite causal-flag fix."),
-        "flags": fig("fig-flags", "Figure 47", "A replayed CUDA graph reads the memory it saw at capture, so a tensor recreated at every step is never read.", "", fig_flags(),
+        "flags": fig("fig-flags", "Figure 48", "A replayed CUDA graph reads the memory it saw at capture, so a tensor recreated at every step is never read.", "", fig_flags(),
                      "DiffusionGemma passes a causal flag per sequence to the attention kernel: 0 for a bidirectional denoising pass, 1 for the causal commit pass. In vLLM 0.28 the flags lived in a bool buffer converted to int32 at every step; under CUDA graphs the attention kernels kept reading the copy made at capture."),
-        "chip": fig("fig-chip", "Figure 32 · interactive", "Both rewrites keep data close to the processors: the experts' intermediate tensors stay on the chip, and splitting each attention head across two SMs frees room in shared memory.",
+        "chip": fig("fig-chip", "Figure 33 · interactive", "Both rewrites keep data close to the processors: the experts' intermediate tensors stay on the chip, and splitting each attention head across two SMs frees room in shared memory.",
                     "Choose a kernel and a version. For the experts, press ▶ or play to go through the kernels one at a time; hover over or tap any part to read what it is.",
                     '<div data-mfig="chip"></div>',
-                    "The H200 drawn schematically: 132 SMs (the processors), an L2 cache on the chip that all of them share, and 141 GB of HBM next to the chip, the slowest level to reach. <b>Experts</b>: the kernels of one MoE layer at TD batch 32, in order, with what each writes to HBM; the totals add the sizes of Figure 48, which gives none for vLLM's quantisation of the layer input nor for <code>moe_ws</code>'s zeroing and final 46 MB layer output. <b>Global attention</b>: what one SM holds in shared memory against its 227 KB (as in Figure 51), and a timeline of three tiles of keys. The timeline of FlashAttention 4 is drawn from the 36% busy share of its tensor cores; that of the pair kernel from the per-tile timings of its exchange, measured with 64-key tiles and two stages."),
-        "moe": fig("fig-moe", "Figure 48", "The new expert path runs six kernels where vLLM's runs nine.", "", fig_moe(),
+                    "The H200 drawn schematically: 132 SMs (the processors), an L2 cache on the chip that all of them share, and 141 GB of HBM next to the chip, the slowest level to reach. <b>Experts</b>: the kernels of one MoE layer at TD batch 32, in order, with what each writes to HBM; the totals add the sizes of Figure 49, which gives none for vLLM's quantisation of the layer input nor for <code>moe_ws</code>'s zeroing and final 46 MB layer output. <b>Global attention</b>: what one SM holds in shared memory against its 227 KB (as in Figure 52), and a timeline of three tiles of keys. The timeline of FlashAttention 4 is drawn from the 36% busy share of its tensor cores; that of the pair kernel from the per-tile timings of its exchange, measured with 64-key tiles and two stages."),
+        "moe": fig("fig-moe", "Figure 49", "The new expert path runs six kernels where vLLM's runs nine.", "", fig_moe(),
                    "One MoE layer at TD batch 32 (\\(Nk = 65{,}536\\) rows, each a (token, expert) pair). Each box is one step of the path, one kernel unless marked, in order; the number to the right of a box is what it writes to HBM, read back by the next step except for the output of moe_sum, which is the layer's output. The new path writes 101 MB for the activation and 50 MB for the quantised \\(a\\) where vLLM's path writes 92 and 46 MB for the same tensors: it pads their 704 columns to 768 (\\(65{,}536 \\times 768 \\times 2\\) B = 100.7 MB). The new path zeroes \\(y\\) before the second GEMM adds its rows into it atomically, each row scaled by its routing weight \\(p\\)."),
-        "pair": fig("fig-pair", "Figure 50", "The two thread blocks of the pair exchange only their partial score tiles.", "", fig_pair(),
+        "pair": fig("fig-pair", "Figure 51", "The two thread blocks of the pair exchange only their partial score tiles.", "", fig_pair(),
                     "Each thread block holds half of the head dimension. Both blocks process the same 128 query rows. The crossing arrows are the exchange: each block writes its \\(M_q \\times M_k\\) partial scores into the partner's shared memory and waits for the partner's before the softmax."),
-        "smem": fig("fig-smem", "Figure 51", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
+        "smem": fig("fig-smem", "Figure 52", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
                     "Shared memory per thread block, in KB, against the 227 KB of one SM. FA4 at head dimension 512 holds 64 full-width query rows and fits one stage of 64 keys; a block of the pair holds 128 half-width query rows (the same 64 KB for Q) and fits two stages of 64 keys plus two \\(128 \\times 64\\) FP16 exchange buffers."),
-        "maps_cd": fig("fig-conc-maps", "Figure 36 · interactive", "The measured gain exceeds the bound up to batch 4 and falls below it from batch 8 on.", "Choose a context; hover over or tap a batch to read both.",
+        "maps_cd": fig("fig-conc-maps", "Figure 37 · interactive", "The measured gain exceeds the bound up to batch 4 and falls below it from batch 8 on.", "Choose a context; hover over or tap a batch to read both.",
                        '<div data-mfig="ladder" data-series="c,d"></div>',
                        "The bound (c) of Figure 29, in black, and the measured gain (d), in magenta: TD's tokens per second over AR's at equal \\(B\\) and \\(C\\), medians of three repeats. Proposition 11 says why the two differ. Logarithmic batch axis."),
-        "dev": fig("fig-conc-dev", "Figure 37 · interactive", "AR's step efficiency rises with the batch, while TD's stays near half.", "Choose a context; hover over or tap a batch to read the two efficiencies and their ratio.",
+        "dev": fig("fig-conc-dev", "Figure 38 · interactive", "AR's step efficiency rises with the batch, while TD's stays near half.", "Choose a context; hover over or tap a batch to read the two efficiencies and their ratio.",
                    '<div data-mfig="eff"></div>',
                    "Step efficiency \\(\\eta^X = \\tau^X/t^X\\) of each decoder, its empirical roofline time over its measured step time, medians of three repeats. By Proposition 11 the measured gain over the bound is \\(\\eta^{\\mathrm{TD}}/\\eta^{\\mathrm{AR}}\\): the band between the curves is orange where the measured gain exceeds the bound and blue where it falls short. From batch 1 to the largest batch measured by both decoders, AR's efficiency rises from 0.27–0.32 to 0.62–0.70 (reaching 0.74 for AR alone at \\((32, 64\\text{k})\\), where TD with the new kernels did not fit a full batch), while TD's stays between 0.37 and 0.53. Logarithmic batch axis."),
-        "eta_maps": fig("fig-eta-maps", "Figure 33 · interactive", "After the kernel work, every component of TD's step runs at about half its roofline or more from batch 8 on, the experts aside.", "Choose the decoder, highlight a component and choose a context; hover over or tap a batch to read every component.",
+        "eta_maps": fig("fig-eta-maps", "Figure 34 · interactive", "After the kernel work, every component of TD's step runs at about half its roofline or more from batch 8 on, the experts aside.", "Choose the decoder, highlight a component and choose a context; hover over or tap a batch to read every component.",
                         '<div data-mfig="comp" data-src="eta3"></div>',
-                        "Efficiency \\(\\eta_c = \\tau_c/t_c\\) of each component, its empirical roofline time over its measured kernel time, medians of three repeats (one run for TD with vLLM kernels); dashed, the whole step \\(\\eta^X = \\tau^X/t^X\\), which also counts the other kernels and the idle time. The highlighted component is drawn in its decoder's colour, and the dotted line is its target efficiency \\(\\eta^\\star_c\\) of Definition 6. The choice TD with vLLM kernels repeats Figure 28 for comparison. Logarithmic batch axis."),
-        "stock_breakdown": fig("fig-stock-breakdown", "Figure 31 · interactive", "At short context, TD spends most of a token's time in experts and the vocabulary head; at long context, global attention dominates both decoders.", "Choose a batch size; hover over or tap any bar to read the per-component breakdown.",
+                        "Efficiency \\(\\eta_c = \\tau_c/t_c\\) of each component, its empirical roofline time over its measured kernel time, medians of three repeats (one run for TD with vLLM kernels); dashed, the whole step \\(\\eta^X = \\tau^X/t^X\\), which also counts the other kernels and the idle time. The highlighted component is drawn in its decoder's colour, and the dotted line is its target efficiency \\(\\eta^\\star_c\\) of Definition 7. The choice TD with vLLM kernels repeats Figure 31 for comparison. Logarithmic batch axis."),
+        "stock_breakdown": fig("fig-stock-breakdown", "Figure 32 · interactive", "At short context, TD spends most of a token's time in experts and the vocabulary head; at long context, global attention dominates both decoders.", "Choose a batch size; hover over or tap any bar to read the per-component breakdown.",
                                '<div data-mfig="breakdown"></div>',
                                "Time per generated token (step time divided by \\(B \\cdot \\mathrm{TPF}\\) for TD, with \\(\\mathrm{TPF} = 256/15\\), and by \\(B\\) for AR) broken down by component in vLLM 0.28 with stock kernels and the three Appendix B fixes. Both panels share one y-axis at the chosen batch, so shorter bars indicate higher throughput. At \\(B = 64, C = 64\\text{k}\\), neither decoder fits in memory."),
-        "eta_stock": fig("fig-eta-stock", "Figure 28 · interactive", "With vLLM's own kernels, the experts and global attention are the furthest from their rooflines from batch 8 on, under either roofline.", "Choose a decoder and a roofline; hover over or tap any cell to compare all components at that point.",
+        "eta_stock": fig("fig-eta-stock", "Figure 31 · interactive", "With vLLM's own kernels, the experts and global attention are the furthest from their rooflines from batch 8 on, under either roofline.", "Choose a decoder and a roofline; hover over or tap any cell to compare all components at that point.",
                          '<div data-mfig="etagrid" data-src="eta2" data-src2="eta2c"></div>',
-                         "Efficiency of each component and of the whole step across batch \\(B\\) and context \\(C\\) in vLLM 0.28 with stock kernels and the three Appendix B fixes (one run per point for TD, medians of three repeats for AR): under the empirical roofline of Definition 6, \\(\\eta_c = \\tau_c/t_c\\) and \\(\\eta = \\tau/t\\), with the target \\(\\eta^\\star_c\\) above each panel; under the complete roofline of Definition 7, \\(\\bar\\eta_c = \\bar\\tau_c/t_c\\) and \\(\\bar\\eta = \\bar\\tau/t\\), with a panel for the other kernels. Table 3 summarises TD's ranges under the empirical roofline, and Figure 33 compares against the kernels of Part 6."),
+                         "Efficiency of each component and of the whole step across batch \\(B\\) and context \\(C\\) in vLLM 0.28 with stock kernels and the three Appendix B fixes (one run per point for TD, medians of three repeats for AR): under the empirical roofline of Part 4 (Definition 7), \\(\\eta_c = \\tau_c/t_c\\) and \\(\\eta = \\tau/t\\), with the target \\(\\eta^\\star_c\\) above each panel; under the complete roofline of Definition 6, \\(\\bar\\eta_c = \\bar\\tau_c/t_c\\) and \\(\\bar\\eta = \\bar\\tau/t\\), with a panel for the other kernels. Figure 34 compares against the kernels of Part 6."),
         "maps_complete": fig("fig-complete-ladder", "Figure 30 · interactive", "The launch floor alone overshoots; with the added bytes, the sustained ceilings and the exponential–effective-canvas law, the roofline gain comes closer to the gain measured with vLLM's kernels.", "Choose a context; hover over or tap a batch to read every rung.",
                              '<div data-mfig="ladder" data-series="c,e,f,g,h,m"></div>',
                              "Roofline gain against batch at the measured points, from bound (c) of Figure 29 to the complete gain \\(\\bar\\Gamma\\) of Proposition 10, (h); each curve adds one input to the previous one. In magenta, the gain measured with vLLM's kernels (one run per point for TD). Logarithmic batch axis."),
-        "gain_maps": fig("fig-complete-maps", "Figure 38", "With the new kernels, the complete roofline predicts the measured gain within 0.90–1.23 at every point.", "",
+        "gain_maps": fig("fig-complete-maps", "Figure 39", "With the new kernels, the complete roofline predicts the measured gain within 0.90–1.23 at every point.", "",
                          gain_maps,
-                         "Left, the complete gain \\(\\bar\\Gamma\\) of Proposition 10 with the launch counts of the new kernels; middle, the gain measured with them (Figure 36), TD orange where it wins and AR blue where it loses; right, their ratio \\(\\bar\\eta^{\\mathrm{AR}}/\\bar\\eta^{\\mathrm{TD}}\\), darker where it is further from 1. Missing cells were not measured."),
-        "vs2": fig("fig-vs2", "Figure 34 · interactive", "The two kernels raise TD's throughput at every measured point, by 4% to 22%, most at long context.", "Hover over or tap a batch to read the four contexts.",
+                         "Left, the complete gain \\(\\bar\\Gamma\\) of Proposition 10 with the launch counts of the new kernels; middle, the gain measured with them (Figure 37), TD orange where it wins and AR blue where it loses; right, their ratio \\(\\bar\\eta^{\\mathrm{AR}}/\\bar\\eta^{\\mathrm{TD}}\\), darker where it is further from 1. Missing cells were not measured."),
+        "vs2": fig("fig-vs2", "Figure 35 · interactive", "The two kernels raise TD's throughput at every measured point, by 4% to 22%, most at long context.", "Hover over or tap a batch to read the four contexts.",
                    '<div data-mfig="vs2"></div>',
-                   "TD's tokens per second with the kernels of Part 6 over its tokens per second with vLLM's kernels, at the same batch and context: the median of three repeats, each on its own prompts, over one run on the first repeat's prompts. Table 5 gives the ranges. Logarithmic batch axis."),
-        "recover": fig("fig-recover", "Figure 35 · interactive", "After the kernel work, the largest recoverable share of TD's step is the experts' at batch 4–8 and the other kernels' from batch 16 on.", "Choose a context and a batch.",
+                   "TD's tokens per second with the kernels of Part 6 over its tokens per second with vLLM's kernels, at the same batch and context: the median of three repeats, each on its own prompts, over one run on the first repeat's prompts. Table 4 gives the ranges. Logarithmic batch axis."),
+        "recover": fig("fig-recover", "Figure 36 · interactive", "After the kernel work, the largest recoverable share of TD's step is the experts' at batch 4–8 and the other kernels' from batch 16 on.", "Choose a context and a batch.",
                        '<div data-mfig="recover"></div>',
-                       "Each component's share of TD's step after the kernel work, split into the time its target kernel would keep and the recoverable rest (Definition 6); the other kernels and the idle time count in full. Grey: the time the component would take at its target efficiency \\(\\eta^\\star_c\\); orange: the recoverable rest; the number is the recoverable share of the step. At batch 1 the dense layers lead at contexts 1k–16k, with 9–11% of the step, and global attention at 64k, with 17%. Table 6 lists the two largest entries at contexts 1k and 64k."),
-        "moe_eff": fig("fig-moe-eff", "Figure 49", "The new expert path raises the experts to 0.30–0.48 of their roofline at the four measured points, short of the 0.75 that cuBLAS reaches.", "",
+                       "Each component's share of TD's step after the kernel work, split into the time its target kernel would keep and the recoverable rest (Definition 7); the other kernels and the idle time count in full. Grey: the time the component would take at its target efficiency \\(\\eta^\\star_c\\); orange: the recoverable rest; the number is the recoverable share of the step. At batch 1 the dense layers lead at contexts 1k–16k, with 9–11% of the step, and global attention at 64k, with 17%. Table 5 lists the two largest entries at contexts 1k and 64k."),
+        "moe_eff": fig("fig-moe-eff", "Figure 50", "The new expert path raises the experts to 0.30–0.48 of their roofline at the four measured points, short of the 0.75 that cuBLAS reaches.", "",
                        fig_moe_eff(),
-                       "Efficiency of the expert path against its empirical roofline at the measured routing, in dedicated runs of the kernel, three per arm and separate from the grid of Parts 3–6; the label gives the change in time per pass. The dashed line is the stacked cuBLAS reference at batch 32, the target of Definition 6. Table 8 gives the times."),
-        "attn_eff": fig("fig-attn-eff", "Figure 52", "The pair kernel raises global attention from about 0.43 to about 0.60 of the attention ceiling.", "",
+                       "Efficiency of the expert path against its empirical roofline at the measured routing, in dedicated runs of the kernel, three per arm and separate from the grid of Parts 3–6; the label gives the change in time per pass. The dashed line is the stacked cuBLAS reference at batch 32, the target of Definition 7. Table 7 gives the times."),
+        "attn_eff": fig("fig-attn-eff", "Figure 53", "The pair kernel raises global attention from about 0.43 to about 0.60 of the attention ceiling.", "",
                         fig_attn_eff(),
-                        "Global attention in the engine at three points, one run each: FlashAttention 4 with 64-token pages against the pair kernel with 80-token pages; the label gives the change in TD's step time. The ceiling is FlashAttention 3's burst rate (Part 4). Table 9 gives the numbers."),
+                        "Global attention in the engine at three points, one run each: FlashAttention 4 with 64-token pages against the pair kernel with 80-token pages; the label gives the change in TD's step time. The ceiling is FlashAttention 3's burst rate (Part 4). Table 8 gives the numbers."),
         "t_stock": t_stock(d), "t_eta": t_eta(d), "t_vs2": t_vs2(d),
         "t_moe": t_moe(), "t_attn": t_attn(), "t_recover": t_recover(d),
     }

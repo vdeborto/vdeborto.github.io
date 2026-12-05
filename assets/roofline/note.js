@@ -72,22 +72,25 @@
   // Expected number of distinct experts a layer touches when N tokens each pick a
   // uniformly random k-subset of the E experts.
   const distinctExperts = (m, N) => (m.E > 0 ? m.E * (1 - Math.pow(1 - m.k / m.E, N)) : 0);
-  // Measured routing (Part 4): m.routing = { td: [[B, Neff], ...], ar: [[B, Neff], ...] }, the independent
-  // tokens N_eff that would touch as many experts as a pass of that decoder did at batch B (canvas 256).
-  // Between measured batches N_eff is interpolated log-log, beyond them extrapolated with the last slope;
-  // a canvas of b positions is taken to touch what b/256 of a 256-position canvas would. Nothing was measured
-  // for prefill, so a prefill pass (canvas = false) routes its B·n tokens independently (A3).
-  function neffAt(tab, B) {
-    const L = (x) => Math.log(x);
-    let i = tab.findIndex(([b]) => b >= B);
-    if (i === 0) return tab[0][1] * (B / tab[0][0]);
-    if (i < 0) i = tab.length - 1;
-    const [b0, n0] = tab[i - 1], [b1, n1] = tab[i];
-    return Math.exp(L(n0) + ((L(n1) - L(n0)) * (L(B) - L(b0))) / (L(b1) - L(b0)));
+  // Exponential–effective-canvas law (Part 4), for a model with m.law = { gamma, xi } fitted on its routing:
+  // B sequences of n positions act as N_eff = B·n^xi independent tokens, each choosing the rank-j expert with
+  // probability rho_(j) = k(1 − e^−gamma)/(1 − e^−gamma·E)·e^−gamma(j−1). Without m.law, routing is (A3).
+  function lawExperts(m, B, n) {
+    const { gamma, xi } = m.law, c0 = (m.k * (1 - Math.exp(-gamma))) / (1 - Math.exp(-gamma * m.E)), N = B * Math.pow(n, xi);
+    let U = 0;
+    for (let j = 0; j < m.E; j++) U += 1 - Math.pow(1 - c0 * Math.exp(-gamma * j), N);
+    return U;
   }
-  const experts = (m, B, n, canvas = n > 1) => (m.routing && (n === 1 || canvas)
-    ? distinctExperts(m, n > 1 ? neffAt(m.routing.td, B) * (n / 256) : neffAt(m.routing.ar, B))
-    : distinctExperts(m, B * n));
+  const experts = (m, B, n) => (m.E > 0 && m.law ? lawExperts(m, B, n) : distinctExperts(m, B * n));
+
+  // Kernel launches of a pass (Part 4), counted in vLLM's CUDA-graph traces of DiffusionGemma and applied per layer
+  // to any model: 2.5 for attention, 6 dense GEMMs, 11 on the expert path and 244/30 (AR) or 7.8 (TD) other kernels
+  // per layer; per pass, 11 head kernels for AR, and 9 + 46B head kernels and 16.5B other kernels for TD.
+  // TD's counts are averages over the passes of a canvas.
+  function launchCount(m, p) {
+    const td = p.mode === 'td', perLayer = 2.5 + 6 + (m.E > 0 ? 11 : 0) + (td ? 7.8 : 244 / 30);
+    return m.layers.length * (p.depth ?? 1) * perLayer + (td ? 9 + 62.5 * p.B : 11);
+  }
 
   // Σ_{c=a}^{z} min(c, W) for integers a ≤ z (W may be Infinity).
   function sumMin(a, z, W) {
@@ -130,10 +133,12 @@
   // p: { B, n, C, mask: 'causal'|'bidir', logits, softEmb, scMlp, kvWrite, lambda, depth }
   // depth scales every per-layer term (FLOPs, weights, KV traffic, activations): a decoder
   // with depth·L layers of the encoder's layer mix. Vocabulary and self-conditioning terms are not scaled.
-  // o: { bw, bwOther, bkv, ba, bl, kvOnce, rkv, honourWindow }
+  // o: { bw, bwOther, bkv, ba, bl, kvOnce, rkv, honourWindow, complete }
+  // With o.complete (Definition 6), activations, logits and probabilities move through HBM in BF16 but stay out of
+  // the kernel classes' maxima: r.qadd holds them, and passTime adds r.qadd/beta and the launch floor.
   function pass(m, p, o) {
     const N = p.B * p.n;
-    const U = experts(m, p.B, p.n, !p.prefill);
+    const U = experts(m, p.B, p.n);
     const r = { flin: 0, fatt: 0, fhead: 0, fsc: 0, qw: 0, qkvr: 0, qkvw: 0, qact: 0, qio: 0, U };
     // Kernel classes: dense linear layers, experts, global attention, windowed attention, vocabulary head.
     // Each class carries its own FLOPs and bytes, so a pass can be timed kernel by kernel.
@@ -185,16 +190,20 @@
     r.qkvr = kvR * o.rkv * o.bkv;
     r.qkvw = kvW * o.bkv;
     const scAct = scm ? N * (8 * m.d + 2 * m.fSC) : 0;
-    r.qact = (act + 2 * p.B * p.logits * m.d + scAct) * o.ba;
-    const ioHead = p.B * p.logits * (m.d * o.ba + p.lambda * m.V * o.bl);
-    r.qio = N * m.d * o.bwOther + ioHead;
+    const ba = o.complete ? 0 : o.ba, bl = o.complete ? 0 : o.bl;     // inside the classes' maxima
+    const baT = o.complete ? 2 : o.ba, blT = o.complete ? 2 : o.bl;   // in the pass's bytes
+    r.qact = (act + 2 * p.B * p.logits * m.d + scAct) * baT;
+    const ioHead = p.B * p.logits * (m.d * ba + p.lambda * m.V * bl);
+    r.qio = N * m.d * o.bwOther + p.B * p.logits * (m.d * baT + p.lambda * m.V * blT);
+    r.qadd = o.complete ? r.qact + p.B * p.logits * (m.d * baT + p.lambda * m.V * blT) : 0;
+    r.launches = o.complete ? launchCount(m, p) : 0;
 
     // Bytes by class. KV reads may be repeated (rkv); writes are not.
     for (const c of ['attnG', 'attnW', 'attnS', 'index']) cls[c].Q = kv[c].r * o.rkv * o.bkv + kv[c].w * o.bkv;
-    cls.dense.Q = wDense * o.bw + (wDenseOther + normW) * o.bwOther + act * o.ba + N * m.d * o.bwOther;
+    cls.dense.Q = wDense * o.bw + (wDenseOther + normW) * o.bwOther + act * ba + N * m.d * o.bwOther;
     cls.expert.Q = wExpert * o.bw;
     cls.head.F = r.fhead + r.fsc;
-    cls.head.Q = wHead * o.bwOther + (2 * p.B * p.logits * m.d + scAct) * o.ba + ioHead;
+    cls.head.Q = wHead * o.bwOther + (2 * p.B * p.logits * m.d + scAct) * ba + ioHead;
     r.cls = cls;
 
     r.F = r.flin + r.fatt + r.fhead + r.fsc;
@@ -206,23 +215,25 @@
   // ------------------------------------------------------------ pass schedules
 
   const passes = {
-    arPrefill: (w) => ({ B: w.B, n: w.P, C: 0, mask: 'causal', logits: 1, softEmb: false, scMlp: false, kvWrite: w.P, lambda: w.lambdaAR, prefill: true }),
-    arDecode: (w, C) => ({ B: w.B, n: 1, C, mask: 'causal', logits: 1, softEmb: false, scMlp: false, kvWrite: 1, lambda: w.lambdaAR }),
-    tdPrefill: (w) => ({ B: w.B, n: w.P, C: 0, mask: 'causal', logits: 0, softEmb: false, scMlp: false, kvWrite: w.P, lambda: 0, prefill: true }),
-    tdDenoise: (w, C, j) => ({ B: w.B, n: w.b, C, mask: 'bidir', logits: w.b, softEmb: j > 0, scMlp: true, kvWrite: 0, lambda: w.lambdaTD, depth: w.r ?? 1 }),
-    tdCommit: (w, C) => ({ B: w.B, n: w.b, C, mask: 'causal', logits: 0, softEmb: false, scMlp: false, kvWrite: w.b, lambda: 0 }),
+    arPrefill: (w) => ({ mode: 'ar', B: w.B, n: w.P, C: 0, mask: 'causal', logits: 1, softEmb: false, scMlp: false, kvWrite: w.P, lambda: w.lambdaAR, prefill: true }),
+    arDecode: (w, C) => ({ mode: 'ar', B: w.B, n: 1, C, mask: 'causal', logits: 1, softEmb: false, scMlp: false, kvWrite: 1, lambda: w.lambdaAR }),
+    tdPrefill: (w) => ({ mode: 'td', B: w.B, n: w.P, C: 0, mask: 'causal', logits: 0, softEmb: false, scMlp: false, kvWrite: w.P, lambda: 0, prefill: true }),
+    tdDenoise: (w, C, j) => ({ mode: 'td', B: w.B, n: w.b, C, mask: 'bidir', logits: w.b, softEmb: j > 0, scMlp: true, kvWrite: 0, lambda: w.lambdaTD, depth: w.r ?? 1 }),
+    tdCommit: (w, C) => ({ mode: 'td', B: w.B, n: w.b, C, mask: 'causal', logits: 0, softEmb: false, scMlp: false, kvWrite: w.b, lambda: 0 }),
   };
 
   // Roofline time of one pass; FP8 linear layers run at peakFp8, and attention at peakAttn when one is given.
   // hw.kernels = 'whole' (default) times the pass as one kernel, max(F/pi, Q/beta);
-  // 'sum' times each kernel class on its own and adds them up.
+  // 'sum' times each kernel class on its own and adds them up. hw.complete adds the launch floor
+  // (r.launches · hw.tLaunch) and the bytes outside the maxima (r.qadd / beta): the complete roofline (Definition 6).
   const CLASSES = ['dense', 'expert', 'attnG', 'attnW', 'attnS', 'index', 'head'];
   const ATTN = ['attnG', 'attnW', 'attnS', 'index'];
   function passTime(r, hw) {
     const fFast = hw.fp8 ? r.flin : 0, pA = hw.peakAttn || hw.peak;
     const tc = (fFast ? fFast / hw.peakFp8 : 0) + r.fatt / pA + (r.F - fFast - r.fatt) / hw.peak;
-    const tm = r.Q / hw.bw;
-    const tWhole = Math.max(tc, tm);
+    const tm = (r.Q - (r.qadd || 0)) / hw.bw;
+    const extra = hw.complete ? (r.launches || 0) * (hw.tLaunch || 0) + (r.qadd || 0) / hw.bw : 0;
+    const tWhole = Math.max(tc, tm) + extra;
     const cls = {};
     let tSum = 0;
     for (const c of CLASSES) {
@@ -231,11 +242,12 @@
       cls[c] = { t, tc: ctc, tm: ctm, bound: k.F > 0 || k.Q > 0 ? (ctc >= ctm ? 'compute' : 'memory') : 'none' };
       tSum += t;
     }
+    tSum += extra;
     const sum = hw.kernels === 'sum';
     // Under the sum rule a pass counts as compute-bound when every class that does work is.
     const allCompute = CLASSES.every((c) => cls[c].bound !== 'memory' || r.cls[c].F === 0 && r.cls[c].Q === 0);
     const ratio = sum ? Math.min(...CLASSES.filter((c) => r.cls[c].Q > 0 && r.cls[c].F > 0).map((c) => cls[c].tc / cls[c].tm)) : tc / tm;
-    return { t: sum ? tSum : tWhole, tc, tm, tWhole, tSum, cls, compute: sum ? allCompute : tc >= tm, ratio };
+    return { t: sum ? tSum : tWhole, tc, tm, tWhole, tSum, extra, cls, compute: sum ? allCompute : tc >= tm, ratio };
   }
 
   function newTotal() { return { F: 0, Q: 0, t: 0, tc: 0, tm: 0, passes: 0, computeBoundTime: 0 }; }
@@ -428,7 +440,7 @@
     MODELS, makeModel, paramCounts, sparsify, SPARSE,
     kvBytesPerSeq, footprint, steady, compact, split, CLASSES,
     gemma4_26b, attnParams, denseParams, expertParams, routerParams, miscParams, scParams,
-    distinctExperts, experts, neffAt, sumMin, attendedKeys, actPerToken, pass, passes, passTime, generate, kappa,
+    distinctExperts, experts, lawExperts, launchCount, sumMin, attendedKeys, actPerToken, pass, passes, passTime, generate, kappa,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -450,7 +462,7 @@
     { id: 'h100', label: 'H100 SXM', tflops: 989, tbps: 3.35, gb: 80 },
     { id: 'h20', label: 'H20', tflops: 148, tbps: 4.0, gb: 96 },
     { id: 'h200', label: 'H200 SXM', tflops: 989, tbps: 4.8, gb: 141 },
-    { id: 'h200meas', label: 'H200 SXM, measured ceilings (Part 4)', tflops: 833, tflops8: 1598, tflopsAttn: 760, tbps: 4.26, gb: 141, prec: 'fp8' },
+    { id: 'h200meas', label: 'H200 SXM, sustained ceilings (Part 4)', tflops: 690, tflops8: 1327, tflopsAttn: 650, tbps: 4.27, gb: 141, prec: 'fp8' },
     { id: 'b200', label: 'B200 (HGX)', tflops: 2250, tbps: 8.0, gb: 180 },
     { id: 'gb200', label: 'GB200, per GPU', tflops: 2500, tbps: 8.0, gb: 186 },
     { id: 'b300', label: 'B300 / GB300, per GPU (≈)', tflops: 2500, tbps: 8.0, gb: 288 },
@@ -815,6 +827,7 @@
     const pick = (segs, key) => segs.reduce((best, sg) => (key(sg) < key(best) ? sg : best));
     const mid = (sg) => [(sg[0][0] + sg[1][0]) / 2, (sg[0][1] + sg[1][1]) / 2];
 
+    const GS = hw.complete ? 'Γ̄' : 'Γ';  // the complete gain in the calculator, the exact bound in Figures 40 and 42
     const tdSegs = contour(ltd, nx, ny, 0, xc, yc);
     const gSegs = contour(lg, nx, ny, 0, xc, yc);
     const kvSegs = contour(lkv, nx, ny, 0, xc, yc);
@@ -824,9 +837,11 @@
     const attnShare = (C) => { const r = M.pass(mdl, M.passes.arDecode({ ...w, B: 1 }, C), o); return r.fatt / r.F; };
     let C50 = Infinity;
     if (attnShare(2 ** cx1) >= 0.5) { let lo = 2 ** cx0, hi = 2 ** cx1; for (let k = 0; k < 50; k++) { const mid = Math.sqrt(lo * hi); if (attnShare(mid) < 0.5) lo = mid; else hi = mid; } C50 = hi; }
-    if (C50 > 2 ** cx0 && C50 < 2 ** cx1) s += `<line x1="${X(C50)}" x2="${X(C50)}" y1="${mg.t}" y2="${H - mg.b}" class="curve" stroke-dasharray="2 4"/>` + label(X(C50) - 4, H - mg.b - 8, 'attention = ½ of FLOPs', 'end');
+    const c50In = C50 > 2 ** cx0 && C50 < 2 ** cx1;
+    if (c50In) s += `<line x1="${X(C50)}" x2="${X(C50)}" y1="${mg.t}" y2="${H - mg.b}" class="curve" stroke-dasharray="2 4"/>`;
+    let bestLive = [];
     if (!st.best && tdSegs.length) { const p = mid(pick(tdSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, st.hw.kernels === 'sum' ? 'every TD kernel compute-bound above' : 'TD compute-bound above'); }
-    // Figure 39 and the calculator: the batch of largest gain at each context, among the batches at which TD fits. The grid's best row
+    // Figure 40 and the calculator: the batch of largest gain at each context, among the batches at which TD fits. The grid's best row
     // is refined by a parabola through log Γ of its two neighbours, in log2 B.
     if (st.best) {
       const h = by1 / ny, pts = [];
@@ -847,10 +862,11 @@
       const poly = (cls) => runs.filter((r) => r.length > 1).map((r) => `<polyline class="${cls}" fill="none" points="${r.map((pt) => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ')}"/>`).join('');
       s += poly('halo-l') + poly('ridge');
       const live = pts.filter(Boolean);
+      bestLive = live;
       if (live.length) {
         const near = (C) => live.reduce((q, r) => (Math.abs(r.x - X(C)) < Math.abs(q.x - X(C)) ? r : q));
         const nm = near(2 ** 12);
-        s += label(nm.x, Math.min(nm.y + 18, H - mg.b - 22), 'batch of largest Γ', 'middle');
+        s += label(nm.x, Math.min(nm.y + 18, H - mg.b - 27), `batch of largest ${GS}`, 'middle');
         // Marked values: the largest gain at exactly C = 1k, 16k and 256k, by golden-section search over log2 B
         // between 1 and the largest batch at which TD fits.
         for (const e of [10, 14, 18]) {
@@ -874,10 +890,15 @@
         }
       }
     }
-    if (gSegs.length) { const p = mid(pick(gSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, 'Γ = 1'); }
+    // The attention label sits at the foot of its line, or at its top when the batch of largest gain runs along the bottom there.
+    if (c50In) {
+      const atC50 = bestLive.length ? bestLive.reduce((q, r) => (Math.abs(r.x - X(C50)) < Math.abs(q.x - X(C50)) ? r : q)) : null;
+      s += label(X(C50) - 4, atC50 && atC50.B < 1.5 ? mg.t + 14 : H - mg.b - 8, 'attention = ½ of FLOPs', 'end');
+    }
+    if (gSegs.length) { const p = mid(pick(gSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, `${GS} = 1`); }
     if (!st.best && kvSegs.length) { const yT = Y(24); const p = mid(pick(kvSegs, (sg) => Math.abs(mid(sg)[1] - yT))); s += label(Math.min(p[0] + 10, W - mg.r - 4), p[1] + 4, 'AR: KV bytes &gt; weight bytes →', p[0] > W - 230 ? 'end' : 'start'); }
     s += '</svg><div class="tip" hidden></div>';
-    el.innerHTML = s + (st.noNote ? '' : memNoteBoth(hw, anyOver, anyBoth));  // noNote: a map shown without the note under it (Figure 41)
+    el.innerHTML = s + (st.noNote ? '' : memNoteBoth(hw, anyOver, anyBoth));  // noNote: a map shown without the note under it (Figure 42)
     mapLegend(legendEl);
 
     const svg = el.querySelector('svg'), tip = el.querySelector('.tip');
@@ -887,7 +908,7 @@
       const j = Math.floor(((q.x - mg.l) / (W - mg.l - mg.r)) * nx), i = Math.floor(((H - mg.b - q.y) / (H - mg.t - mg.b)) * ny);
       if (j < 0 || j >= nx || i < 0 || i >= ny) { tip.hidden = true; return; }
       const cell = cells[j * ny + i];
-      tip.innerHTML = `<b>B ≈ ${fmt(cell.B, 2)}, C ≈ ${kTok(cell.C)}</b><br>Γ = ${cell.gain.toFixed(2)}×<br>TD denoising pass ${cell.tdCompute ? 'compute' : 'memory'}-bound<br>AR step ${cell.arCompute ? 'compute' : 'memory'}-bound<br>AR: KV is ${Math.round(100 * cell.arKVshare)}% of weight + KV bytes` + (cell.overAR ? '<br><b>neither decoder fits in memory</b>' : cell.over ? '<br><b>TD does not fit in memory</b> (AR does)' : '');
+      tip.innerHTML = `<b>B ≈ ${fmt(cell.B, 2)}, C ≈ ${kTok(cell.C)}</b><br>${GS} = ${cell.gain.toFixed(2)}×<br>TD denoising pass ${cell.tdCompute ? 'compute' : 'memory'}-bound<br>AR step ${cell.arCompute ? 'compute' : 'memory'}-bound<br>AR: KV is ${Math.round(100 * cell.arKVshare)}% of weight + KV bytes` + (cell.overAR ? '<br><b>neither decoder fits in memory</b>' : cell.over ? '<br><b>TD does not fit in memory</b> (AR does)' : '');
       tip.hidden = false;
       const box = el.getBoundingClientRect(), px = ev.clientX - box.left, py = ev.clientY - box.top;
       tip.style.left = `${Math.max(0, Math.min(px + 12, box.width - tip.offsetWidth - 4))}px`;
@@ -1025,6 +1046,12 @@
     return M.sparsify(m, { m: Math.round(v('s-m', 1)), beta: Math.round(v('s-beta', 1)), eta: 1, HI: Math.round(v('s-HI', 1)), hI: Math.round(v('s-hI', 1)), sI: +$('s-sI').value });
   }
 
+  // The complete roofline (Definition 6): launch floor per kernel (Part 4), and the routing law fitted on
+  // DiffusionGemma's AR steps (Part 4), used for DiffusionGemma and its sparse variant only; other models use (A3).
+  const T_LAUNCH = 3e-6;
+  const LAW = { gamma: 0.060, xi: 0.86 };
+  const withLaw = (m) => (['dgemma', 'dgemma_sparse'].includes($('c-model').value) && m.E > 0 ? { ...m, law: LAW } : m);
+
   function settings() {
     const v = (id) => parseFloat($(id).value);
     const fp8 = $('c-prec').value === 'fp8';
@@ -1032,9 +1059,9 @@
     const G = Math.max(b, Math.round((v('c-G') || b) / b) * b);
     const peak = Math.max(1, v('c-peak') || 1) * 1e12, peak8 = Math.max(1, v('c-peak8') || 2 * v('c-peak') || 2) * 1e12;
     return {
-      m: sparseApply(modelFromSpecs()),
-      hw: { peak, peakFp8: peak8, peakAttn: ((HWBYID[$('c-hw').value] || {}).tflopsAttn ?? ($('c-hw').value === 'custom' ? LAST_ATTN : undefined)) * 1e12 || undefined, bw: Math.max(0.01, v('c-bw') || 0.01) * 1e12, mem: Math.max(1, v('c-mem') || 1) * 1e9, fp8, kernels: 'sum' },
-      o: { bw: fp8 ? 1 : 2, bwOther: 2, bkv: 2, ba: 0, bl: 2, kvOnce: $('c-kvonce').checked, rkv: 1, honourWindow: true },
+      m: withLaw(sparseApply(modelFromSpecs())),
+      hw: { complete: true, tLaunch: T_LAUNCH, peak, peakFp8: peak8, peakAttn: ((HWBYID[$('c-hw').value] || {}).tflopsAttn ?? ($('c-hw').value === 'custom' ? LAST_ATTN : undefined)) * 1e12 || undefined, bw: Math.max(0.01, v('c-bw') || 0.01) * 1e12, mem: Math.max(1, v('c-mem') || 1) * 1e9, fp8, kernels: 'sum' },
+      o: { bw: fp8 ? 1 : 2, bwOther: 2, bkv: 2, ba: 0, bl: 2, kvOnce: $('c-kvonce').checked, rkv: 1, honourWindow: true, complete: true },
       w: { B: Math.max(1, Math.round(v('c-B')) || 1), P: Math.max(1, Math.round(v('c-P')) || 1), G, b, S: Math.max(1, Math.round(v('c-S')) || 1), r: Math.max(0.01, v('c-r') || 1), lambdaAR: 2, lambdaTD: $('m-sc').checked ? 5 : 2 },
     };
   }
@@ -1058,7 +1085,7 @@
     const id = `R${(long ? 4 : 0) + (e.arCompute ? 2 : 0) + (e.tdCompute ? 1 : 0) + 1}`;
     const [ctx, bound] = REGIMES[id];
     const g = r.gainDecode;
-    const head = (g >= 1 ? `TD is <b>${g.toFixed(2)}×</b> faster than AR` : `AR is <b>${(1 / g).toFixed(2)}×</b> faster than TD`) + ' (exact roofline bound)';
+    const head = (g >= 1 ? `TD is <b>${g.toFixed(2)}×</b> faster than AR` : `AR is <b>${(1 / g).toFixed(2)}×</b> faster than TD`) + ' (complete roofline, Proposition 10)';
     $('c-verdict').className = `verdict ${g >= 1 ? 'win' : 'lose'}`;
     $('c-verdict').innerHTML = `<div class="big">${head}</div>
       <div class="chips"><span class="chip">${ctx}</span><span class="chip">${bound}</span></div>`;
@@ -1135,8 +1162,8 @@
       tip: (i) => `<b>batch ${us[i].B}</b><br><span class="swatch" style="background:var(--bdr-td)"></span>TD ${(100 * us[i].td).toFixed(1)}% of peak<br><span class="swatch" style="background:var(--bdr-ar)"></span>AR ${(100 * us[i].ar).toFixed(2)}% of peak<br>AR × FLOP ratio ${us[i].k.toFixed(1)} = ${(100 * us[i].k * us[i].ar).toFixed(1)}%` });
     lineChart($('ch-gain'), [
       { color: '--ink', label: '', points: pts.map((p) => ({ x: p.B, y: p.gain, oom: p.oomA || p.oomT })) },
-    ], { aria: 'TD over AR gain against batch size', current: w.B, refY: 1, yFmt: (v) => `${v}×`, yLabel: 'gain Γ, TD throughput over AR\'s',
-      tip: (i) => `<b>batch ${pts[i].B}</b><br>Γ = ${pts[i].gain.toFixed(2)}×` });
+    ], { aria: 'TD over AR gain against batch size', current: w.B, refY: 1, yFmt: (v) => `${v}×`, yLabel: 'gain Γ̄, TD throughput over AR\'s',
+      tip: (i) => `<b>batch ${pts[i].B}</b><br>Γ̄ = ${pts[i].gain.toFixed(2)}×` });
 
     if (withMaps) {
       regimeMap($('map-calc'), $('map-calc-legend'), { ...st, best: true });

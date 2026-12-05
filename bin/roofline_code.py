@@ -120,7 +120,7 @@ CARDS = {
     "accounting": ("src/roofscope/core/accounting.py",
                    [(r"^    busy_all = tr\.busy_time\(", r'^    comp\["idle"\] = max\(0\.0, idle\)$'),
                     (r"^def account_point\(", r"^    return out$")],
-                   "Summing kernel times into components and computing Definition 6. Top (<code>measure_point</code>): "
+                   "Summing kernel times into components and computing Definition 7. Top (<code>measure_point</code>): "
                    "non-overlapping instrumentation time is subtracted from window T's step time, concurrent streams "
                    "are scaled to GPU busy time, and idle time closes the budget (clamped at zero). Bottom "
                    "(<code>account_point</code>): each component's roofline uses window P's expert count \\(U_P\\) "

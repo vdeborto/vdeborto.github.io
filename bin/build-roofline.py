@@ -68,10 +68,10 @@ CHAPTERS = [
     ("setup", "1", "Setup and the gain", "setup", "notation, costs, intensities and penalties; Proposition 1, what the formulas leave out, which side wins and the best batch, and the split of each intensity into a linear part and an attention part."),
     ("linear", "2", "Weights and cache", "linear", "the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context."),
     ("stack", "3", "Measuring a step", "stack", "the roofscope harness, and how every kernel of a CUDA-graphed step is timed and attributed to a component."),
-    ("effective", "4", "Benchmarks", "effective", "the rates one H200 sustains, the launch floor and the launches of a step, the experts each decoder touches and an exponential–effective-canvas law for them."),
-    ("bound", "5", "The complete roofline", "gainbound", "the exact accounting, efficiency, the complete roofline and gain, how far vLLM's own kernels are from their rooflines, and the bounds against the measured gain."),
-    ("kernels", "6", "Optimised kernels", "kernelwork", "where vLLM's kernels lose time, two rewrites and what they change, and the measured gain as the bound times a ratio of efficiencies."),
-    ("calculator", "7", "Throughput calculator", "whole", "the exact maps over batch and context, and the calculator."),
+    ("effective", "4", "Measured inputs", "effective", "the rates one H200 sustains, the launch floor and the launches of a step, the experts each decoder touches and an exponential–effective-canvas law for them."),
+    ("bound", "5", "The complete roofline", "gainbound", "the exact accounting, the complete roofline and gain behind the calculator, the bounds against the measured gain, and efficiency, by which the gap is a ratio."),
+    ("kernels", "6", "Optimised kernels", "kernelwork", "where vLLM's kernels lose time, two rewrites and what they change, and the measured gain against the bound and the complete roofline."),
+    ("calculator", "7", "Throughput calculator", "whole", "the exact maps over batch and context, and a calculator of the complete roofline."),
     ("examples", "8", "Exercises", "examples", "seven exercises with folded solutions, from reading the roofline to the exponential–effective-canvas routing law."),
     ("conclusion", "", "Conclusion", "conclusion", "what we found, limitations and open problems, code and sources."),
     ("related", "", "Related work", "related", "prior work in eleven topics, from block diffusion models to kernels, and what this blogpost adds."),
@@ -497,13 +497,13 @@ def url_of(slug):
 # original caption as a subtitle.
 LEGACY_CLAIMS = {
     13: "Smallest compute-bound batch as a function of context.",
-    # Figure 39 has four tabs, each with its own claim; figures.js shows the title of the selected tab.
-    39: ('<span data-tab-title="m-gain">In the roofline bound, AR catches up with TD at batch 110 at context 1k, and at a larger batch as the context grows, beyond 1,024 from 64k tokens on.</span>'
+    # Figure 40 has four tabs, each with its own claim; figures.js shows the title of the selected tab.
+    40: ('<span data-tab-title="m-gain">In the roofline bound, AR catches up with TD at batch 110 at context 1k, and at a larger batch as the context grows, beyond 1,024 from 64k tokens on.</span>'
          '<span data-tab-title="m-ar" hidden>An AR step never reaches the ridge, and at long context its intensity tends to 8 whatever the batch.</span>'
          '<span data-tab-title="m-td" hidden>A TD canvas crosses the ridge at a batch that falls as the context grows, from 5 at 1k to 1 at 256k, and its intensity tends to 2,048.</span>'
          '<span data-tab-title="m-sparse" hidden>With sparse global layers, the roofline bound has AR catch up with TD near batch 90–110 at every context up to 1M tokens.</span>'),
-    41: "",
-    42: "Roofline for a dense model",
+    42: "",
+    43: "Roofline for a dense model",
 }
 
 
@@ -522,11 +522,11 @@ def card_legacy_figures(body):
     for mm in re.finditer(r'<div class="bdr-card">.*?</figure>', body, re.S):
         out.append(body[pos:mm.end()] + "\n  </div>"); pos = mm.end()
     body = "".join(out) + body[pos:]
-    tabs = '<div class="fig-k">Figure 39 · interactive</div>'
+    tabs = '<div class="fig-k">Figure 40 · interactive</div>'
     if tabs in body:
-        body = body.replace(tabs, f'{tabs}\n  <p class="fig-title tabs-title">{LEGACY_CLAIMS[39]}</p>', 1)
+        body = body.replace(tabs, f'{tabs}\n  <p class="fig-title tabs-title">{LEGACY_CLAIMS[40]}</p>', 1)
     else:
-        problems.append("Figure 39 kicker not found")
+        problems.append("Figure 40 kicker not found")
     if k != 3:
         problems.append(f"legacy figures carded: {k}, expected 3")
     return body

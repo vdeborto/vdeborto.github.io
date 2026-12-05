@@ -180,7 +180,7 @@
     b: { k: 'roof_ind', label: '(b) empirical ceilings', long: '(b) empirical ceilings, independent routing', dash: '7 4', w: 1.8, col: 'muted' },
     c: { k: 'roof', label: '(c) empirical ceilings,\nmeasured routing', long: '(c) empirical ceilings and measured routing', dash: '', w: 2.2, col: 'ink' },
     d: { k: 'measured', label: '(d) measured', long: '(d) measured in vLLM', dash: '', w: 2.8, col: 'meas', dots: true },
-    // Part 5: from bound (c) to the complete roofline (Definition 7, Proposition 10), against the gain measured with vLLM's kernels
+    // Part 5: from bound (c) to the complete roofline (Definition 6, Proposition 10), against the gain measured with vLLM's kernels
     e: { k: 'e', label: '(e) launch floor', long: '(e) (c) with the launch floor', dash: '2 3', w: 1.6, col: 'muted' },
     f: { k: 'f', label: '(f) activations,\nlogits', long: '(f) (e) with the activation, logit and probability bytes', dash: '6 3', w: 1.6, col: 'muted' },
     g: { k: 'g', label: '(g) sustained', long: '(g) (f) at the sustained ceilings', dash: '10 3 2 3', w: 1.6, col: 'muted' },
@@ -244,7 +244,7 @@
 
   // ---------------------------------------------------------------- efficiency of each component
   const COMPS = [['experts', 'experts'], ['attnG', 'global attention'], ['dense', 'dense GEMMs and router'], ['attnW', 'window attention'], ['head', 'head, sampler, self-cond.']];
-  // target efficiency of each component, Definition 6
+  // target efficiency of each component, Definition 7
   const TARGET = (dec, comp) => (comp === 'experts' ? (dec === 'td' ? 0.75 : 0.58) : comp === 'attnG' && dec === 'td' ? 0.61 : 0.8);
   function mComp(root) {
     const src0 = root.dataset.src || 'eta3';
@@ -263,7 +263,7 @@
       series.push({ label: fn, color: m === 'td' ? c.td : c.ar, width: 3, dots: true, bold: true, ys: Bs.map((B) => val(B, st.focus)) });
       lineChart(pic, series, {
         W: widthOf(pic), H: 310, y0: 0, y1: 1, ticks: [0, 0.2, 0.4, 0.6, 0.8, 1], yFmt: (v) => v.toFixed(1), yTitle: 'efficiency η = roofline / measured time',
-        ref: { y: tgt, label: `target η<tspan baseline-shift="super" font-size="0.75em">⋆</tspan> = ${tgt.toFixed(2)} (Definition 6)`, dash: '3 3', at: 'right' }, out, aria: `${name}: efficiency of each component against batch`,
+        ref: { y: tgt, label: `target η<tspan baseline-shift="super" font-size="0.75em">⋆</tspan> = ${tgt.toFixed(2)} (Definition 7)`, dash: '3 3', at: 'right' }, out, aria: `${name}: efficiency of each component against batch`,
         hover: (i) => {
           const r = (D[src][m] || {})[key(Bs[i], st.C)], head = `${name}, B = ${Bs[i]}, C = ${kc(st.C)}`;
           if (!r) return ro(head, [['not measured', '']]);
@@ -375,14 +375,14 @@
 
   // ---------------------------------------------------------------- the chip, and what the two kernels of Part 6 change
   // Written for readers who do not write kernels. Every number is stated in Appendix C (or, for the chip,
-  // elsewhere in the text): the bytes each expert kernel writes per MoE layer at TD batch 32 (Figure 48),
-  // shared memory per thread block (Figure 51), the busy share of FlashAttention 4's tensor cores, and
-  // the per-tile timings of the pair kernel's exchange. Totals only add the sizes of Figure 48.
+  // elsewhere in the text): the bytes each expert kernel writes per MoE layer at TD batch 32 (Figure 49),
+  // shared memory per thread block (Figure 52), the busy share of FlashAttention 4's tensor cores, and
+  // the per-tile timings of the pair kernel's exchange. Totals only add the sizes of Figure 49.
   // rows: [kernel, how many kernels, MB written to HBM (null: no size given; 'L2': summed on the chip), what it does]
   const CHIP = {
     experts: {
       old: { name: "vLLM's kernels", short: 'vLLM', rows: [
-        ['quantise x', 2, null, 'Convert the layer input <i>x</i> to 8-bit numbers (FP8), the format the matrix multiplications read. vLLM does this in two kernels; Figure 48 gives no size for their output.'],
+        ['quantise x', 2, null, 'Convert the layer input <i>x</i> to 8-bit numbers (FP8), the format the matrix multiplications read. vLLM does this in two kernels; Figure 49 gives no size for their output.'],
         ['sort rows by expert', 1, null, 'Each token goes to 8 of the 128 experts. This kernel sorts the (token, expert) pairs by expert, so that the rows of one expert sit together.'],
         ['GEMM 1 (gate, up)', 1, 185, 'First matrix multiplication (GEMM): each row times its expert\'s gate and up matrices. The result leaves the chip: 185 MB written to HBM.'],
         ['act_and_mul', 1, 92, 'A separate kernel reads that result back from HBM, applies the activation gelu(gate) · up, and writes it to HBM again: 92 MB.'],
@@ -610,7 +610,7 @@
         if (h && h[0] === 'r') { const r = rows[+h.slice(1)]; return P(`${+h.slice(1) + 1}. ${r[0]}`, r[3]); }
         if (st.step != null) { const r = rows[st.step]; return P(`Kernel ${st.step + 1} of ${rows.length}: ${r[0]}`, r[3]); }
         return st.ver === 'old'
-          ? P("vLLM's expert path: 9 kernels", 'Between two kernels, an intermediate tensor goes through HBM: one kernel writes it, and the next reads it back. vLLM\'s path splits one MoE layer into 9 kernels, so its intermediate tensors make round trips through the slowest memory: 738 MB written per layer at TD batch 32 (the sum of the sizes in Figure 48). Half of it is the 369 MB of rows that the second GEMM writes and moe_sum reads back only to add them up.', 'Press ▶ to go through the kernels one at a time.')
+          ? P("vLLM's expert path: 9 kernels", 'Between two kernels, an intermediate tensor goes through HBM: one kernel writes it, and the next reads it back. vLLM\'s path splits one MoE layer into 9 kernels, so its intermediate tensors make round trips through the slowest memory: 738 MB written per layer at TD batch 32 (the sum of the sizes in Figure 49). Half of it is the 369 MB of rows that the second GEMM writes and moe_sum reads back only to add them up.', 'Press ▶ to go through the kernels one at a time.')
           : P('The rewrite (moe_ws): 6 kernels', 'The two matrix multiplications are as fast as vLLM\'s; the rewrite removes the traffic between them. The activation is applied in registers inside the first GEMM, and the second GEMM adds its rows straight into the output, where a token\'s 8 rows meet in the L2 cache. One MoE layer writes 174 MB instead of 738. The expert path takes 19–28% less time per pass, and the TD step 4–8% less.', 'Press ▶ to go through the kernels one at a time.');
       }
       return st.ver === 'old'
@@ -874,7 +874,7 @@
     const st = { m: 'td', sel: [16, 16384] };
     const { ctl, pic, out } = frame(root);
     ctl.append(seg('decoder', [['td', 'TD, vLLM kernels'], ['ar', 'AR']], st.m, (v) => { st.m = v; draw(); }));
-    if (src2) ctl.append(seg('roofline', [[src1, 'empirical (Definition 6)'], [src2, 'complete (Definition 7)']], src, (v) => { src = v; draw(); }));
+    if (src2) ctl.append(seg('roofline', [[src1, 'empirical (Part 4)'], [src2, 'complete (Definition 6)']], src, (v) => { src = v; draw(); }));
     const complete = () => src !== src1;
     const panels = () => (complete() ? [...EGRID_PANELS.slice(0, 5), ['outside', 'other kernels'], EGRID_PANELS[5]] : EGRID_PANELS);
     function renderReadout() {

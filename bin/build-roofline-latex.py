@@ -68,7 +68,7 @@ STATES = {
     "eff": [[c] for c in CTX],
     "recover": [[c] for c in CTX],
     "routing": [[d, c] for d in ("TD:", "AR:") for c in CTX],
-    "fig-eta-stock": [[d, r] for d in ("TD, vLLM kernels", "AR") for r in ("empirical (Definition 6)", "complete (Definition 7)")],
+    "fig-eta-stock": [[d, r] for d in ("TD, vLLM kernels", "AR") for r in ("empirical (Part 4)", "complete (Definition 6)")],
     "fig-eta-maps": [["TD, new kernels", c] for c in CTX] + [["TD, vLLM kernels", "1k"], ["AR", "1k"]],
     "attnread": [["dense"], ["sliding window"], ["sparse (DSA)"]],
     "logits": [["AR"], ["TD"]],
