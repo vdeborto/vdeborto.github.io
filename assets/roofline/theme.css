@@ -629,6 +629,17 @@ html { scroll-behavior: smooth; }
 .bdr table.lo .lo-ass { font: 500 12px var(--bdr-font-ui); color: var(--bdr-ink-2); width: 15%; }
 .bdr table.lo td:nth-child(2) { white-space: nowrap; }
 .bdr table.lo td:last-child { min-width: 14em; }
+/* three-column comparison tables (Part 5): wrap every cell; on phones, one block per row with the column names inline */
+.bdr table.lo3 td:nth-child(2) { white-space: normal; width: 34%; }
+.bdr table.lo3 td:last-child { min-width: 0; }
+@media (max-width: 600px) {
+  .bdr table.lo3 thead { display: none; }
+  .bdr table.lo3, .bdr table.lo3 tbody, .bdr table.lo3 tr, .bdr table.lo3 td { display: block; width: auto !important; min-width: 0 !important; }
+  .bdr table.lo3 tr { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+  .bdr table.lo3 td { padding: 2px 0; border: 0; }
+  .bdr table.lo3 td[data-h]:not(:empty)::before { content: attr(data-h) ": "; font: 500 12px var(--bdr-font-ui); color: var(--bdr-ink-2); }
+  .bdr table.lo3 td:empty { display: none; }
+}
 
 /* The calligraphic I of the intensity in figure labels and readouts: MathJax's own calligraphic font,
    declared here so that figures drawn before MathJax loads it still use the same glyph. */
