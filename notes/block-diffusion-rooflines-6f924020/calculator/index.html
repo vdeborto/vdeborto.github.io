@@ -310,7 +310,7 @@
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=af900871df"></script>
 <script defer src="/assets/roofline/figures.js?v=2f0b4d7ad2"></script>
-<script defer src="/assets/roofline/symbols.js?v=0dff008def"></script>
+<script defer src="/assets/roofline/symbols.js?v=e3a547e56e"></script>
 <script defer src="/assets/roofline/reading.js?v=fcc7517ade"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -322,7 +322,10 @@ Then we have turned to two different regimes which arise at different context le
 In this section, we provide a calculator to illustrate the throughput gains of TD over AR.
 In particular, our calculator accounts not only for model choices but also for hardware specifications.</p>
   <h3 id="maps">The exact maps</h3>
-  <p>We now drop the propositions' simplifications. The maps use the exact accounting of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Part 5</a>, vocabulary included, over batch × context. Every line is a contour of the computed grid. Faded cells do not fit in the accelerator's memory, which must hold the weights, the KV cache and one pass's logits, \(b\) times larger for a TD canvas than for an AR step. On the gain maps, faded colour marks where TD does not fit, and hatching where AR does not fit either. Hover or tap a cell for its values.</p>
+  <p>We now drop the propositions' simplifications. The maps use the exact accounting of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Part 5</a>, vocabulary included, over batch × context. Every line is a contour of the computed grid. Faded cells do not fit in the accelerator's memory, which must hold the weights, the KV cache and one pass's logits, \(b\) times larger for a TD canvas than for an AR step. On the gain maps, faded colour marks where TD does not fit, and hatching where AR does not fit either. Hover or tap a cell for its values. The maps compare one canvas with \(b\) AR steps at a fixed context \(C\).</p>
+  <p>We compare <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> with the gain under the exact accounting, the exact gain, on the grid of the maps: DiffusionGemma on an H200 at its BF16 datasheet rates, with \(b = 256\), \(S = 14\) and \(r = 1\), at 40 batches from 1.1 to 939 and 44 contexts from 558 to 962k, both evenly spaced on a log scale. With the vocabulary and self-conditioning left out of the exact accounting, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> matches the exact gain to within 1.32% at contexts of at least 1k, and to within 2.2% on the whole grid. With them, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> is above the exact gain in 1,457 of the 1,760 cells, by up to 41% at the largest batch and the shortest context, since the vocabulary head runs on every position of every pass and so adds more FLOPs per generated token to TD than to AR. At batch 1 and context 1k it is below, 2.22 against 2.56, since the vocabulary matrix adds the same bytes to both passes and so lowers the penalty.</p>
+
+  <p>On this grid, attention and the linear layers share the BF16 rate, so the kernel-by-kernel rooflines change the gain by at most 2.2%; with FP8 weights, attention runs at half the rate of the linear layers, and the same step lowers the bound by up to 50% (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#figure-29">Figure 29</a>).</p>
   <div class="fig-k" id="figure-39">Figure 39 · interactive</div>
   <p class="fig-title tabs-title"><span data-tab-title="m-gain">In the roofline bound, AR catches up with TD at batch 110 at context 1k, and at a larger batch as the context grows, beyond 1,024 from 64k tokens on.</span><span data-tab-title="m-ar" hidden>An AR step never reaches the ridge, and at long context its intensity tends to 8 whatever the batch.</span><span data-tab-title="m-td" hidden>A TD canvas crosses the ridge at a batch that falls as the context grows, from 5 at 1k to 1 at 256k, and its intensity tends to 2,048.</span><span data-tab-title="m-sparse" hidden>With sparse global layers, the roofline bound has AR catch up with TD near batch 90–110 at every context up to 1M tokens.</span></p>
   <div class="tabs" role="tablist" aria-label="Exact maps">
@@ -347,18 +350,18 @@ In particular, our calculator accounts not only for model choices but also for h
   </figure>
   <p class="small">As the context grows, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\) tends to \(\mathcal{I}_{\mathrm{attn}} = 8\) without reaching the ridge, and \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}}\) tends to \(b\,\mathcal{I}_{\mathrm{attn}} = 2{,}048\), above it. On the gain map, the solid line marks the batch of largest \(\Gamma\) at each context. It falls as the context grows and reaches 1 from about 220k tokens on, while the colour flattens towards the long-context limit 1.7.</p>
   <h3 id="calc-head">The calculator</h3>
-  <p>A generation reads a prompt of \(P\) tokens, then generates \(G\) tokens, rounded up to a multiple of the canvas \(b\), so the context grows from \(P\) to \(P + G\). Throughputs, latencies and the gain are averages over the whole generation; the regime label and the share-of-peak chart are evaluated at the middle context \(P + G/2\).</p>
+  <p>A generation reads a prompt of \(P\) tokens, then generates \(G\) tokens, rounded up to a multiple of the canvas \(b\), so the context grows from \(P\) to \(P + G\). AR runs a prefill and \(G-1\) decode steps; TD runs a prefill and then, for each canvas, \(S\) bidirectional denoising passes and one causal commit. A denoising pass multiplies every per-layer term (FLOPs, weights, KV reads, activations) by \(r\), while its vocabulary and self-conditioning terms are unchanged; for \(r \gt 1\), the memory footprint adds \((r-1)L\) layers of weights. Throughputs, latencies and the gain are averages over the whole generation; the regime label and the share-of-peak chart are evaluated at the middle context \(P + G/2\).</p>
   <p>Unlike the maps, the calculator evaluates the complete roofline of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a> on every pass, with these inputs:</p>
 
 <ul>
 <li>
 <strong>Ceilings:</strong> the rates of the chosen accelerator; the default, the H200 with the sustained ceilings of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>, has 690 TFLOP/s in BF16, 1,327 in FP8, 650 for attention and 4.27 TB/s.</li>
 <li>
-<strong>Routing:</strong> the exponential–effective-canvas law of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a> for DiffusionGemma and its sparse variant, and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>) for every other model, since their routing was not measured.</li>
+<strong>Routing:</strong> the exponential–effective-canvas law of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a> for DiffusionGemma and its sparse variant, and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>) for every other model, since their routing was not measured; token selection in sparse layers follows (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</li>
 <li>
 <strong>Launches:</strong> the counts of vLLM's DiffusionGemma kernels (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>), applied per layer and per pass to every model, at 3 µs each on every accelerator.</li>
 <li>
-<strong>Added bytes:</strong> activations, logits and probabilities in BF16, outside the maxima of the kernel classes.</li>
+<strong>Activation and logit bytes:</strong> activations, logits and probabilities in BF16, outside the maxima of the kernel classes, with \(\class{mj-td}{\lambda^{\mathrm{TD}}} = 2\) for a TD twin without self-conditioning.</li>
 </ul>
 
   <div class="breakout" id="calc">
