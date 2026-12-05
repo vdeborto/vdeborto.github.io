@@ -974,26 +974,39 @@ async def capture(chapters, outdir, warn, only=None):
                             headers={"Access-Control-Allow-Origin": "*"})
 
     async with async_playwright() as p:
-        browser = await p.chromium.launch(channel="chrome")
+        # On a loaded laptop (swapping, Low Power Mode) Chrome can take minutes to start: wait for it.
+        browser = await p.chromium.launch(channel="chrome", timeout=600000)
         ctx = await browser.new_context(viewport={"width": PAGE_W, "height": 1000}, color_scheme="light")
+        ctx.set_default_timeout(120000)  # every locator action (scroll, click, screenshot), not 30 s
         await ctx.route("https://latex-fonts.invalid/**", serve_font)
         await ctx.add_init_script("try{localStorage.setItem('theme','light')}catch(e){}")
-        page = await ctx.new_page()
-        await page.emulate_media(media="screen", color_scheme="light")
+
+        async def fresh_page():
+            pg = await ctx.new_page()
+            await pg.emulate_media(media="screen", color_scheme="light")
+            return pg
+
+        page = await fresh_page()
         for slug in chapters:
             if only is not None and slug not in only:
                 continue
             # A third-party request (comments, CDN) can keep the network busy: retry, then settle for "load"
             # followed by a longer wait.
             url = SITE + BASE + (slug + "/" if slug else "")
-            for attempt, until in enumerate(("networkidle", "networkidle", "load")):
+            for attempt, until in enumerate(("networkidle", "networkidle", "load", "load")):
                 try:
-                    await page.goto(url, wait_until=until, timeout=60000)
+                    await page.goto(url, wait_until=until, timeout=120000)
                     break
                 except Exception as e:  # noqa: BLE001
-                    if attempt == 2:
+                    if attempt == 3:
                         raise
-                    print(f"note: {url}: {str(e).splitlines()[0]}; retrying", file=sys.stderr)
+                    print(f"note: {url}: {str(e).splitlines()[0]}; retrying in a new tab", file=sys.stderr)
+                    # Navigating the same tab again while its timed-out load still runs gives net::ERR_ABORTED.
+                    try:
+                        await page.close()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    page = await fresh_page()
             if until == "load":
                 await page.wait_for_timeout(8000)
             await page.add_style_tag(content=FONT_CSS)

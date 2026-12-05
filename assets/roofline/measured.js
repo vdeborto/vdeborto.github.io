@@ -184,7 +184,7 @@
     e: { k: 'e', label: '(e) launch floor', long: '(e) (c) with the launch floor', dash: '2 3', w: 1.6, col: 'muted' },
     f: { k: 'f', label: '(f) activations,\nlogits', long: '(f) (e) with the activation, logit and probability bytes', dash: '6 3', w: 1.6, col: 'muted' },
     g: { k: 'g', label: '(g) sustained', long: '(g) (f) at the sustained ceilings', dash: '10 3 2 3', w: 1.6, col: 'muted' },
-    h: { k: 'h', label: '(h) complete', long: '(h) (g) with the Zipf law: the complete roofline', dash: '', w: 2.4, col: 'ink' },
+    h: { k: 'h', label: '(h) complete', long: '(h) (g) with the exponential–effective-canvas law: the complete roofline', dash: '', w: 2.4, col: 'ink' },
     m: { k: 'measured2', label: 'measured,\nvLLM kernels', long: 'measured with vLLM kernels', dash: '', w: 2.8, col: 'meas', dots: true },
   };
   const MEASURED = new Set(['d', 'm']);
@@ -276,7 +276,7 @@
   }
 
   // ---------------------------------------------------------------- where the remaining time goes
-  const RCOMPS = [['experts', 'experts'], ['outside', 'outside the model'], ['head', 'head, sampler, self-cond.'], ['dense', 'dense GEMMs and router'], ['attnG', 'global attention'], ['attnW', 'window attention'], ['idle', 'idle']];
+  const RCOMPS = [['experts', 'experts'], ['outside', 'other kernels'], ['head', 'head, sampler, self-cond.'], ['dense', 'dense GEMMs and router'], ['attnG', 'global attention'], ['attnW', 'window attention'], ['idle', 'idle']];
   function mRecover(root) {
     const st = { C: Cs[0], B: 8 };
     const { ctl, pic, out } = frame(root);
@@ -287,7 +287,7 @@
       const c = colors(), W = widthOf(pic), sh = D.share.td[key(st.B, st.C)], rc = D.recoverable.td[key(st.B, st.C)];
       const rows = RCOMPS.map(([k, n]) => ({ k, n, s: sh[k] || 0, r: rc[k] || 0 })).sort((a, b) => b.r - a.r || b.s - a.s);
       const narrow = W < 520, lw = narrow ? 128 : 200, m = { l: lw, r: 44, t: 22, b: 30 }, rh = 30, H = m.t + rows.length * rh + m.b;
-      if (narrow) rows.forEach((x) => { x.n = x.n.replace('head, sampler, self-cond.', 'head, sampler…').replace('dense GEMMs and router', 'dense, router').replace('outside the model', 'outside model').replace('window attention', 'window attn.').replace('global attention', 'global attn.'); });
+      if (narrow) rows.forEach((x) => { x.n = x.n.replace('head, sampler, self-cond.', 'head, sampler…').replace('dense GEMMs and router', 'dense, router').replace('window attention', 'window attn.').replace('global attention', 'global attn.'); });
       const xmax = Math.max(0.2, Math.ceil(Math.max(...rows.map((x) => x.s)) * 10) / 10), X = (v) => m.l + (v / xmax) * (W - m.l - m.r);
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of TD's step by component, recoverable part highlighted">`;
       for (let t = 0; t <= xmax + 1e-9; t += narrow && xmax > 0.25 ? 0.2 : 0.1) s += `<line x1="${X(t)}" x2="${X(t)}" y1="${m.t - 4}" y2="${H - m.b}" stroke="${c.rule}"/><text x="${X(t)}" y="${H - m.b + 15}" text-anchor="middle">${pc(t)}</text>`;
@@ -356,7 +356,7 @@
       lineChart(pic, [
         { label: 'independent, uniform', color: c.muted, labelColor: c.ink2, width: 1.8, dash: '2 4', ys: Bs.map((B) => v(B, 'uni')) },
         { label: 'independent,\nmeasured popularity', color: c.muted, labelColor: c.ink2, width: 1.8, dash: '7 4', ys: Bs.map((B) => v(B, 'pop')) },
-        { label: 'Zipf law', color: c.ink, width: 1.8, dash: '1 3', ys: Bs.map((B) => v(B, 'zipf')) },
+        { label: 'exponential law', color: c.ink, width: 1.8, dash: '1 3', ys: Bs.map((B) => v(B, 'exp')) },
         { label: `${st.m.toUpperCase()}, measured`, color: col, width: 2.8, dots: true, bold: true, ys: Bs.map((B) => v(B, 'meas')) },
       ], {
         W: widthOf(pic), H: 300, y0: 0, y1: 128, ticks: [0, 32, 64, 96, 128], yFmt: (x) => String(x), yTitle: 'distinct experts per layer and pass, U (of 128)',
@@ -366,7 +366,7 @@
           const r = R[key(Bs[i], st.C)], head = `${st.m.toUpperCase()}, B = ${Bs[i]}, C = ${kc(st.C)}`;
           if (!r) return ro(head, [['not measured', '']]);
           return ro(`${head}: ${Math.round(r.N)} tokens per pass`, [['measured U', `${r.meas.toFixed(1)} (repeats ${r.meas_lo.toFixed(0)}–${r.meas_hi.toFixed(0)})`, st.m],
-            ['Zipf law', r.zipf.toFixed(1)], ['independent, measured popularity', r.pop.toFixed(1)], ['independent, uniform', r.uni.toFixed(1)]]);
+            ['exponential law', r.exp.toFixed(1)], ['independent, measured popularity', r.pop.toFixed(1)], ['independent, uniform', r.uni.toFixed(1)]]);
         },
       });
     }
@@ -375,16 +375,16 @@
 
   // ---------------------------------------------------------------- the chip, and what the two kernels of Part 6 change
   // Written for readers who do not write kernels. Every number is stated in Appendix C (or, for the chip,
-  // elsewhere in the text): the bytes each expert kernel writes per MoE layer at TD batch 32 (Figure 45),
-  // shared memory per thread block (Figure 48), the busy share of FlashAttention 4's tensor cores, and
-  // the per-tile timings of the pair kernel's exchange. Totals only add the sizes of Figure 45.
+  // elsewhere in the text): the bytes each expert kernel writes per MoE layer at TD batch 32 (Figure 48),
+  // shared memory per thread block (Figure 51), the busy share of FlashAttention 4's tensor cores, and
+  // the per-tile timings of the pair kernel's exchange. Totals only add the sizes of Figure 48.
   // rows: [kernel, how many kernels, MB written to HBM (null: no size given; 'L2': summed on the chip), what it does]
   const CHIP = {
     experts: {
       old: { name: "vLLM's kernels", short: 'vLLM', rows: [
-        ['quantise x', 2, null, 'Convert the layer input <i>x</i> to 8-bit numbers (FP8), the format the matrix multiplications read. vLLM does this in two kernels; Figure 45 gives no size for their output.'],
+        ['quantise x', 2, null, 'Convert the layer input <i>x</i> to 8-bit numbers (FP8), the format the matrix multiplications read. vLLM does this in two kernels; Figure 48 gives no size for their output.'],
         ['sort rows by expert', 1, null, 'Each token goes to 8 of the 128 experts. This kernel sorts the (token, expert) pairs by expert, so that the rows of one expert sit together.'],
-        ['GEMM 1 (gate, up)', 1, 184, 'First matrix multiplication (GEMM): each row times its expert\'s gate and up matrices. The result leaves the chip: 184 MB written to HBM.'],
+        ['GEMM 1 (gate, up)', 1, 185, 'First matrix multiplication (GEMM): each row times its expert\'s gate and up matrices. The result leaves the chip: 185 MB written to HBM.'],
         ['act_and_mul', 1, 92, 'A separate kernel reads that result back from HBM, applies the activation gelu(gate) · up, and writes it to HBM again: 92 MB.'],
         ['quantise a', 2, 46, 'Two more kernels read the activation back, convert it to FP8 and write it again: 46 MB.'],
         ['GEMM 2, a row per pair', 1, 369, 'Second matrix multiplication, with the down matrix. It writes one output row per (token, expert) pair, so 8 rows per token: 369 MB, the largest tensor of the layer.'],
@@ -393,7 +393,7 @@
       new: { name: 'the rewrite (moe_ws)', short: 'moe_ws', rows: [
         ['quantise x, per token', 1, 23, 'Convert <i>x</i> to FP8 with one scale per token, in a single kernel: 23 MB.'],
         ['sort rows by expert', 1, null, 'As before, sort the (token, expert) pairs by expert.'],
-        ['GEMM 1 + activation', 1, 100, 'First matrix multiplication with the activation built in. The weights are stored once so that a tile holds gate and up columns side by side, so gelu(gate) · up is applied in the SM\'s registers before anything leaves it. Only the activation is written: 100 MB.'],
+        ['GEMM 1 + activation', 1, 101, 'First matrix multiplication with the activation built in. The weights are stored once so that a tile holds gate and up columns side by side, so gelu(gate) · up is applied in the SM\'s registers before anything leaves it. Only the activation is written: 101 MB.'],
         ['quantise a, per row', 1, 50, 'Convert the activation to FP8 with one scale per row. The scale needs the largest value of the whole row, which no single tile of the GEMM sees, so this stays a separate pass: 50 MB.'],
         ['zero y', 1, null, 'Set the output <i>y</i> to zero, since the next kernel adds into it.'],
         ['GEMM 2 + add into y', 1, 'L2', 'Second matrix multiplication. Each output row is multiplied by its routing weight and added straight into its token\'s output, with atomic additions (additions that stay correct when several SMs add to the same place). A token\'s 8 rows meet in the L2 cache, so the 369 MB never reach HBM.'],
@@ -404,9 +404,9 @@
   const CHIP_ATTN = {
     old: { name: 'FlashAttention 4', sms: 1, segs: [['Q', 64, 'ink2'], ['K', 64, 'k'], ['V', 64, 'v'], ['P', 8, 'muted']],
       rowLabel: () => 'one thread block, all 512 columns', fits: 'Fits one stage: loads and work take turns',
-      key: ['Q, K, V: tiles of 64 queries, keys and', 'values, each at all 512 columns', 'P: the 64 × 64 attention scores'] },
+      key: ['Q, K, V: tiles of 64 queries, keys and', 'values, each at all 512 columns', 'P: the 64 × 64 attention weights'] },
     new: { name: 'the pair kernel (attn512)', sms: 2, segs: [['Q', 64, 'ink2'], ['K1', 32, 'k'], ['K2', 32, 'k'], ['V1', 32, 'v'], ['V2', 32, 'v'], ['Z', 32, 'muted']],
-      rowLabel: (k) => `thread block ${k + 1}, columns ${256 * k}–${256 * k + 255}`, fits: 'Frees room: a second stage, as drawn',
+      rowLabel: (k) => `thread block ${k}, columns ${256 * k}–${256 * k + 255}`, fits: 'Frees room: a second stage, as drawn',
       key: ['Q: 128 query rows at 256 columns', 'K1, V1 and K2, V2: two buffers (stages)', 'of keys and values', 'Z: two buffers for the exchanged scores'] },
   };
   const P = (head, ...paras) => `<div class="ro-h">${head}</div>${paras.map((t) => `<p class="ro-p">${t}</p>`).join('')}`;
@@ -419,6 +419,7 @@
     'tl-comp': ['Tensor cores', 'The time the tensor cores spend multiplying: the useful work.'],
     'tl-idle': ['Tensor cores idle', 'The tensor cores wait: for a load to finish (FlashAttention 4) or for the exchange (the pair kernel).'],
     'tl-x': ['The exchange', 'About 0.67 µs to send the partial scores and 0.5 µs to wait for the partner, against 1.5 µs of tensor work per tile of keys (64-key tiles, two stages).'],
+    'tl-sync': ['Waiting for the partner', 'About 0.5 µs of synchronisation per tile of keys before the two blocks add their partial scores.'],
   };
   function mChip(root) {
     const st = { tab: 'experts', ver: 'old', hover: null, step: null };
@@ -490,7 +491,7 @@
           const ax = 4 + chipW / 2;
           g += arrowDown(ax, a1, a2, Math.max(1.6, Math.sqrt(stepRow[2]) / 2.2), crit) + T(ax + 14, (a1 + a2) / 2 + 4, `${stepRow[2]} MB written`, { c: crit, w: 1 });
         } else if (stepRow[2] === 'L2') {
-          g += T(4 + chipW / 2, (a1 + a2) / 2 + 4, 'nothing written to HBM', { a: 'middle', c: c.ink2 });
+          g += T(4 + chipW / 2, (a1 + a2) / 2 + 4, '8 rows summed in L2', { a: 'middle', c: c.ink2 });
         }
         // the kernels, in order, with what each writes to HBM
         const rh = 30, maxMB = 369, barX = px + bw - 108;
@@ -506,16 +507,16 @@
         });
         // running totals: bytes written to HBM by one MoE layer, both versions
         let ty = py + rows.length * rh + 14;
-        const tw = bw - 150;
+        const tw = bw - 158;
         const full = { old: mbOf(CHIP.experts.old.rows), new: mbOf(CHIP.experts.new.rows) }, top = Math.max(full.old, full.new);
         g += T(px, ty + 4, 'written to HBM by one MoE layer (TD batch 32)', { c: c.ink });
         ty += 12;
         for (const k of ['old', 'new']) {
           const cur = k === st.ver, sofar = cur && st.step != null ? mbOf(CHIP.experts[k].rows, st.step) : full[k];
           g += T(px, ty + 13, k === 'old' ? "vLLM's" : 'rewrite', { c: cur ? c.ink : c.muted });
-          g += `<rect x="${px + 52}" y="${ty + 4}" width="${tw * full[k] / top}" height="11" rx="2" fill="${c.muted}" fill-opacity="0.18"/>`;
-          g += `<rect x="${px + 52}" y="${ty + 4}" width="${Math.max(0.5, tw * sofar / top)}" height="11" rx="2" fill="${cur ? crit : c.muted}" fill-opacity="${cur ? 0.8 : 0.5}"/>`;
-          g += T(px + 58 + tw * full[k] / top, ty + 13, cur && st.step != null ? `${sofar} / ${full[k]} MB` : `${full[k]} MB`, { c: cur ? c.ink : c.muted });
+          g += `<rect x="${px + 60}" y="${ty + 4}" width="${tw * full[k] / top}" height="11" rx="2" fill="${c.muted}" fill-opacity="0.18"/>`;
+          g += `<rect x="${px + 60}" y="${ty + 4}" width="${Math.max(0.5, tw * sofar / top)}" height="11" rx="2" fill="${cur ? crit : c.muted}" fill-opacity="${cur ? 0.8 : 0.5}"/>`;
+          g += T(px + 66 + tw * full[k] / top, ty + 13, cur && st.step != null ? `${sofar} / ${full[k]} MB` : `${full[k]} MB`, { c: cur ? c.ink : c.muted });
           ty += 20;
         }
         H = Math.max(H, ty + 8);
@@ -565,7 +566,7 @@
         });
         const seg2 = (k, a, b, kind) => {
           const y = laneY[k], x = lx + a * lw, w = Math.max(1, (b - a) * lw - 1.5), on = st.hover === `tl-${kind}`;
-          if (kind === 'idle') return `<rect data-k="tl-idle" x="${x}" y="${y}" width="${w}" height="${laneH}" rx="2" fill="url(#chip-hatch)" stroke="${c.muted}" stroke-opacity="${on ? 0.9 : 0.5}" style="cursor:help"/>`;
+          if (kind === 'idle' || kind === 'sync') return `<rect data-k="tl-${kind}" x="${x}" y="${y}" width="${w}" height="${laneH}" rx="2" fill="url(#chip-hatch)" stroke="${c.muted}" stroke-opacity="${on ? 0.9 : 0.5}" style="cursor:help"/>`;
           const fill = kind === 'comp' ? c.ink2 : kind === 'load' ? green : c.hi;
           return `<rect data-k="tl-${kind}" x="${x}" y="${y}" width="${w}" height="${laneH}" rx="2" fill="${fill}" fill-opacity="${on ? 1 : 0.75}" style="cursor:help"/>`;
         };
@@ -580,7 +581,7 @@
           const per = 1.5 + 0.67 + 0.5, u = 1 / (3 * per);
           for (let k = 0; k < 3; k++) {
             const t0 = k * per * u, tc = t0 + 1.5 * u, tx = tc + 0.67 * u, te = tx + 0.5 * u;
-            g += seg2(0, t0 + 0.08 * u, tc - 0.12 * u, 'load') + seg2(1, t0, tc, 'comp') + seg2(1, tc, te, 'idle') + seg2(2, tc, tx, 'x') + seg2(2, tx, te, 'idle');
+            g += seg2(0, t0 + 0.08 * u, tc - 0.12 * u, 'load') + seg2(1, t0, tc, 'comp') + seg2(1, tc, te, 'idle') + seg2(2, tc, tx, 'x') + seg2(2, tx, te, 'sync');
             if (k === 0 && !narrow) g += T(lx + (t0 + tc) / 2 * lw, ty + 9, '1.5 µs', { a: 'middle' }) + T(lx + (tc + tx) / 2 * lw, ty + 9, '0.67', { a: 'middle' }) + T(lx + (tx + te) / 2 * lw, ty + 9, '0.5', { a: 'middle' });
           }
           g += T(lx, ty + (narrow ? 8 : 24), narrow ? 'per tile: 1.5 µs work, 0.67 send, 0.5 wait' : 'loads overlap the work; each tile then waits for the exchange', { c: c.ink2 });
@@ -609,8 +610,8 @@
         if (h && h[0] === 'r') { const r = rows[+h.slice(1)]; return P(`${+h.slice(1) + 1}. ${r[0]}`, r[3]); }
         if (st.step != null) { const r = rows[st.step]; return P(`Kernel ${st.step + 1} of ${rows.length}: ${r[0]}`, r[3]); }
         return st.ver === 'old'
-          ? P("vLLM's expert path: 9 kernels", 'Between two kernels, an intermediate tensor goes through HBM: one kernel writes it, and the next reads it back. vLLM\'s path splits one MoE layer into 9 kernels, so its intermediate tensors make round trips through the slowest memory: 737 MB written per layer at TD batch 32 (the sum of the sizes in Figure 45). Half of it is the 369 MB of rows that the second GEMM writes and moe_sum reads back only to add them up.', 'Press ▶ to go through the kernels one at a time.')
-          : P('The rewrite (moe_ws): 6 kernels', 'The two matrix multiplications are as fast as vLLM\'s; the rewrite removes the traffic between them. The activation is applied in registers inside the first GEMM, and the second GEMM adds its rows straight into the output, where a token\'s 8 rows meet in the L2 cache. One MoE layer writes 173 MB instead of 737. The expert path takes 19–28% less time per pass, and the TD step 4–8% less.', 'Press ▶ to go through the kernels one at a time.');
+          ? P("vLLM's expert path: 9 kernels", 'Between two kernels, an intermediate tensor goes through HBM: one kernel writes it, and the next reads it back. vLLM\'s path splits one MoE layer into 9 kernels, so its intermediate tensors make round trips through the slowest memory: 738 MB written per layer at TD batch 32 (the sum of the sizes in Figure 48). Half of it is the 369 MB of rows that the second GEMM writes and moe_sum reads back only to add them up.', 'Press ▶ to go through the kernels one at a time.')
+          : P('The rewrite (moe_ws): 6 kernels', 'The two matrix multiplications are as fast as vLLM\'s; the rewrite removes the traffic between them. The activation is applied in registers inside the first GEMM, and the second GEMM adds its rows straight into the output, where a token\'s 8 rows meet in the L2 cache. One MoE layer writes 174 MB instead of 738. The expert path takes 19–28% less time per pass, and the TD step 4–8% less.', 'Press ▶ to go through the kernels one at a time.');
       }
       return st.ver === 'old'
         ? P('FlashAttention 4 at head dimension 512', 'An SM works on a tile of 64 queries against a tile of 64 keys and values. At head dimension 512, these tiles fill 200 KB of the 227 KB of shared memory, so there is no room for a second buffer: the SM cannot load the next keys while it uses the current ones. Loading and computing take turns, and the tensor cores are busy 36% of the time. It runs at 296–357 TFLOP/s, against 700–729 at head dimension 256.')
@@ -731,7 +732,7 @@
     ['head', 'head, sampler, self-cond.', () => css('--bdr-s4') || '#b98410', 0.88],
     ['dense', 'dense GEMMs & router', () => css('--bdr-int-comp') || '#5a4fa0', 0.88],
     ['attnW', 'window attention', () => css('--bdr-int-mem') || '#2f7d63', 0.88],
-    ['outside', 'outside the model', () => css('--bdr-muted') || '#6e6f77', 0.55],
+    ['outside', 'other kernels', () => css('--bdr-muted') || '#6e6f77', 0.55],
     ['idle', 'idle', () => css('--bdr-muted') || '#6e6f77', 0.22],
   ];
   function niceTicks(ymax) {
@@ -875,7 +876,7 @@
     ctl.append(seg('decoder', [['td', 'TD, vLLM kernels'], ['ar', 'AR']], st.m, (v) => { st.m = v; draw(); }));
     if (src2) ctl.append(seg('roofline', [[src1, 'empirical (Definition 6)'], [src2, 'complete (Definition 7)']], src, (v) => { src = v; draw(); }));
     const complete = () => src !== src1;
-    const panels = () => (complete() ? [...EGRID_PANELS.slice(0, 5), ['outside', 'outside the model'], EGRID_PANELS[5]] : EGRID_PANELS);
+    const panels = () => (complete() ? [...EGRID_PANELS.slice(0, 5), ['outside', 'other kernels'], EGRID_PANELS[5]] : EGRID_PANELS);
     function renderReadout() {
       const [B, C] = st.sel, row = (D[src][st.m] || {})[key(B, C)];
       const name = st.m === 'td' ? 'TD, vLLM kernels' : 'AR';
@@ -887,7 +888,7 @@
           const tgt = TARGET(st.m, k);
           return [lab.replace('head, sampler, self-cond.', 'vocabulary head, sampler and self-conditioning'), complete() ? f2(row[k]) : `${f2(row[k])} (target η<sup>⋆</sup> = ${tgt.toFixed(2)})`, ''];
         }),
-        ...(complete() ? [['outside the model', f2(row.outside), '']] : []),
+        ...(complete() ? [['other kernels', f2(row.outside), '']] : []),
       ];
       out.innerHTML = ro(`${name}, B = ${B}, C = ${kc(C)}${stepMs}`, items);
     }

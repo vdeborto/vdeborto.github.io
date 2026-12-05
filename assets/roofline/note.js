@@ -530,7 +530,7 @@
   function gainColor(g) {
     const neg = hexRGB(css('--bdr-div-neg')), mid = hexRGB(css('--bdr-div-mid')), pos = hexRGB(css('--bdr-div-pos'));
     const t = Math.max(-1, Math.min(1, Math.log2(g) / 3));
-    const a = t < 0 ? neg : pos, u = Math.abs(t);
+    const a = t < 0 ? neg : pos, u = Math.abs(t) ** 0.75;  // exponent < 1: moderate gains already carry visible colour
     return `rgb(${mid.map((m, k) => Math.round(m + (a[k] - m) * u)).join(',')})`;
   }
 
@@ -772,16 +772,6 @@
     return { m0, c: M.compact(m0, st.w, { ...st.o, ba: 0, bl: 0 }, st.hw) };
   }
 
-  // Proposition 1 at (B, C), vocabulary excluded. With hw, each decoder takes max(F_lin/pi_lin + F_attn/pi_attn, Q/beta)
-  // (FP8 linear layers at the FP8 peak, attention at its own ceiling), i.e. Proposition 1 with the ridge
-  // I* = phi / (beta·(2 N_act/pi_lin + (phi − 2 N_act)/pi_attn)) of this FLOP mix; without hw, I* = pi/beta.
-  function prop1(c, w, B, C, hw) {
-    const IAR = c.phi(C) / (c.WAR(B) / B + c.qkv(C));
-    const ITD = (w.b * c.phi(C)) / (c.WTD(B) / B + c.qkvTD(C));  // TD's cache bytes, with the selection penalty
-    const Is = hw ? c.phi(C) / (hw.bw * ((2 * c.Nact) / (hw.fp8 ? hw.peakFp8 : hw.peak) + (c.phi(C) - 2 * c.Nact) / (hw.peakAttn || hw.peak))) : c.Istar;
-    return { IAR, ITD, Istar: Is, gain: Math.min(ITD, Is) / (omega(w) * Math.min(IAR, Is)) };
-  }
-
   // ---------------------------------------------------------------- exact gain map with exact contours
   function regimeMap(el, legendEl, st) {
     if (!el.isConnected) return;
@@ -828,31 +818,66 @@
     const tdSegs = contour(ltd, nx, ny, 0, xc, yc);
     const gSegs = contour(lg, nx, ny, 0, xc, yc);
     const kvSegs = contour(lkv, nx, ny, 0, xc, yc);
-    s += lines(contour(lmem, nx, ny, 0, xc, yc), 'memline') + lines(contour(lmemAR, nx, ny, 0, xc, yc), 'memline-ar') + both(kvSegs) + both(tdSegs) + both(gSegs, '6 4');
+    s += lines(contour(lmem, nx, ny, 0, xc, yc), 'memline') + lines(contour(lmemAR, nx, ny, 0, xc, yc), 'memline-ar') + (st.best ? '' : both(kvSegs) + both(tdSegs)) + both(gSegs, '6 4');
     const { c } = bare(st, mdl);
     // context at which attention is half of an AR step's FLOPs in the exact accounting (independent of the batch)
     const attnShare = (C) => { const r = M.pass(mdl, M.passes.arDecode({ ...w, B: 1 }, C), o); return r.fatt / r.F; };
     let C50 = Infinity;
     if (attnShare(2 ** cx1) >= 0.5) { let lo = 2 ** cx0, hi = 2 ** cx1; for (let k = 0; k < 50; k++) { const mid = Math.sqrt(lo * hi); if (attnShare(mid) < 0.5) lo = mid; else hi = mid; } C50 = hi; }
     if (C50 > 2 ** cx0 && C50 < 2 ** cx1) s += `<line x1="${X(C50)}" x2="${X(C50)}" y1="${mg.t}" y2="${H - mg.b}" class="curve" stroke-dasharray="2 4"/>` + label(X(C50) - 4, H - mg.b - 8, 'attention = ½ of FLOPs', 'end');
-    if (tdSegs.length) { const p = mid(pick(tdSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, st.hw.kernels === 'sum' ? 'every TD kernel compute-bound above' : 'TD compute-bound above'); }
-    // AR's compute-bound line, drawn only where asked (the calculator).
-    if (st.arLine) {
-      const arSegs = contour(lar, nx, ny, 0, xc, yc);
-      const arText = st.hw.kernels === 'sum' ? 'every AR kernel compute-bound' : 'AR compute-bound';
-      if (arSegs.length) {
-        s += both(arSegs, '10 3 2 3');
-        const p = mid(pick(arSegs, (sg) => mid(sg)[0]));
-        s += label(p[0] + 4, p[1] + 16, `${arText} above`);
-      } else {
-        const anyAR = cells.some((cell) => cell.ar.ratio >= 1);
-        s += label(mg.l + 8, mg.t + 16, anyAR ? `${arText} on the whole map` : `${arText} nowhere on this map`);
+    if (!st.best && tdSegs.length) { const p = mid(pick(tdSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, st.hw.kernels === 'sum' ? 'every TD kernel compute-bound above' : 'TD compute-bound above'); }
+    // Figure 39 and the calculator: the batch of largest gain at each context, among the batches at which TD fits. The grid's best row
+    // is refined by a parabola through log Γ of its two neighbours, in log2 B.
+    if (st.best) {
+      const h = by1 / ny, pts = [];
+      for (let j = 0; j < nx; j++) {
+        const col = cells.slice(j * ny, (j + 1) * ny);
+        let k = -1;
+        col.forEach((cell, i) => { if (!cell.over && (k < 0 || cell.gain > col[k].gain)) k = i; });
+        if (k < 0) { pts.push(null); continue; }
+        let u = k === 0 ? 0 : Math.log2(col[k].B);  // best in the lowest row: the gain falls with B there, so B = 1
+        if (k > 0 && k < ny - 1 && !col[k + 1].over) {
+          const [a, b0, c2] = [col[k - 1], col[k], col[k + 1]].map((x) => Math.log(x.gain)), den = a - 2 * b0 + c2;
+          if (den < 0) u += Math.max(-h / 2, Math.min(h / 2, (h * (a - c2)) / (2 * den)));
+        }
+        pts.push({ x: cxs[j], y: Y(2 ** u), C: col[k].C, B: 2 ** u });
+      }
+      const runs = [];
+      pts.forEach((pt) => { if (!pt) runs.push([]); else { if (!runs.length) runs.push([]); runs[runs.length - 1].push(pt); } });
+      const poly = (cls) => runs.filter((r) => r.length > 1).map((r) => `<polyline class="${cls}" fill="none" points="${r.map((pt) => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ')}"/>`).join('');
+      s += poly('halo-l') + poly('ridge');
+      const live = pts.filter(Boolean);
+      if (live.length) {
+        const near = (C) => live.reduce((q, r) => (Math.abs(r.x - X(C)) < Math.abs(q.x - X(C)) ? r : q));
+        const nm = near(2 ** 12);
+        s += label(nm.x, Math.min(nm.y + 18, H - mg.b - 22), 'batch of largest Γ', 'middle');
+        // Marked values: the largest gain at exactly C = 1k, 16k and 256k, by golden-section search over log2 B
+        // between 1 and the largest batch at which TD fits.
+        for (const e of [10, 14, 18]) {
+          const C = 2 ** e, gainAt = (u) => M.steady(mdl, { ...w, B: 2 ** u }, o, hw, C).gain;
+          if (need(1, C) > hw.mem) continue;
+          let lo = 0, hi = by1;
+          if (need(2 ** hi, C) > hw.mem) { let l = 0, r = by1; for (let k = 0; k < 40; k++) { const q = (l + r) / 2; if (need(2 ** q, C) > hw.mem) r = q; else l = q; } hi = l; }
+          const phi = (Math.sqrt(5) - 1) / 2;
+          let a = lo, b2 = hi, u1 = b2 - phi * (b2 - a), u2 = a + phi * (b2 - a), g1 = gainAt(u1), g2 = gainAt(u2);
+          for (let it = 0; it < 30; it++) {
+            if (g1 < g2) { a = u1; u1 = u2; g1 = g2; u2 = a + phi * (b2 - a); g2 = gainAt(u2); }
+            else { b2 = u2; u2 = u1; g2 = g1; u1 = b2 - phi * (b2 - a); g1 = gainAt(u1); }
+          }
+          let u = (a + b2) / 2;
+          if (gainAt(0) >= gainAt(u)) u = 0;
+          const B = 2 ** u, g = gainAt(u), x0 = X(C), y0 = Y(B);
+          const t = `${g.toFixed(2)}× at B ${u === 0 ? '=' : '≈'} ${fmt(B, 2)}`, wd = 7.4 * t.length;
+          // At B = 1 the line runs along the bottom edge: write the value to the right of the dot, clear of the line's descent.
+          const [x, anchor] = u === 0 ? [Math.min(x0 + 7, W - mg.r - wd - 2), 'start'] : [Math.max(mg.l + wd / 2 + 2, Math.min(W - mg.r - wd / 2 - 2, x0)), 'middle'];
+          s += `<circle cx="${x0.toFixed(1)}" cy="${y0.toFixed(1)}" r="3.5" class="best-dot"/>` + label(x, y0 - 9, t, anchor);
+        }
       }
     }
     if (gSegs.length) { const p = mid(pick(gSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, 'Γ = 1'); }
-    if (kvSegs.length) { const yT = Y(24); const p = mid(pick(kvSegs, (sg) => Math.abs(mid(sg)[1] - yT))); s += label(Math.min(p[0] + 10, W - mg.r - 4), p[1] + 4, 'AR: KV bytes &gt; weight bytes →', p[0] > W - 230 ? 'end' : 'start'); }
+    if (!st.best && kvSegs.length) { const yT = Y(24); const p = mid(pick(kvSegs, (sg) => Math.abs(mid(sg)[1] - yT))); s += label(Math.min(p[0] + 10, W - mg.r - 4), p[1] + 4, 'AR: KV bytes &gt; weight bytes →', p[0] > W - 230 ? 'end' : 'start'); }
     s += '</svg><div class="tip" hidden></div>';
-    el.innerHTML = s + (st.noNote ? '' : memNoteBoth(hw, anyOver, anyBoth));  // noNote: a map shown without the note under it (Figure 38)
+    el.innerHTML = s + (st.noNote ? '' : memNoteBoth(hw, anyOver, anyBoth));  // noNote: a map shown without the note under it (Figure 41)
     mapLegend(legendEl);
 
     const svg = el.querySelector('svg'), tip = el.querySelector('.tip');
@@ -955,7 +980,7 @@
   // ---------------------------------------------------------------- static figures (reference setting)
   function staticFigures() {
     bstarChart($('bstar'), $('bstar-legend'), REF);
-    regimeMap($('map-ref'), $('map-ref-legend'), REF);
+    regimeMap($('map-ref'), $('map-ref-legend'), { ...REF, best: true });
     intensityMap($('imap-ar'), $('imap-ar-legend'), REF, 'ar');
     intensityMap($('imap-td'), $('imap-td-legend'), REF, 'td');
     regimeMap($('map-ex'), $('map-ex-legend'), { ...REF, w: { ...REF.w, b: 32 }, noNote: true });
@@ -1008,21 +1033,21 @@
     const peak = Math.max(1, v('c-peak') || 1) * 1e12, peak8 = Math.max(1, v('c-peak8') || 2 * v('c-peak') || 2) * 1e12;
     return {
       m: sparseApply(modelFromSpecs()),
-      hw: { peak, peakFp8: peak8, peakAttn: ((HWBYID[$('c-hw').value] || {}).tflopsAttn ?? ($('c-hw').value === 'custom' ? LAST_ATTN : undefined)) * 1e12 || undefined, bw: Math.max(0.01, v('c-bw') || 0.01) * 1e12, mem: Math.max(1, v('c-mem') || 1) * 1e9, fp8, kernels: $('c-kern').value },
+      hw: { peak, peakFp8: peak8, peakAttn: ((HWBYID[$('c-hw').value] || {}).tflopsAttn ?? ($('c-hw').value === 'custom' ? LAST_ATTN : undefined)) * 1e12 || undefined, bw: Math.max(0.01, v('c-bw') || 0.01) * 1e12, mem: Math.max(1, v('c-mem') || 1) * 1e9, fp8, kernels: 'sum' },
       o: { bw: fp8 ? 1 : 2, bwOther: 2, bkv: 2, ba: 0, bl: 2, kvOnce: $('c-kvonce').checked, rkv: 1, honourWindow: true },
       w: { B: Math.max(1, Math.round(v('c-B')) || 1), P: Math.max(1, Math.round(v('c-P')) || 1), G, b, S: Math.max(1, Math.round(v('c-S')) || 1), r: Math.max(0.01, v('c-r') || 1), lambdaAR: 2, lambdaTD: $('m-sc').checked ? 5 : 2 },
     };
   }
 
   const REGIMES = {
-    R1: ['short context', 'both memory-bound', 'Γ = TPF / Π(B)', 'TD shares each weight read over TPF tokens but streams more experts.'],
-    R2: ['short context', 'AR memory-bound, TD compute-bound', 'Γ = <span class="cal-i">I</span><sup>⋆</sup> / (ω · <span class="cal-i">I</span><sub>lin</sub>(B))', 'TD spends compute AR leaves idle; the gain falls as the batch raises AR\'s intensity.'],
-    R3: ['short context', 'AR compute-bound, TD memory-bound', 'Γ ≤ 1/ω', 'Not reached: it needs a penalty above the canvas length, and Π ≤ b under (A2) and (A3) (Propositions 2, 3 and 6).'],
-    R4: ['short context', 'both compute-bound', 'Γ = 1/ω', 'Both run at peak, and TD does ω times the work.'],
-    R5: ['long context', 'both memory-bound', 'Γ = TPF', 'Both read the KV cache; TD shares each read over TPF tokens.'],
-    R6: ['long context', 'AR memory-bound, TD compute-bound', 'Γ = <span class="cal-i">I</span><sup>⋆</sup> / (ω · <span class="cal-i">I</span><sub>attn</sub>)', 'TD spends the compute AR leaves idle while it streams the KV cache.'],
-    R7: ['long context', 'AR compute-bound, TD memory-bound', 'Γ ≤ 1/ω', 'Impossible: it needs a canvas shorter than one token.'],
-    R8: ['long context', 'both compute-bound', 'Γ = 1/ω', 'Both run at peak, and TD does ω times the work.'],
+    R1: ['short context', 'both memory-bound'],
+    R2: ['short context', 'AR memory-bound, TD compute-bound'],
+    R3: ['short context', 'AR compute-bound, TD memory-bound'],
+    R4: ['short context', 'both compute-bound'],
+    R5: ['long context', 'both memory-bound'],
+    R6: ['long context', 'AR memory-bound, TD compute-bound'],
+    R7: ['long context', 'AR compute-bound, TD memory-bound'],
+    R8: ['long context', 'both compute-bound'],
   };
 
   function verdict(st, r) {
@@ -1031,18 +1056,12 @@
     const e = M.steady(m, w, o, hw, Cm);
     const long = e.arKVshare >= 0.5;
     const id = `R${(long ? 4 : 0) + (e.arCompute ? 2 : 0) + (e.tdCompute ? 1 : 0) + 1}`;
-    const [ctx, bound, f0, why] = REGIMES[id];
-    // Sparse attention: an AR step tends to the indexer's intensity I_idx, so the long-context limit is I*/(ω·I_idx) (Part 2).
-    const formula = id === 'R6' && m.sparse ? f0.replace('<span class="cal-i">I</span><sub>attn</sub>', '<span class="cal-i">I</span><sub>idx</sub>') : f0;
-    const { c } = bare({ ...st, w }, m);
-    const p = prop1(c, w, w.B, Cm, hw);
-    const mix = [hw.fp8 ? 'linear layers at the FP8 peak' : '', hw.peakAttn ? `attention at ${fmt(hw.peakAttn / 1e12)} TFLOP/s` : ''].filter(Boolean).join(' and ');
+    const [ctx, bound] = REGIMES[id];
     const g = r.gainDecode;
     const head = (g >= 1 ? `TD is <b>${g.toFixed(2)}×</b> faster than AR` : `AR is <b>${(1 / g).toFixed(2)}×</b> faster than TD`) + ' (exact roofline bound)';
     $('c-verdict').className = `verdict ${g >= 1 ? 'win' : 'lose'}`;
     $('c-verdict').innerHTML = `<div class="big">${head}</div>
-      <div class="chips"><span class="chip">${ctx}</span><span class="chip">${bound}</span></div>
-      <p>${why} Regime formula: <span class="mono">${formula}</span>. At the mean context of ${kTok(Cm)} tokens, Proposition 1 predicts <b>${p.gain.toFixed(2)}×</b> without vocabulary (<span class="cal-i">I</span><sup>AR</sup> = ${fmt(p.IAR)}, <span class="cal-i">I</span><sup>TD</sup> = ${fmt(p.ITD)}, <span class="cal-i">I</span><sup>⋆</sup> = ${fmt(p.Istar)}${mix ? `, the ridge point at this context with ${mix}` : ''}).</p>`;
+      <div class="chips"><span class="chip">${ctx}</span><span class="chip">${bound}</span></div>`;
   }
 
   // Bytes, FLOPs, roofline time and utilisation per generated token, at context C, for an AR step and a TD canvas.
@@ -1120,7 +1139,7 @@
       tip: (i) => `<b>batch ${pts[i].B}</b><br>Γ = ${pts[i].gain.toFixed(2)}×` });
 
     if (withMaps) {
-      regimeMap($('map-calc'), $('map-calc-legend'), { ...st, arLine: true });
+      regimeMap($('map-calc'), $('map-calc-legend'), { ...st, best: true });
       intensityMap($('imap-ar-calc'), $('imap-ar-calc-legend'), st, 'ar');
       intensityMap($('imap-td-calc'), $('imap-td-calc-legend'), st, 'td');
     }
@@ -1131,11 +1150,10 @@
     const cc = M.compact(m, w, o, hw), nG = m.layers.filter((l) => l.attn === 'global').length, nSp = m.layers.filter((l) => l.attn === 'sparse').length;
     // Stored KV (all layers, the index cache included) per cached token, whatever the number of reads per pass.
     $('c-mspec').innerHTML = `${fmt(pc.total / 1e9, 3)}B parameters, ${fmt(pc.active / 1e9, 3)}B active (no vocabulary). ${nSp ? `${nSp} sparse, ` : ''}${nG ? `${nG} global, ` : ''}${m.layers.length - nG - nSp} window layers. ${m.sparse ? `<span class="cal-i">I</span><sub>idx</sub> = ${fmt(cc.aI / cc.nuI, 3)}` : `<span class="cal-i">I</span><sub>attn</sub> = ${fmt(cc.Ikv, 3)}`}; KV ${fmt(M.kvBytesPerSeq(m, 1, o) / 1e3, 3)} kB per cached token${o.honourWindow && m.layers.length > nG + nSp ? ' (window layers stop growing once their window is full)' : ''}.`;
-    $('c-note').innerHTML = `${(M.MODELS[$('c-model').value] || { label: 'Custom model' }).label}: ${fmt(pc.total / 1e9, 3)}B parameters, ${fmt(pc.active / 1e9, 3)}B active per token without the vocabulary${m.selfCond ? '; TD uses self-conditioning' : '; its TD twin shares the backbone, with no self-conditioning'}. Generated tokens rounded to ${w.G} (a multiple of the canvas). ω = Sr + 1 = ${fmt(omega(w), 4)}, TPF = b/ω = ${(w.b / omega(w)).toFixed(2)}. Ridge point <span class="cal-i">I</span><sup>⋆</sup> = ${fmt(hw.peak / hw.bw)} FLOP/byte${hw.fp8 ? ' for BF16; FP8 linear layers run at the FP8 peak' : ''}${hw.peakAttn ? `; attention runs at its own ceiling, ${fmt(hw.peakAttn / 1e12)} TFLOP/s` : ''}.`;
   }
 
   // ---------------------------------------------------------------- calculator state in the page address
-  const STATE_IDS = ['c-hw', 'c-peak', 'c-peak8', 'c-bw', 'c-mem', 'c-prec', 'c-kern', 'c-model', 's-on', 's-m', 's-beta', 's-HI', 's-hI', 's-sI', 'c-P', 'c-G', 'c-b', 'c-S', 'c-r', 'c-B',
+  const STATE_IDS = ['c-hw', 'c-peak', 'c-peak8', 'c-bw', 'c-mem', 'c-prec', 'c-model', 's-on', 's-m', 's-beta', 's-HI', 's-hI', 's-sI', 'c-P', 'c-G', 'c-b', 'c-S', 'c-r', 'c-B',
     'c-kvonce', ...SPEC_NUM.map((k) => `m-${k}`), 'm-fSC', 'm-kvs', 'm-sc', 'm-tied'];
   const HW_FIELDS = ['c-peak', 'c-peak8', 'c-bw', 'c-mem'];
   const keyOf = (id) => id.replace(/^c-/, '');
@@ -1148,6 +1166,7 @@
     try { q = new URLSearchParams(location.search); } catch (e) { q = new URLSearchParams(); }
     for (const id of STATE_IDS) q.delete(keyOf(id));
     q.delete('attn');
+    q.delete('kern'); // the timing rule is no longer an option
     // a custom accelerator keeps the attention ceiling of the preset it was edited from
     if ($('c-hw').value === 'custom' && LAST_ATTN) q.set('attn', String(LAST_ATTN));
     for (const id of STATE_IDS) {
@@ -1279,7 +1298,7 @@
       else opts += `<option value="${h.id}">${h.label}</option>`;
     }
     $('c-hw').innerHTML = `${opts}</optgroup><option value="custom">Custom</option>`;
-    $('c-hw').value = 'h200';
+    $('c-hw').value = 'h200meas';  // the measured ceilings of Part 4: the defaults stay as close as possible to the measurements
     $('c-model').innerHTML = ['MoE', 'Dense'].map((g) => `<optgroup label="${g}">${Object.entries(M.MODELS).filter(([, s]) => s.group === g).map(([id, s]) => `<option value="${id}">${s.label}</option>`).join('')}</optgroup>`).join('') + '<option value="custom">Custom</option>';
     $('c-model').value = 'dgemma';
     fillSpecs(M.MODELS.dgemma.build());
@@ -1306,7 +1325,7 @@
     document.querySelectorAll('#c-mspecs input').forEach((el) => el.addEventListener('input', () => { $('c-model').value = 'custom'; }));
     for (const id of ['c-peak', 'c-peak8', 'c-bw', 'c-mem']) $(id).addEventListener('input', () => { $('c-hw').value = 'custom'; });
     document.querySelectorAll('.calc input, .calc select').forEach((el) => { el.addEventListener('input', schedule); el.addEventListener('change', commit); });
-    let lastHw = $('c-hw').value !== 'custom' ? $('c-hw').value : 'h200';
+    let lastHw = $('c-hw').value !== 'custom' ? $('c-hw').value : 'h200meas';
     let lastModel = M.MODELS[$('c-model').value] ? $('c-model').value : 'dgemma';
     const resetLabels = () => {
       $('c-reset').textContent = `Reset to ${HWBYID[lastHw].label}`;

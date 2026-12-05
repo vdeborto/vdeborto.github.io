@@ -5,22 +5,22 @@ Run with roofscope's environment (it imports roofscope's cost model and the book
 
 The complete roofline of a step adds four things to the empirical roofline of Definition 6:
   - a latency floor t0 per kernel launch (from the ceiling sweep), times the launches per step;
-  - activation bytes of the layers (2 B per element), as memory time outside the model;
+  - activation bytes of the layers (2 B per element), as memory time of the other kernels;
   - the head's activation, logit and probability bytes added to its memory time, not inside its max;
-  - sustained ceilings instead of burst ceilings, and a Zipf law for the experts touched.
+  - sustained ceilings instead of burst ceilings, and the exponential-effective-canvas routing law.
 With t0 = 0, no added bytes, burst ceilings and measured expert counts, it reproduces the book's
 component rooflines exactly (checked below).
 
 Output:
-  eta2c: per decoder, efficiency of each component, of the time outside the model and of the step
+  eta2c: per decoder, efficiency of each component, of the other kernels and of the step
          under the complete roofline, vLLM's kernels (the grid of Figure 25);
   eta3c: the same with the kernels of Part 6 for TD;
   gains: per point of Figure 26, the gain under each rung of the ladder from bound (c) to the complete
          roofline with vLLM's kernels: e (+ launch floor), f (+ activation and logit bytes),
-         g (+ sustained ceilings), h (+ Zipf routing: the complete roofline); and pred, the complete
+         g (+ sustained ceilings), h (+ exponential routing law: the complete roofline); and pred, the complete
          roofline with the kernels of Part 6;
-  routing: per decoder and N, the experts per layer under the Zipf law;
-  launches, t0, alpha: the constants.
+  routing: per decoder and B, the experts per layer under the exponential-effective-canvas law;
+  launches, t0, gamma, xi: the constants.
 """
 import json
 import math
@@ -40,20 +40,20 @@ from roofscope.models import book_model  # noqa: E402
 D = json.loads((LIB / "campaigns/book/data/report_data.json").read_text())
 BURST, SUST = D["ceil"], D["ceil_sust"]
 T0 = 3.0e-6  # s per kernel launch: the smallest kernels of the ceiling sweep run 2.7-3.5 us above their roofline
-ALPHA = (0.605, 0.194)  # alpha(N) = a0 + a1 ln N, least squares on the measured expert counts (Definition 5)
+# Exponential per-token popularity (gamma) + effective canvas size b_eff = b^xi, fitted on 16 clean AR
+# consecutive-token points (B in {1,2,4,8}, b in {1,4,16,64}) and validated out-of-sample on AR and clean TD.
+GAMMA = 0.060
+XI = 0.86
 E, K, b = 128, 8, 256
 
 
-def alpha(N):
-    return ALPHA[0] + ALPHA[1] * math.log(N)
-
-
-def u_zipf(N):
-    """Experts per layer touched by N tokens when expert j (popularity rank) is chosen with probability
-    rho_j = min(1, k j^-alpha / sum_s s^-alpha), independently across tokens."""
-    w = [j ** -alpha(N) for j in range(1, E + 1)]
-    s = sum(w)
-    return sum(1 - (1 - min(1.0, K * x / s)) ** N for x in w)
+def u_exp(B, canvas):
+    """Experts per layer touched by B independent sequences of canvas length `canvas` when a single token
+    selects rank-j expert with exponential probability rho_(j) = k(1 - e^-gamma)/(1 - e^-gamma E) e^-gamma(j-1)
+    and a canvas acts as b_eff = canvas^xi independent draws (N_eff = B * canvas^xi)."""
+    c0 = K * (1.0 - math.exp(-GAMMA)) / (1.0 - math.exp(-GAMMA * E))
+    neff = B * (canvas ** XI)
+    return sum(1.0 - (1.0 - c0 * math.exp(-GAMMA * (j - 1))) ** neff for j in range(1, E + 1))
 
 
 def launches(mode, B, kern):
@@ -110,7 +110,7 @@ def main():
              "ar": rd.grid_of(records, "ar_graph_fp8")}
     acc = {"stock": D["acc2"]["td"], "new": D["acc"]["td"], "ar": D["acc"]["ar"]}
     worst = 0.0
-    out = {"t0": T0, "alpha": list(ALPHA), "launches": {
+    out = {"t0": T0, "gamma": GAMMA, "xi": XI, "launches": {
         "ar": launches("ar", 1, "stock"),
         "td_stock": {k: (v if k not in ("head", "outside") else None) for k, v in launches("td", 1, "stock").items()},
         "td_new": {k: (v if k not in ("head", "outside") else None) for k, v in launches("td", 1, "new").items()},
@@ -127,8 +127,7 @@ def main():
             ref = roofline(mode, B, C, p.get("U_P") or p["U_meas"], run, floor=False, added=False, ceil=BURST)
             for name in BOOK.accounted:
                 worst = max(worst, abs(ref[name] / book["comp"][name]["roof"] - 1))
-            N = B * (b if mode == "td" else 1)
-            tau = roofline(mode, B, C, u_zipf(N), run)
+            tau = roofline(mode, B, C, u_exp(B, b if mode == "td" else 1), run)
             row = {name: tau[name] / book["comp"][name]["t"] for name in tau}
             row["step"] = sum(tau.values()) / book["t"]
             row["t"] = book["t"]
@@ -157,7 +156,7 @@ def main():
             e = gain(step("td", pt, at["U"], "stock", added=False, ceil=BURST), step("ar", pa, aa["U"], "stock", added=False, ceil=BURST))
             f = gain(step("td", pt, at["U"], "stock", ceil=BURST), step("ar", pa, aa["U"], "stock", ceil=BURST))
             g = gain(step("td", pt, at["U"], "stock"), step("ar", pa, aa["U"], "stock"))
-            Ut, Ua = u_zipf(B * b), u_zipf(B)
+            Ut, Ua = u_exp(B, b), u_exp(B, 1)
             h = gain(step("td", pt, Ut, "stock"), step("ar", pa, Ua, "stock"))
             pred = gain(step("td", pt, Ut, "new"), step("ar", pa, Ua, "stock"))
             out["gains"][key] = {k: round(v, 4) for k, v in
@@ -165,8 +164,8 @@ def main():
     print(f"bound (c) reproduced: max relative difference {worst:.1e}")
     if worst > 1e-6:
         raise SystemExit("bound (c) is not reproduced")
-    for mode, scale in (("td", b), ("ar", 1)):
-        out["routing"][mode] = {str(B): round(u_zipf(B * scale), 2) for B in D["Bs"]}
+    for mode, canvas in (("td", b), ("ar", 1)):
+        out["routing"][mode] = {str(B): round(u_exp(B, canvas), 2) for B in D["Bs"]}
     path = SITE / "_roofline" / "complete-data.json"
     path.write_text(json.dumps(out, separators=(",", ":")) + "\n")
     xs = [v["pred_ratio"] for v in out["gains"].values()]

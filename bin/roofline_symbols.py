@@ -92,6 +92,16 @@ def load():
     return parse(SRC.read_text())
 
 
+# ---------------------------------------------------------------- line breaks
+# A browser may break a line between an inline formula and the bracket or punctuation beside it,
+# which leaves "(" or ")" alone at a line end; glue() keeps each formula with its neighbours.
+_GLUE = re.compile(r"[(\[]?\\\(.*?\\\)[)\],.;:]*")
+
+
+def glue(html):
+    return _GLUE.sub(lambda m: f'<span class="nobr">{m.group(0)}</span>', html)
+
+
 # ---------------------------------------------------------------- the symbol key
 def key_rows(entries, color=None):
     """[pattern, symbol in TeX, meaning, scope] for each entry of the symbol key, in rank order.
@@ -100,7 +110,7 @@ def key_rows(entries, color=None):
     rows = []
     for e in sorted((e for e in entries if "match" in e), key=lambda e: int(e["rank"])):
         sym = color(f"\\({e.get('key', e['sym'])}\\)")
-        rows.append([e["match"], sym[2:-2], color(e["what"]), e.get("scope", "")])
+        rows.append([e["match"], sym[2:-2], glue(color(e["what"])), e.get("scope", "")])
     return rows
 
 
@@ -125,7 +135,7 @@ def section(intro, groups, entries):
         s.append("    <tbody>")
         for e in rows:
             sym = _html.escape(e["sym"]) if e["plain"] else f"\\({e['sym']}\\)"
-            s.append(f'      <tr><td>{sym}</td><td class="l">{e["what"]}</td><td class="l sym-in">{e["in"]}</td></tr>')
+            s.append(f'      <tr><td>{sym}</td><td class="l">{glue(e["what"])}</td><td class="l sym-in">{e["in"]}</td></tr>')
         s.append("    </tbody>")
         s.append("  </table></div>")
     s.append("</section>")

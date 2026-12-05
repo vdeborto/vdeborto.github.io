@@ -68,11 +68,11 @@ CHAPTERS = [
     ("setup", "1", "Setup and the gain", "setup", "notation, costs, intensities and penalties; Proposition 1, what the formulas leave out, which side wins and the best batch, and the split of each intensity into a linear part and an attention part."),
     ("linear", "2", "Weights and cache", "linear", "the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context."),
     ("stack", "3", "Measuring a step", "stack", "the roofscope harness, and how every kernel of a CUDA-graphed step is timed and attributed to a component."),
-    ("effective", "4", "Benchmarks", "effective", "the rates one H200 sustains, the launch floor, the experts each decoder touches and a Zipf law for them, and the launches and activations of a step."),
+    ("effective", "4", "Benchmarks", "effective", "the rates one H200 sustains, the launch floor and the launches of a step, the experts each decoder touches and an exponential–effective-canvas law for them."),
     ("bound", "5", "The complete roofline", "gainbound", "the exact accounting, efficiency, the complete roofline and gain, how far vLLM's own kernels are from their rooflines, and the bounds against the measured gain."),
     ("kernels", "6", "Optimised kernels", "kernelwork", "where vLLM's kernels lose time, two rewrites and what they change, and the measured gain as the bound times a ratio of efficiencies."),
     ("calculator", "7", "Throughput calculator", "whole", "the exact maps over batch and context, and the calculator."),
-    ("examples", "8", "Exercises", "examples", "seven exercises with folded solutions, from reading the roofline to a Zipf law for the experts."),
+    ("examples", "8", "Exercises", "examples", "seven exercises with folded solutions, from reading the roofline to the exponential–effective-canvas routing law."),
     ("conclusion", "", "Conclusion", "conclusion", "what we found, limitations and open problems, code and sources."),
     ("related", "", "Related work", "related", "prior work in eleven topics, from block diffusion models to kernels, and what this blogpost adds."),
     ("symbols", "A", "Symbols", "symbols", "every symbol, its meaning and where it is defined."),  # made by add_symbols
@@ -497,13 +497,13 @@ def url_of(slug):
 # original caption as a subtitle.
 LEGACY_CLAIMS = {
     13: "Smallest compute-bound batch as a function of context.",
-    # Figure 36 has four tabs, each with its own claim; figures.js shows the title of the selected tab.
-    36: ('<span data-tab-title="m-gain">In the roofline bound, AR catches up with TD at batch 110 at context 1k, and at a larger batch as the context grows, beyond 1,024 from 64k tokens on.</span>'
+    # Figure 39 has four tabs, each with its own claim; figures.js shows the title of the selected tab.
+    39: ('<span data-tab-title="m-gain">In the roofline bound, AR catches up with TD at batch 110 at context 1k, and at a larger batch as the context grows, beyond 1,024 from 64k tokens on.</span>'
          '<span data-tab-title="m-ar" hidden>An AR step never reaches the ridge, and at long context its intensity tends to 8 whatever the batch.</span>'
          '<span data-tab-title="m-td" hidden>A TD canvas crosses the ridge at a batch that falls as the context grows, from 5 at 1k to 1 at 256k, and its intensity tends to 2,048.</span>'
          '<span data-tab-title="m-sparse" hidden>With sparse global layers, the roofline bound has AR catch up with TD near batch 90–110 at every context up to 1M tokens.</span>'),
-    38: "",
-    39: "Roofline for a dense model",
+    41: "",
+    42: "Roofline for a dense model",
 }
 
 
@@ -522,11 +522,11 @@ def card_legacy_figures(body):
     for mm in re.finditer(r'<div class="bdr-card">.*?</figure>', body, re.S):
         out.append(body[pos:mm.end()] + "\n  </div>"); pos = mm.end()
     body = "".join(out) + body[pos:]
-    tabs = '<div class="fig-k">Figure 36 · interactive</div>'
+    tabs = '<div class="fig-k">Figure 39 · interactive</div>'
     if tabs in body:
-        body = body.replace(tabs, f'{tabs}\n  <p class="fig-title tabs-title">{LEGACY_CLAIMS[36]}</p>', 1)
+        body = body.replace(tabs, f'{tabs}\n  <p class="fig-title tabs-title">{LEGACY_CLAIMS[39]}</p>', 1)
     else:
-        problems.append("Figure 36 kicker not found")
+        problems.append("Figure 39 kicker not found")
     if k != 3:
         problems.append(f"legacy figures carded: {k}, expected 3")
     return body
@@ -593,12 +593,15 @@ def link_references(pages):
     for slug in pages:
         for m in re.finditer(r'id="(assume-a(\d))"', pages[slug]):
             where[("Assumption", int(m.group(2)))] = (slug, m.group(1))
+    for slug in pages:
+        for m in re.finditer(r'<h3[^>]*id="([\w-]+)"[^>]*>Exercise (\d+):', pages[slug]):
+            where[("Exercise", int(m.group(2)))] = (slug, m.group(1))
     for ch in CHAPTERS:
         if ch[1].isdigit():
             where[("Part", int(ch[1]))] = (ch[0], None)
-    ref = re.compile(r'\b(Figures?|Tables?|Propositions?|Definitions?|Corollary|Remarks?|Lemmas?|Parts?)((?:\s|&nbsp;)\d+(?:(?:\s*(?:–|,|and|or)\s*)\d+)*)')
+    ref = re.compile(r'\b(Figures?|Tables?|Propositions?|Definitions?|Corollary|Remarks?|Lemmas?|Parts?|Exercises?)((?:\s|&nbsp;)\d+(?:(?:\s*(?:–|,|and|or)\s*)\d+)*)')
     num = re.compile(r'\d+')
-    skip_open = re.compile(r'<(a|script|svg|style|caption|button|summary|title|h1|h2|nav|pre)\b', re.I)
+    skip_open = re.compile(r'<(a|script|svg|style|caption|button|summary|title|h1|h2|h3|nav|pre)\b', re.I)
     for slug, html in pages.items():
         parts = re.split(r'(<[^>]+>)', html)
         stack, out = [], []
@@ -633,7 +636,7 @@ def link_references(pages):
                 return f"#{kind.lower()}-{n}" if tgt == slug else f"{url_of(tgt)}#{kind.lower()}-{n}"
             def link(m):
                 word = m.group(1)
-                kind = next(k for k in ("Figure", "Table", "Proposition", "Definition", "Corollary", "Remark", "Lemma", "Part") if word.startswith(k))
+                kind = next(k for k in ("Figure", "Table", "Proposition", "Definition", "Corollary", "Remark", "Lemma", "Part", "Exercise") if word.startswith(k))
                 nums = num.findall(m.group(2))
                 if len(nums) == 1:  # "Figure 16": the whole reference is the link
                     h = href_of(kind, int(nums[0]))
@@ -679,14 +682,14 @@ def practice_json(slug=None):
     clean = lambda x: ({k: clean(v) for k, v in x.items()} if isinstance(x, dict)
                        else [r4(v) for v in x] if isinstance(x, list) else r4(x))
     keep = {"gains": ("roof_ind_ds", "roof_ind", "roof", "measured", "measured2", "eta_td", "eta_ar")}
-    # the complete roofline of Part 5 (bin/roofline_complete.py): ladder rungs e-h and the prediction, the efficiency maps, the Zipf counts
+    # the complete roofline of Part 5 (bin/roofline_complete.py): ladder rungs e-h and the prediction, the efficiency maps, the exponential-law counts
     comp = json.loads((ROOT / "_roofline" / "complete-data.json").read_text())
     out = {"Bs": d["Bs"], "Cs": d["Cs"],
            "gains": {k: {**{kk: v.get(kk) for kk in keep["gains"]}, **comp["gains"].get(k, {})} for k, v in d["gains"].items()},
            "eta2": d["eta2"], "eta3": d["eta3"], "eta2c": comp["eta2c"], "share": d["share"], "recoverable": d["recoverable"],
            "vs2": {"td": {k: {"ratio": v["ratio"]} for k, v in d["vs2"]["td"].items()}},
            "prop1": {k: {kk: v[kk] for kk in ("gain_ind", "gain_meas", "Pi_ind", "Pi_meas")} for k, v in d["prop1"]["fp8_empirical"]["pts"].items()},
-           "routing": {m: {k: {kk: v[kk] for kk in ("N", "uni", "pop", "meas", "meas_lo", "meas_hi", "neff")} | {"zipf": comp["routing"][m][k.split(",")[0]]} for k, v in d["routing"][m].items()} for m in d["routing"]}}
+           "routing": {m: {k: {kk: v[kk] for kk in ("N", "uni", "pop", "meas", "meas_lo", "meas_hi", "neff")} | {"exp": comp["routing"][m][k.split(",")[0]]} for k, v in d["routing"][m].items()} for m in d["routing"]}}
     if slug == "effective":
         out["lorenz"] = {m: {k: {"mean": v["mean"][:65], "sd": v["sd"][:65]} for k, v in d["lorenz"][m].items()} for m in d["lorenz"]}
     cleaned = clean(out)

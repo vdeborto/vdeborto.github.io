@@ -139,9 +139,9 @@ L
   rank: 370
 
 d
-  what: hidden size (2816)
-  in: Part 4
-  match: (^|[^\\A-Za-z_])d(?![A-Za-z_])
+  what: hidden size (2,816)
+  in: Part 5
+  match: (^|[^\\A-Za-z_])d(?![A-Za-z_,])
   rank: 511
 
 V
@@ -200,7 +200,7 @@ W^{\mathrm{e}}
 
 f_{\mathrm{E}}
   what: width of one expert (704)
-  in: Part 4
+  in: Part 5
   match: f_\{\\mathrm\{E\}\}
   rank: 650
 
@@ -490,18 +490,31 @@ C^X_{\mathrm{attn}}(B, x)
   rank: 541
   scope: P
 
-t^X,\ t_c
-  what: measured time of a step (\(t^{\mathrm{AR}}\), \(t^{\mathrm{TD}}\)) or of a component (\(t_c\))
+t^X
+  what: measured time of a step of decoder \(X\), written \(t\) when the decoder is clear
   in: Definition 6
   key: t
-  match: (^|[^\\A-Za-z_])t(_c|\^\{?(X|\\mathrm\{(AR|TD)))
+  match: (^|[^\\A-Za-z_])t(?![A-Za-z_{(])
   rank: 580
 
-t_{\mathrm{out}},\ t_{\mathrm{idle}}
-  what: measured time of a step outside the model (\(t_{\mathrm{out}}\)) and idle time (\(t_{\mathrm{idle}}\))
-  in: Part 3
-  match: t_\{\\mathrm\{(out|idle)\}\}
+t_c
+  what: measured time of component \(c\) per step
+  in: Definition 6
+  match: (^|[^\\A-Za-z_])t_c
   rank: 581
+
+t_{\mathrm{out}}
+  what: measured time per step of the other kernels, those outside the five components
+  in: Part 3
+  match: t_\{\\mathrm\{out\}\}
+  rank: 582
+  scope: P
+
+t_{\mathrm{idle}}
+  what: idle time per step, during which the GPU waits
+  in: Part 3
+  match: t_\{\\mathrm\{idle\}\}
+  rank: 583
   scope: P
 
 \eta^X,\ \eta_c
@@ -545,10 +558,10 @@ U_{\mathrm{freq}}
   rank: 610
   scope: P
 
-\rho_e
-  what: frequency with which a token selects expert \(e\)
+\rho_{\ell,e}
+  what: probability that a token selects expert \(e\) in layer \(\ell\)
   in: Definition 5
-  match: \\rho_
+  match: \\rho_(?!\{\()
   rank: 630
   scope: P
 
@@ -583,6 +596,8 @@ M_q,\ M_k
 U
   what: experts touched by \(N\) tokens in one MoE layer (\(U_{\mathrm{meas}}\) when measured)
   in: Part 4
+  match: (^|[^\\A-Za-z_])U(?![A-Za-z_])
+  rank: 615
   scope: P
 
 \mathbf{Z}
@@ -602,6 +617,9 @@ h
 \eta^\star_c
   what: target efficiency of a component: that of the best kernel timed alone at representative shapes (the mean of three for global attention), 0.8 where none was timed
   in: Definition 6
+  match: \\eta\^\\star|\\eta_c\^\\star
+  rank: 565
+  scope: P
 
 \Delta t_c
   what: recoverable time of a component, \(\max(0,\ t_c - \tau_c/\eta^\star_c)\)
@@ -618,55 +636,62 @@ t_{\mathrm{launch}}
   scope: P
 
 \Lambda_c,\ \Lambda_{\mathrm{out}}
-  what: kernel launches per step of a component, and outside the model
-  in: Part 4
+  what: kernel launches per step of a component, and of the other kernels
+  in: Part 5
   match: \\Lambda
   rank: 605
   scope: P
 
-\zeta
-  what: exponent of the Zipf law for the experts, \(\zeta(N) = 0.605 + 0.194 \ln N\)
+\gamma
+  what: exponential decay rate of single-token expert popularity (\(\gamma = 0.060\))
   in: Part 4
-  match: \\zeta
+  match: \\gamma
+  rank: 608
+  scope: P
+
+\xi
+  what: effective-canvas exponent (\(b_{\mathrm{eff}}(b) = b^{\xi}\), \(\xi = 0.86\))
+  in: Part 4
+  match: \\xi
   rank: 609
   scope: P
 
 \rho_{(j)}
-  what: probability that a token selects the expert of popularity rank \(j\), under the Zipf law
+  what: single-token probability of selecting the expert of popularity rank \(j\), under the exponential law
   in: Part 4
   match: \\rho_\{\(
   rank: 611
   scope: P
 
-U_{\mathrm{Zipf}}
-  what: experts per layer touched by \(N\) tokens under the Zipf law
+U_{\mathrm{exp}}
+  what: experts per layer touched by \(B\) sequences of canvas length \(b\) under the exponential–effective-canvas law
   in: Part 4
-  match: U_\{\\mathrm\{Zipf\}\}
+  match: U_\{\\mathrm\{exp\}\}
   rank: 612
   scope: P
 
 a_\ell
   what: activation elements that a token moves to and from HBM in layer \(\ell\)
-  in: Part 4
+  in: Part 5
   match: a_\\ell
   rank: 620
   scope: P
 
 \kappa^p_\ell
   what: projected key and value tensors of layer \(\ell\) (1 on the global layers, 2 elsewhere)
-  in: Part 4
+  in: Part 5
   match: \\kappa\^p
   rank: 621
 
 f_{\mathrm{D}}
   what: width of the dense MLP (2,112)
-  in: Part 4
+  in: Part 5
   match: f_\{\\mathrm\{D\}\}
   rank: 622
 
 Q_{\mathrm{act}}
   what: activation bytes of a pass, \(2N\sum_\ell a_\ell\) in BF16
-  in: Part 4
+  in: Part 5
   match: Q_\{\\mathrm\{act\}\}
   rank: 623
   scope: P
@@ -721,15 +746,27 @@ Q^{+}_{\mathrm{H}}
 p_{i,e}
   what: routing weight of expert \(e\) for token \(i\)
   in: Appendix C
+  match: p_\{i,e\}
+  rank: 691
+  scope: P
 
 a_{i,e}
   what: activation of token \(i\) in expert \(e\)
   in: Appendix C
+  match: a_\{i,e\}
+  rank: 692
+  scope: P
 
 W_g,\ W_u
   what: gate and up matrices of an expert
   in: Appendix C
+  match: W_\{?[gu]
+  rank: 693
+  scope: P
 
 W_d
   what: down matrix of an expert
   in: Appendix C
+  match: W_\{?d
+  rank: 694
+  scope: P

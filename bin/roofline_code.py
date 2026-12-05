@@ -83,7 +83,7 @@ CARDS = {
     "ceilings": ("src/roofscope/measure/sweep.py",
                  [(r"^        # Step 3: Burst", r"^            burst_times\.append\("),
                   (r"^        # Step 4: Sustained", r"^        sust_times = \[", r"^        \]$")],
-                 "One case of the burst-and-sustained sweep (Figure 20): after an idle gap "
+                 "One case of the burst-and-sustained sweep (Figure 22): after an idle gap "
                  "(<code>g_sustained</code> before W<sub>1</sub>, <code>g_burst</code> before W<sub>2</sub>–W<sub>5</sub>) "
                  "and the optional pre-roll, five burst replays are timed; the sustained run follows immediately "
                  "with <code>k_lead</code> untimed replays and five contiguous timed replays under NVML polling. "
@@ -101,29 +101,21 @@ CARDS = {
               "The counts of Definition 5 from one repeat's histogram: <code>distinct_per_step</code> counts "
               "touched experts per pass and layer, and <code>popularity_distinct_experts</code> computes "
               "\\(U_{\\mathrm{freq}}\\) per layer from the repeat's expert frequencies.", False),
-    "prompts": ("src/roofscope/data/prompts.py",
-                [(r"^def windows\(", r"^    return res$"),
-                 (r"^ESSAY_HEAD = ", r"^\)$"),
-                 (r"^def _wrap_exact\(", r"^    return frame$"),
-                 (r'^        elif mode == "essay":', r"^            tail = enc\(ESSAY_TAIL\) \+ enc\(post\)$")],
-                "Building the essay prompts: <code>windows</code> slices \\(B\\) consecutive \\(C\\)-token "
-                "passages from the concatenated PG-19 stream (wrapping around), and <code>framer(\"essay\", ...)</code> "
-                "wraps each passage between a fixed head and tail inside the model's chat template so that the "
-                "whole prompt has length \\(C\\).", False),
     "windows": ("src/roofscope/engine/vllm/bench.py",
-                [(r"^            # 3\. profiled window P", r"^            tok_prof = sum\(produced\.values\(\)\) - tok1$"),
+                [(r"^            # 1\. prefill", r"^            for _ in range\(warm\):", r"^                step\(\)$"),
+                 (r"^            # 3\. profiled window P", r"^            tok_prof = sum\(produced\.values\(\)\) - tok1$"),
                  (r"^            # 4\. timed window T", r"^            ctx1_min = C \+ min\(produced\.values\(\)\)$")],
-                "The two measurement windows of a point in the vLLM bench loop: window P runs under "
-                "<code>torch.profiler</code> to record every kernel, and window T runs without the profiler "
-                "to give the step time \\(t\\). Both the batch-mean context (<code>ctx0</code>, <code>ctx1</code>) "
-                "and the last request's context (<code>ctx0_min</code>, <code>ctx1_min</code>) are recorded.", False),
+                "The bench loop of a point. Prefill runs until the last request has produced its first canvas (TD) "
+                "or its first token (AR); the warm-up, the profiled window P under <code>torch.profiler</code> and "
+                "the timed window T follow. The context is recorded both as the batch mean (<code>ctx0</code>, "
+                "<code>ctx1</code>) and as that of the last request (<code>ctx0_min</code>, <code>ctx1_min</code>).", False),
     "labels": ("src/roofscope/core/labels.py",
                [(r"^    def label_step\(", r"^        return out$")],
                "Labelling the kernels of a graph-mode step. Instrumentation, memory operations, "
                "<code>lm_head</code> and <code>sampler</code> are handled first; each remaining kernel takes "
                "the module of the eager kernel with the same name, grid and block, counted in order of "
-               "occurrence within a reference step of matching length. Unmatched kernels fall back by name, "
-               "<code>fused_elementwise</code> for compiler-fused <code>triton_</code> kernels (outside the model), "
+               "occurrence within the eager step with the closest number of kernels. Unmatched kernels fall back by name, "
+               "<code>fused_elementwise</code> for compiler-fused <code>triton_</code> kernels (other kernels), "
                "positional GEMM alignment, kernel-family prefix, router-before-MoE, and split-KV attention combine.", False),
     "accounting": ("src/roofscope/core/accounting.py",
                    [(r"^    busy_all = tr\.busy_time\(", r'^    comp\["idle"\] = max\(0\.0, idle\)$'),
@@ -287,8 +279,42 @@ def repro_card() -> str:
             '</details>\n')
 
 
+# One prompt of the book's runs, as DiffusionGemma's tokenizer decodes it: TD at B = 1, C = 1024, repeat 0
+# (bench.py offset 7919 B + C + 1,000,003 r = 8,943 tokens into the PG-19 test stream, i.e. into book
+# test/10146.txt), framed by framer("essay", "google/diffusiongemma-26B-A4B-it"); the middle is elided.
+PROMPT_EXAMPLE = '<bos><|turn>user\nHere is a passage from a book.\n\n the orators of the\noccasion, and they delivered very lengthy addresses. It had been\narranged to have extensive fireworks in the evening, but on account of\nthe storm they had to be postponed until the following night.\n\nIt was a strange coincidence that on the very day of the celebration\nthe last message was exchanged between England and America. The cable\nhad been in successful operation about four weeks and 129 messages\nwere received from England and 271 sent from America. In 1866 a new\ncompany succeeded in laying the cable which is in successful\noperation to-day. Four attempts were made before the enterprise was\nsuccessful--the first in 1857, the second in 1858, the third in 1863\nand the successful one in 1865. Cyrus W. Field, the projector of the\n⋮\nOn the following day there was an immense barbecue at Minnehaha\nFalls, when the visitors were feasted with an ox roasted whole. This\norganization kept on increasing in membership, until in an evil hour\none of the members had succeeded in inducing the Rev. John Penman\nto consent to become one of its members. Mr. Penman was so highly\nIndignant at the manner in which he had been handled during the\ninitiation that he immediately wrote an\n\nWrite a long, detailed essay about this passage, at least 4,000 words: retell its events, describe its people and places, and discuss its style. Write in full paragraphs.<turn|>\n<|turn>model'
+
+_SPECIAL = re.compile(r"(<bos>|<\|turn>(?:user|model)|<turn\|>)")
+
+
+def prompt_card() -> str:
+    rows = []
+    for line in PROMPT_EXAMPLE.split("\n"):
+        if line == "⋮":
+            rows.append('<span class="cl gap prompt-gap">⋮</span>')
+            continue
+        h = "".join(f'<span class="nd">{html.escape(t, quote=False)}</span>' if k % 2 else html.escape(t, quote=False)
+                    for k, t in enumerate(_SPECIAL.split(line)))
+        rows.append(f'<span class="cl">{h or " "}</span>')
+    return ('<details class="code-card" id="code-prompt-example">'
+            f'<summary><span class="code-top">{logo(18, "rsl-prompt")}<span class="code-file">'
+            '<span class="code-dir">example prompt · </span>TD, batch 1, context 1k</span><span class="code-n">1,024 tokens</span></span>'
+            '<span class="code-cap">One prompt as the model reads it, decoded with DiffusionGemma\'s tokenizer: the prompt '
+            'of TD\'s first repeat at batch 1 and context 1k. Of its 1,024 tokens, 60 are the chat template '
+            'and the request, and 964 are a window of Frank Moore\'s <i>Reminiscences of Pioneer Days in St. Paul</i>, '
+            'a PG-19 test book. Windows are consecutive in the concatenated stream of test books, and the passage is cut so that the whole prompt has exactly \\(C\\) tokens. This one starts and ends mid-sentence; its middle is elided here. Gemma 4\'s '
+            'template adds an empty thinking block after <code>&lt;|turn&gt;model</code>, so its windows hold '
+            '960 tokens.</span></summary>'
+            f'<div class="code-body nolines prose mathjax_ignore tex2jax_ignore"><pre><code>{"".join(rows)}</code></pre></div>'
+            f'<div class="code-foot">roofscope ({_a(f"{GH}/tree/{LIB_BRANCH}", f"<code>{LIB_BRANCH}</code>")}): '
+            f'{_a(f"{GH}/blob/{LIB_BRANCH}/src/roofscope/data/prompts.py", "src/roofscope/data/prompts.py")}, '
+            'framing <code>essay</code></div>'
+            '</details>\n')
+
+
 def blocks() -> dict[str, str]:
     b = {name: card(name) for name in CARDS}
     b["repo"] = repo_card()
     b["reproduce"] = repro_card()
+    b["prompt-example"] = prompt_card()
     return b
