@@ -181,6 +181,7 @@
     c: { k: 'roof', label: '(c) empirical ceilings,\nmeasured routing', long: '(c) empirical ceilings and measured routing', dash: '', w: 2.2, col: 'ink' },
     d: { k: 'measured', label: '(d) measured', long: '(d) measured in vLLM', dash: '', w: 2.8, col: 'meas', dots: true },
     m: { k: 'measured2', label: 'measured,\nvLLM kernels', long: 'measured with vLLM kernels', dash: '', w: 2.8, col: 'meas', dots: true },
+    x: { k: 'pred', label: 'complete gain Γ̄,\nnew kernels', long: 'complete gain Γ̄ (Proposition 10), new kernels', dash: '7 4', w: 2.2, col: 'ink', dots: true },
   };
   const MEASURED = new Set(['d', 'm']);
   function mLadder(root) {
@@ -195,7 +196,7 @@
       const series = keys.map((k) => {
         const L = LADDER[k];
         return { label: L.label, color: c[L.col], labelColor: L.col === 'muted' ? c.ink2 : undefined, width: L.w, dash: L.dash,
-          dots: L.dots || k === 'c', bold: MEASURED.has(k) || k === 'c',
+          dots: L.dots || k === 'c', bold: MEASURED.has(k) || k === 'c' || k === 'x',
           ys: Bs.map((B) => (D.gains[key(B, st.C)] || {})[L.k] ?? null) };
       });
       lineChart(pic, series, {
@@ -212,25 +213,35 @@
   }
 
   // ---------------------------------------------------------------- Proposition 11: the two efficiencies
+  // under the empirical roofline of Part 4 (bound (c)) or the complete roofline (Definition 6, new kernels' launch counts)
   function mEff(root) {
-    const st = { C: Cs[0] };
+    const st = { C: Cs[0], roof: 'emp' };
     const { ctl, pic, out } = frame(root);
+    ctl.append(seg('roofline', [['emp', 'empirical (Part 4)'], ['comp', 'complete (Definition 6)']], st.roof, (v) => { st.roof = v; draw(); }));
     ctl.append(contextSeg(st, () => draw()));
+    const EC = D.eta3c || { td: {}, ar: {} };
+    function eff(dec, B) {
+      const k = key(B, st.C), g = D.gains[k];
+      if (!g) return null;
+      if (st.roof === 'emp') return (dec === 'td' ? g.eta_td : g.eta_ar) ?? null;
+      return (EC[dec][k] || {}).step ?? null;
+    }
     function draw() {
-      const c = colors(), g = (B) => D.gains[key(B, st.C)] || {};
-      const td = Bs.map((B) => g(B).eta_td ?? null), ar = Bs.map((B) => g(B).eta_ar ?? null);
+      const c = colors(), comp = st.roof === 'comp', bar = comp ? '&#772;' : '';
+      const td = Bs.map((B) => eff('td', B)), ar = Bs.map((B) => eff('ar', B));
       lineChart(pic, [
         { label: 'TD', color: c.td, width: 2.6, dots: true, bold: true, ys: td },
         { label: 'AR', color: c.ar, width: 2.6, dots: true, bold: true, ys: ar },
       ], {
-        W: widthOf(pic), H: 300, y0: 0, y1: 1, ticks: [0, 0.2, 0.4, 0.6, 0.8, 1], yFmt: (v) => v.toFixed(1), yTitle: 'efficiency η = roofline / measured time',
-        bands: [{ ys0: td, ys1: ar, up: c.td, down: c.ar }], out, aria: `Step efficiencies of TD and AR against batch at context ${kc(st.C)}`,
+        W: widthOf(pic), H: 300, y0: 0, y1: 1, ticks: [0, 0.2, 0.4, 0.6, 0.8, 1], yFmt: (v) => v.toFixed(1),
+        yTitle: comp ? 'complete efficiency η̄ = complete roofline / measured time' : 'efficiency η = roofline / measured time',
+        bands: [{ ys0: td, ys1: ar, up: c.td, down: c.ar }], out, aria: `Step efficiencies of TD and AR against batch at context ${kc(st.C)}, ${comp ? 'complete' : 'empirical'} roofline`,
         hover: (i) => {
-          const r = D.gains[key(Bs[i], st.C)], head = `B = ${Bs[i]}, C = ${kc(st.C)}`;
+          const B = Bs[i], r = D.gains[key(B, st.C)], head = `B = ${B}, C = ${kc(st.C)}`;
           if (!r) return ro(head, [['not measured', '']]);
-          const q = r.eta_td / r.eta_ar;
-          return ro(head, [['TD step efficiency η<sup>TD</sup>', f2(r.eta_td), 'td'], ['AR step efficiency η<sup>AR</sup>', f2(r.eta_ar), 'ar'],
-            ['measured gain / bound = η<sup>TD</sup>/η<sup>AR</sup>', `${f2(q)}: the bound is ${q >= 1 ? 'conservative' : 'optimistic'} here (${f2(r.measured)} against ${f2(r.roof)})`]]);
+          const et = eff('td', B), ea = eff('ar', B), q = et / ea, ref = comp ? r.pred : r.roof, name = comp ? 'complete gain' : 'bound (c)';
+          return ro(head, [[`TD step efficiency η${bar}<sup>TD</sup>`, f2(et), 'td'], [`AR step efficiency η${bar}<sup>AR</sup>`, f2(ea), 'ar'],
+            [`measured gain / ${name} = η${bar}<sup>TD</sup>/η${bar}<sup>AR</sup>`, `${f2(q)} (${f2(r.measured)} against ${f2(ref)})`]]);
         },
       });
     }

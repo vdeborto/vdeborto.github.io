@@ -70,7 +70,7 @@ CHAPTERS = [
     ("stack", "3", "Measuring a step", "stack", "the roofscope harness, and how every kernel of a CUDA-graphed step is timed and attributed to a component."),
     ("effective", "4", "Measured inputs", "effective", "the rates one H200 sustains, the launch floor and the launches of a step, the experts each decoder touches and an exponential–effective-canvas law for them."),
     ("bound", "5", "The complete roofline", "gainbound", "what Proposition 1 leaves out, the complete roofline and its gain behind the calculator, a step term by term, and the bound from Proposition 1 to the complete gain, one item at a time, against the measured gain."),
-    ("kernels", "6", "Optimised kernels", "kernelwork", "efficiency and recoverable time, where vLLM's kernels lose time, two rewrites and what they change, and the measured gain against the bound and the complete roofline."),
+    ("kernels", "6", "Optimised kernels", "kernelwork", "efficiency and recoverable time, where vLLM's kernels lose time, target efficiencies, two kernel rewrites and what they change in efficiency, throughput and quality, and the measured gain against bound (c) and the complete gain."),
     ("calculator", "7", "Throughput calculator", "whole", "the exact maps over batch and context, and a calculator of the complete roofline."),
     ("examples", "8", "Exercises", "examples", "seven exercises with folded solutions, from reading the roofline to the exponential–effective-canvas routing law."),
     ("conclusion", "", "Conclusion", "conclusion", "what we found, limitations and open problems, code and sources."),
@@ -694,6 +694,8 @@ def practice_json(slug=None):
            "routing": {m: {k: {kk: v[kk] for kk in ("N", "uni", "pop", "meas", "meas_lo", "meas_hi", "neff")} | {"exp": comp["routing"][m][k.split(",")[0]]} for k, v in d["routing"][m].items()} for m in d["routing"]}}
     if slug in (None, "bound"):  # the complete roofline of a step, term by term (Part 5)
         out["terms"] = comp["breakdown"]
+    if slug in (None, "kernels"):  # complete efficiencies with the new kernels, for the roofline switch of Figure 38 (Part 6)
+        out["eta3c"] = comp["eta3c"]
     if slug == "effective":
         out["lorenz"] = {m: {k: {"mean": v["mean"][:65], "sd": v["sd"][:65]} for k, v in d["lorenz"][m].items()} for m in d["lorenz"]}
     cleaned = clean(out)

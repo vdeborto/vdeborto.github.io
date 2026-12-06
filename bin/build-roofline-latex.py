@@ -66,7 +66,7 @@ STATES = {
     "ladder": [[c] for c in CTX],
     "terms": [["1", "1k"], ["64", "1k"], ["16", "64k"]],
     "prop1": [[c] for c in CTX],
-    "eff": [[c] for c in CTX],
+    "eff": [[r, c] for r in ("empirical (Part 4)", "complete (Definition 6)") for c in ("1k", "64k")],
     "recover": [[c] for c in CTX],
     "routing": [[d, c] for d in ("TD:", "AR:") for c in CTX],
     "fig-eta-stock": [[d, r] for d in ("TD, vLLM kernels", "AR") for r in ("empirical (Part 4)", "complete (Definition 6)")],
