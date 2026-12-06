@@ -632,6 +632,10 @@ class Converter:
             return self.code_card(el)
         s = el.find("summary")
         st = self.children(s).strip() if s else ""
+        tag = s.find("span", class_="tag") if s else None
+        if tag:  # "Remark 2" then its title, as the boxes of the page show them
+            t0 = tag.get_text(" ", strip=True)
+            st = t0 + ". " + st[len(t0):].strip() if st.startswith(t0) else st
         body = self.children(el)
         cap = el.find("caption")
         if s and cap and re.match(r"Table\s+\d+", s.get_text(" ", strip=True)):
