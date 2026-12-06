@@ -16,7 +16,7 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=5a9f882c2a"></script>
 <script defer src="/assets/roofline/figures.js?v=c66f717dba"></script>
-<script defer src="/assets/roofline/symbols.js?v=992ab9af1b"></script>
+<script defer src="/assets/roofline/symbols.js?v=afe237181f"></script>
 <script defer src="/assets/roofline/reading.js?v=fcc7517ade"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -43,7 +43,7 @@ sitemap: false
     <p>In particular, the roofline gain underestimates the measured gain exactly when TD runs closer to its roofline than AR.</p>
     <details class="proof"><summary>Proof</summary><p>The tokens per step cancel: \(\Gamma_{\mathrm{meas}}/\Gamma_{\mathrm{roof}} = (\class{mj-td}{\tau^{\mathrm{TD}}}/\class{mj-td}{t^{\mathrm{TD}}})\,/\,(\class{mj-ar}{\tau^{\mathrm{AR}}}/\class{mj-ar}{t^{\mathrm{AR}}})\). \(\blacksquare\)</p></details>
   </div>
-  <p>This means that a roofline gain bounds the measured gain in neither direction, although each roofline time bounds its step time from below.</p>
+  <p>This means that a roofline gain bounds the measured gain in neither direction, although every measured step time exceeds both of its roofline times.</p>
 
   <h3 id="stack-stock">Where the stock engine loses time</h3>
   <p>We first measure TD and AR in vLLM 0.28 with its own GEMM, MoE and attention kernels, after the three fixes of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/defects/">Appendix B</a>. Below in <a class="xref" href="#figure-31">Figure 31</a>, we illustrate the efficiency of every component over the \((B, C)\) grid, under the empirical roofline of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a> and under the complete roofline of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a>.</p>
