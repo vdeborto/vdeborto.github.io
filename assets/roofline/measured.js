@@ -181,7 +181,7 @@
     c: { k: 'roof', label: '(c) empirical ceilings,\nmeasured routing', long: '(c) empirical ceilings and measured routing', dash: '', w: 2.2, col: 'ink' },
     d: { k: 'measured', label: '(d) measured', long: '(d) measured in vLLM', dash: '', w: 2.8, col: 'meas', dots: true },
     m: { k: 'measured2', label: 'measured,\nvLLM kernels', long: 'measured with vLLM kernels', dash: '', w: 2.8, col: 'meas', dots: true },
-    x: { k: 'pred', label: 'complete gain Γ̄,\nnew kernels', long: 'complete gain Γ̄ (Proposition 10), new kernels', dash: '7 4', w: 2.2, col: 'ink', dots: true },
+    x: { k: 'pred', label: 'complete gain Γ̄,\nnew kernels', long: 'complete gain Γ̄ (Definition 6), new kernels', dash: '7 4', w: 2.2, col: 'ink', dots: true },
   };
   const MEASURED = new Set(['d', 'm']);
   function mLadder(root) {
@@ -212,7 +212,7 @@
     draw(); watch(pic, draw);
   }
 
-  // ---------------------------------------------------------------- Proposition 11: the two efficiencies
+  // ---------------------------------------------------------------- Proposition 10, efficiency case: the two efficiencies
   // under the empirical roofline of Part 4 (bound (c)) or the complete roofline (Definition 6, new kernels' launch counts)
   function mEff(root) {
     const st = { C: Cs[0], roof: 'emp' };

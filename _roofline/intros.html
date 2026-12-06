@@ -67,11 +67,7 @@ A measured step can be slower than what the theory covers for many *(many)* reas
 <!-- intro:kernels -->
 With vLLM's kernels, TD's step runs at 0.40–0.45 of its empirical roofline at every measured point, whereas AR's reaches 0.52–0.74 from batch 16 on. We rewrite TD's expert and global-attention kernels, and leave AR's untouched. The rewrites raise TD's throughput by 4–22%, change no GSM8K or IFEval score by more than one standard error, and move the batch at which AR overtakes TD from 16–32 to 32–64 at contexts 1k–4k.
 <!-- intro:bound -->
-Proposition 1 misses the *measured gain*, the gain with vLLM's kernels, by 158% on average over our measured points: it lies below the measured gain at small batch and far above it at large batch. In this section, we close most of this gap. We combine the inputs measured in Part 4 (sustained ceilings, launch floor and routing law) with the terms that Proposition 1 leaves out, such as the vocabulary head, into one roofline of a step, the *complete roofline*. We proceed as follows:
-
-* We list what Proposition 1 leaves out, and what the complete roofline counts instead.
-* We define the complete roofline (Definition 6) and show that its launches and extra bytes change the gain through one factor per decoder (Proposition 10).
-* We add the items to Proposition 1 one at a time, compare each gain with the measured gain, and conclude which items a model of the gain needs.
+Proposition 1 is off the *measured gain*, the gain with vLLM's kernels, by 158% on average over our measured points (mean absolute relative error): it lies below the measured gain at small batch and far above it at large batch. We combine the inputs measured in Part 4 (sustained ceilings, launch floor and routing law) with the terms that Proposition 1 leaves out, such as the vocabulary head, into one roofline of a step, the *complete roofline*. Its gain is off by 22% and lies above the measured gain at all but one point: TD runs further below its complete roofline than AR.
 <!-- intro:defects -->
 Our first runs of DiffusionGemma in stock vLLM 0.28.0 left TD far below its roofline. Tracing the largest components to their kernels revealed three defects of the engine and one of our harness, all fixed in every measurement of Parts 3–6. The sampler fix also replaces the stock sampler with a kernel of our own, the custom sampler that Part 6 counts among TD's tuning.
 <!-- intro:kernel-design -->
