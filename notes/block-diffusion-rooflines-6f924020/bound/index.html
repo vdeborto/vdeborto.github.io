@@ -318,9 +318,9 @@
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
 <p class="book-part">Part 5 of <a href="/notes/block-diffusion-rooflines-6f924020/">Decoding at the Ridge</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/effective/" rel="prev">4 · Measured inputs</a></span><span class="bl-row">Next: <a href="/notes/block-diffusion-rooflines-6f924020/kernels/" rel="next">6 · Optimised kernels</a></span></span></p>
 <section class="bdr-col" id="gainbound">
-  <p class="chapter-intro">Over the 25 measured points, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> differs from the <em>measured gain</em>, the gain with vLLM's kernels, by 158% on average (mean absolute relative error): it lies below the measured gain at small batch and far above it at large batch. We combine the inputs measured in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a> (sustained ceilings, launch floor and routing law) with the terms that <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> leaves out, such as the vocabulary head, into one roofline of a step, the <em>complete roofline</em>. Its gain differs from the measured gain by 22% on average. It overstates the measured gain by up to 49%, most at long context, and understates it at one point, by 5%: TD runs further below its complete roofline than AR.</p>
+  <p class="chapter-intro">Over the 25 measured points, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> differs from the <em>measured gain</em>, the gain with vLLM's kernels, by 158% on average (mean absolute relative error): it lies below the measured gain at small batch and far above it at large batch. We combine the inputs measured in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a> (sustained ceilings, launch floor and routing law) with the terms that <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> leaves out, such as the vocabulary head, into one roofline of a step, the <em>complete roofline</em>. Its gain differs from the measured gain by 22% on average, and lies above it at all but one point, by up to 49% at long context. Hence TD runs further below its complete roofline than AR; <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">Part 6</a> traces this to TD's experts and global attention. The launch floor and the activation bytes are the least certain inputs.</p>
   <h3 id="exact-accounting">What Proposition 1 leaves out</h3>
-  <p>The table lists each item that <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> leaves out, in the order in which <a class="xref" href="#figure-30">Figure 30</a> adds it.</p>
+  <p>The table lists each item that <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> leaves out.</p>
   <div class="table-wrap nofold"><table class="lo lo3">
       <thead><tr>
 <th class="l">Item</th>
@@ -341,7 +341,7 @@
         <tr>
 <td class="l lo-item">Vocabulary head</td>
 <td class="l" data-h="Proposition 1">Left out.</td>
-<td class="l" data-h="Complete roofline">Its FLOPs at every logit position, and the vocabulary matrix, read once per use.</td>
+<td class="l" data-h="Complete roofline">Its FLOPs at every logit position, and one read of the vocabulary matrix per pass that computes logits.</td>
 </tr>
         <tr>
 <td class="l lo-item">Self-conditioning</td>
@@ -351,7 +351,7 @@
         <tr>
 <td class="l lo-item">Routing law</td>
 <td class="l" data-h="Proposition 1">\(U_{E,k}(Bb)\) experts per MoE layer, from independent uniform routing (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</td>
-<td class="l" data-h="Complete roofline">\(U_{\mathrm{exp}}(B, b)\), the law of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>.</td>
+<td class="l" data-h="Complete roofline">\(U_{\mathrm{exp}}(B, b)\) for TD and \(U_{\mathrm{exp}}(B, 1)\) for AR, the law of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>.</td>
 </tr>
         <tr>
 <td class="l lo-item">Activation and logit bytes</td>
@@ -370,14 +370,7 @@
 </tr>
       </tbody>
   </table></div>
-  <p>The masks, the vocabulary head and self-conditioning complete the FLOPs and bytes of a pass, the <i>exact accounting</i>. With per-component rooflines at datasheet rates and under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), its gain is bound (a) of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/#figure-3">Figure 3</a>.</p>
-  <details class="box remark" id="act-bytes">
-    <summary><span class="tag">Remark 2</span>Activation bytes per token</summary>
-    <p>We assume that activations travel through HBM only between fused kernels. Then a token moves</p>
-    <div class="eq eq-wide">\[ a_\ell = 23d + h_\ell\bigl(6n_q + 4\kappa^p_\ell\, n_{\mathrm{kv},\ell}\bigr) + 2f_{\mathrm{D}} + k\bigl(3d + 2f_{\mathrm{E}}\bigr) + E + 2k \]</div>
-    <div class="eq eq-narrow">\[ \begin{gathered} a_\ell = 23d + h_\ell\bigl(6n_q + 4\kappa^p_\ell\, n_{\mathrm{kv},\ell}\bigr)\\[4pt] + 2f_{\mathrm{D}} + k\bigl(3d + 2f_{\mathrm{E}}\bigr) + E + 2k \end{gathered} \]</div>
-    <p>activation elements in layer \(\ell\), where \(f_{\mathrm{D}}\) is the width of the dense MLP and \(\kappa^p_\ell\) the number of projected key and value tensors (1 on the global layers, whose keys are their values, and 2 elsewhere). In BF16, a pass of \(N\) tokens, \(N = B\) for AR and \(N = Bb\) for TD, moves \(Q_{\mathrm{act}} = 2N\sum_{\ell=1}^{L} a_\ell\) bytes of activations.</p>
-  </details>
+  <p>The first four items give the <i>exact accounting</i>, the FLOPs and bytes of a pass without activations; at datasheet rates and under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), the gain of the exact accounting is bound (a) of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/#figure-3">Figure 3</a>.</p>
 
   <h3 id="complete">The complete roofline and its gain</h3>
   <p>A step is one forward pass; for TD, every quantity of a step is its mean over the \(\omega\) passes of a canvas.</p>
@@ -386,9 +379,9 @@
 <span class="tag">Definition 6</span>Complete roofline</div>
     <p>Let \(c\) range over the components of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 3</a>, where the vocabulary head \(\mathrm{H}\) includes the sampler and self-conditioning, and let:</p>
     <ul>
-      <li>\(\hat\pi^{\mathrm{s}}_c\) be the sustained compute ceiling of \(c\), that of FP8 GEMMs, BF16 GEMMs or attention, and \(\hat\beta^{\mathrm{s}}\) the sustained bandwidth (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>; the superscript s stands for sustained);</li>
+      <li>\(\hat\pi^{\mathrm{s}}_c\) be the sustained (s) compute ceiling of \(c\), that of FP8 GEMMs, BF16 GEMMs or attention, and \(\hat\beta^{\mathrm{s}}\) the sustained bandwidth (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>);</li>
       <li>\(\Lambda_c\) and \(\Lambda_{\mathrm{out}}\) be the numbers of kernel launches per step of \(c\) and of the other kernels, those outside the components, and \(t_{\mathrm{launch}}\) the launch floor per kernel;</li>
-      <li>\(F_c\) and \(Q_c\) be the FLOPs and bytes per step of \(c\) at \(U_{\mathrm{exp}}(B, b)\) experts per MoE layer (\(b = 1\) for AR), without activation, logit or probability bytes;</li>
+      <li>\(F_c\) and \(Q_c\) be the FLOPs and bytes per step of \(c\) at \(U_{\mathrm{exp}}(B, b)\) experts per MoE layer for TD and \(U_{\mathrm{exp}}(B, 1)\) for AR, without activation, logit or probability bytes;</li>
       <li>\(Q_{\mathrm{act}}\) be the activation bytes of a step (<a class="xref" href="#act-bytes">Remark 2</a>), and \(Q^{+}_{\mathrm{H}}\) the bytes of the vocabulary head's input activations, logits and probabilities and of the self-conditioning activations, with \(Q^{+}_c = 0\) for \(c \ne \mathrm{H}\);</li>
       <li>\(n^X\) be the tokens that decoder \(X\) commits per step on average: \(B\) for AR and \(Bb/\omega\) for TD.</li>
     </ul>
@@ -397,7 +390,14 @@
     <div class="eq eq-narrow">\[ \begin{gathered} \bar\tau_c = \Lambda_c\, t_{\mathrm{launch}} + \max\Bigl(\frac{F_c}{\hat\pi^{\mathrm{s}}_c},\ \frac{Q_c}{\hat\beta^{\mathrm{s}}}\Bigr) + \frac{Q^{+}_c}{\hat\beta^{\mathrm{s}}},\\[4pt] \bar\tau_{\mathrm{out}} = \Lambda_{\mathrm{out}}\, t_{\mathrm{launch}} + \frac{Q_{\mathrm{act}}}{\hat\beta^{\mathrm{s}}}, \qquad \bar\tau = \sum_c \bar\tau_c + \bar\tau_{\mathrm{out}}, \end{gathered} \]</div>
     <p>and the complete gain is \(\bar\Gamma = (\class{mj-td}{n^{\mathrm{TD}}}/\class{mj-td}{\bar\tau^{\mathrm{TD}}})/(\class{mj-ar}{n^{\mathrm{AR}}}/\class{mj-ar}{\bar\tau^{\mathrm{AR}}})\).</p>
   </div>
-  <p>The complete roofline assumes that the launches, the maxima and the extra bytes of a step do not overlap. Through its launch counts, \(\bar\Gamma\) depends on the kernels: this section uses vLLM's, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">Part 6</a> ours<sup class="fn-ref" id="fnref-not-empirical"><a href="#fn-not-empirical" title="The complete roofline is not the empirical roofline of Part 4, which Part 6 uses to diagnose kernels. The empirical roofline uses burst ceilings and the expert counts of a run, and leaves out launches and activation bytes.">1</a></sup>. The calculator of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/calculator/">Part 7</a> evaluates \(\bar\Gamma\).</p>
+  <details class="box remark" id="act-bytes">
+    <summary><span class="tag">Remark 2</span>Activation bytes per token</summary>
+    <p>Counting the HBM traffic between vLLM's fused kernels, a token moves</p>
+    <div class="eq eq-wide">\[ a_\ell = 23d + h_\ell\bigl(6n_q + 4\kappa^p_\ell\, n_{\mathrm{kv},\ell}\bigr) + 2f_{\mathrm{D}} + k\bigl(3d + 2f_{\mathrm{E}}\bigr) + E + 2k \]</div>
+    <div class="eq eq-narrow">\[ \begin{gathered} a_\ell = 23d + h_\ell\bigl(6n_q + 4\kappa^p_\ell\, n_{\mathrm{kv},\ell}\bigr)\\[4pt] + 2f_{\mathrm{D}} + k\bigl(3d + 2f_{\mathrm{E}}\bigr) + E + 2k \end{gathered} \]</div>
+    <p>activation elements in layer \(\ell\), where \(f_{\mathrm{D}}\) is the width of the dense MLP and \(\kappa^p_\ell\) the number of projected key and value tensors (1 on the global layers, whose keys are their values, and 2 elsewhere). In BF16, a pass of \(N\) tokens, \(N = B\) for AR and \(N = Bb\) for TD, moves \(Q_{\mathrm{act}} = 2N\sum_{\ell=1}^{L} a_\ell\) bytes of activations.</p>
+  </details>
+  <p>The complete roofline assumes that the launches, the maxima and the extra bytes of a step do not overlap. Through its launch counts, \(\bar\Gamma\) depends on the kernels: this section uses vLLM's, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">Part 6</a> ours<sup class="fn-ref" id="fnref-not-empirical"><a href="#fn-not-empirical" title="The complete roofline is not the empirical roofline of Part 4, which Part 6 uses to diagnose kernels. The empirical roofline uses burst ceilings and the expert counts of a run, and leaves out launches and activation bytes.">1</a></sup>.</p>
   <p>Note that the complete roofline models the step time but is not a lower bound on it: its ceilings are sustained rates, its launch floor is a round value read from the ceiling sweep, and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">Part 6</a> finds components that run faster. We keep the name <i>bound</i> of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/#figure-3">Figure 3</a> for the gain of any roofline.</p>
 
 
@@ -407,18 +407,18 @@
   <div class="box prop" id="prop-complete">
     <div class="bdr-title">
 <span class="tag">Proposition 10</span>The ratio of two gains</div>
-    <p>For each decoder \(X\), let \(n^X\) be the tokens it commits per step and \(s^X\), \(s'^X\) two times of its step, and let \(G = (\class{mj-td}{n^{\mathrm{TD}}}/\class{mj-td}{s^{\mathrm{TD}}})/(\class{mj-ar}{n^{\mathrm{AR}}}/\class{mj-ar}{s^{\mathrm{AR}}})\) and \(G'\) the same gain with \(s'\) in place of \(s\). Then</p>
+    <p>For each decoder \(X\), with \(n^X\) as in <a class="xref" href="#def6">Definition 6</a>, let \(s^X\) and \(s'^X\) be two estimates of its step time, and let \(G = (\class{mj-td}{n^{\mathrm{TD}}}/\class{mj-td}{s^{\mathrm{TD}}})/(\class{mj-ar}{n^{\mathrm{AR}}}/\class{mj-ar}{s^{\mathrm{AR}}})\) and \(G'\) the same gain with \(s'\) in place of \(s\). Then</p>
     <div class="eq">\[ \frac{G'}{G} = \frac{\class{mj-td}{s^{\mathrm{TD}}}/s'^{\mathrm{TD}}}{\class{mj-ar}{s^{\mathrm{AR}}}/s'^{\mathrm{AR}}}. \]</div>
     <p>Hence replacing \(s\) by \(s'\) raises the gain exactly where it multiplies AR's step time by a larger factor than TD's. In particular:</p>
     <ul>
       <li>
 <b>Overhead.</b> Split the complete roofline as \(\bar\tau^X = \tau^{\circ X} + \tau^{+X}\), where \(\tau^{\circ X} = \sum_c \max(F_c/\hat\pi^{\mathrm{s}}_c,\ Q_c/\hat\beta^{\mathrm{s}})\) and the <i>overhead</i> \(\tau^{+X}\) holds the launches and the bytes outside the maxima, and let \(\delta^X = \tau^{+X}/\tau^{\circ X}\). With \(\Gamma^\circ\) the gain computed from \(\tau^{\circ}\), \[ \bar\Gamma = \Gamma^\circ\,\frac{1 + \class{mj-ar}{\delta^{\mathrm{AR}}}}{1 + \class{mj-td}{\delta^{\mathrm{TD}}}}. \]</li>
       <li>
-<b>Efficiency.</b> Let \(\tau^X\) be a roofline time of the step, \(\Gamma_{\mathrm{roof}}\) its gain, \(t^X\) the measured step time, \(\Gamma_{\mathrm{meas}}\) the measured gain, and \(\eta^X = \tau^X/t^X\) the step efficiency. Then \[ \Gamma_{\mathrm{meas}} = \Gamma_{\mathrm{roof}}\,\frac{\class{mj-td}{\eta^{\mathrm{TD}}}}{\class{mj-ar}{\eta^{\mathrm{AR}}}}. \] Hence a bound lies above the measured gain exactly where \(\class{mj-td}{\eta^{\mathrm{TD}}} \lt \class{mj-ar}{\eta^{\mathrm{AR}}}\).</li>
+<b>Efficiency.</b> Let \(r^X\) be a roofline time of the step, \(\Gamma_{\mathrm{roof}}\) its gain, \(t^X\) the measured step time, \(\Gamma_{\mathrm{meas}}\) the measured gain, and \(\eta^X = r^X/t^X\) the step efficiency. Then \[ \Gamma_{\mathrm{meas}} = \Gamma_{\mathrm{roof}}\,\frac{\class{mj-td}{\eta^{\mathrm{TD}}}}{\class{mj-ar}{\eta^{\mathrm{AR}}}}. \] Hence a bound lies above the measured gain exactly where \(\class{mj-td}{\eta^{\mathrm{TD}}} \lt \class{mj-ar}{\eta^{\mathrm{AR}}}\).</li>
     </ul>
-    <details class="proof"><summary>Proof</summary><p>The tokens per step cancel. The two cases take \(s = \tau^{\circ}\), \(s' = \bar\tau\), and \(s = \tau\), \(s' = t\). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary><p>The tokens per step cancel. The two cases take \(s = \tau^{\circ}\), \(s' = \bar\tau\), and \(s = r\), \(s' = t\). \(\blacksquare\)</p></details>
   </div>
-  <p><a class="xref" href="#figure-29">Figure 29</a> splits \(\bar\tau\) into its terms, per generated token. At batch 1, \(\bar\Gamma\) is about \(2\Gamma^\circ\); from batch 32 on, the launches, which raise the gain, and the activation bytes, which lower it, nearly cancel. The launch floor and the activation bytes are the least certain inputs. <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">Part 6</a> finds AR's 330 expert launches at about 2 µs each, not 3 µs, at batch 1–2, which makes \(\bar\Gamma\) there 7–9% too high; it also finds TD's activation bytes overstated by at least 15%, which makes \(\bar\Gamma\) too low.</p>
+  <p><a class="xref" href="#figure-29">Figure 29</a> splits \(\bar\tau\) into its terms, per generated token. At batch 1, \(\bar\Gamma\) is about \(2\Gamma^\circ\); from batch 32 on, the launches, which raise the gain, and the activation bytes, which lower it, nearly cancel. The launch floor and the activation bytes are the least certain inputs. <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">Part 6</a> finds AR's 330 expert launches at about 2 µs each, not 3 µs, at batch 1–2, which lowers \(\bar\Gamma\) there by 7–9%; it also finds TD's activation bytes overstated by at least 15%, which makes \(\bar\Gamma\) too low by 1–4% for an overstatement of 15%.</p>
   <div class="bdr-fig pfig" id="fig-terms">
     <div class="fig-k" id="figure-29">Figure 29 · interactive</div>
     <p class="fig-title">At batch 1, launches take two thirds of AR's complete roofline time and under a third of TD's.</p>
@@ -428,7 +428,7 @@
   </div>
 
   <h3 id="eff-bound">From Proposition 1 to the complete gain</h3>
-  <p><a class="xref" href="#figure-30">Figure 30</a> adds the items of the table to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> one at a time, at each measured point of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 3</a>, and compares each bound with the measured gain. The effect of an item depends on the order: for instance, the launch floor, added before the sustained ceilings, weighs more than it would after them.</p>
+  <p><a class="xref" href="#figure-30">Figure 30</a> compares each bound with the measured gain at each measured point of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 3</a>. The effect of an item depends on the order: for instance, the launch floor, added before the sustained ceilings, weighs more than it would after them.</p>
   <div class="bdr-fig pfig" id="fig-gain-ladder">
     <div class="fig-k" id="figure-30">Figure 30 · interactive</div>
     <p class="fig-title">From <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> to the complete gain, every item but the launch floor lowers the mean error against the gain measured with vLLM's kernels.</p>
@@ -436,18 +436,21 @@
     <div data-mfig="gaingrid"></div>
     <p class="fig-cap">Gain of TD over AR at the measured points (context across, batch up, FP8 weights). Each panel adds one item of the table at the start of this part to the previous panel; the last two are the complete gain \(\bar\Gamma\) and the measured gain. A cell's colour is the ratio of its gain to the measured gain: red above, purple below, pale near 1. A panel's title gives its mean absolute relative error over the 25 points. Dashes mark points outside \(BC \le 2^{21}\) or not measured.</p>
   </div>
-  <p>By <a class="xref" href="#prop-complete">Proposition 10</a>, an item lowers the bound where it multiplies TD's step time by a larger factor than AR's. Three mechanisms set the signs:</p>
+  <p>By <a class="xref" href="#prop-complete">Proposition 10</a>, an item lowers the bound where it multiplies TD's step time by a larger factor than AR's. Five mechanisms set the signs:</p>
 
 <ul>
 <li>
-<strong>Costs per canvas position</strong> lower the bound. TD processes \(\omega\) positions per generated token where AR processes one; at each, it runs the vocabulary head and self-conditioning and moves activations, logits and probabilities.</li>
+<strong>Costs per canvas position</strong> lower the bound. TD processes \(\omega\) positions per generated token where AR processes one; at each, it runs self-conditioning and moves activations, logits and probabilities.</li>
 <li>
-<strong>Compute rates</strong> lower the bound where TD is compute-bound. Every AR component is memory-bound, whereas TD's attention, dense GEMMs and vocabulary head are compute-bound, and its experts from batch 16 on. Hence per-component rooflines, the BF16 rate of attention and sustained compute ceilings, which fall further below the datasheet than the bandwidth, lengthen TD's step more than AR's, most at long context.</li>
+<strong>Compute rates</strong> lower the bound where TD is compute-bound. Every AR component is memory-bound, whereas TD's attention, dense GEMMs and vocabulary head are compute-bound, and its experts from batch 16 on. Hence per-component rooflines (attention at its own ceiling) and sustained compute ceilings, which fall further below the datasheet than the bandwidth, lengthen TD's step more than AR's, most at long context.</li>
 <li>
-<strong>Costs per step</strong> raise the bound, most at small batch. A TD step commits \(b/\omega \approx 17\) times as many tokens as an AR step, but launches \(828 + 62.5B\) kernels against AR's 840, fewer than 17 times as many at every measured batch. Hence the launches raise the bound at every point. The vocabulary head raises it only at small batch, where AR's head is memory-bound and TD reads the same matrix for 17 times as many tokens.</li>
+<strong>Launches</strong> raise the bound at every point. Per generated token, AR launches 3 to 16 times as many kernels as TD (batch 64 to 1), more than the gain before the launch floor at every point.</li>
+<li>
+<strong>The vocabulary head</strong> costs FLOPs per position and one matrix read per step. It raises the bound at batch 1–2, where AR's head is memory-bound and TD reads the same matrix for \(b/\omega \approx 17\) times as many tokens, and lowers it from batch 8 on.</li>
+<li>
+<strong>The routing law</strong> raises the bound at batch 1–2, where it gives TD's canvases fewer experts than independent routing (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>) and AR's steps nearly as many, and lowers it from batch 4 on. From batch 8 on, it cuts AR's expert count by a larger factor than TD's, and the experts make up a larger share of AR's step.</li>
 </ul>
 
-  <p>The routing law raises the bound at batch 1–2, where it gives TD's canvases fewer experts than independent routing (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>) and AR's steps nearly as many, and lowers it from batch 4 on.</p>
   <p>The per-component rooflines, the vocabulary head with self-conditioning and the routing law remove most of the error of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>, and leaving out the masks, embeddings and KV writes changes the gain by less than 3%. The launch floor and the sustained ceilings together change the mean error little, but they change its sign. Without them, the bound lies below the measured gain at small batch and above it at large batch, with the crossing from batch 4 at 64k to batch 32 at 1k–4k; with them, it lies above at all but one point. Hence, by <a class="xref" href="#prop-complete">Proposition 10</a>, TD runs further below its complete roofline than AR at those points. <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">Part 6</a> locates this gap in TD's experts and global attention, and rewrites both kernels.</p>
 
 <section class="footnotes" aria-label="Notes"><h3 id="s-notes">Notes</h3>
