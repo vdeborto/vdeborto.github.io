@@ -65,11 +65,10 @@ The previous section concludes our theoretical investigations of rooflines. We h
 
 A measured step can be slower than what the theory covers for many *(many)* reasons, from hardware limitation to kernel deficiencies. We will go through most of them and update our rooflines through those sections. We begin by describing the roofscope tool which will be the main framework through which we understand those gains and deficiencies. 
 <!-- intro:kernels -->
-With vLLM's stock kernels, TD's step runs at 0.40–0.45 of its empirical roofline at every measured point, and from batch 8 on its routed experts and its global attention, at head dimension 512, run at 0.26–0.35 and 0.36–0.47 of theirs. In this section, we change the kernels, not the model. We proceed as follows:
+With vLLM's kernels, TD's step runs at under half of its empirical roofline at every measured point. In this section, we rewrite two of TD's kernels, leave the model unchanged, and measure how far the gain moves. We proceed as follows:
 
-* We define the efficiency of a component and the time a better kernel could recover, and show that the measured gain is a roofline gain times a ratio of the two decoders' efficiencies (Proposition 11).
-* We locate where vLLM's kernels lose time, and set a target efficiency for each component.
-* We rewrite the expert and global-attention kernels for TD (Appendix C derives them), and measure what the rewrites change in efficiency, throughput and quality.
+* We define the efficiency of a component and the time a better kernel could recover, and show that the measured gain is a roofline gain times a ratio of the two decoders' step efficiencies (Proposition 11).
+* We locate where vLLM's kernels lose time, rewrite the two components that lose most (Appendix C derives the kernels), and measure what the rewrites change.
 * We compare the gain measured with the new kernels with bound (c) and with the complete gain of Part 5.
 <!-- intro:bound -->
 Proposition 1 misses the *measured gain*, the gain with vLLM's kernels, by 158% on average over our measured points: it lies below the measured gain at small batch and far above it at large batch. In this section, we close most of this gap. We combine the inputs measured in Part 4 (sustained ceilings, launch floor and routing law) with the terms that Proposition 1 leaves out, such as the vocabulary head, into one roofline of a step, the *complete roofline*. We proceed as follows:
