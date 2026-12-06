@@ -72,7 +72,7 @@ With vLLM's stock kernels, TD's step runs at 0.40–0.45 of its empirical roofli
 * We rewrite the expert and global-attention kernels for TD (Appendix C derives them), and measure what the rewrites change in efficiency, throughput and quality.
 * We compare the gain measured with the new kernels with bound (c) and with the complete gain of Part 5.
 <!-- intro:bound -->
-Proposition 1 misses the gain measured with vLLM's kernels, the *measured gain* of this section, by 158% on average over our measured points: it lies below the measured gain at small batch and up to four times above it at batch 16 and context 64k. In this section, we close most of this gap. We combine the inputs measured in Part 4 (sustained ceilings, launch floor and routing law) with the terms that Proposition 1 leaves out, such as the vocabulary head and self-conditioning, into one roofline of a step, the *complete roofline*. We proceed as follows:
+Proposition 1 misses the *measured gain*, the gain with vLLM's kernels, by 158% on average over our measured points: it lies below the measured gain at small batch and far above it at large batch. In this section, we close most of this gap. We combine the inputs measured in Part 4 (sustained ceilings, launch floor and routing law) with the terms that Proposition 1 leaves out, such as the vocabulary head, into one roofline of a step, the *complete roofline*. We proceed as follows:
 
 * We list what Proposition 1 leaves out, and what the complete roofline counts instead.
 * We define the complete roofline (Definition 6) and show that its launches and extra bytes change the gain through one factor per decoder (Proposition 10).

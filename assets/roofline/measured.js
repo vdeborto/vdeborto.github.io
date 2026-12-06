@@ -1067,7 +1067,7 @@
   // its colour is the ratio of that gain to the gain measured with vLLM's kernels, on a log scale, pale at 1.
   const GLADDER = [
     ['p1', 'Proposition 1', 'Prop. 1', 'Proposition 1: datasheet rates, (A3), no vocabulary head'],
-    ['sum', 'kernel-by-kernel', 'per kernel', '+ kernel-by-kernel rooflines'],
+    ['sum', 'per-component rooflines', 'per component', '+ per-component rooflines'],
     ['masks', 'masks, embeddings, KV', 'masks', '+ masks, embeddings and KV writes'],
     ['vocab', 'vocabulary head', 'vocabulary', '+ vocabulary head'],
     ['roof_ind_ds', 'self-conditioning', 'self-cond.', '+ self-conditioning: bound (a) of Figure 3'],
