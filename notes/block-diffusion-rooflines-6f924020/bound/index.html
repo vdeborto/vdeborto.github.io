@@ -318,55 +318,64 @@
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
 <p class="book-part">Part 5 of <a href="/notes/block-diffusion-rooflines-6f924020/">Decoding at the Ridge</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/effective/" rel="prev">4 · Measured inputs</a></span><span class="bl-row">Next: <a href="/notes/block-diffusion-rooflines-6f924020/kernels/" rel="next">6 · Optimised kernels</a></span></span></p>
 <section class="bdr-col" id="gainbound">
-  <p class="chapter-intro">Over the 25 measured points, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> differs from the <em>measured gain</em>, the gain with vLLM's kernels, by 158% on average (mean absolute relative error): it lies below the measured gain at small batch and far above it at large batch. We combine the inputs measured in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a> (sustained ceilings, launch floor and routing law) with the terms that <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> leaves out, such as the vocabulary head, into one roofline of a step, the <em>complete roofline</em>. Its gain differs from the measured gain by 22% on average, and lies above it at all but one point, by up to 49% at long context. Hence TD runs further below its complete roofline than AR; <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">Part 6</a> traces this to TD's experts and global attention. The launch floor and the activation bytes are the least certain inputs.</p>
+  <div class="chapter-intro">
+<p>So far, we have shown that some of the assumptions of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> have to be challenged. In particular, in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>, we have shown that:</p>
+<ul>
+<li>the datasheet empirical ceilings should be in fact replaced by estimated ceilings, taking into account considerations about power consumption and clock rate.</li>
+<li>MoE routing cannot be modelled as independent and uniform. In fact, we come up with a much better approximation relying on an <em>effective</em> canvas size and an exponential law for the popularity of experts.</li>
+<li>Finally, launch floors for kernels cannot be ignored.</li>
+</ul>
+
+<p>Combining those observations with what <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> leaves out, we obtain a non-negligible gap between what <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> derives and the measured throughput gain. In order to close this gap, in this section we incorporate what we derived in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a> and what <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> leaves out, in order to obtain a bound that is more reflective of what happens in practice. Of course, it comes at the cost of readability, and we still recommend understanding deeply <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> in order to get a better grasp of the asymptotics (in \(B\) and \(C\)) which govern the expected gains.</p>
+</div>
   <h3 id="exact-accounting">What Proposition 1 leaves out</h3>
   <p>The table lists each item that <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> leaves out.</p>
   <div class="table-wrap nofold"><table class="lo lo3">
       <thead><tr>
 <th class="l">Item</th>
 <th class="l"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a></th>
-<th class="l">Complete roofline</th>
+<th class="l"><a class="xref" href="#def6">Definition 6</a></th>
 </tr></thead>
       <tbody>
         <tr>
 <td class="l lo-item">Per-component rooflines</td>
-<td class="l" data-h="Proposition 1">One roofline per pass, at the FP8 rate (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a1">A1</a>).</td>
-<td class="l" data-h="Complete roofline">One roofline per component (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 3</a>), at its own ceiling: FP8 for the linear layers, the attention ceiling for attention, BF16 for the vocabulary head. The times are summed over the components.</td>
+<td class="l" data-h="Proposition 1">One roofline per pass. </td>
+<td class="l" data-h="Definition 6">One roofline per component (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 3</a>), at its own ceiling: FP8 for the linear layers, the attention ceiling for attention, BF16 for the vocabulary head. The times are summed over the components.</td>
 </tr>
         <tr>
 <td class="l lo-item">Masks, embeddings and KV writes</td>
 <td class="l" data-h="Proposition 1">Every query reads \(C\) or \(\min(C, w)\) cached keys (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def2">Definition 2</a>).</td>
-<td class="l" data-h="Complete roofline">The exact (query, key) pairs under causal, bidirectional and sliding-window masks, in-canvas keys included; the embedding rows of the input positions; and the KV writes.</td>
+<td class="l" data-h="Definition 6">The exact (query, key) pairs under causal, bidirectional and sliding-window masks, in-canvas keys included; the embedding rows of the input positions; and the KV writes.</td>
 </tr>
         <tr>
 <td class="l lo-item">Vocabulary head</td>
 <td class="l" data-h="Proposition 1">Left out.</td>
-<td class="l" data-h="Complete roofline">Its FLOPs at every logit position, and one read of the vocabulary matrix per pass that computes logits.</td>
+<td class="l" data-h="Definition 6">Its FLOPs at every logit position, and one read of the vocabulary matrix per pass that computes logits.</td>
 </tr>
         <tr>
 <td class="l lo-item">Self-conditioning</td>
 <td class="l" data-h="Proposition 1">Left out.</td>
-<td class="l" data-h="Complete roofline">The self-conditioning MLP of every denoising pass, and the soft embedding of every denoising pass after the first.</td>
+<td class="l" data-h="Definition 6">The self-conditioning MLP of every denoising pass, and the soft embedding of every denoising pass after the first.</td>
 </tr>
         <tr>
 <td class="l lo-item">Routing law</td>
 <td class="l" data-h="Proposition 1">\(U_{E,k}(Bb)\) experts per MoE layer, from independent uniform routing (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</td>
-<td class="l" data-h="Complete roofline">\(U_{\mathrm{exp}}(B, b)\) for TD and \(U_{\mathrm{exp}}(B, 1)\) for AR, the law of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>.</td>
+<td class="l" data-h="Definition 6">\(U_{\mathrm{exp}}(B, b)\) for TD and \(U_{\mathrm{exp}}(B, 1)\) for AR, the law of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>.</td>
 </tr>
         <tr>
 <td class="l lo-item">Activation and logit bytes</td>
 <td class="l" data-h="Proposition 1">Left out.</td>
-<td class="l" data-h="Complete roofline">The activations of every token in every layer (<a class="xref" href="#act-bytes">Remark 2</a>), and the logits and probabilities, moved 5 times per logit position by TD and 2 times by AR, all in BF16.</td>
+<td class="l" data-h="Definition 6">The activations of every token in every layer (<a class="xref" href="#act-bytes">Remark 2</a>), and the logits and probabilities, moved 5 times per logit position by TD and 2 times by AR, all in BF16.</td>
 </tr>
         <tr>
 <td class="l lo-item">Launch floor</td>
 <td class="l" data-h="Proposition 1">Left out.</td>
-<td class="l" data-h="Complete roofline">Every kernel launch counted in the CUDA-graph runs costs \(t_{\mathrm{launch}}\), the launch floor per kernel of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>.</td>
+<td class="l" data-h="Definition 6">Every kernel launch counted in the CUDA-graph runs costs \(t_{\mathrm{launch}}\), the launch floor per kernel of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>.</td>
 </tr>
         <tr>
 <td class="l lo-item">Sustained ceilings</td>
 <td class="l" data-h="Proposition 1">Datasheet rates (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a1">A1</a>).</td>
-<td class="l" data-h="Complete roofline">The rates one H200 sustains (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>).</td>
+<td class="l" data-h="Definition 6">The rates one H200 sustains (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>).</td>
 </tr>
       </tbody>
   </table></div>
