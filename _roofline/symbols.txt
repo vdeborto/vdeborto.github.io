@@ -534,13 +534,13 @@ n^X
 
 \Gamma_{\mathrm{meas}}
   what: measured gain: TD tokens per second over AR tokens per second
-  in: Proposition 10
+  in: Part 5
   match: \\Gamma_\{\\mathrm\{meas\}\}
   rank: 520
 
 \Gamma_{\mathrm{roof}}
   what: roofline bound at the measured ceilings and routing
-  in: Proposition 10
+  in: Part 5
   match: \\Gamma_\{\\mathrm\{roof\}\}
   rank: 530
 
@@ -729,24 +729,10 @@ Q^{+}_{\mathrm{H}}
   rank: 624
   scope: P
 
-\tau^{\circ X},\ \tau^{+X}
-  what: sum of the component rooflines of a step, and its overhead: the launch floor and added bytes of its complete roofline
-  in: Proposition 10
-  match: \\tau\^\{(\\circ|\+)
-  rank: 543
-  scope: P
-
-\delta^X
-  what: overhead of a step over its component rooflines, \(\tau^{+X}/\tau^{\circ X}\)
-  in: Proposition 10
-  match: \\delta
-  rank: 544
-  scope: P
-
-\bar\Gamma,\ \Gamma^\circ
-  what: gain under the complete roofline, and under the sum of the component rooflines
-  in: Proposition 10
-  match: \\bar\\Gamma|\\Gamma\^\\circ
+\bar\Gamma
+  what: complete gain: the gain under the complete roofline
+  in: Definition 6
+  match: \\bar\\Gamma
   rank: 519
 
 p_{i,e}

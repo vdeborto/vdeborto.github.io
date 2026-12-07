@@ -212,7 +212,7 @@
     draw(); watch(pic, draw);
   }
 
-  // ---------------------------------------------------------------- Proposition 10, efficiency case: the two efficiencies
+  // ---------------------------------------------------------------- Efficiency identity of Part 5: the two efficiencies
   // under the empirical roofline of Part 4 (bound (c)) or the complete roofline (Definition 6, new kernels' launch counts)
   function mEff(root) {
     const st = { C: Cs[0], roof: 'emp' };
@@ -973,7 +973,7 @@
   // ---------------------------------------------------------------- Part 5: the complete roofline of a step, term by term
   // Per generated token, in microseconds (bin/roofline_complete.py, breakdown): the sustained roofline max of each
   // component, then the two terms outside the maxima (activation and logit bytes, launches), whose sum over the
-  // maxima is the delta of Proposition 10.
+  // maxima is the overhead ratio delta.
   const TERMS = [
     ['experts', 'experts', () => css('--bdr-td') || '#b8582e', 0.92, 0],
     ['dense', 'dense GEMMs & router', () => css('--bdr-int-comp') || '#5a4fa0', 0.88, 0],
@@ -1011,7 +1011,7 @@
         const sw = `<span style="display:inline-block;width:8px;height:8px;border-radius:1.5px;background:${fn()};opacity:${op};margin-right:6px;vertical-align:baseline"></span>`;
         return [`${sw}${lab}`, `AR ${r.ar[k] > 0 ? us(r.ar[k]) : '–'} · TD ${us(r.td[k])} µs/token`, st.hover === k ? 'hi' : ''];
       });
-      rows.push(['δ (Proposition 10)', `AR ${f2(a.delta)} · TD ${f2(d.delta)}`, '']);
+      rows.push(['overhead / maxima', `AR ${f2(a.delta)} · TD ${f2(d.delta)}`, '']);
       out.innerHTML = ro(`B = ${st.B}, C = ${kc(st.C)}: complete gain ${f2(a.tot / d.tot)}; from the maxima alone, ${f2(a.base / d.base)}`, rows);
     }
     function draw() {
@@ -1040,15 +1040,15 @@
           s += `<g class="tm-seg" data-k="${k}" style="cursor:pointer"><rect x="${x0.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${bh}" fill="${plus ? `url(#bdr-terms-${k})` : fn()}" fill-opacity="${plus ? 1 : op}" stroke="${isH ? c.ink : c.bg}" stroke-width="${isH ? 1.8 : 0.8}"><title>${lab}: ${us(v)} µs per token</title></rect></g>`;
           acc += v;
         }
-        // brackets: the maxima (tau°) and what Proposition 10 puts outside them (tau+)
+        // brackets: the maxima and the overhead outside them
         const xb = X(sp.base), xe = X(sp.tot), yb = y - 7;
         const br = (x0, x1, lab) => `<path d="M${(x0 + 1).toFixed(1)} ${yb + 4} V${yb} H${(x1 - 1).toFixed(1)} V${yb + 4}" fill="none" stroke="${c.ink2}" stroke-width="1"/>` +
-          (x1 - x0 > 16 ? `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${yb - 4}" text-anchor="middle" style="fill:${c.ink};font-size:13px">${lab}</text>` : '');
-        s += br(ml, xb, 'τ<tspan baseline-shift="super" font-size="10">∘</tspan>');
-        s += br(xb, xe, 'τ<tspan baseline-shift="super" font-size="10">+</tspan>');
-        const lbl = `${us(sp.tot)} µs · δ = ${f2(sp.delta)}`;
+          (x1 - x0 > 7.5 * lab.length + 6 ? `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${yb - 4}" text-anchor="middle" style="fill:${c.ink};font-size:13px">${lab}</text>` : '');
+        s += br(ml, xb, 'maxima');
+        s += br(xb, xe, 'overhead');
+        const lbl = `${us(sp.tot)} µs · overhead / maxima = ${f2(sp.delta)}`;
         if (narrow) s += `<text x="${(W - mr).toFixed(1)}" y="${y + bh + 15}" text-anchor="end" style="fill:${c.ink};font-size:11px">${lbl}</text>`;
-        else s += `<text x="${(xe + 8).toFixed(1)}" y="${y + bh / 2 + 4}" style="fill:${c.ink};font-size:11px">${us(sp.tot)} µs</text><text x="${(xe + 8).toFixed(1)}" y="${y + bh / 2 + 18}" style="fill:${c.ink2};font-size:11px">δ = ${f2(sp.delta)}</text>`;
+        else s += `<text x="${(xe + 8).toFixed(1)}" y="${y + bh / 2 + 4}" style="fill:${c.ink};font-size:11px">${us(sp.tot)} µs</text><text x="${(xe + 8).toFixed(1)}" y="${y + bh / 2 + 18}" style="fill:${c.ink2};font-size:11px">overhead / maxima = ${f2(sp.delta)}</text>`;
       });
       const legend = `<div class="mlegend">${TERMS.map(([k, lab, fn, op, plus]) => `<span><svg width="12" height="10" aria-hidden="true"><rect x="0" y="1" width="11" height="8" rx="1.5" fill="${plus ? `url(#bdr-terms-${k})` : fn()}" fill-opacity="${plus ? 1 : op}"/></svg>${lab}</span>`).join('')}</div>`;
       pic.innerHTML = `${s}</svg>${legend}`;

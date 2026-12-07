@@ -1,4 +1,4 @@
-"""The complete roofline of Part 5 (Proposition 10) at the measured points: writes _roofline/complete-data.json.
+"""The complete roofline of Part 5 (Definition 6) at the measured points: writes _roofline/complete-data.json.
 
 Run with roofscope's environment (it imports roofscope's cost model and the book campaign's data):
     cd ~/code/roofscope-library && .venv/bin/python -I ~/code/vdeborto.github.io/bin/roofline_complete.py

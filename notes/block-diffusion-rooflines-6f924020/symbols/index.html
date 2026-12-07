@@ -15,7 +15,7 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=c57c012ce0"></script>
 <script defer src="/assets/roofline/figures.js?v=2ad061e402"></script>
-<script defer src="/assets/roofline/symbols.js?v=afe237181f"></script>
+<script defer src="/assets/roofline/symbols.js?v=fc0a28ab3d"></script>
 <script defer src="/assets/roofline/reading.js?v=fcc7517ade"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -150,8 +150,8 @@ sitemap: false
       <tr><td>\(t_{\mathrm{idle}}\)</td><td class="l">idle time per step, during which the GPU waits</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 3</a></td></tr>
       <tr><td>\(\eta^X,\ \eta_c\)</td><td class="l">efficiency: roofline time over measured time (1 means at the roofline)</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/#def7">Definition 7</a></td></tr>
       <tr><td>\(n^X\)</td><td class="l">tokens a step commits: <span class="nobr">\(B\)</span> for AR, <span class="nobr">\(Bb/\omega\)</span> for TD</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a></td></tr>
-      <tr><td>\(\Gamma_{\mathrm{meas}}\)</td><td class="l">measured gain: TD tokens per second over AR tokens per second</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#prop-ratio">Proposition 11</a></td></tr>
-      <tr><td>\(\Gamma_{\mathrm{roof}}\)</td><td class="l">roofline bound at the measured ceilings and routing</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#prop-ratio">Proposition 11</a></td></tr>
+      <tr><td>\(\Gamma_{\mathrm{meas}}\)</td><td class="l">measured gain: TD tokens per second over AR tokens per second</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Part 5</a></td></tr>
+      <tr><td>\(\Gamma_{\mathrm{roof}}\)</td><td class="l">roofline bound at the measured ceilings and routing</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Part 5</a></td></tr>
       <tr><td>\(U_{\mathrm{meas}}\)</td><td class="l">distinct experts per layer that a pass touches, measured</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/#def5">Definition 5</a></td></tr>
       <tr><td>\(U_{\mathrm{freq}}\)</td><td class="l">distinct experts predicted from the measured expert frequencies, tokens independent</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/#def5">Definition 5</a></td></tr>
       <tr><td>\(\rho_{\ell,e}\)</td><td class="l">probability that a token selects expert <span class="nobr">\(e\)</span> in layer <span class="nobr">\(\ell\)</span></td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/#def5">Definition 5</a></td></tr>
@@ -179,9 +179,7 @@ sitemap: false
       <tr><td>\(\bar\tau_c,\ \bar\tau\)</td><td class="l">complete roofline time of a component or of a step</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a></td></tr>
       <tr><td>\(\bar\eta_c,\ \bar\eta\)</td><td class="l">complete efficiency: complete roofline time over measured time</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/#def7">Definition 7</a></td></tr>
       <tr><td>\(Q^{+}_{\mathrm{H}}\)</td><td class="l">bytes of the vocabulary head's input activations, logits and probabilities and of the self-conditioning activations</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a></td></tr>
-      <tr><td>\(\tau^{\circ X},\ \tau^{+X}\)</td><td class="l">sum of the component rooflines of a step, and its overhead: the launch floor and added bytes of its complete roofline</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#prop-complete">Proposition 10</a></td></tr>
-      <tr><td>\(\delta^X\)</td><td class="l">overhead of a step over its component rooflines, <span class="nobr">\(\tau^{+X}/\tau^{\circ X}\)</span></td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#prop-complete">Proposition 10</a></td></tr>
-      <tr><td>\(\bar\Gamma,\ \Gamma^\circ\)</td><td class="l">gain under the complete roofline, and under the sum of the component rooflines</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#prop-complete">Proposition 10</a></td></tr>
+      <tr><td>\(\bar\Gamma\)</td><td class="l">complete gain: the gain under the complete roofline</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a></td></tr>
       <tr><td>\(p_{i,e}\)</td><td class="l">routing weight of expert <span class="nobr">\(e\)</span> for token <span class="nobr">\(i\)</span></td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernel-design/">Appendix C</a></td></tr>
       <tr><td>\(a_{i,e}\)</td><td class="l">activation of token <span class="nobr">\(i\)</span> in expert <span class="nobr">\(e\)</span></td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernel-design/">Appendix C</a></td></tr>
       <tr><td>\(W_g,\ W_u\)</td><td class="l">gate and up matrices of an expert</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernel-design/">Appendix C</a></td></tr>
