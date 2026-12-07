@@ -132,7 +132,7 @@ sitemap: false
   <p>These shares are estimates: the expert target was timed compute-bound at batch 32, whereas TD's experts are memory-bound at batch 4–8, and the dense GEMMs, which hold the largest share at batch 1 up to context 16k, have only the default target, so we propose no change for them.</p>
 
   <h3 id="kern-bound">The measured gain against the rooflines</h3>
-  <p><a class="xref" href="#figure-34">Figure 34</a> compares the gain measured with the new kernels, (d), with bound (c) of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/#figure-3">Figure 3</a> and with the complete gain \(\bar\Gamma\) of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a>. By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#prop-complete">Proposition 10</a>, each ratio of the measured gain to a bound is a ratio of step efficiencies, given in <a class="xref" href="#figure-35">Figure 35</a>.</p>
+  <p><a class="xref" href="#figure-34">Figure 34</a> compares the gain measured with the new kernels, (d), with bound (c) of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/#figure-3">Figure 3</a> and with the complete gain \(\bar\Gamma\) of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a>. By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#prop-ratio">Proposition 11</a>, each ratio of the measured gain to a bound is a ratio of step efficiencies, given in <a class="xref" href="#figure-35">Figure 35</a>.</p>
   <div class="bdr-fig pfig" id="fig-conc-maps">
     <div class="fig-k" id="figure-34">Figure 34 · interactive</div>
     <p class="fig-title">The measured gain exceeds bound (c) up to batch 4 and falls below it from batch 8 on, and the complete gain is 0.90–1.23 times the measured gain.</p>
@@ -145,7 +145,7 @@ sitemap: false
     <p class="fig-title">Under the empirical roofline, AR's step efficiency rises with the batch while TD's stays near half; under the complete roofline, both are flat.</p>
     <p class="fig-lede">Choose a roofline and a context; hover over or tap a batch to read the two efficiencies and their ratio.</p>
     <div data-mfig="eff"></div>
-    <p class="fig-cap">Step efficiency of each decoder (<a class="xref" href="#def7">Definition 7</a>), with the new kernels for TD, medians of three repeats, under the empirical or the complete roofline. The band between the curves is orange where TD's efficiency exceeds AR's, hence where the measured gain exceeds the roofline gain (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#prop-complete">Proposition 10</a>), and blue where it falls short. Logarithmic batch axis.</p>
+    <p class="fig-cap">Step efficiency of each decoder (<a class="xref" href="#def7">Definition 7</a>), with the new kernels for TD, medians of three repeats, under the empirical or the complete roofline. The band between the curves is orange where TD's efficiency exceeds AR's, hence where the measured gain exceeds the roofline gain (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#prop-ratio">Proposition 11</a>), and blue where it falls short. Logarithmic batch axis.</p>
   </div>
   
   <p>Two effects lower the measured gain relative to bound (c) as the batch grows:</p>
