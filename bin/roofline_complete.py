@@ -13,7 +13,7 @@ component rooflines exactly (checked below).
 
 Output:
   eta2c: per decoder, efficiency of each component, of the other kernels and of the step
-         under the complete roofline, vLLM's kernels (the grid of Figure 25);
+         under the complete roofline, vLLM's kernels (the grid of Figure 31);
   eta3c: the same with the kernels of Part 6 for TD;
   gains: per measured point, the gain under each rung of the ladder of Part 5, at datasheet rates and under
          independent routing (A3) up to bound (a): sum (Proposition 1 with one roofline per component at its own

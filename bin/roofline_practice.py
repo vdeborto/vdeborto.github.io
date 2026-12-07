@@ -1585,7 +1585,7 @@ def t_neff(d):
                 r.append(f"{neff:.1f}" if neff else "–")
         rows.append(r)
     return table("Table 3. Effective number of independent tokens per pass, \\(N_{\\mathrm{eff}}\\), the number of uniformly routed independent tokens that would touch the measured \\(U\\) (Definition 5). A TD pass holds \\(256B\\) positions, an AR step \\(B\\).",
-                 ["", "TD, 1k", "TD, 64k", "AR, 1k", "AR, 64k"], rows, fold="Figure 26")
+                 ["", "TD, 1k", "TD, 64k", "AR, 1k", "AR, 64k"], rows, fold="Figure 25")
 
 
 def t_prop1(d):
@@ -1813,7 +1813,7 @@ def blocks():
                     ""),
         "clock": fig("fig-eff-clock", "Figure 23", "Sustained runs of GEMMs lose more than just the clock.", "", fig_gemm_clock(d),
                      ""),
-        "launchfloor": fig("fig-eff-launch", "Figure 25", "The launch floor is most of AR's step at batch 1 and a small share of TD's.", "", fig_launch_floor(),
+        "launchfloor": fig("fig-eff-launch", "Figure 28", "The launch floor is most of AR's step at batch 1 and a small share of TD's.", "", fig_launch_floor(),
                            ""),
         "attnrate": fig("fig-eff-attnrate", "Figure 24", "The FlashAttention 4 letdown.", "", fig_attn_rate(d),
                         ""),
@@ -1821,13 +1821,13 @@ def blocks():
                      ""),
         "engine": fig("fig-eff-engine", "Figure 21", "Clock and power of AR and TD workloads.", "", fig_engine_power(d),
                       ""),
-        "routing": fig("fig-eff-routing", "Figure 26 · interactive", "Both decoders touch fewer experts than independent routing predicts.", "",
+        "routing": fig("fig-eff-routing", "Figure 25 · interactive", "Both decoders touch fewer experts than independent routing predicts.", "",
                        '<div data-mfig="routing"></div>',
                        ""),
-        "lorenz": fig("fig-eff-lorenz", "Figure 27 · interactive", "Expert concentration.", "Choose the batch and context.",
+        "lorenz": fig("fig-eff-lorenz", "Figure 26 · interactive", "Expert concentration.", "Choose the batch and context.",
                       '<div data-mfig="lorenz"></div>',
                       ""),
-        "ulaw": fig("fig-eff-ulaw", "Figure 28", "Fitted on 16 AR points, one curve of the effective token count follows the other 40 AR points and lies 6–12% above TD's canvases.", "Hover over a point to read its batch, canvas size and error.", fig_ulaw(),
+        "ulaw": fig("fig-eff-ulaw", "Figure 27", "Fitted on 16 AR points, one curve of the effective token count follows the other 40 AR points and lies 6–12% above TD's canvases.", "Hover over a point to read its batch, canvas size and error.", fig_ulaw(),
                     "AR points take the union of the experts of \\(b\\) consecutive decode steps of each sequence, \\(b = 1\\) to 96 at \\(B = 1\\) to 64, averaged over contexts 1k–64k. TD points are the runs whose canvases are at least 75% text-like, with vLLM's kernels and with ours. Mean relative error of the law: 2.5% on the fitting points, 5.3% on the other AR points, 8.6% on TD."),
         "terms": fig("fig-terms", "Figure 29 · interactive", "At batch 1, launches take two thirds of AR's complete roofline time and under a third of TD's.", "Choose the batch and the context; hover over or tap a term to read it for both decoders.",
                      '<div data-mfig="terms"></div>',
