@@ -44,23 +44,23 @@ sitemap: false
   </table></div>
 
   <h3 id="complete">Complete throughput gain</h3>
-  <p>A step is one forward pass; for TD, every quantity of a step is its mean over the \(\omega\) passes of a canvas.</p>
+<p>Let us start by giving the complete throughput gain.</p>
   <div class="box def widebox" id="def6">
-    <div class="bdr-title"><span class="tag">Definition 6</span>Complete roofline</div>
+    <div class="bdr-title"><span class="tag">Definition 6</span>Throughput gain</div>
     <p>For decoder \(X \in \{\mathrm{AR}, \mathrm{TD}\}\), let \(c\) range over the components of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 3</a>, where the vocabulary head \(\mathrm{H}\) includes the sampler and self-conditioning.</p>
     <h4>Ceilings and launches</h4>
     <div class="table-wrap"><table class="defs">
       <tbody>
         <tr><td>\(\hat\pi^{\mathrm{s}}_c\)</td><td class="l">sustained (s) compute ceiling of \(c\): that of FP8 GEMMs, BF16 GEMMs or attention (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>)</td></tr>
         <tr><td>\(\hat\beta^{\mathrm{s}}\)</td><td class="l">sustained bandwidth (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>)</td></tr>
-        <tr><td>\(\Lambda_c,\ \Lambda_{\mathrm{out}}\)</td><td class="l">kernel launches per step of \(c\) and of the other kernels, those outside the components</td></tr>
+        <tr><td>\(\Lambda_c,\ \Lambda_{\mathrm{out}}\)</td><td class="l">kernel launches per step of \(c\) and of the other kernels</td></tr>
         <tr><td>\(t_{\mathrm{launch}}\)</td><td class="l">launch floor per kernel (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>)</td></tr>
       </tbody>
     </table></div>
     <h4>Work per step</h4>
     <div class="table-wrap"><table class="defs">
       <tbody>
-        <tr><td>\(F_c,\ Q_c\)</td><td class="l">FLOPs and bytes per step of \(c\) at \(U_{\mathrm{exp}}(B, b)\) experts per MoE layer for TD and \(U_{\mathrm{exp}}(B, 1)\) for AR, without activation, logit or probability bytes</td></tr>
+        <tr><td>\(F_c,\ Q_c\)</td><td class="l">FLOPs and bytes per step of \(c\) where we use \(U_{\mathrm{exp}}(B, b)\) experts per MoE layer for TD and \(U_{\mathrm{exp}}(B, 1)\) for AR, without activation, logit or probability bytes</td></tr>
         <tr><td>\(Q_{\mathrm{act}}\)</td><td class="l">activation bytes of a step (<a class="xref" href="#act-bytes">Remark 2</a>)</td></tr>
         <tr><td>\(Q^{+}_c\)</td><td class="l">for \(c = \mathrm{H}\), bytes of the vocabulary head's input activations, logits and probabilities and of the self-conditioning activations; 0 for every other component</td></tr>
         <tr><td>\(n^X\)</td><td class="l">tokens that \(X\) commits per step on average: \(B\) for AR and \(Bb/\omega\) for TD</td></tr>
@@ -99,7 +99,7 @@ sitemap: false
     <p class="fig-cap">Complete roofline time per generated token (<a class="xref" href="#def6">Definition 6</a>), in µs, with vLLM's launch counts, FP8 weights and the routing law, at the measured points of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 3</a>. Solid: the maxima \(\max(F_c/\hat\pi^{\mathrm{s}}_c,\ Q_c/\hat\beta^{\mathrm{s}})\) of the components; hatched: the overhead, the launches and the bytes outside the maxima. The self-conditioning segment is the increase of the vocabulary head's maximum due to self-conditioning. The scale changes with the point.</p>
   </div>
 
-  <h3 id="eff-bound">From Proposition 1 to the complete gain</h3>
+  <h3 id="eff-bound">From theoretical to complete gains</h3>
   <p><a class="xref" href="#figure-30">Figure 30</a> compares each bound with the measured gain at each measured point of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 3</a>. The effect of an item depends on the order: for instance, the launch floor, added before the sustained ceilings, weighs more than it would after them.</p>
   <div class="bdr-fig pfig" id="fig-gain-ladder">
     <div class="fig-k" id="figure-30">Figure 30 · interactive</div>
