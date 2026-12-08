@@ -644,3 +644,17 @@ html { scroll-behavior: smooth; }
 /* The calligraphic I of the intensity in figure labels and readouts: MathJax's own calligraphic font,
    declared here so that figures drawn before MathJax loads it still use the same glyph. */
 @font-face { font-family: MJXTEX-C; src: url("https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2/MathJax_Calligraphic-Regular.woff") format("woff"); font-display: swap; }
+
+/* Remark 2: the terms of the activation count a_ell boxed and labelled by the part of the layer that moves them,
+   in the component colours of Figure 32 (STACK_COMPS in measured.js); attention is window or global by layer */
+.bdr .eq-groups { --g-res: var(--bdr-muted); --g-attn: var(--bdr-ink-2); --g-win: var(--bdr-int-mem); --g-glob: var(--bdr-ar);
+  --g-dense: var(--bdr-int-comp); --g-exp: var(--bdr-td); --g-rt: var(--bdr-int-comp); }
+.bdr .eq-groups mjx-container [class*="grp-"] { border: 1.5px solid var(--g); border-radius: 4px; padding: 1px 2px; }
+.bdr .eq-groups mjx-container [class*="lab-"] { color: var(--g); }
+.bdr .eq-groups mjx-container .grp-res, .bdr .eq-groups mjx-container .lab-res { --g: var(--g-res); }
+.bdr .eq-groups mjx-container .grp-attn, .bdr .eq-groups mjx-container .lab-attn { --g: var(--g-attn); }
+.bdr .eq-groups mjx-container .lab-win { --g: var(--g-win); }
+.bdr .eq-groups mjx-container .lab-glob { --g: var(--g-glob); }
+.bdr .eq-groups mjx-container .grp-dense, .bdr .eq-groups mjx-container .lab-dense { --g: var(--g-dense); }
+.bdr .eq-groups mjx-container .grp-exp, .bdr .eq-groups mjx-container .lab-exp { --g: var(--g-exp); }
+.bdr .eq-groups mjx-container .grp-rt, .bdr .eq-groups mjx-container .lab-rt { --g: var(--g-rt); }

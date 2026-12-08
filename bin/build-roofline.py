@@ -694,7 +694,7 @@ def practice_json(slug=None):
            "routing": {m: {k: {kk: v[kk] for kk in ("N", "uni", "pop", "meas", "meas_lo", "meas_hi", "neff")} | {"exp": comp["routing"][m][k.split(",")[0]]} for k, v in d["routing"][m].items()} for m in d["routing"]}}
     if slug in (None, "bound"):  # the complete roofline of a step, term by term (Part 5)
         out["terms"] = comp["breakdown"]
-    if slug in (None, "kernels"):  # complete efficiencies with the new kernels, for the roofline switch of Figure 35 (Part 6)
+    if slug in (None, "kernels"):  # complete efficiencies with the new kernels, kept for the Part 6 figures
         out["eta3c"] = comp["eta3c"]
     if slug == "effective":
         out["lorenz"] = {m: {k: {"mean": v["mean"][:65], "sd": v["sd"][:65]} for k, v in d["lorenz"][m].items()} for m in d["lorenz"]}

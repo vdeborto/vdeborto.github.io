@@ -881,7 +881,7 @@
     const { ctl, pic, out } = frame(root);
     ctl.append(seg('decoder', [['td', 'TD, vLLM kernels'], ['ar', 'AR']], st.m, (v) => { st.m = v; draw(); }));
     if (src2) ctl.append(seg('roofline', [[src1, 'empirical (Part 4)'], [src2, 'complete (Definition 6)']], src, (v) => { src = v; draw(); }));
-    const complete = () => src !== src1;
+    const complete = () => root.dataset.roof === 'complete' || src !== src1;  // data-roof="complete": one source, the complete efficiencies
     const panels = () => (complete() ? [...EGRID_PANELS.slice(0, 5), ['outside', 'other kernels'], EGRID_PANELS[5]] : EGRID_PANELS);
     function renderReadout() {
       const [B, C] = st.sel, row = (D[src][st.m] || {})[key(B, C)];
@@ -912,7 +912,7 @@
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Efficiency heatmap across batch and context for each component (${st.m.toUpperCase()})">`;
       // colorbar legend
       const cbW = 150, cbH = 9, cbX = W - padR - cbW, cbY = 8;
-      s += `<text x="4" y="16" class="ink">${complete() ? 'efficiency η̄ = complete roofline / measured time' : 'efficiency η = roofline / measured time'}</text>`;
+      s += `<text x="4" y="16" class="ink">${complete() ? (narrow ? 'η̄ = complete roofline / time' : 'efficiency η̄ = complete roofline / measured time') : (narrow ? 'η = roofline / time' : 'efficiency η = roofline / measured time')}</text>`;
       const nStops = 24;
       for (let i = 0; i < nStops; i++) {
         const v = 0.15 + (i / (nStops - 1)) * 0.75;
@@ -972,8 +972,7 @@
 
   // ---------------------------------------------------------------- Part 5: the complete roofline of a step, term by term
   // Per generated token, in microseconds (bin/roofline_complete.py, breakdown): the sustained roofline max of each
-  // component, then the two terms outside the maxima (activation and logit bytes, launches), whose sum over the
-  // maxima is the overhead ratio delta.
+  // component, then the two terms outside the maxima (activation and logit bytes, launches), drawn as the overhead.
   const TERMS = [
     ['experts', 'experts', () => css('--bdr-td') || '#b8582e', 0.92, 0],
     ['dense', 'dense GEMMs & router', () => css('--bdr-int-comp') || '#5a4fa0', 0.88, 0],
@@ -999,7 +998,7 @@
       cSeg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.textContent === kc(st.C))));
     }
     const us = (v) => (v >= 100 ? Math.round(v).toLocaleString('en') : v.toFixed(1));
-    const split = (r) => { const plus = r.act + r.launch, tot = TERMS.reduce((a, [k]) => a + r[k], 0); return { tot, plus, base: tot - plus, delta: plus / (tot - plus) }; };
+    const split = (r) => { const plus = r.act + r.launch, tot = TERMS.reduce((a, [k]) => a + r[k], 0); return { tot, plus, base: tot - plus }; };
     function ticksFor(vmax) {
       const raw = vmax / 4, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((m) => m * p10).find((s) => s >= raw);
       const ticks = []; for (let v = 0; v <= vmax + 1e-9; v += step) ticks.push(v);
@@ -1011,8 +1010,7 @@
         const sw = `<span style="display:inline-block;width:8px;height:8px;border-radius:1.5px;background:${fn()};opacity:${op};margin-right:6px;vertical-align:baseline"></span>`;
         return [`${sw}${lab}`, `AR ${r.ar[k] > 0 ? us(r.ar[k]) : '–'} · TD ${us(r.td[k])} µs/token`, st.hover === k ? 'hi' : ''];
       });
-      rows.push(['overhead / maxima', `AR ${f2(a.delta)} · TD ${f2(d.delta)}`, '']);
-      out.innerHTML = ro(`B = ${st.B}, C = ${kc(st.C)}: complete gain ${f2(a.tot / d.tot)}; from the maxima alone, ${f2(a.base / d.base)}`, rows);
+      out.innerHTML = ro(`B = ${st.B}, C = ${kc(st.C)}: complete gain ${f2(a.tot / d.tot)}`, rows);
     }
     function draw() {
       const c = colors(), W = widthOf(pic), narrow = W < 520;
@@ -1040,15 +1038,14 @@
           s += `<g class="tm-seg" data-k="${k}" style="cursor:pointer"><rect x="${x0.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${bh}" fill="${plus ? `url(#bdr-terms-${k})` : fn()}" fill-opacity="${plus ? 1 : op}" stroke="${isH ? c.ink : c.bg}" stroke-width="${isH ? 1.8 : 0.8}"><title>${lab}: ${us(v)} µs per token</title></rect></g>`;
           acc += v;
         }
-        // brackets: the maxima and the overhead outside them
+        // bracket: the overhead, the terms outside the components' maxima
         const xb = X(sp.base), xe = X(sp.tot), yb = y - 7;
         const br = (x0, x1, lab) => `<path d="M${(x0 + 1).toFixed(1)} ${yb + 4} V${yb} H${(x1 - 1).toFixed(1)} V${yb + 4}" fill="none" stroke="${c.ink2}" stroke-width="1"/>` +
           (x1 - x0 > 7.5 * lab.length + 6 ? `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${yb - 4}" text-anchor="middle" style="fill:${c.ink};font-size:13px">${lab}</text>` : '');
-        s += br(ml, xb, 'maxima');
         s += br(xb, xe, 'overhead');
-        const lbl = `${us(sp.tot)} µs · overhead / maxima = ${f2(sp.delta)}`;
+        const lbl = `${us(sp.tot)} µs`;
         if (narrow) s += `<text x="${(W - mr).toFixed(1)}" y="${y + bh + 15}" text-anchor="end" style="fill:${c.ink};font-size:11px">${lbl}</text>`;
-        else s += `<text x="${(xe + 8).toFixed(1)}" y="${y + bh / 2 + 4}" style="fill:${c.ink};font-size:11px">${us(sp.tot)} µs</text><text x="${(xe + 8).toFixed(1)}" y="${y + bh / 2 + 18}" style="fill:${c.ink2};font-size:11px">overhead / maxima = ${f2(sp.delta)}</text>`;
+        else s += `<text x="${(xe + 8).toFixed(1)}" y="${y + bh / 2 + 4}" style="fill:${c.ink};font-size:11px">${us(sp.tot)} µs</text>`;
       });
       const legend = `<div class="mlegend">${TERMS.map(([k, lab, fn, op, plus]) => `<span><svg width="12" height="10" aria-hidden="true"><rect x="0" y="1" width="11" height="8" rx="1.5" fill="${plus ? `url(#bdr-terms-${k})` : fn()}" fill-opacity="${plus ? 1 : op}"/></svg>${lab}</span>`).join('')}</div>`;
       pic.innerHTML = `${s}</svg>${legend}`;
@@ -1076,7 +1073,15 @@
     ['floor', 'launch floor', 'floor', '+ launch floor'],
     ['h', 'sustained ceilings', 'sustained', '+ sustained ceilings: complete gain'],
     ['measured2', 'measured, vLLM kernels', 'measured', 'measured with vLLM kernels'],
+  ].map((r) => [...r, r[0] === 'measured2' ? null : 'measured2']);
+  // Part 6: the complete and the measured gain with each set of kernels; each complete panel is compared with the measured one beside it.
+  const GKERN = [
+    ['h', "complete, vLLM's kernels", 'complete, vLLM', "complete gain Γ̄, vLLM's kernels", 'measured2'],
+    ['measured2', "measured, vLLM's kernels", 'measured, vLLM', "measured gain, vLLM's kernels", null],
+    ['pred', 'complete, new kernels', 'complete, new', 'complete gain Γ̄, new kernels', 'measured'],
+    ['measured', 'measured, new kernels', 'measured, new', 'measured gain, new kernels', null],
   ];
+  const GPANELS = { ladder: GLADDER, kernels: GKERN };
   function ratioStyle(r, dark) {
     const under = hexToRgb(dark ? '#6a5a9a' : '#7d68b3'), mid = hexToRgb(dark ? '#4c4536' : '#f1ead9'), over = hexToRgb(dark ? '#9e3b33' : '#c95544');
     const x = Math.max(-1, Math.min(1, Math.log2(r) / 1.5));  // full colour at a factor of 2.8 either way
@@ -1087,30 +1092,33 @@
   function mGainGrid(root) {
     const st = { sel: [8, 16384] };
     const { pic, out } = frame(root);
-    const meas = (B, C) => (D.gains[key(B, C)] || {}).measured2;
-    const err = (k) => {
-      const rs = Object.values(D.gains).filter((r) => r.measured2 != null && r[k] != null).map((r) => Math.abs(r[k] / r.measured2 - 1));
+    const P = GPANELS[root.dataset.panels || 'ladder'], two = P.length === 4;
+    const meas = (B, C, ref) => (D.gains[key(B, C)] || {})[ref];
+    const err = (k, ref) => {
+      const rs = Object.values(D.gains).filter((r) => r[ref] != null && r[k] != null).map((r) => Math.abs(r[k] / r[ref] - 1));
       return rs.reduce((a, x) => a + x, 0) / rs.length;
     };
-    const ERR = Object.fromEntries(GLADDER.map(([k]) => [k, err(k)]));
+    const ERR = Object.fromEntries(P.filter((p) => p[4]).map(([k, , , , ref]) => [k, err(k, ref)]));
     function renderReadout() {
-      const [B, C] = st.sel, m = meas(B, C);
-      out.innerHTML = ro(`B = ${B}, C = ${kc(C)}: gain, and ratio to the measured gain`, GLADDER.map(([k, , , long]) => {
-        const v = (D.gains[key(B, C)] || {})[k];
-        return [long, k === 'measured2' ? `${f2(v)}×` : `${f2(v)}× (${f2(v / m)} of measured)`, k === 'measured2' ? 'meas' : k === 'h' ? 'hi' : ''];
-      }));
+      const [B, C] = st.sel, g = D.gains[key(B, C)] || {};
+      const rows = P.map(([k, , , long, ref]) => {
+        const v = g[k];
+        return [long, !ref ? `${f2(v)}×` : `${f2(v)}× (${f2(v / g[ref])} of measured)`, !ref ? 'meas' : k === 'h' || k === 'pred' ? 'hi' : ''];
+      });
+      if (two && g.measured != null && g.measured2 != null) rows.push(["measured gain, new kernels over vLLM's", `${f2(g.measured / g.measured2)}`, '']);
+      out.innerHTML = ro(`B = ${B}, C = ${kc(C)}: gain, and ratio to the measured gain`, rows);
     }
     function draw() {
       const c = colors(), W = widthOf(pic), narrow = W < 540;
       const bgRgb = hexToRgb(c.bg.startsWith('#') ? c.bg : '#f6f4ef');
       const dark = (0.299 * bgRgb[0] + 0.587 * bgRgb[1] + 0.114 * bgRgb[2]) / 255 < 0.5;
-      const ncols = narrow ? 2 : 3, nrows = Math.ceil(GLADDER.length / ncols);
+      const ncols = two || narrow ? 2 : 3, nrows = Math.ceil(P.length / ncols);
       const ylw = 44, colGap = 14, rowGap = 36, padR = 6, topBar = 34, RB = [...Bs].reverse();  // context across, batch up
       const pw = (W - ylw - (ncols - 1) * colGap - padR) / ncols, cw = pw / Cs.length, ch = 20, ph = ch * RB.length, headH = 18;
       const H = topBar + nrows * (headH + ph) + (nrows - 1) * rowGap + 36;
-      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gain of TD over AR at each measured batch and context, from Proposition 1 to the complete gain and the measurement, coloured by the ratio to the measured gain">`;
+      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${two ? 'Complete and measured gain of TD over AR at each measured batch and context, with vLLM\'s kernels and with the new ones' : 'Gain of TD over AR at each measured batch and context, from Proposition 1 to the complete gain and the measurement'}, coloured by the ratio to the measured gain">`;
       const tiny = cw < 25, cbW = tiny ? 84 : narrow ? 110 : 150, cbH = 9, cbX = W - padR - cbW, cbY = 8;
-      s += `<text x="4" y="16" class="ink">${tiny || narrow ? 'colour: gain ÷ measured' : 'gain TD / AR; colour: gain over measured gain'}</text>`;
+      s += `<text x="4" y="16" class="ink">${tiny || narrow ? 'colour: gain ÷ measured' : ''}</text>`;
       for (let i = 0; i < 24; i++) {
         const r = 2 ** (-1.5 + (3 * i) / 23);
         s += `<rect x="${(cbX + (i / 24) * cbW).toFixed(1)}" y="${cbY}" width="${(cbW / 24 + 0.6).toFixed(1)}" height="${cbH}" fill="${ratioStyle(r, dark).bg}"/>`;
@@ -1118,17 +1126,17 @@
       s += `<rect x="${cbX}" y="${cbY}" width="${cbW}" height="${cbH}" fill="none" stroke="${c.rule}"/>`;
       const tk = (r) => cbX + ((Math.log2(r) + 1.5) / 3) * cbW;
       for (const [r, t] of [[0.5, '½'], [1, '1'], [2, '2']]) s += `<text x="${tk(r).toFixed(1)}" y="${cbY + 20}" text-anchor="middle" style="fill:${c.muted};font-size:9.5px">${t}</text>`;
-      GLADDER.forEach(([k, title, short], idx) => {
+      P.forEach(([k, title, short, , ref], idx) => {
         const gc = idx % ncols, gr = Math.floor(idx / ncols);
         const px = ylw + gc * (pw + colGap), py = topBar + gr * (headH + ph + rowGap) + headH;
-        const isMeas = k === 'measured2';
+        const isMeas = !ref;
         s += `<text x="${px}" y="${py - 6}" style="fill:${isMeas ? c.meas : c.ink};font-weight:600;font-size:11px">${narrow ? short : title}</text>`;
         if (!isMeas) s += `<text x="${(px + pw).toFixed(1)}" y="${py - 6}" text-anchor="end" style="fill:${c.muted};font-size:9.5px">${Math.round(100 * ERR[k])}%</text>`;
         RB.forEach((B, ri) => {
           const y = py + ri * ch;
           if (gc === 0) s += `<text x="${px - 6}" y="${(y + ch / 2 + 3.5).toFixed(1)}" text-anchor="end" style="fill:${c.muted};font-size:10px">${B}</text>`;
           Cs.forEach((C, ci) => {
-            const x = px + ci * cw, v = (D.gains[key(B, C)] || {})[k], m = meas(B, C);
+            const x = px + ci * cw, v = (D.gains[key(B, C)] || {})[k], m = meas(B, C, ref || k);
             const box = `x="${(x + 0.8).toFixed(1)}" y="${(y + 0.8).toFixed(1)}" width="${(cw - 1.6).toFixed(1)}" height="${(ch - 1.6).toFixed(1)}" rx="2"`;
             if (v == null || m == null) {
               s += `<rect ${box} fill="${c.surface}" stroke="${c.rule}" stroke-dasharray="2 2"/><text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 3.5).toFixed(1)}" text-anchor="middle" style="fill:${c.muted};font-size:9.5px">–</text>`;

@@ -58,8 +58,6 @@ window.BDR_SYMBOLS = [
   ["n_\\{?I", "n_{I,\\ell}", "heads of the indexer of sparse layer <span class=\"nobr\">\\(\\ell\\),</span> <span class=\"nobr\">\\(n_I\\)</span> when the layer is clear (8)", "T"],
   ["[hs]_\\{?I", "h_{I,\\ell},\\ s_I", "head dimension of the indexer of sparse layer <span class=\"nobr\">\\(\\ell\\)</span> <span class=\"nobr\">(\\(h_I\\)</span> when the layer is clear) and bytes per element of its keys (128, 1 in FP8)", "T"],
   ["\\\\bar\\\\Gamma", "\\bar\\Gamma", "complete gain: the gain under the complete roofline", ""],
-  ["\\\\Gamma_\\{\\\\mathrm\\{meas\\}\\}", "\\Gamma_{\\mathrm{meas}}", "measured gain: TD tokens per second over AR tokens per second", ""],
-  ["\\\\Gamma_\\{\\\\mathrm\\{roof\\}\\}", "\\Gamma_{\\mathrm{roof}}", "roofline bound at the measured ceilings and routing", ""],
   ["\\\\tau_c", "\\tau_c", "empirical roofline time of a component <span class=\"nobr\">\\(c\\):</span> <span class=\"nobr\">\\(\\max(F_c/\\hat\\pi_c,\\ Q_c/\\hat\\beta)\\)</span>", "P"],
   ["(?<!\\\\bar)\\\\tau(?!_c|\\^\\{(\\\\circ|\\+))", "\\tau", "empirical roofline time of a step of decoder <span class=\"nobr\">\\(X\\)</span> <span class=\"nobr\">(\\(\\class{mj-ar}{\\tau^{\\mathrm{AR}}}\\),</span> <span class=\"nobr\">\\(\\class{mj-td}{\\tau^{\\mathrm{TD}}}\\)):</span> the sum <span class=\"nobr\">\\(\\sum_c \\tau_c\\)</span> over its components", "P"],
   ["\\\\bar\\\\tau", "\\bar\\tau_c,\\ \\bar\\tau", "complete roofline time of a component or of a step", "P"],
