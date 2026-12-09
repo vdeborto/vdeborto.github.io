@@ -310,7 +310,7 @@
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=c57c012ce0"></script>
 <script defer src="/assets/roofline/figures.js?v=2ad061e402"></script>
-<script defer src="/assets/roofline/symbols.js?v=b59cba2de7"></script>
+<script defer src="/assets/roofline/symbols.js?v=ff2d1f605d"></script>
 <script defer src="/assets/roofline/reading.js?v=fcc7517ade"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -798,11 +798,6 @@
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a></td>
 </tr>
       <tr>
-<td>\(\tau^X\)</td>
-<td class="l">empirical roofline time of a step of decoder <span class="nobr">\(X\)</span> <span class="nobr">(\(\class{mj-ar}{\tau^{\mathrm{AR}}}\),</span> <span class="nobr">\(\class{mj-td}{\tau^{\mathrm{TD}}}\)):</span> the sum <span class="nobr">\(\sum_c \tau_c\)</span> over its components</td>
-<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/#def7">Definition 7</a></td>
-</tr>
-      <tr>
 <td>\(t^X\)</td>
 <td class="l">measured time of a step of decoder <span class="nobr">\(X\),</span> written <span class="nobr">\(t\)</span> when the decoder is clear</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/#def7">Definition 7</a></td>
@@ -823,8 +818,8 @@
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 3</a></td>
 </tr>
       <tr>
-<td>\(\eta^X,\ \eta_c\)</td>
-<td class="l">efficiency: roofline time over measured time (1 means at the roofline)</td>
+<td>\(\eta^\star_c\)</td>
+<td class="l">target efficiency of component <span class="nobr">\(c\)</span> against its complete roofline</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/#def7">Definition 7</a></td>
 </tr>
       <tr>
@@ -962,7 +957,7 @@
 </tr>
       <tr>
 <td>\(\bar\tau_c,\ \bar\tau\)</td>
-<td class="l">complete roofline time of a component or of a step</td>
+<td class="l">complete roofline time of a component, of the other kernels <span class="nobr">(\(c = \mathrm{out}\))</span> or of a step</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a></td>
 </tr>
       <tr>
@@ -1044,7 +1039,7 @@
 
   
   
-    Last updated: December 08, 2026.
+    Last updated: December 09, 2026.
   
 
     </div>

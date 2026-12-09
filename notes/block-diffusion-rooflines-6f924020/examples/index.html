@@ -310,7 +310,7 @@
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=c57c012ce0"></script>
 <script defer src="/assets/roofline/figures.js?v=2ad061e402"></script>
-<script defer src="/assets/roofline/symbols.js?v=b59cba2de7"></script>
+<script defer src="/assets/roofline/symbols.js?v=ff2d1f605d"></script>
 <script defer src="/assets/roofline/reading.js?v=fcc7517ade"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -991,7 +991,7 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
     <li>
 <p><b>Large batch.</b> At TD's batch 64 (\(b = 256\)), \(N_{\mathrm{eff}} = 64 \cdot 117.8 = 7{,}535\) and \(\rho_{(128)} = 2.29 \times 10^{-4}\). What does \(U_{\mathrm{exp}}(64, 256)\) predict, how does it compare with the clean measured count (116.7), and why does the gap not change the complete roofline \(\bar\Gamma\)?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>The least popular expert is touched with probability \(1 - (1 - 2.29 \times 10^{-4})^{7{,}535} \approx 1 - e^{-1.72} = 0.82\), and the full sum gives \(U_{\mathrm{exp}}(64, 256) = 126.7\), about 8.6% above the clean measured 116.7 (because about 11 experts per layer are nearly inactive, with \(\rho_{\ell,e} \lt 10^{-4}\)). At \(B = 64\), however, TD's MoE layer is already compute-bound (\(F_{\mathrm{expert}}/\hat\pi^{\mathrm{s}}_{\mathrm{FP8}} \gt Q_{\mathrm{expert}}/\hat\beta\)), so its roofline time depends on \(Bb k\) rather than \(U\).</p></details>
+        <p>The least popular expert is touched with probability \(1 - (1 - 2.29 \times 10^{-4})^{7{,}535} \approx 1 - e^{-1.72} = 0.82\), and the full sum gives \(U_{\mathrm{exp}}(64, 256) = 126.7\), about 8.6% above the clean measured 116.7 (because about 11 experts per layer are nearly inactive, with \(\rho_{\ell,e} \lt 10^{-4}\)). At \(B = 64\), however, TD's MoE layer is already compute-bound (\(F_{\mathrm{expert}}/\hat\pi^{\mathrm{s}}_{\mathrm{FP8}} \gt Q_{\mathrm{expert}}/\hat\beta^{\mathrm{s}}\)), so its roofline time depends on \(Bb k\) rather than \(U\).</p></details>
 </li>
   </ol>
 
@@ -1043,7 +1043,7 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
 
   
   
-    Last updated: December 08, 2026.
+    Last updated: December 09, 2026.
   
 
     </div>
