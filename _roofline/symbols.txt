@@ -482,14 +482,6 @@ C^X_{\mathrm{attn}}(B, x)
   rank: 540
   scope: P
 
-\tau^X
-  what: empirical roofline time of a step of decoder \(X\) (\(\tau^{\mathrm{AR}}\), \(\tau^{\mathrm{TD}}\)): the sum \(\sum_c \tau_c\) over its components
-  in: Definition 7
-  key: \tau
-  match: (?<!\\bar)\\tau(?!_c|\^\{(\\circ|\+))
-  rank: 541
-  scope: P
-
 t^X
   what: measured time of a step of decoder \(X\), written \(t\) when the decoder is clear
   in: Definition 7
@@ -517,11 +509,11 @@ t_{\mathrm{idle}}
   rank: 583
   scope: P
 
-\eta^X,\ \eta_c
-  what: efficiency: roofline time over measured time (1 means at the roofline)
+\eta^\star_c
+  what: target efficiency of component \(c\) against its complete roofline
   in: Definition 7
   key: \eta
-  match: \\eta
+  match: \\eta\^\\star
   rank: 570
 
 n^X
@@ -697,7 +689,7 @@ Q_{\mathrm{act}}
   rank: 559
 
 \bar\tau_c,\ \bar\tau
-  what: complete roofline time of a component or of a step
+  what: complete roofline time of a component, of the other kernels (\(c = \mathrm{out}\)) or of a step
   in: Definition 6
   match: \\bar\\tau
   rank: 542

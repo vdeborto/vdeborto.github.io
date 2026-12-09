@@ -601,12 +601,17 @@ def link_references(pages):
             where[("Part", int(ch[1]))] = (ch[0], None)
     ref = re.compile(r'\b(Figures?|Tables?|Propositions?|Definitions?|Corollary|Remarks?|Lemmas?|Parts?|Exercises?)((?:\s|&nbsp;)\d+(?:(?:\s*(?:–|,|and|or)\s*)\d+)*)')
     num = re.compile(r'\d+')
-    skip_open = re.compile(r'<(a|script|svg|style|caption|button|summary|title|h1|h2|h3|nav|pre)\b', re.I)
+    skip_open = re.compile(r'<(a|script|svg|style|button|title|h1|h2|h3|nav|pre)\b', re.I)
+    # a table caption or a folded card's header starts with its own label ("Table 4." or "Table 4:"),
+    # which stays plain; the references after it are linked
+    own_label = re.compile(r'^(\s*Table \d+[.:])')
     for slug, html in pages.items():
         parts = re.split(r'(<[^>]+>)', html)
         stack, out = [], []
+        label_next = False
         for part in parts:
             if part.startswith('<'):
+                label_next = bool(re.match(r'<(caption|summary)\b', part, re.I))
                 m = re.match(r'<(/?)([a-zA-Z][\w-]*)', part)
                 if m:
                     name = m.group(2).lower()
@@ -622,8 +627,15 @@ def link_references(pages):
                         stack.pop()
                 out.append(part)
                 continue
+            head = ""
+            if label_next and part.strip():
+                lm = own_label.match(part)
+                if lm:
+                    head, part = lm.group(1), part[lm.end():]
+                label_next = False
             if stack or not (ref.search(part) or ASSUME.search(part)):
-                out.append(part); continue
+                out.append(head + part); continue
+            out.append(head)
             def href_of(kind, n):
                 tgt = where.get((kind, n))
                 if tgt is None:
@@ -688,7 +700,7 @@ def practice_json(slug=None):
     p1 = json.loads((ROOT / "_roofline" / "prop1-data.json").read_text())
     out = {"Bs": d["Bs"], "Cs": d["Cs"],
            "gains": {k: {**{kk: v.get(kk) for kk in keep["gains"]}, **comp["gains"].get(k, {}), "p1": p1.get(k)} for k, v in d["gains"].items()},
-           "eta2": d["eta2"], "eta3": d["eta3"], "eta2c": comp["eta2c"], "share": d["share"], "recoverable": d["recoverable"],
+           "eta2": d["eta2"], "eta3": d["eta3"], "eta2c": comp["eta2c"], "share": d["share"], "recoverable": comp["recoverable"],
            "vs2": {"td": {k: {"ratio": v["ratio"]} for k, v in d["vs2"]["td"].items()}},
            "prop1": {k: {kk: v[kk] for kk in ("gain_ind", "gain_meas", "Pi_ind", "Pi_meas")} for k, v in d["prop1"]["fp8_empirical"]["pts"].items()},
            "routing": {m: {k: {kk: v[kk] for kk in ("N", "uni", "pop", "meas", "meas_lo", "meas_hi", "neff")} | {"exp": comp["routing"][m][k.split(",")[0]]} for k, v in d["routing"][m].items()} for m in d["routing"]}}
@@ -696,6 +708,7 @@ def practice_json(slug=None):
         out["terms"] = comp["breakdown"]
     if slug in (None, "kernels"):  # complete efficiencies with the new kernels, kept for the Part 6 figures
         out["eta3c"] = comp["eta3c"]
+        out["recoverable2"] = comp["recoverable2"]  # recoverable time with vLLM's kernels (Figure 32)
     if slug == "effective":
         out["lorenz"] = {m: {k: {"mean": v["mean"][:65], "sd": v["sd"][:65]} for k, v in d["lorenz"][m].items()} for m in d["lorenz"]}
     cleaned = clean(out)

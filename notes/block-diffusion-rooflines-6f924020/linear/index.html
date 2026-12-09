@@ -15,7 +15,7 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=c57c012ce0"></script>
 <script defer src="/assets/roofline/figures.js?v=2ad061e402"></script>
-<script defer src="/assets/roofline/symbols.js?v=b59cba2de7"></script>
+<script defer src="/assets/roofline/symbols.js?v=ff2d1f605d"></script>
 <script defer src="/assets/roofline/reading.js?v=fcc7517ade"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -159,7 +159,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     <p>The selection procedure is what hurts TD over AR, since for a canvas \(b\) we will request more cached tokens.</p>
   </details>
   <div class="table-wrap breakout"><table class="cls">
-    <caption id="table-1">Table 1. The attention part by kind of layer, per sequence. A TD pass reads each cached byte once for its \(b\) queries, except the tokens that a sparse layer selects, of which it reads the union of \(b\) selections, \(U_{C,m}(b)\) (Definition 1). A sparse layer's cost is a scan over the cache plus the selected tokens; its row is written for \(C \ge m\), and for \(C \lt m\) the selected tokens are the \(C\) cached ones.</caption>
+    <caption id="table-1">Table 1. The attention part by kind of layer, per sequence. A TD pass reads each cached byte once for its \(b\) queries, except the tokens that a sparse layer selects, of which it reads the union of \(b\) selections, \(U_{C,m}(b)\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definition 1</a>). A sparse layer's cost is a scan over the cache plus the selected tokens; its row is written for \(C \ge m\), and for \(C \lt m\) the selected tokens are the \(C\) cached ones.</caption>
     <thead><tr><th class="l">Layer</th><th class="l">FLOPs per query</th><th class="l">Bytes an AR step reads</th><th class="l">Bytes a TD pass reads</th><th class="l">\(\Pi_{\mathrm{attn}}\)</th></tr></thead>
     <tbody>
       <tr><td class="l">dense (global)</td><td class="l">\(\alpha_{\mathrm{G}} C\)</td><td class="l">\(\nu_{\mathrm{G}} C\)</td><td class="l">\(\nu_{\mathrm{G}} C\)</td><td class="l">1</td></tr>

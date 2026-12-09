@@ -3,7 +3,7 @@
 // page (#bdr-practice), itself exported from the campaign data by roofscope's pages/book/export.py.
 // Nothing is computed here beyond ratios of those values.
 //
-// Mounts on [data-mfig]: prop1, routing, lorenz, ladder (data-series="a,b,c" or "c,d"), eff, comp (data-src="eta2" or
+// Mounts on [data-mfig]: prop1, routing, lorenz, ladder (data-series="a,b,c,d"), eff, comp (data-src="eta2" or
 // "eta3"), breakdown, etagrid, terms and gaingrid (Part 5: a step term by term, the gain ladder), recover, vs2, chip (Part 6: the H200 and the two kernels).
 (function () {
   'use strict';
@@ -177,13 +177,13 @@
   // ---------------------------------------------------------------- the gain, from the book's bound to the measurement
   const LADDER = {
     a: { k: 'roof_ind_ds', label: '(a) datasheet rates,\nindependent routing', long: '(a) datasheet rates, independent routing', dash: '2 4', w: 1.8, col: 'muted' },
-    b: { k: 'roof_ind', label: '(b) empirical ceilings', long: '(b) empirical ceilings, independent routing', dash: '7 4', w: 1.8, col: 'muted' },
-    c: { k: 'roof', label: '(c) empirical ceilings,\nmeasured routing', long: '(c) empirical ceilings and measured routing', dash: '', w: 2.2, col: 'ink' },
-    d: { k: 'measured', label: '(d) measured', long: '(d) measured in vLLM', dash: '', w: 2.8, col: 'meas', dots: true },
+    b: { k: 'h', label: '(b) complete gain Γ̄', long: '(b) complete gain Γ̄ (Definition 6), vLLM\'s kernels', dash: '', w: 2.2, col: 'ink' },
+    c: { k: 'measured2', label: '(c) measured,\nvLLM\'s kernels', long: '(c) measured with vLLM\'s kernels', dash: '6 4', w: 2.4, col: 'meas', dots: true },
+    d: { k: 'measured', label: '(d) measured,\nnew kernels', long: '(d) measured with the new kernels of Part 6', dash: '', w: 2.8, col: 'meas', dots: true },
     m: { k: 'measured2', label: 'measured,\nvLLM kernels', long: 'measured with vLLM kernels', dash: '', w: 2.8, col: 'meas', dots: true },
     x: { k: 'pred', label: 'complete gain Γ̄,\nnew kernels', long: 'complete gain Γ̄ (Definition 6), new kernels', dash: '7 4', w: 2.2, col: 'ink', dots: true },
   };
-  const MEASURED = new Set(['d', 'm']);
+  const MEASURED = new Set(['c', 'd', 'm']);
   function mLadder(root) {
     const keys = (root.dataset.series || 'a,b,c,d').split(',');
     const st = { C: Cs[0] };
@@ -196,7 +196,7 @@
       const series = keys.map((k) => {
         const L = LADDER[k];
         return { label: L.label, color: c[L.col], labelColor: L.col === 'muted' ? c.ink2 : undefined, width: L.w, dash: L.dash,
-          dots: L.dots || k === 'c', bold: MEASURED.has(k) || k === 'c' || k === 'x',
+          dots: L.dots || k === 'b', bold: MEASURED.has(k) || k === 'b' || k === 'x',
           ys: Bs.map((B) => (D.gains[key(B, st.C)] || {})[L.k] ?? null) };
       });
       lineChart(pic, series, {
@@ -251,7 +251,7 @@
   // ---------------------------------------------------------------- efficiency of each component
   const COMPS = [['experts', 'experts'], ['attnG', 'global attention'], ['dense', 'dense GEMMs and router'], ['attnW', 'window attention'], ['head', 'head, sampler, self-cond.']];
   // target efficiency of each component, Definition 7
-  const TARGET = (dec, comp) => (comp === 'experts' ? (dec === 'td' ? 0.75 : 0.58) : comp === 'attnG' && dec === 'td' ? 0.61 : 0.8);
+  const TARGET = (dec, comp) => (comp === 'experts' ? (dec === 'td' ? 0.90 : 0.70) : comp === 'attnG' && dec === 'td' ? 0.72 : 0.8);
   function mComp(root) {
     const src0 = root.dataset.src || 'eta3';
     const st = { C: Cs[0], focus: 'experts', mode: src0 === 'eta2' ? 'td2' : 'td3' };
@@ -754,8 +754,12 @@
   }
   function mBreakdown(root) {
     if (!D.time2) return;
-    const st = { B: 16, sel: ['td', 16384] };
+    const st = { B: 16, sel: ['td', 16384], view: 'time' };
     const { ctl, pic, out } = frame(root);
+    // view 'rec': the recoverable time of Definition 7 (share of the step from bin/roofline_complete.py times the step time)
+    const R = D.recoverable2 || { td: {}, ar: {} };
+    const val = (m, C, row, k) => (st.view === 'rec' ? ((R[m][key(st.B, C)] || {})[k] || 0) * row.t : row[k] || 0);
+    ctl.append(seg('show', [['time', 'time'], ['rec', 'recoverable time']], st.view, (v) => { st.view = v; draw(); }));
     ctl.append(seg('batch B', Bs.map((B) => [B, String(B)]), st.B, (v) => {
       st.B = v;
       if (!D.time2[st.sel[0]][key(st.B, st.sel[1])]) st.sel = [st.sel[0], 16384];
@@ -766,13 +770,14 @@
     function renderReadout() {
       const [m, C] = st.sel, row = D.time2[m][key(st.B, C)], name = m === 'td' ? 'TD (DiffusionGemma)' : 'AR (Gemma 4)';
       if (!row) { out.innerHTML = ro(`${name}, B = ${st.B}, C = ${kc(C)}`, [['not measured', 'out of memory']]); return; }
-      const sc = tokScale(m, st.B), totTok = (row.t * 1e3) / sc, totStep = row.t * 1e3;
+      const sc = tokScale(m, st.B), tot = STACK_COMPS.reduce((a, [k]) => a + val(m, C, row, k), 0), totTok = (tot * 1e3) / sc, totStep = tot * 1e3;
       const items = STACK_COMPS.map(([k, lab, fn, op]) => {
-        const ms = (row[k] || 0) * 1e3, tok = ms / sc, sh = row.t > 0 ? (row[k] || 0) / row.t : 0;
+        const v = val(m, C, row, k), ms = v * 1e3, tok = ms / sc, sh = row.t > 0 ? v / row.t : 0;
         const sw = `<span style="display:inline-block;width:8px;height:8px;border-radius:1.5px;background:${fn()};opacity:${op};margin-right:6px;vertical-align:baseline"></span>`;
         return [`${sw}${lab}`, `${fmtMs(tok)} ms/tok · ${pc(sh)} (${ms.toFixed(1)} ms/step)`, ''];
       });
-      out.innerHTML = ro(`${name}, B = ${st.B}, C = ${kc(C)} — ${fmtMs(totTok)} ms/tok (${totStep.toFixed(1)} ms/step)`, items);
+      const what = st.view === 'rec' ? `recoverable ${fmtMs(totTok)} ms/tok, ${pc(tot / row.t)} of the step` : `${fmtMs(totTok)} ms/tok`;
+      out.innerHTML = ro(`${name}, B = ${st.B}, C = ${kc(C)} — ${what} (${totStep.toFixed(1)} ms/step)`, items);
     }
     function draw() {
       const c = colors(), W = widthOf(pic), narrow = W < 500;
@@ -782,7 +787,7 @@
         const sc = tokScale(m, st.B);
         for (const C of Cs) {
           const r = D.time2[m][key(st.B, C)];
-          if (r) ymax = Math.max(ymax, (r.t * 1e3) / sc);
+          if (r) ymax = Math.max(ymax, (STACK_COMPS.reduce((a, [k]) => a + val(m, C, r, k), 0) * 1e3) / sc);
         }
       }
       const { top, ticks, fmt } = niceTicks(ymax);
@@ -792,7 +797,7 @@
       const ph = narrow ? 176 : H - mt - mb;
       const pw = narrow ? W - ml - mr : (W - ml - mr - gapX) / 2;
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Time per generated token by component for TD and AR at batch ${st.B} across contexts">`;
-      s += `<text x="4" y="14" class="ink">ms per generated token (1 / throughput)</text>`;
+      s += `<text x="4" y="14" class="ink">${st.view === 'rec' ? 'recoverable ms per generated token (Definition 7)' : 'ms per generated token (1 / throughput)'}</text>`;
       panels.forEach(([m, title, tcol], pi) => {
         const px = narrow ? ml : ml + pi * (pw + gapX);
         const py0 = narrow ? mt + pi * (ph + 62) : mt;
@@ -820,11 +825,11 @@
           let acc = 0;
           s += `<g class="bk-bar" data-m="${m}" data-c="${C}" style="cursor:pointer">`;
           for (const p of pal) {
-            const val = ((row[p.k] || 0) * 1e3) / sc;
-            if (val <= 0) continue;
-            const yTop = Y(acc + val), yBot = Y(acc), h = Math.max(0.6, yBot - yTop);
-            s += `<rect x="${bx.toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${p.col}" fill-opacity="${p.op}"><title>${p.lab}: ${fmtMs(val)} ms/tok (${pc((row[p.k] || 0) / row.t)})</title></rect>`;
-            acc += val;
+            const v = val(m, C, row, p.k), tok = (v * 1e3) / sc;
+            if (tok <= 0) continue;
+            const yTop = Y(acc + tok), yBot = Y(acc), h = Math.max(0.6, yBot - yTop);
+            s += `<rect x="${bx.toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${p.col}" fill-opacity="${p.op}"><title>${p.lab}: ${st.view === 'rec' ? 'recoverable ' : ''}${fmtMs(tok)} ms/tok (${pc(v / row.t)} of the step)</title></rect>`;
+            acc += tok;
           }
           const yAll = Y(acc);
           if (isSel) s += `<rect x="${(bx - 2).toFixed(1)}" y="${(yAll - 2).toFixed(1)}" width="${(bw + 4).toFixed(1)}" height="${(py1 - yAll + 3).toFixed(1)}" rx="2" fill="none" stroke="${c.ink}" stroke-width="1.6"/>`;
@@ -879,13 +884,13 @@
     let src = src1;
     const st = { m: 'td', sel: [16, 16384] };
     const { ctl, pic, out } = frame(root);
-    ctl.append(seg('decoder', [['td', 'TD, vLLM kernels'], ['ar', 'AR']], st.m, (v) => { st.m = v; draw(); }));
+    ctl.append(seg('decoder', [['td', 'TD'], ['ar', 'AR']], st.m, (v) => { st.m = v; draw(); }));
     if (src2) ctl.append(seg('roofline', [[src1, 'empirical (Part 4)'], [src2, 'complete (Definition 6)']], src, (v) => { src = v; draw(); }));
     const complete = () => root.dataset.roof === 'complete' || src !== src1;  // data-roof="complete": one source, the complete efficiencies
     const panels = () => (complete() ? [...EGRID_PANELS.slice(0, 5), ['outside', 'other kernels'], EGRID_PANELS[5]] : EGRID_PANELS);
     function renderReadout() {
       const [B, C] = st.sel, row = (D[src][st.m] || {})[key(B, C)];
-      const name = st.m === 'td' ? 'TD, vLLM kernels' : 'AR';
+      const name = st.m === 'td' ? 'TD' : 'AR';
       if (!row) { out.innerHTML = ro(`${name}, B = ${B}, C = ${kc(C)}`, [['not measured', 'out of memory']]); return; }
       const stepMs = row.t != null ? ` (${(row.t * 1e3).toFixed(1)} ms/step)` : '';
       const items = [

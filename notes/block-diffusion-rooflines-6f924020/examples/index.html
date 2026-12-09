@@ -15,7 +15,7 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=c57c012ce0"></script>
 <script defer src="/assets/roofline/figures.js?v=2ad061e402"></script>
-<script defer src="/assets/roofline/symbols.js?v=b59cba2de7"></script>
+<script defer src="/assets/roofline/symbols.js?v=ff2d1f605d"></script>
 <script defer src="/assets/roofline/reading.js?v=fcc7517ade"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -573,7 +573,7 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
         <p>At \(b = 256\) and \(\xi = 0.86\), \(b_{\mathrm{eff}}(256) = 256^{0.86} = 117.8\), less than half the 256 positions of the canvas. Plugging \(N_{\mathrm{eff}} = 117.8\) into the sum yields \(U_{\mathrm{exp}}(1, 256) = 76.5\) (close to the clean measured mean of 74.8), against \(88.9\) with \(\xi = 1\) (exponential popularity alone, no within-canvas dependence) and \(128.0\) under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</p></details></li>
     <li><p><b>Large batch.</b> At TD's batch 64 (\(b = 256\)), \(N_{\mathrm{eff}} = 64 \cdot 117.8 = 7{,}535\) and \(\rho_{(128)} = 2.29 \times 10^{-4}\). What does \(U_{\mathrm{exp}}(64, 256)\) predict, how does it compare with the clean measured count (116.7), and why does the gap not change the complete roofline \(\bar\Gamma\)?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>The least popular expert is touched with probability \(1 - (1 - 2.29 \times 10^{-4})^{7{,}535} \approx 1 - e^{-1.72} = 0.82\), and the full sum gives \(U_{\mathrm{exp}}(64, 256) = 126.7\), about 8.6% above the clean measured 116.7 (because about 11 experts per layer are nearly inactive, with \(\rho_{\ell,e} \lt 10^{-4}\)). At \(B = 64\), however, TD's MoE layer is already compute-bound (\(F_{\mathrm{expert}}/\hat\pi^{\mathrm{s}}_{\mathrm{FP8}} \gt Q_{\mathrm{expert}}/\hat\beta\)), so its roofline time depends on \(Bb k\) rather than \(U\).</p></details></li>
+        <p>The least popular expert is touched with probability \(1 - (1 - 2.29 \times 10^{-4})^{7{,}535} \approx 1 - e^{-1.72} = 0.82\), and the full sum gives \(U_{\mathrm{exp}}(64, 256) = 126.7\), about 8.6% above the clean measured 116.7 (because about 11 experts per layer are nearly inactive, with \(\rho_{\ell,e} \lt 10^{-4}\)). At \(B = 64\), however, TD's MoE layer is already compute-bound (\(F_{\mathrm{expert}}/\hat\pi^{\mathrm{s}}_{\mathrm{FP8}} \gt Q_{\mathrm{expert}}/\hat\beta^{\mathrm{s}}\)), so its roofline time depends on \(Bb k\) rather than \(U\).</p></details></li>
   </ol>
 
 <section class="footnotes" aria-label="Notes"><h3 id="s-notes">Notes</h3><ol><li id="fn-sparse-constants"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definition 1</a> over the five layers, each with 16 query heads and K and V for 2 KV heads of dimension 512 in BF16, and DeepSeek-V3.2's indexer, 8 heads of dimension 128 with FP8 keys: \(\alpha_{\mathrm{S}} = 4 \cdot 16 \cdot 5 \cdot 512\), \(\nu_{\mathrm{S}} = 2 \cdot 5 \cdot 2 \cdot 2 \cdot 512\), \(\alpha_{\mathrm{I}} = 2 \cdot 5 \cdot 8 \cdot 128\) and \(\nu_{\mathrm{I}} = 5 \cdot 128\). <a href="#fnref-sparse-constants" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-3">The reference is BF16, which takes 2 bytes per value, hence the ratio. <a href="#fnref-3" class="fn-back" aria-label="Back to the text">↩</a></li></ol></section>

@@ -22,6 +22,9 @@ Output:
          routing law), act (+ activation and logit bytes), floor (+ launch floor), h (+ sustained ceilings: the
          complete roofline); and pred, the complete roofline with the kernels of Part 6;
   routing: per decoder and B, the experts per layer under the exponential-effective-canvas law;
+  recoverable: per decoder and point (TD with the kernels of Part 6), the recoverable share of the step of each
+         component, of the other kernels and of the idle time (Definition 7, complete roofline); recoverable2: the same
+         with vLLM's kernels (Figure 32); targets: eta*_c;
   launches, t0, gamma, xi: the constants.
 """
 import json
@@ -48,6 +51,19 @@ T0 = 3.0e-6  # s per kernel launch: the smallest kernels of the ceiling sweep ru
 GAMMA = 0.060
 XI = 0.86
 E, K, b = 128, 8, 256
+# Target efficiencies eta*_c of Definition 7 against the complete roofline. The reference kernels of Appendix C were
+# timed alone in bursts (CUDA-graph replays of 20 calls); in the engine, moe_ws and the pair kernel run at their burst
+# rates (Appendix C), so each target keeps its rate: eta* = (burst efficiency) x (burst ceiling) / (sustained ceiling).
+TARGET_BURST = {"td": {"experts": 0.746, "attnG": 0.612}, "ar": {"experts": 0.583}}  # roofscope results/k/*/targets.json
+TARGET_DEFAULT = 0.8
+
+
+def target(mode, name):
+    e = TARGET_BURST[mode].get(name)
+    if e is None:
+        return TARGET_DEFAULT
+    cls = "attnG" if name == "attnG" else "expert"
+    return e * pi(BURST, cls) / pi(SUST, cls)
 
 
 def u_exp(B, canvas):
@@ -170,7 +186,8 @@ def main():
         "td_stock": {k: (v if k not in ("head", "outside") else None) for k, v in launches("td", 1, "stock").items()},
         "td_new": {k: (v if k not in ("head", "outside") else None) for k, v in launches("td", 1, "new").items()},
         "td_per_sequence": {"head": 46, "outside": 16.5}, "td_fixed": {"head": 9, "outside_stock": 234, "outside_new": 174}},
-        "eta2c": {"td": {}, "ar": {}}, "eta3c": {"td": {}, "ar": {}}, "gains": {}, "routing": {}}
+        "eta2c": {"td": {}, "ar": {}}, "eta3c": {"td": {}, "ar": {}}, "gains": {}, "routing": {},
+        "recoverable": {"td": {}, "ar": {}}, "recoverable2": {"td": {}, "ar": {}}, "targets": {m: {c: round(target(m, c), 4) for c in ("experts", "attnG", "dense")} for m in ("td", "ar")}}
     for run in ("stock", "new", "ar"):
         mode = "ar" if run == "ar" else "td"
         for key, p in grids[run].items():
@@ -188,6 +205,15 @@ def main():
             row["t"] = book["t"]
             tgt = "eta2c" if run in ("stock", "ar") else "eta3c"
             out[tgt][mode][key] = {k: round(v, 4) for k, v in row.items()}
+            # recoverable time of Definition 7 as a share of the step: max(0, t_c - taubar_c / eta*_c) / t, idle in full;
+            # "recoverable" after the rewrites (Figure 35), "recoverable2" with vLLM's kernels (Figure 32)
+            rec = {name: max(0.0, book["comp"][name]["t"] - tau[name] / target(mode, name)) / book["t"] for name in tau}
+            rec["idle"] = book["comp"]["idle"]["t"] / book["t"]
+            rec = {k: round(v, 5) for k, v in rec.items()}
+            if run in ("new", "ar"):
+                out["recoverable"][mode][key] = rec
+            if run in ("stock", "ar"):
+                out["recoverable2"][mode][key] = rec
             if run == "ar":
                 out["eta3c"]["ar"][key] = out["eta2c"]["ar"][key]
     print(f"reproduction of the book's component rooflines: max relative difference {worst:.1e}")

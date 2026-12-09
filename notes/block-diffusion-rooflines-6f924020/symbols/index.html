@@ -15,7 +15,7 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=c57c012ce0"></script>
 <script defer src="/assets/roofline/figures.js?v=2ad061e402"></script>
-<script defer src="/assets/roofline/symbols.js?v=b59cba2de7"></script>
+<script defer src="/assets/roofline/symbols.js?v=ff2d1f605d"></script>
 <script defer src="/assets/roofline/reading.js?v=fcc7517ade"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -143,12 +143,11 @@ sitemap: false
       <tr><td>\(\hat\pi\)</td><td class="l">empirical compute ceiling: the highest burst FLOP rate measured on this H200 (FP8 1,598, BF16 833, attention 760 TFLOP/s)</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a></td></tr>
       <tr><td>\(\hat\beta\)</td><td class="l">empirical bandwidth: 4.26 TB/s measured on this H200</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a></td></tr>
       <tr><td>\(\tau_c\)</td><td class="l">empirical roofline time of a component <span class="nobr">\(c\):</span> <span class="nobr">\(\max(F_c/\hat\pi_c,\ Q_c/\hat\beta)\)</span></td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a></td></tr>
-      <tr><td>\(\tau^X\)</td><td class="l">empirical roofline time of a step of decoder <span class="nobr">\(X\)</span> <span class="nobr">(\(\class{mj-ar}{\tau^{\mathrm{AR}}}\),</span> <span class="nobr">\(\class{mj-td}{\tau^{\mathrm{TD}}}\)):</span> the sum <span class="nobr">\(\sum_c \tau_c\)</span> over its components</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/#def7">Definition 7</a></td></tr>
       <tr><td>\(t^X\)</td><td class="l">measured time of a step of decoder <span class="nobr">\(X\),</span> written <span class="nobr">\(t\)</span> when the decoder is clear</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/#def7">Definition 7</a></td></tr>
       <tr><td>\(t_c\)</td><td class="l">measured time of component <span class="nobr">\(c\)</span> per step</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/#def7">Definition 7</a></td></tr>
       <tr><td>\(t_{\mathrm{out}}\)</td><td class="l">measured time per step of the other kernels, those outside the five components</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 3</a></td></tr>
       <tr><td>\(t_{\mathrm{idle}}\)</td><td class="l">idle time per step, during which the GPU waits</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/stack/">Part 3</a></td></tr>
-      <tr><td>\(\eta^X,\ \eta_c\)</td><td class="l">efficiency: roofline time over measured time (1 means at the roofline)</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/#def7">Definition 7</a></td></tr>
+      <tr><td>\(\eta^\star_c\)</td><td class="l">target efficiency of component <span class="nobr">\(c\)</span> against its complete roofline</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/#def7">Definition 7</a></td></tr>
       <tr><td>\(n^X\)</td><td class="l">tokens a step commits: <span class="nobr">\(B\)</span> for AR, <span class="nobr">\(Bb/\omega\)</span> for TD</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a></td></tr>
       <tr><td>\(U_{\mathrm{meas}}\)</td><td class="l">distinct experts per layer that a pass touches, measured</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/#def5">Definition 5</a></td></tr>
       <tr><td>\(U_{\mathrm{freq}}\)</td><td class="l">distinct experts predicted from the measured expert frequencies, tokens independent</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/#def5">Definition 5</a></td></tr>
@@ -174,7 +173,7 @@ sitemap: false
       <tr><td>\(Q_{\mathrm{act}}\)</td><td class="l">activation bytes of a pass, <span class="nobr">\(2N\sum_\ell a_\ell\)</span> in BF16</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Part 5</a></td></tr>
       <tr><td>\(\hat\pi^{\mathrm{s}}_c\)</td><td class="l">sustained compute ceiling of a component (FP8 1,327, BF16 690, attention 650 TFLOP/s)</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a></td></tr>
       <tr><td>\(\hat\beta^{\mathrm{s}}\)</td><td class="l">sustained bandwidth: 4.27 TB/s on this H200</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a></td></tr>
-      <tr><td>\(\bar\tau_c,\ \bar\tau\)</td><td class="l">complete roofline time of a component or of a step</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a></td></tr>
+      <tr><td>\(\bar\tau_c,\ \bar\tau\)</td><td class="l">complete roofline time of a component, of the other kernels <span class="nobr">(\(c = \mathrm{out}\))</span> or of a step</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a></td></tr>
       <tr><td>\(\bar\eta_c,\ \bar\eta\)</td><td class="l">complete efficiency: complete roofline time over measured time</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/#def7">Definition 7</a></td></tr>
       <tr><td>\(Q^{+}_{\mathrm{H}}\)</td><td class="l">bytes of the vocabulary head's input activations, logits and probabilities and of the self-conditioning activations</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a></td></tr>
       <tr><td>\(\bar\Gamma\)</td><td class="l">complete gain: the gain under the complete roofline</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a></td></tr>
