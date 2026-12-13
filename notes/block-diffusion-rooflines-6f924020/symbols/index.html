@@ -312,7 +312,7 @@
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=9cf0b5b522"></script>
 <script defer src="/assets/roofline/figures.js?v=c896565eb2"></script>
-<script defer src="/assets/roofline/symbols.js?v=4de1b12cd7"></script>
+<script defer src="/assets/roofline/symbols.js?v=670a343ee2"></script>
 <script defer src="/assets/roofline/reading.js?v=5a61558a03"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -367,11 +367,6 @@
 <td>\(\mathrm{TPF} = b/\omega\)</td>
 <td class="l">tokens committed per forward pass (17.07)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a></td>
-</tr>
-      <tr>
-<td>\(P,\ G\)</td>
-<td class="l">prompt tokens and generated tokens per sequence (1,024 and 8,192)</td>
-<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a></td>
 </tr>
       <tr>
 <td>\(\lambda\)</td>
@@ -462,7 +457,7 @@
       <tr>
 <td>\(V\)</td>
 <td class="l">vocabulary size (262,144)</td>
-<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definition 1</a></td>
+<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Part 5</a></td>
 </tr>
       <tr>
 <td>\(\mathcal{L}_{\mathrm{G}},\ \mathcal{L}_{\mathrm{W}},\ \mathcal{L}_{\mathrm{S}}\)</td>
@@ -471,7 +466,7 @@
 </tr>
       <tr>
 <td>\(w\)</td>
-<td class="l">window of a sliding-window layer, which sees at most <span class="nobr">\(w\)</span> earlier tokens (1,023)</td>
+<td class="l">window of a sliding-window layer, which sees at most <span class="nobr">\(w\)</span> earlier tokens (1,024)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definition 1</a></td>
 </tr>
       <tr>
@@ -545,7 +540,7 @@
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#dsa">Remark 1</a></td>
 </tr>
       <tr>
-<td>\(z_{i,j},\ \gamma_{i,a}\)</td>
+<td>\(z_{i,j},\ \psi_{i,a}\)</td>
 <td class="l">the indexer's score of cached token <span class="nobr">\(j\)</span> for query <span class="nobr">\(i\),</span> and the query-dependent weight of indexer head <span class="nobr">\(a\)</span>
 </td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#dsa">Remark 1</a></td>
@@ -846,6 +841,11 @@
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/#def5">Definition 5</a></td>
 </tr>
       <tr>
+<td>\(\Phi_\ell(j)\)</td>
+<td class="l">share of the selections of layer <span class="nobr">\(\ell\)</span> taken by its <span class="nobr">\(j\)</span> most selected experts</td>
+<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a></td>
+</tr>
+      <tr>
 <td>\(\mu\)</td>
 <td class="l">rows per touched expert, <span class="nobr">\(Nk/U\)</span>
 </td>
@@ -880,7 +880,7 @@
 </tr>
       <tr>
 <td>\(h\)</td>
-<td class="l">head dimension of a global layer (512)</td>
+<td class="l">head dimension <span class="nobr">\(h_\ell\)</span> of a global layer, written <span class="nobr">\(h\)</span> in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernel-design/">Appendix C</a> (512)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernel-design/">Appendix C</a></td>
 </tr>
       <tr>
