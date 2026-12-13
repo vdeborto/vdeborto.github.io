@@ -75,6 +75,6 @@ Combining those observations with what Proposition 1 leaves out, we obtain a non
 <!-- intro:defects -->
 Our first runs of DiffusionGemma in stock vLLM 0.28.0 left TD far below its roofline. Tracing the largest components to their kernels revealed three defects of the engine and one of our harness, all fixed in every measurement of Parts 3–6. The sampler fix also replaces the stock sampler with a kernel of our own, the custom sampler that Part 6 counts among TD's tuning.
 <!-- intro:kernel-design -->
-Part 6 replaces two of vLLM's kernels for TD: the routed experts, and global attention at head dimension 512. This appendix explains why each loses time, derives both rewrites, and times them alone and in the engine.
+Part 6 replaces two of vLLM's kernels for TD: the routed experts, and global attention at head dimension 512. Both rewrites keep more data on the chip, and we time each alone and in the engine.
 <!-- intro:conclusion -->
 We state what the bound and the measurements of the previous chapters establish, the limitations of this study and the open problems they leave, and what accelerators built for decoding do to the gain.

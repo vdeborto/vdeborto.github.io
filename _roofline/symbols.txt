@@ -616,7 +616,7 @@ t_{\mathrm{launch}}
   scope: P
 
 \gamma
-  what: exponential decay rate of single-token expert popularity (\(\gamma = 0.060\))
+  what: exponential decay rate of single-token expert popularity (\(\gamma = 0.060\)), at most \(\gamma_{\max} = 0.1335\), where \(\rho_{(1)} = 1\)
   in: Part 4
   match: \\gamma
   rank: 608
@@ -630,7 +630,7 @@ t_{\mathrm{launch}}
   scope: P
 
 \rho_{(j)}
-  what: single-token probability of selecting the expert of popularity rank \(j\), under the exponential law
+  what: probability that the expert of popularity rank \(j\) is among the \(k\) distinct experts of one token, under the exponential law
   in: Part 4
   match: \\rho_\{\(
   rank: 611

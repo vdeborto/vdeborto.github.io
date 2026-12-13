@@ -104,8 +104,18 @@
   // Exponential–effective-canvas law (Part 4), for a model with m.law = { gamma, xi } fitted on its routing:
   // B sequences of n positions act as N_eff = B·n^xi independent tokens, each choosing the rank-j expert with
   // probability rho_(j) = k(1 − e^−gamma)/(1 − e^−gamma·E)·e^−gamma(j−1). Without m.law, routing is (A3).
+  // The largest decay at which every rho_(j) is a probability (Part 4): rho_(1) = k(1 − e^−γ)/(1 − e^−γE) = 1.
+  // rho_(1) increases with γ from k/E, so the root is unique; with one active expert every γ is admissible.
+  function gammaMax(E, k) {
+    if (!(E > 0) || k <= 1) return Infinity;
+    if (k >= E) return 0;
+    let lo = 0, hi = 50;
+    for (let i = 0; i < 200; i++) { const g = (lo + hi) / 2; if (k * (1 - Math.exp(-g)) <= 1 - Math.exp(-g * E)) lo = g; else hi = g; }
+    return lo;
+  }
   function lawExperts(m, B, n) {
-    const { gamma, xi } = m.law, c0 = (m.k * (1 - Math.exp(-gamma))) / (1 - Math.exp(-gamma * m.E)), N = B * Math.pow(n, xi);
+    const gamma = Math.min(Math.max(0, m.law.gamma), gammaMax(m.E, m.k)), xi = m.law.xi, N = B * Math.pow(n, xi);
+    const c0 = gamma < 1e-9 ? m.k / m.E : (m.k * (1 - Math.exp(-gamma))) / (1 - Math.exp(-gamma * m.E));
     let U = 0;
     for (let j = 0; j < m.E; j++) U += 1 - Math.pow(1 - c0 * Math.exp(-gamma * j), N);
     return U;
@@ -469,7 +479,7 @@
     MODELS, makeModel, paramCounts, sparsify, SPARSE,
     kvBytesPerSeq, footprint, steady, compact, split, CLASSES,
     gemma4_26b, attnParams, denseParams, expertParams, routerParams, miscParams, scParams,
-    distinctExperts, experts, lawExperts, launchCount, sumMin, attendedKeys, actPerToken, pass, passes, passTime, generate, kappa,
+    distinctExperts, experts, lawExperts, gammaMax, launchCount, sumMin, attendedKeys, actPerToken, pass, passes, passTime, generate, kappa,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -979,6 +989,11 @@
     const moe = (parseFloat($('m-E').value) || 0) > 0;
     document.querySelectorAll('.law-on').forEach((e) => { e.hidden = !moe; });
     document.querySelector('.law-params').hidden = !moe || !$('m-law').checked;
+    // gamma stays at most gamma_max(E, k), so that every rho_(j) is a probability (Part 4)
+    const gm = M.gammaMax(parseFloat($('m-E').value) || 0, parseFloat($('m-k').value) || 0), gm4 = Math.floor(gm * 1e4) / 1e4;
+    $('m-gamma').max = isFinite(gm) ? gm4 : '';
+    $('m-gmax').textContent = isFinite(gm) ? gm4.toFixed(4) : '∞ (one active expert)';
+    if (isFinite(gm) && parseFloat($('m-gamma').value) > gm) $('m-gamma').value = gm4;
     document.querySelector('.sparse-params').hidden = !$('s-on').checked;
     document.querySelector('.kvonce').hidden = !$('m-kvs').checked;
     // with one global layer in one, the window layers do not exist: grey out their column
@@ -1015,7 +1030,7 @@
   const withLaw = (m) => {
     if (!(m.E > 0) || !$('m-law').checked) return m;
     const g = parseFloat($('m-gamma').value), x = parseFloat($('m-xi').value);
-    return { ...m, law: { gamma: g > 0 ? g : LAW.gamma, xi: x > 0 ? Math.min(1, x) : LAW.xi } };
+    return { ...m, law: { gamma: g >= 0 ? Math.min(g, M.gammaMax(m.E, m.k)) : LAW.gamma, xi: x > 0 ? Math.min(1, x) : LAW.xi } };
   };
 
   function settings() {
@@ -1261,6 +1276,8 @@
     $('s-on').addEventListener('change', syncScWidth);
     $('m-kvs').addEventListener('change', syncScWidth);
     $('m-E').addEventListener('input', syncScWidth);
+    $('m-k').addEventListener('input', syncScWidth);
+    $('m-gamma').addEventListener('change', syncScWidth);
     $('m-period').addEventListener('input', syncScWidth);
     $('c-share').addEventListener('click', async () => {
       writeState();

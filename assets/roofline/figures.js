@@ -803,12 +803,12 @@
 
   // ---------------------------------------------------------------- Exercise 6: the exponential–effective-canvas law against the batch
   // U_exp(B, b) = sum_j [1 − (1 − rho_(j))^(B b^xi)] with rho_(j) = k(1 − e^−γ)/(1 − e^−γE) e^−γ(j−1), against (A3), E[1 − (1 − k/E)^(Bb)].
-  // A rho above 1 (γ beyond ln(k/(k − 1)), Question 2) is capped at 1, and the readout says so.
+  // γ runs from 0 to γ_max(E, k) = 0.1335, where rho_(1) = 1: beyond it the rho_(j) are not probabilities (Part 4).
   function figExpLaw(root) {
     const E = 128, K = 8, BMAX = 64;
-    const GAM = Array.from({ length: 41 }, (_, i) => i / 200), XI = Array.from({ length: 101 }, (_, i) => i / 100);
+    const GMAX = Math.floor(M.gammaMax(E, K) * 1e4) / 1e4, GAM = [...Array.from({ length: 27 }, (_, i) => i / 200), GMAX], XI = Array.from({ length: 101 }, (_, i) => i / 100);
     const sb = slider('canvas length <i>b</i>', BH, BH.indexOf(256), comma);
-    const sg = slider('decay <i>γ</i>', GAM, GAM.indexOf(0.06), (g) => g.toFixed(3));
+    const sg = slider('decay <i>γ</i>', GAM, GAM.indexOf(0.06), (g) => (g === GMAX ? `${g.toFixed(4)}, the maximum` : g.toFixed(3)));
     const sx = slider('exponent <i>ξ</i>', XI, XI.indexOf(0.86), (x) => x.toFixed(2));
     for (const s of [sb, sg, sx]) s.input.addEventListener('input', () => draw());
     const ctl = el('<div class="fig-controls"></div>');
@@ -816,7 +816,7 @@
     const pic = el('<div></div>'), out = el('<div class="readout" aria-live="polite"></div>');
     root.append(ctl, pic, out);
     const rhos = (g) => Array.from({ length: E }, (_, j) => (g === 0 ? K / E : (K * (1 - Math.exp(-g)) / (1 - Math.exp(-g * E))) * Math.exp(-g * j)));
-    const law = (rho, N) => rho.reduce((u, r) => u + 1 - (1 - Math.min(1, r)) ** N, 0);
+    const law = (rho, N) => rho.reduce((u, r) => u + 1 - (1 - r) ** N, 0);
     const a3 = (N) => E * (1 - (1 - K / E) ** N);
     function draw() {
       const b = sb.value, g = sg.value, xi = sx.value, rho = rhos(g), beff = b ** xi;
@@ -838,7 +838,7 @@
       s += `<line x1="${lx + 210}" x2="${lx + 236}" y1="${ly - 4}" y2="${ly - 4}" stroke="${c.ink}" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/><text x="${lx + 242}" y="${ly}" class="ink">(A3)</text>`;
       pic.innerHTML = `${s}</svg>`;
       const u1 = law(rho, beff), r1 = rho[0];
-      const warn = r1 > 1 ? ` <b>At this γ, <i>ρ</i><sub>(1)</sub> = ${r1.toFixed(3)} &gt; 1</b>: the law is not a distribution (γ must stay below ln(8/7) ≈ 0.134, Question 2), and the plot caps each <i>ρ</i><sub>(<i>j</i>)</sub> at 1.` : ` <i>ρ</i><sub>(1)</sub> = ${r1.toFixed(3)}.`;
+      const warn = ` <i>ρ</i><sub>(1)</sub> = ${r1.toFixed(3)}, at most 1 since <i>γ</i> ≤ <i>γ</i><sub>max</sub> = ${GMAX.toFixed(4)}.`;
       out.innerHTML = `Effective canvas <i>b</i><sup><i>ξ</i></sup> = ${beff.toFixed(1)} independent draws per sequence. At <i>B</i> = 1, the law gives <b>${u1.toFixed(1)}</b> experts and (A3) ${a3(b).toFixed(1)}; at <i>B</i> = ${BMAX}, ${law(rho, BMAX * beff).toFixed(1)} and ${a3(BMAX * b).toFixed(1)}.${warn}`;
     }
     draw(); onTheme(draw); watchWidth(pic, draw);

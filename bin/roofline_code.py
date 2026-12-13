@@ -138,18 +138,16 @@ CARDS = {
     "moe": ("src/roofscope/plugins/moe_ws/kernel.py",
             [(r"^    xs = tl\.load\(xs_ptr \+ tok", r"^        h = _gelu_tanh\(gate\) \* up"),
              (r"^    tw = tl\.load\(tw_ptr", r"^        tl\.atomic_add\(", r"^        \)$")],
-            "The two fused epilogues of <code>moe_ws</code>. In the first GEMM a tile holds 128 gate "
-            "columns next to their 128 up columns, so the activation is applied in registers; in the "
-            "second, each row is scaled by its routing weight and added into its token's output.", True),
+            "The two fused epilogues of <code>moe_ws</code>: the activation in registers, and the "
+            "weighted atomic add into the token's output.", False),
     "exchange": ("src/roofscope/plugins/attn512/make_pair.py",
                  [(r"^        wg = tidx // self\.num_threads_per_warp_group", r"^        base = \(slot \* self\.num_mma_threads"),
                   (r"^            elif const_expr\(self\.xmode in \(8, 9, 10, 11\)\):", r"^                cute\.copy\(atom, srcv, dstv, mbar_ptr"),
                   (r"^            # wait for the partner's fragment and add it", r"^                acc_S\[i\] = acc_S\[i\] \+ ")],
-                 "The score exchange of the pair kernel, in the generator that writes it into FlashAttention 4's "
-                 "source. The engine runs mode 9: each thread converts its fragment of the partial scores to "
-                 "FP16 and pushes it into the partner CTA's shared memory with 16-byte asynchronous stores, "
-                 "into one of two alternating buffers, with completion counted in bytes on the partner's "
-                 "barrier; it then waits for the partner's fragment and adds it.", False),
+                 "The score exchange of the pair kernel (mode 9, which the engine runs), in the generator that "
+                 "writes it into FlashAttention 4's source: each thread pushes its FP16 fragment of the partial "
+                 "scores into the partner CTA's shared memory with 16-byte asynchronous stores, into one of two "
+                 "alternating buffers, then waits for the partner's fragment and adds it.", False),
 }
 
 REPRO = """# empirical ceilings (pilot + burst/sustained sweep) on one H200
