@@ -801,6 +801,49 @@
     draw(); onTheme(draw); watchWidth(pic, draw);
   }
 
+  // ---------------------------------------------------------------- Exercise 6: the exponential–effective-canvas law against the batch
+  // U_exp(B, b) = sum_j [1 − (1 − rho_(j))^(B b^xi)] with rho_(j) = k(1 − e^−γ)/(1 − e^−γE) e^−γ(j−1), against (A3), E[1 − (1 − k/E)^(Bb)].
+  // A rho above 1 (γ beyond ln(k/(k − 1)), Question 2) is capped at 1, and the readout says so.
+  function figExpLaw(root) {
+    const E = 128, K = 8, BMAX = 64;
+    const GAM = Array.from({ length: 41 }, (_, i) => i / 200), XI = Array.from({ length: 101 }, (_, i) => i / 100);
+    const sb = slider('canvas length <i>b</i>', BH, BH.indexOf(256), comma);
+    const sg = slider('decay <i>γ</i>', GAM, GAM.indexOf(0.06), (g) => g.toFixed(3));
+    const sx = slider('exponent <i>ξ</i>', XI, XI.indexOf(0.86), (x) => x.toFixed(2));
+    for (const s of [sb, sg, sx]) s.input.addEventListener('input', () => draw());
+    const ctl = el('<div class="fig-controls"></div>');
+    ctl.append(sb.lab, sg.lab, sx.lab);
+    const pic = el('<div></div>'), out = el('<div class="readout" aria-live="polite"></div>');
+    root.append(ctl, pic, out);
+    const rhos = (g) => Array.from({ length: E }, (_, j) => (g === 0 ? K / E : (K * (1 - Math.exp(-g)) / (1 - Math.exp(-g * E))) * Math.exp(-g * j)));
+    const law = (rho, N) => rho.reduce((u, r) => u + 1 - (1 - Math.min(1, r)) ** N, 0);
+    const a3 = (N) => E * (1 - (1 - K / E) ** N);
+    function draw() {
+      const b = sb.value, g = sg.value, xi = sx.value, rho = rhos(g), beff = b ** xi;
+      const c = colors(), W = widthOf(pic), H = 320, mg = { l: 64, r: 16, t: 48, b: 42 };
+      const xs = scale(1, BMAX, mg.l, W - mg.r, false), ys = scale(0, 140, H - mg.b, mg.t, false);
+      const Bs = Array.from({ length: 4 * (BMAX - 1) + 1 }, (_, i) => 1 + i / 4);
+      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Experts touched per layer against the batch B for b = ${b}, gamma = ${g}, xi = ${xi}: U_exp(1, b) = ${law(rho, beff).toFixed(1)}, (A3) ${a3(b).toFixed(1)}">`;
+      for (const v of [0, 32, 64, 96]) s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(v)}" y2="${ys(v)}" stroke="${c.rule}"/><text x="${mg.l - 6}" y="${ys(v) + 4}" text-anchor="end">${v}</text>`;
+      s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(E)}" y2="${ys(E)}" stroke="${c.muted}" stroke-width="1"/><text x="${mg.l - 6}" y="${ys(E) + 4}" text-anchor="end" class="ink">E = ${E}</text>`;
+      for (const v of [1, 8, 16, 24, 32, 40, 48, 56, 64]) s += `<text x="${xs(v)}" y="${H - mg.b + 15}" text-anchor="middle">${v}</text>`;
+      s += `<text x="${(mg.l + W - mg.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">batch B (sequences per pass)</text>`;
+      s += `<text x="4" y="14" class="ink">distinct experts touched per MoE layer</text>`;
+      const line = (f) => Bs.map((B) => `${xs(B).toFixed(2)},${ys(f(B)).toFixed(2)}`).join(' ');
+      s += `<polyline fill="none" stroke="${c.ink}" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" points="${line((B) => a3(B * b))}"/>`;
+      s += `<polyline fill="none" stroke="${c.td}" stroke-width="2.4" points="${line((B) => law(rho, B * beff))}"/>`;
+      // legend, top right
+      const lx = mg.l, ly = 32;
+      s += `<line x1="${lx}" x2="${lx + 26}" y1="${ly - 4}" y2="${ly - 4}" stroke="${c.td}" stroke-width="2.4"/><text x="${lx + 32}" y="${ly}" class="td">${sub('U', 'exp')}(B, b), the law</text>`;
+      s += `<line x1="${lx + 210}" x2="${lx + 236}" y1="${ly - 4}" y2="${ly - 4}" stroke="${c.ink}" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/><text x="${lx + 242}" y="${ly}" class="ink">(A3)</text>`;
+      pic.innerHTML = `${s}</svg>`;
+      const u1 = law(rho, beff), r1 = rho[0];
+      const warn = r1 > 1 ? ` <b>At this γ, <i>ρ</i><sub>(1)</sub> = ${r1.toFixed(3)} &gt; 1</b>: the law is not a distribution (γ must stay below ln(8/7) ≈ 0.134, Question 2), and the plot caps each <i>ρ</i><sub>(<i>j</i>)</sub> at 1.` : ` <i>ρ</i><sub>(1)</sub> = ${r1.toFixed(3)}.`;
+      out.innerHTML = `Effective canvas <i>b</i><sup><i>ξ</i></sup> = ${beff.toFixed(1)} independent draws per sequence. At <i>B</i> = 1, the law gives <b>${u1.toFixed(1)}</b> experts and (A3) ${a3(b).toFixed(1)}; at <i>B</i> = ${BMAX}, ${law(rho, BMAX * beff).toFixed(1)} and ${a3(BMAX * b).toFixed(1)}.${warn}`;
+    }
+    draw(); onTheme(draw); watchWidth(pic, draw);
+  }
+
   // ---------------------------------------------------------------- expandable TL;DR cards
   // Each card with a .card-more panel opens in place, across the full row.
   function initCards() {
@@ -947,7 +990,7 @@
   // ---------------------------------------------------------------- mount
   const FIGS = {
     reuse: figReuse, roofline: figRoofline, context: figContext, accel: figAccel,
-    weights: figWeights, linmap: figLinMap, attnread: figAttnRead, sparse: figSparse, logits: figLogits, 'sparse-ex': figSparseEx, 'sparse-h': figSparseH,
+    weights: figWeights, linmap: figLinMap, attnread: figAttnRead, sparse: figSparse, logits: figLogits, 'sparse-ex': figSparseEx, 'sparse-h': figSparseH, explaw: figExpLaw,
   };
   document.querySelectorAll('[data-fig]').forEach((root) => {
     try { FIGS[root.dataset.fig](root); } catch (e) { root.textContent = 'This figure failed to load.'; console.error(e); }

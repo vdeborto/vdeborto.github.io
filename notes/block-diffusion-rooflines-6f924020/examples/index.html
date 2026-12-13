@@ -14,7 +14,7 @@ sitemap: false
 
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=38e9bf0431"></script>
-<script defer src="/assets/roofline/figures.js?v=fa5f62d795"></script>
+<script defer src="/assets/roofline/figures.js?v=93a84678b8"></script>
 <script defer src="/assets/roofline/symbols.js?v=2e7ee943f6"></script>
 <script defer src="/assets/roofline/reading.js?v=5a61558a03"></script>
 {% raw %}
@@ -463,22 +463,28 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
     <li><p><b>The uniform and independent limit.</b> Show that \(\gamma \to 0\) and \(\xi = 1\) recover (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</p>
       <details class="answer"><summary>Solution</summary>
         <p>As \(\gamma \to 0\), \((1 - e^{-\gamma})/(1 - e^{-\gamma E}) \to 1/E\) and \(e^{-\gamma(j-1)} \to 1\), so \(\rho_{(j)} \to k/E\) for every \(j\). With \(\xi = 1\), \(B b^{\xi} = Bb\), and \(U_{\mathrm{exp}}(B, b) \to E\bigl[1 - (1 - k/E)^{Bb}\bigr] = U_{E,k}(Bb)\), the coverage function of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definition 1</a>.</p></details></li>
-    <li><p><b>One token.</b> Check that \(\rho_{(1)} \lt 1\) at \(\gamma = 0.060\) and compute \(U_{\mathrm{exp}}(1, 1)\).</p>
+    <li><p><b>When the law is a distribution.</b> For which \(\gamma\) is \(\rho_{(1)} \lt 1\)? Check that \(\gamma = 0.060\) qualifies.</p>
       <details class="answer"><summary>Solution</summary>
-        <p>With \(\gamma = 0.060\) and \(E = 128\), \(1 - e^{-\gamma} = 0.05824\) and \(1 - e^{-\gamma E} = 0.99954\), so \(\rho_{(1)} = 8 \cdot 0.05824 / 0.99954 = 0.466 \lt 1\). Since \(0 \lt \rho_{(j)} \lt 1\) for every \(j\), the geometric sum gives \(\sum_{j=1}^{E} \rho_{(j)} = k = 8\) without capping, and \(U_{\mathrm{exp}}(1, 1) = \sum_{j=1}^{E} \rho_{(j)} = 8\), the count measured for AR at batch 1.</p></details></li>
+        <p>Write \(q = e^{-\gamma}\). Then \(\rho_{(1)} = k(1 - q)/(1 - q^{E}) = k/(1 + q + \dots + q^{E-1})\), which increases with \(\gamma\) from \(k/E\) at \(\gamma \to 0\). Hence \(\rho_{(1)} \lt 1\) if and only if \(1 + q + \dots + q^{E-1} \gt k\), i.e., \(\gamma \lt \gamma_{\max}\) with \(\gamma_{\max}\) the root of \(k(1 - e^{-\gamma}) = 1 - e^{-\gamma E}\). Since \(e^{-\gamma E}\) is negligible there, \(\gamma_{\max} \approx \ln\bigl(k/(k-1)\bigr) = \ln(8/7) = 0.1335\) for \(k = 8\) and \(E = 128\). At \(\gamma = 0.060\), \(1 - e^{-\gamma} = 0.05824\) and \(1 - e^{-\gamma E} = 0.99954\), so \(\rho_{(1)} = 8 \cdot 0.05824 / 0.99954 = 0.466 \lt 1\). Since \(\rho_{(j)}\) decreases with \(j\), every \(\rho_{(j)}\) then lies in \((0, 1)\).</p></details></li>
+    <li><p><b>One token.</b> Compute \(U_{\mathrm{exp}}(1, 1)\).</p>
+      <details class="answer"><summary>Solution</summary>
+        <p>With \(B = b = 1\), the exponent \(B b^{\xi}\) is 1, so \(U_{\mathrm{exp}}(1, 1) = \sum_{j=1}^{E} \rho_{(j)}\). Since every \(\rho_{(j)}\) lies in \((0, 1)\) (previous question), no term is capped, and the geometric sum gives \(\sum_{j=1}^{E} \rho_{(j)} = k\). Hence \(U_{\mathrm{exp}}(1, 1) = 8\), the count measured for AR at batch 1.</p></details></li>
     <li><p><b>A canvas at batch 1.</b> Compute the effective canvas size \(b_{\mathrm{eff}}(256)\) and compare \(U_{\mathrm{exp}}(1, 256)\) with the independent-token value (\(\xi = 1\)) and with (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</p>
       <details class="answer"><summary>Solution</summary>
         <p>At \(b = 256\) and \(\xi = 0.86\), \(b_{\mathrm{eff}}(256) = 256^{0.86} = 117.8\), less than half the 256 positions of the canvas. Plugging \(N_{\mathrm{eff}} = 117.8\) into the sum yields \(U_{\mathrm{exp}}(1, 256) = 76.5\) (close to the clean measured mean of 74.8), against \(88.9\) with \(\xi = 1\) (exponential popularity alone, no within-canvas dependence) and \(128.0\) under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</p></details></li>
-    <li><p><b>Large batch.</b> At TD's batch 64 (\(b = 256\)), \(N_{\mathrm{eff}} = 64 \cdot 117.8 = 7{,}535\) and \(\rho_{(128)} = 2.29 \times 10^{-4}\). What does \(U_{\mathrm{exp}}(64, 256)\) predict, how does it compare with the clean measured count (116.7), and why does the gap not change the complete roofline \(\bar\Gamma\)?</p>
-      <details class="answer"><summary>Solution</summary>
-        <p>The least popular expert is touched with probability \(1 - (1 - 2.29 \times 10^{-4})^{7{,}535} \approx 1 - e^{-1.72} = 0.82\), and the full sum gives \(U_{\mathrm{exp}}(64, 256) = 126.7\), about 8.6% above the clean measured 116.7 (because about 11 experts per layer are nearly inactive, with \(\rho_{\ell,e} \lt 10^{-4}\)). At \(B = 64\), however, TD's MoE layer is already compute-bound (\(F_{\mathrm{expert}}/\hat\pi^{\mathrm{s}}_{\mathrm{FP8}} \gt Q_{\mathrm{expert}}/\hat\beta^{\mathrm{s}}\)), so its roofline time depends on \(Bb k\) rather than \(U\).</p></details></li>
   </ol>
+  <div class="bdr-fig wide" id="fig-explaw">
+    <div class="fig-k" id="figure-41">Figure 41 · interactive</div>
+    <p class="fig-title">Uneven popularity and the effective canvas lower the experts a pass touches.</p>
+    <div data-fig="explaw"></div>
+    <p class="fig-cap">Expected number of distinct experts that one pass over \(B\) sequences of \(b\) positions touches in an MoE layer of DiffusionGemma (\(E = 128\), \(k = 8\)), against the batch \(B\). Solid: the law \(U_{\mathrm{exp}}(B, b)\). Dotted: (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), \(U_{E,k}(Bb) = E\bigl[1 - (1 - k/E)^{Bb}\bigr]\). Both counts are at most \(E\), the top line. The sliders start at the fitted \(\gamma = 0.060\) and \(\xi = 0.86\), and \(b = 256\).</p>
+  </div>
 
   <h3 id="ex-vocab">Exercise 7: the vocabulary matrix</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Part 5</a> · The complete roofline</p>
-  <p>We go back to DiffusionGemma on the H200, with \(b = 256\) and a 1k context. As in <a class="xref" href="#ex-roofline">Exercise 1</a>, the network can be approximated by its linear layers. <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> ignores the vocabulary matrix (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>, What the formulas leave out). In this exercise, we quantify how much is left aside by doing so. We recall the memory transfer of logits and probabilities in AR and TD (with self-conditioning) settings in <a class="xref" href="#figure-41">Figure 41</a>. For simplicity, in the case of TD, we assume that every call to the network uses self-conditioning and therefore account for \(\class{mj-td}{\lambda^{\mathrm{TD}}}=5\) memory transfer of logits and probability while every AR call account for \(\class{mj-ar}{\lambda^{\mathrm{AR}}}=2\).</p>
+  <p>We go back to DiffusionGemma on the H200, with \(b = 256\) and a 1k context. As in <a class="xref" href="#ex-roofline">Exercise 1</a>, the network can be approximated by its linear layers. <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> ignores the vocabulary matrix (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>, What the formulas leave out). In this exercise, we quantify how much is left aside by doing so. We recall the memory transfer of logits and probabilities in AR and TD (with self-conditioning) settings in <a class="xref" href="#figure-42">Figure 42</a>. For simplicity, in the case of TD, we assume that every call to the network uses self-conditioning and therefore account for \(\class{mj-td}{\lambda^{\mathrm{TD}}}=5\) memory transfer of logits and probability while every AR call account for \(\class{mj-ar}{\lambda^{\mathrm{AR}}}=2\).</p>
   <div class="bdr-fig wide" id="fig-logits">
-    <div class="fig-k" id="figure-41">Figure 41 · interactive</div>
+    <div class="fig-k" id="figure-42">Figure 42 · interactive</div>
     <p class="fig-title">Logit and vocabulary matrix memory transfer.</p>
     <div data-fig="logits"></div>
   </div>

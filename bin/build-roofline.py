@@ -74,7 +74,7 @@ CHAPTERS = [
     ("calculator", "7", "Throughput calculator", "whole", "a calculator of the complete roofline for any accelerator, model and generation."),
     ("examples", "8", "Core exercises", "examples", "ten core exercises with folded solutions covering Parts 1–5 (Exercises 1–7 vetted, Exercises 8–10 draft additions to be vetted)."),
     ("extensions", "9", "Extensions and serving", "extensions", "eight draft exercises (Exercises 11–18, to be vetted) extending the rooflines to HBM capacity, speculative decoding, prefill and disaggregation, rolling sampling, looped models, MLA, shared prefixes and multi-GPU parallelism."),
-    ("conclusion", "", "Conclusion", "conclusion", "what we found, limitations and open problems, code and sources."),
+    ("conclusion", "", "Conclusion", "conclusion", "what we found, limitations and open problems, and what new accelerators do to the gain."),
     ("related", "", "Related work", "related", "prior work in eleven topics, from block diffusion models to kernels, and what this blogpost adds."),
     ("symbols", "A", "Symbols", "symbols", "every symbol, its meaning and where it is defined."),  # made by add_symbols
     ("defects", "B", "Engine defects", "defects", "three defects of the stock engine and one of the harness, fixed in every measurement."),
