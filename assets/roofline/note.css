@@ -176,6 +176,9 @@
 .bdr .attn-grid .muted { font-size: 12.5px; color: var(--bdr-muted); padding-left: 2px; }
 .bdr .attn-grid .pre { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--bdr-muted); white-space: nowrap; }
 .bdr .attn-grid .off { opacity: .4; }
+.bdr .ctx-slider { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; font: 13px var(--bdr-font-ui); color: var(--bdr-ink-2); }
+.bdr .ctx-slider input[type=range] { flex: 1; min-width: 0; accent-color: var(--bdr-td); }
+.bdr .ctx-slider output { min-width: 9.5em; text-align: right; font-variant-numeric: tabular-nums; }
 .bdr .spec-group legend .unit { text-transform: none; letter-spacing: 0; }
 .bdr .calc-controls label.half input { width: calc(50% - 4px); }
 .bdr .calc-controls [hidden] { display: none !important; }
@@ -258,6 +261,9 @@
 .bdr .calc-controls .pair label { display: flex; flex-direction: column; gap: 3px; font: 13px var(--bdr-font-ui); color: var(--bdr-ink-2); }
 .bdr .hint { font: 12px/1.45 var(--bdr-font-ui); color: var(--bdr-muted); margin: -4px 0 0; }
 .bdr details .hint { margin: 8px 0 0; }
+.bdr ul.hint { padding-left: 1.1em; }
+.bdr ul.hint li { font: inherit; color: inherit; margin: 0; }
+.bdr ul.hint li + li { margin-top: 4px; }
 .bdr button.reset, .bdr .share button { font: 600 12.5px var(--bdr-font-ui); color: var(--accent); background: var(--bdr-surface); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 10px; cursor: pointer; margin-top: 10px; }
 .bdr button.reset:hover, .bdr .share button:hover { border-color: var(--accent); }
 .bdr .share { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font: 13px var(--bdr-font-ui); }

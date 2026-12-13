@@ -1028,7 +1028,7 @@
       hw: { complete: true, tLaunch: (v('c-t0') >= 0 ? v('c-t0') : T_LAUNCH * 1e6) * 1e-6, peak, peakFp8: peak8, peakAttn: v('c-attn') > 0 ? v('c-attn') * 1e12 : undefined, bw: Math.max(0.01, v('c-bw') || 0.01) * 1e12, mem: Math.max(1, v('c-mem') || 1) * 1e9, fp8, kernels: 'sum' },  // blank attention ceiling: attention runs at the BF16 peak
       o: { bw: fp8 ? 1 : 2, bwOther: 2, bkv: $('c-kvp').value === 'fp8' ? 1 : 2, ba: 0, bl: 2, kvOnce: $('c-kvonce').checked, rkv: 1, honourWindow: true, complete: true },
       w: { B: 1,  // the map and the chart range over the batch
-         C: Math.max(1, Math.round(v('c-C')) || 1), b, S: Math.max(1, Math.round(v('c-S')) || 1), r: Math.max(0.01, v('c-r') || 1), lambdaAR: 2, lambdaTD: $('m-sc').checked ? 5 : 2 },
+         C: v('c-C') >= 1 ? Math.round(v('c-C')) : 8192, b, S: Math.max(1, Math.round(v('c-S')) || 1), r: Math.max(0.01, v('c-r') || 1), lambdaAR: 2, lambdaTD: $('m-sc').checked ? 5 : 2 },
     };
   }
 
@@ -1239,6 +1239,11 @@
     });
     document.querySelectorAll('#c-mspecs input:not([id^="s-"])').forEach((el) => el.addEventListener('input', () => { $('c-model').value = 'custom'; }));
     for (const id of HW_FIELDS) $(id).addEventListener('input', () => { $('c-hw').value = 'custom'; });
+    // The context slider moves in quarter octaves; the hidden c-C holds the token count, for links and the model.
+    const showC = () => { $('c-Cv').textContent = `${comma(+$('c-C').value)} tokens`; };
+    $('c-Cr').value = Math.log2(Math.max(1, +$('c-C').value || 8192));
+    showC();
+    $('c-Cr').addEventListener('input', () => { $('c-C').value = Math.round(2 ** +$('c-Cr').value); showC(); });
     document.querySelectorAll('.calc input, .calc select').forEach((el) => { el.addEventListener('input', schedule); el.addEventListener('change', commit); });
     let lastHw = $('c-hw').value !== 'custom' ? $('c-hw').value : 'h200meas';
     let lastModel = M.MODELS[$('c-model').value] ? $('c-model').value : 'dgemma';
