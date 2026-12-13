@@ -1154,7 +1154,7 @@ def fig_map_narrow(base=BOOK_URL):
                                            f'<b>{title}</b>{(" · " + " ".join(lines)) if lines else ""}</a></li>')
     return ('<div class="map-narrow"><div class="mn-h">On paper · Parts 1–2</div><ol>' + "".join(li(*p) for p in paper) + '</ol>'
             '<div class="mn-h">On an H200 · Parts 3–6</div><ol class="mn-h200">' + "".join(li(*p) for p in MAP_BOT) + '</ol>'
-            '<div class="mn-h">Tools · Parts 7–8</div><ol>' + "".join(li(*p) for p in tools) + '</ol>'
+            '<div class="mn-h">Tools · Parts 7–9</div><ol>' + "".join(li(*p) for p in tools) + '</ol>'
             '<div class="mn-also">Also: ' + ", ".join(f'<a href="{base}{slug}/">{t}</a> ({w})' for slug, t, w in MAP_SIDE) + '</div></div>')
 
 
@@ -1163,7 +1163,8 @@ MAP_TOP = [  # (x, width, [(slug, part label, title, lines)]); two entries are s
     (10, 150, [("setup", "PART 1", "Setup and the gain", ["Costs, penalties,", "main result"])]),
     (172, 140, [("linear", "PART 2", "Weights and cache", ["Linear part,", "attention part"])]),
     (330, 172, [("calculator", "PART 7", "Throughput calculator", ["Model × Hardware"])]),
-    (514, 136, [("examples", "PART 8", "Exercises", ["Canvas, model,", "accelerator"])]),
+    (514, 136, [("examples", "PART 8", "Core exercises", []),
+                ("extensions", "PART 9", "Extensions", [])]),
 ]
 MAP_TOOLS = 2  # MAP_TOP from this entry on: the standalone tools, after the measured half
 MAP_BOT = [("stack", "PART 3", "Measuring", ["Timing every", "kernel"]),
@@ -1193,7 +1194,7 @@ def fig_map(base=BOOK_URL):
     W, H, y1, h1, y2, h2 = 660, 322, 30, 86, 190, 78
     s = [arrow_defs(1)]
     s.append(f'<text x="10" y="18" font-size="11" font-weight="600" letter-spacing=".06em" fill="{MUT}">ON PAPER · PARTS 1–2</text>')
-    s.append(f'<text x="{MAP_TOP[MAP_TOOLS][0]}" y="18" font-size="11" font-weight="600" letter-spacing=".06em" fill="{MUT}">TOOLS · PARTS 7–8</text>')
+    s.append(f'<text x="{MAP_TOP[MAP_TOOLS][0]}" y="18" font-size="11" font-weight="600" letter-spacing=".06em" fill="{MUT}">TOOLS · PARTS 7–9</text>')
     prev = None
     for i, (x, w, parts) in enumerate(MAP_TOP):
         pad = 0 if len(parts) == 1 else 3  # a stacked pair sits in a frame, on which the arrows end
@@ -1402,7 +1403,7 @@ def fig_attrib():
 
 
 def fig_defects_waterfall(d):
-    """Figure 43: step-time waterfall at TD (B = 16, C = 16k) across the Appendix B fixes,
+    """Figure 42: step-time waterfall at TD (B = 16, C = 16k) across the Appendix B fixes,
     from flags-fixed vLLM 0.28 down to the stock-kernel baseline."""
     W, H = 660, 272
     xl, xr, yt, yb = 56, 646, 66, 214
@@ -1723,7 +1724,7 @@ def t_moe():
                  [["(8, 1k)", "15.03 → 12.23 (−19%)", "0.37 → 0.43", "43.56 → 40.07 (−8.0%)"],
                   ["(32, 1k)", "46.60 → 34.26 (−26%)", "0.40 → 0.54", "158.75 → 147.81 (−6.9%)"],
                   ["(32, 16k)", "45.59 → 33.37 (−27%)", "0.41 → 0.55", "227.44 → 217.54 (−4.4%)"],
-                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.42 → 0.58", "326.30 → 299.23 (−8.3%)"]], fold="Figure 47")
+                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.42 → 0.58", "326.30 → 299.23 (−8.3%)"]], fold="Figure 46")
 
 
 def t_attn():
@@ -1731,7 +1732,7 @@ def t_attn():
                  ["TD point (B, C)", "FA4, page 64: TFLOP/s (fraction of ceiling)", "pair kernel, page 80: TFLOP/s (fraction of ceiling)", "TD step (ms)"],
                  [["(8, 16k)", "335 (0.52)", "455 (0.70)", "58.05 → 53.27 (−8.2%)"],
                   ["(32, 16k)", "320 (0.49)", "436 (0.67)", "222.37 → 208.24 (−6.4%)"],
-                  ["(8, 64k)", "330 (0.51)", "453 (0.70)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 50")
+                  ["(8, 64k)", "330 (0.51)", "453 (0.70)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 49")
 
 
 def t_recover(d):
@@ -1887,38 +1888,38 @@ def blocks():
                             ""),
         "run": fig("fig-run", "Figure 16", "From prefill to timed window", "", fig_run(),
                    ""),
-        "defects_waterfall": fig("fig-defects-waterfall", "Figure 43", "Fixing the window override and the sampler cuts TD's step time by 36% at batch 16, context 16k.", "", fig_defects_waterfall(d),
+        "defects_waterfall": fig("fig-defects-waterfall", "Figure 42", "Fixing the window override and the sampler cuts TD's step time by 36% at batch 16, context 16k.", "", fig_defects_waterfall(d),
                                  "TD step time per pass at \\(B = 16, C = 16\\text{k}\\). The stock-kernel baseline (110.6 ms) of Parts 5 and 6 is measured in vLLM 0.28 with all three fixes applied; the preceding bars add back the two in-engine reductions reported below (47.1 ms from window attention, 14.0 ms from the fused sampler) after the prerequisite causal-flag fix."),
-        "flags": fig("fig-flags", "Figure 44", "A replayed CUDA graph reads the memory it saw at capture, so a tensor recreated at every step is never read.", "", fig_flags(),
+        "flags": fig("fig-flags", "Figure 43", "A replayed CUDA graph reads the memory it saw at capture, so a tensor recreated at every step is never read.", "", fig_flags(),
                      "DiffusionGemma passes a causal flag per sequence to the attention kernel: 0 for a bidirectional denoising pass, 1 for the causal commit pass. In vLLM 0.28 the flags lived in a bool buffer converted to int32 at every step; under CUDA graphs the attention kernels kept reading the copy made at capture."),
-        "chip": fig("fig-chip", "Figure 45 · interactive", "Both rewrites keep more data on the chip: the expert kernel sums each token's expert outputs in the L2 cache, and the pair kernel splits each attention head across two SMs to free shared memory.",
+        "chip": fig("fig-chip", "Figure 44 · interactive", "Both rewrites keep more data on the chip: the expert kernel sums each token's expert outputs in the L2 cache, and the pair kernel splits each attention head across two SMs to free shared memory.",
                     "Choose a kernel and a version. For the experts, press ▶ or play to go through the kernels one at a time; hover over or tap any part to read what it is.",
                     '<div data-mfig="chip"></div>',
-                    "The H200 drawn schematically: 132 SMs (the processors), an L2 cache on the chip that all of them share, and 141 GB of HBM next to the chip, the slowest level to reach. <b>Experts</b>: the kernels of one MoE layer at TD batch 32, in order, with what each writes to HBM; the totals add the sizes of Figure 46, which gives none for vLLM's quantisation of the layer input nor for <code>moe_ws</code>'s zeroing and final 46 MB layer output. <b>Global attention</b>: what one SM holds in shared memory against its 227 KB (as in Figure 49), and a timeline of three tiles of keys. The timeline of FlashAttention 4 is drawn from the 36% busy share of its tensor cores; that of the pair kernel from the per-tile timings of its exchange, measured with 64-key tiles and two stages."),
-        "moe": fig("fig-moe", "Figure 46", "The new expert path runs six kernels where vLLM's runs nine.", "", fig_moe(),
+                    "The H200 drawn schematically: 132 SMs (the processors), an L2 cache on the chip that all of them share, and 141 GB of HBM next to the chip, the slowest level to reach. <b>Experts</b>: the kernels of one MoE layer at TD batch 32, in order, with what each writes to HBM; the totals add the sizes of Figure 45, which gives none for vLLM's quantisation of the layer input nor for <code>moe_ws</code>'s zeroing and final 46 MB layer output. <b>Global attention</b>: what one SM holds in shared memory against its 227 KB (as in Figure 48), and a timeline of three tiles of keys. The timeline of FlashAttention 4 is drawn from the 36% busy share of its tensor cores; that of the pair kernel from the per-tile timings of its exchange, measured with 64-key tiles and two stages."),
+        "moe": fig("fig-moe", "Figure 45", "The new expert path runs six kernels where vLLM's runs nine.", "", fig_moe(),
                    "One MoE layer at TD batch 32 (\\(Nk = 65{,}536\\) rows, each a (token, expert) pair). Each box is one step of the path, one kernel unless marked, in order; the number to the right of a box is what it writes to HBM, read back by the next step except for the output of moe_sum, which is the layer's output. The new path writes 101 MB for the activation and 50 MB for the quantised \\(a\\) where vLLM's path writes 92 and 46 MB for the same tensors: it pads their 704 columns to 768 (\\(65{,}536 \\times 768 \\times 2\\) B = 100.7 MB). The new path zeroes \\(y\\) before the second GEMM adds its rows into it atomically, each row scaled by its routing weight \\(p\\)."),
-        "pair": fig("fig-pair", "Figure 48", "The two thread blocks of the pair exchange only their partial score tiles.", "", fig_pair(),
+        "pair": fig("fig-pair", "Figure 47", "The two thread blocks of the pair exchange only their partial score tiles.", "", fig_pair(),
                     "Each thread block holds half of the head dimension. Both blocks process the same 128 query rows. The crossing arrows are the exchange: each block writes its \\(M_q \\times M_k\\) partial scores into the partner's shared memory and waits for the partner's before the softmax."),
-        "smem": fig("fig-smem", "Figure 49", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
+        "smem": fig("fig-smem", "Figure 48", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
                     "Shared memory per thread block, in KB, against the 227 KB of one SM. FA4 at head dimension 512 holds 64 full-width query rows and fits one stage of 64 keys; a block of the pair holds 128 half-width query rows (the same 64 KB for Q) and fits two stages of 64 keys plus two \\(128 \\times 64\\) FP16 exchange buffers."),
         "stock_breakdown": fig("fig-stock-breakdown", "Figure 32 · interactive", "Experts and vocabulary at short context, global attention at long context.", "Choose a view and a batch; hover over or tap a bar to read its components.",
                                '<div data-mfig="breakdown"></div>',
-                               "Time per generated token of each component of TD and AR with vLLM's kernels, by context at the chosen batch. The second view shows instead the recoverable time of each component (Definition 7), with the target efficiencies of Figure 35; the idle time counts in full."),
-        "eta_stock": fig("fig-eta-stock", "Figure 31 · interactive", "Experts and global attention are below the roofline.", "",
+                               ""),
+        "eta_stock": fig("fig-eta-stock", "Figure 31 · interactive", "Experts and global attention are below the complete roofline for TD.", "",
                          '<div data-mfig="etagrid" data-src="eta2c" data-roof="complete"></div>',
                          ""),
         "eta_change": fig("fig-eta-change", "Figure 33", "Experts and global attention improvements", "", fig_eta_change(comp),
                           ""),
-        "gain_kernels": fig("fig-gain-kernels", "Figure 34 · interactive", "With the new kernels, the complete gain differs from the measured gain by 12% on average, against 22% with vLLM's kernels.", "Hover over or tap any cell to read the four gains at that point.",
+        "gain_kernels": fig("fig-gain-kernels", "Figure 34 · interactive", "Better throughput and better rooflines.", "",
                             '<div data-mfig="gaingrid" data-panels="kernels"></div>',
                             ""),
-        "recover": fig("fig-recover", "Figure 35 · interactive", "From batch 2 on, the largest recoverable share of TD's step after the rewrites is the experts', 4–16% of the step.", "Choose a context and a batch.",
+        "recover": fig("fig-recover", "Figure 35 · interactive", "Experts and global attention are still the main culprits.", "Choose a context and a batch.",
                        '<div data-mfig="recover"></div>',
                        ""),
-        "moe_eff": fig("fig-moe-eff", "Figure 47", "The new expert path raises the complete efficiency of the experts to 0.43–0.58 at the four measured points, short of the 0.90 that cuBLAS reaches.", "",
+        "moe_eff": fig("fig-moe-eff", "Figure 46", "The new expert path raises the complete efficiency of the experts to 0.43–0.58 at the four measured points, short of the 0.90 that cuBLAS reaches.", "",
                        fig_moe_eff(),
                        "Complete efficiency of the expert path (Definition 7), in dedicated runs of the kernel, three per arm and separate from the grid of Parts 3–6; the label gives the change in time per pass. The dashed line is the stacked cuBLAS reference at batch 32, the target of Definition 7. Table 4 gives the times."),
-        "attn_eff": fig("fig-attn-eff", "Figure 50", "The pair kernel raises global attention from about 0.5 to about 0.7 of the sustained attention ceiling.", "",
+        "attn_eff": fig("fig-attn-eff", "Figure 49", "The pair kernel raises global attention from about 0.5 to about 0.7 of the sustained attention ceiling.", "",
                         fig_attn_eff(),
                         "Global attention in the engine at three points, one run each: FlashAttention 4 with 64-token pages against the pair kernel with 80-token pages; the label gives the change in TD's step time. The ceiling is FlashAttention 3's sustained rate (Part 4). Table 5 gives the numbers."),
         "t_stock": t_stock(d), "t_eta": t_eta(d, comp), "t_vs2": t_vs2(d),

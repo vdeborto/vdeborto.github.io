@@ -383,7 +383,7 @@ N
   in: Definition 4
 
 x
-  what: share of an AR step's bytes spent on one part (weights in Proposition 5, cache in Proposition 8); elsewhere a hidden state (Remark 1) or a layer input (Part 7)
+  what: share of an AR step's bytes spent on one part (weights in Proposition 5, cache in Proposition 8); elsewhere a hidden state (Remark 1)
   in: Proposition 5
 
 \mathcal{I}_n
@@ -510,11 +510,11 @@ t_{\mathrm{idle}}
   scope: P
 
 \eta^\star_c
-  what: target efficiency of component \(c\) against its complete roofline
+  what: target efficiency of component \(c\): the rate of the best kernel for \(c\) that we timed alone (Appendix C) over the sustained ceiling of \(c\). It is 0.90 for TD's experts, 0.72 for TD's global attention, 0.70 for AR's experts and 0.80 for the other components, for which we timed no kernel
   in: Definition 7
-  key: \eta
-  match: \\eta\^\\star
-  rank: 570
+  match: \\eta\^\\star|\\eta_c\^\\star
+  rank: 565
+  scope: P
 
 n^X
   what: tokens a step commits: \(B\) for AR, \(Bb/\omega\) for TD
@@ -592,13 +592,6 @@ h
   in: Appendix C
   match: (^|[^\\A-Za-z_])h(?![A-Za-z_])
   rank: 690
-  scope: P
-
-\eta^\star_c
-  what: target efficiency of a component: that of the best kernel timed alone at representative shapes (the mean of three for global attention), 0.8 where none was timed
-  in: Definition 7
-  match: \\eta\^\\star|\\eta_c\^\\star
-  rank: 565
   scope: P
 
 \Delta t_c

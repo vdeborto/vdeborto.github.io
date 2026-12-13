@@ -833,7 +833,7 @@
   }
   initCards();
 
-  // Figure 36 has one title per tab (bin/build-roofline.py writes all of them): show the selected tab's.
+  // A figure with tabs may have one title per tab (written by bin/build-roofline.py): show the selected tab's.
   document.querySelectorAll('.bdr .tabs-title').forEach((title) => {
     const spans = title.querySelectorAll('[data-tab-title]'), tabs = title.nextElementSibling;
     if (!spans.length || !tabs || !tabs.classList.contains('tabs')) return;

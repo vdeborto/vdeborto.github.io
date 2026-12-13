@@ -41,20 +41,49 @@
       fSC: 0, selfCond: false, tied: !!c.tied, layers };
   }
 
-  // Shapes from each model's config.json on Hugging Face.
+  // Shapes from each model's config.json on Hugging Face (text backbone only). Total parameters agree with
+  // the published counts to within 3%. "≈": an approximation of the architecture, said in the comment.
+  const g6 = (i) => ((i + 1) % 6 === 0 ? 'global' : 'sliding');  // one global layer in six (Gemma)
+  const alt = (i) => (i % 2 === 0 ? 'sliding' : 'global');  // gpt-oss
   const MODELS = {
-    dgemma: { label: 'DiffusionGemma 26B-A4B', group: 'MoE', build: gemma4_26b },
-    dgemma_sparse: { label: 'DiffusionGemma, sparse global layers', group: 'MoE', build: () => sparsify(gemma4_26b()) },
+    // Text diffusion models: the TD decoder is native, the AR decoder is a twin of the same backbone.
+    dgemma: { label: 'DiffusionGemma 26B-A4B', group: 'Diffusion', build: gemma4_26b },
+    dgemma_sparse: { label: 'DiffusionGemma, sparse global layers', group: 'Diffusion', build: () => sparsify(gemma4_26b()) },
+    llada_moe: { label: 'LLaDA-MoE 7B-A1B', group: 'Diffusion', build: () => makeModel({ d: 2048, V: 157184, L: 16, nq: 16, nkv: 16, h: 128, E: 64, k: 8, fE: 1024 }) },
+    dream_7b: { label: 'Dream 7B', group: 'Diffusion', build: () => makeModel({ d: 3584, V: 152064, L: 28, nq: 28, nkv: 4, h: 128, fD: 18944 }) },
+    llada_8b: { label: 'LLaDA 8B', group: 'Diffusion', build: () => makeModel({ d: 4096, V: 126464, L: 32, nq: 32, nkv: 32, h: 128, fD: 12288 }) },
+    // Mixture-of-experts models, by total size.
+    gptoss_20b: { label: 'gpt-oss-20b', group: 'MoE', build: () => makeModel({ d: 2880, V: 201088, L: 24, nq: 64, nkv: 8, h: 64, E: 32, k: 4, fE: 2880, window: 128, pattern: alt }) },
     qwen3_30b: { label: 'Qwen3-30B-A3B', group: 'MoE', build: () => makeModel({ d: 2048, V: 151936, L: 48, nq: 32, nkv: 4, h: 128, E: 128, k: 8, fE: 768 }) },
-    qwen3_235b: { label: 'Qwen3-235B-A22B', group: 'MoE', build: () => makeModel({ d: 4096, V: 151936, L: 94, nq: 64, nkv: 4, h: 128, E: 128, k: 8, fE: 1536 }) },
-    gptoss_20b: { label: 'gpt-oss-20b', group: 'MoE', build: () => makeModel({ d: 2880, V: 201088, L: 24, nq: 64, nkv: 8, h: 64, E: 32, k: 4, fE: 2880, window: 128, pattern: (i) => (i % 2 === 0 ? 'sliding' : 'global') }) },
-    gptoss_120b: { label: 'gpt-oss-120b', group: 'MoE', build: () => makeModel({ d: 2880, V: 201088, L: 36, nq: 64, nkv: 8, h: 64, E: 128, k: 4, fE: 2880, window: 128, pattern: (i) => (i % 2 === 0 ? 'sliding' : 'global') }) },
     mixtral: { label: 'Mixtral 8x7B', group: 'MoE', build: () => makeModel({ d: 4096, V: 32000, L: 32, nq: 32, nkv: 8, h: 128, E: 8, k: 2, fE: 14336 }) },
+    // GLM-4.5-Air: its first layer is dense (width 10,944); here every layer has the shared expert and the routed ones.
+    glm45_air: { label: 'GLM-4.5-Air 106B-A12B (≈)', group: 'MoE', build: () => makeModel({ d: 4096, V: 151552, L: 46, nq: 96, nkv: 8, h: 128, E: 128, k: 8, fE: 1408, fD: 1408 }) },
+    // Llama 4 Scout: chunked attention (chunks of 8,192 tokens) on three layers in four, modelled as a window of 8,192.
+    llama4_scout: { label: 'Llama 4 Scout 109B-A17B (≈)', group: 'MoE', build: () => makeModel({ d: 5120, V: 202048, L: 48, nq: 40, nkv: 8, h: 128, E: 16, k: 1, fE: 8192, fD: 8192, window: 8192, pattern: (i) => ((i + 1) % 4 === 0 ? 'global' : 'sliding') }) },
+    gptoss_120b: { label: 'gpt-oss-120b', group: 'MoE', build: () => makeModel({ d: 2880, V: 201088, L: 36, nq: 64, nkv: 8, h: 64, E: 128, k: 4, fE: 2880, window: 128, pattern: alt }) },
+    minimax_m2: { label: 'MiniMax-M2 230B-A10B', group: 'MoE', build: () => makeModel({ d: 3072, V: 200064, L: 62, nq: 48, nkv: 8, h: 128, E: 256, k: 8, fE: 1536 }) },
+    qwen3_235b: { label: 'Qwen3-235B-A22B', group: 'MoE', build: () => makeModel({ d: 4096, V: 151936, L: 94, nq: 64, nkv: 4, h: 128, E: 128, k: 8, fE: 1536 }) },
+    // Dense models, by size.
+    qwen3_06b: { label: 'Qwen3-0.6B', group: 'Dense', build: () => makeModel({ d: 1024, V: 151936, L: 28, nq: 16, nkv: 8, h: 128, fD: 3072, tied: true }) },
+    gemma3_1b: { label: 'Gemma 3 1B', group: 'Dense', build: () => makeModel({ d: 1152, V: 262144, L: 26, nq: 4, nkv: 1, h: 256, fD: 6912, tied: true, window: 512, pattern: g6 }) },
+    llama32_1b: { label: 'Llama 3.2 1B', group: 'Dense', build: () => makeModel({ d: 2048, V: 128256, L: 16, nq: 32, nkv: 8, h: 64, fD: 8192, tied: true }) },
+    qwen3_17b: { label: 'Qwen3-1.7B', group: 'Dense', build: () => makeModel({ d: 2048, V: 151936, L: 28, nq: 16, nkv: 8, h: 128, fD: 6144, tied: true }) },
+    llama32_3b: { label: 'Llama 3.2 3B', group: 'Dense', build: () => makeModel({ d: 3072, V: 128256, L: 28, nq: 24, nkv: 8, h: 128, fD: 8192, tied: true }) },
+    gemma3_4b: { label: 'Gemma 3 4B', group: 'Dense', build: () => makeModel({ d: 2560, V: 262208, L: 34, nq: 8, nkv: 4, h: 256, fD: 10240, tied: true, window: 1024, pattern: g6 }) },
+    qwen3_4b: { label: 'Qwen3-4B', group: 'Dense', build: () => makeModel({ d: 2560, V: 151936, L: 36, nq: 32, nkv: 8, h: 128, fD: 9728, tied: true }) },
     qwen3_8b: { label: 'Qwen3-8B', group: 'Dense', build: () => makeModel({ d: 4096, V: 151936, L: 36, nq: 32, nkv: 8, h: 128, fD: 12288 }) },
-    qwen3_32b: { label: 'Qwen3-32B', group: 'Dense', build: () => makeModel({ d: 5120, V: 151936, L: 64, nq: 64, nkv: 8, h: 128, fD: 25600 }) },
     llama31_8b: { label: 'Llama 3.1 8B', group: 'Dense', build: () => makeModel({ d: 4096, V: 128256, L: 32, nq: 32, nkv: 8, h: 128, fD: 14336 }) },
+    gemma3_12b: { label: 'Gemma 3 12B', group: 'Dense', build: () => makeModel({ d: 3840, V: 262208, L: 48, nq: 16, nkv: 8, h: 256, fD: 15360, tied: true, window: 1024, pattern: g6 }) },
+    mistral_nemo: { label: 'Mistral Nemo 12B', group: 'Dense', build: () => makeModel({ d: 5120, V: 131072, L: 40, nq: 32, nkv: 8, h: 128, fD: 14336 }) },
+    olmo2_13b: { label: 'OLMo 2 13B', group: 'Dense', build: () => makeModel({ d: 5120, V: 100352, L: 40, nq: 40, nkv: 40, h: 128, fD: 13824 }) },
+    phi4: { label: 'Phi-4 14B', group: 'Dense', build: () => makeModel({ d: 5120, V: 100352, L: 40, nq: 40, nkv: 10, h: 128, fD: 17920 }) },
+    qwen3_14b: { label: 'Qwen3-14B', group: 'Dense', build: () => makeModel({ d: 5120, V: 151936, L: 40, nq: 40, nkv: 8, h: 128, fD: 17408 }) },
+    mistral_small: { label: 'Mistral Small 3 24B', group: 'Dense', build: () => makeModel({ d: 5120, V: 131072, L: 40, nq: 32, nkv: 8, h: 128, fD: 32768 }) },
+    gemma3_27b: { label: 'Gemma 3 27B', group: 'Dense', build: () => makeModel({ d: 5376, V: 262208, L: 62, nq: 32, nkv: 16, h: 128, fD: 21504, tied: true, window: 1024, pattern: g6 }) },
+    qwen3_32b: { label: 'Qwen3-32B', group: 'Dense', build: () => makeModel({ d: 5120, V: 151936, L: 64, nq: 64, nkv: 8, h: 128, fD: 25600 }) },
     llama33_70b: { label: 'Llama 3.3 70B', group: 'Dense', build: () => makeModel({ d: 8192, V: 128256, L: 80, nq: 64, nkv: 8, h: 128, fD: 28672 }) },
   };
+
 
   // ------------------------------------------------------------ shapes
 
@@ -323,7 +352,7 @@
     const canvas = d0.t + (w.S - 1) * d1.t + cm.t;
     const kv = arPass.qkvr + arPass.qkvw;
     return {
-      gain: (w.b * ar.t) / canvas,
+      gain: (w.b * ar.t) / canvas, canvas,
       arCompute: ar.compute, tdCompute: d1.compute,
       arKV: kv > arPass.qw,
       arKVshare: kv / (kv + arPass.qw), // KV reads as a share of an AR step's weight + KV bytes
@@ -452,34 +481,45 @@
 
   // Dense BF16 matrix-multiplication peak (FP32 accumulate), memory bandwidth, memory capacity.
   // "≈": derived from vendor material or disputed between sources. The FP8 peak defaults to twice BF16;
-  // chips without an FP8 matrix rate above BF16's (A100, TPU v5e, v5p, v6e) dequantise FP8 weights, so tflops8 = tflops.
-  // Memory in GB (10^9 bytes): Google lists TPU HBM in GiB (16, 95, 32, 192), converted here.
+  // chips without an FP8 matrix rate above BF16's (A100, MI250X, TPU v4, v5e, v5p, v6e, Gaudi 3) dequantise FP8 weights or run FP8 at the BF16 rate, so tflops8 = tflops.
+  // Jetson AGX Thor: NVIDIA gives 517 dense FP8 TFLOP/s; BF16 is taken as half. Gaudi 3: Intel has given both 1,835 and 1,678.
+  // Memory in GB (10^9 bytes): Google lists TPU HBM in GiB (32, 16, 95, 32, 192) and AWS Trainium2 in GiB (96), converted here.
   // tflopsAttn: the attention ceiling (Part 4, Attention), used in place of the BF16 peak for attention kernels.
   const HW = [
     { group: 'NVIDIA data centre' },
     { id: 'a100', label: 'A100 SXM 80 GB', tflops: 312, tflops8: 312, tbps: 2.039, gb: 80 },
+    { id: 'l4', label: 'L4', tflops: 121, tbps: 0.3, gb: 24 },
     { id: 'h100pcie', label: 'H100 PCIe', tflops: 756, tbps: 2.0, gb: 80 },
+    { id: 'h100nvl', label: 'H100 NVL', tflops: 835, tbps: 3.9, gb: 94 },
     { id: 'h100', label: 'H100 SXM', tflops: 989, tbps: 3.35, gb: 80 },
     { id: 'h20', label: 'H20', tflops: 148, tbps: 4.0, gb: 96 },
+    { id: 'h200nvl', label: 'H200 NVL', tflops: 835, tbps: 4.8, gb: 141 },
     { id: 'h200', label: 'H200 SXM', tflops: 989, tbps: 4.8, gb: 141 },
     { id: 'h200meas', label: 'H200 SXM, sustained ceilings (Part 4)', tflops: 690, tflops8: 1327, tflopsAttn: 650, tbps: 4.27, gb: 141, prec: 'fp8' },
     { id: 'b200', label: 'B200 (HGX)', tflops: 2250, tbps: 8.0, gb: 180 },
     { id: 'gb200', label: 'GB200, per GPU', tflops: 2500, tbps: 8.0, gb: 186 },
     { id: 'b300', label: 'B300 / GB300, per GPU (≈)', tflops: 2500, tbps: 8.0, gb: 288 },
     { id: 'l40s', label: 'L40S', tflops: 362, tbps: 0.864, gb: 48 },
-    { group: 'NVIDIA desktop and workstation' },
+    { group: 'NVIDIA desktop, workstation and edge' },
+    { id: 'thor', label: 'Jetson AGX Thor, T5000 (≈)', tflops: 258.5, tflops8: 517, tbps: 0.273, gb: 128 },
     { id: 'spark', label: 'DGX Spark, GB10 (≈)', tflops: 125, tbps: 0.273, gb: 128 },
     { id: 'rtx6000', label: 'RTX PRO 6000 Blackwell (≈)', tflops: 504, tbps: 1.79, gb: 96 },
+    { id: 'rtx4090', label: 'GeForce RTX 4090', tflops: 82.6, tflops8: 165.2, tbps: 1.008, gb: 24 },
     { id: 'rtx5090', label: 'GeForce RTX 5090', tflops: 209.5, tbps: 1.79, gb: 32 },
     { group: 'AMD' },
+    { id: 'mi250x', label: 'Instinct MI250X', tflops: 383, tflops8: 383, tbps: 3.277, gb: 128 },
     { id: 'mi300x', label: 'Instinct MI300X', tflops: 1307, tbps: 5.3, gb: 192 },
     { id: 'mi325x', label: 'Instinct MI325X', tflops: 1307, tbps: 6.0, gb: 256 },
     { id: 'mi355x', label: 'Instinct MI355X (≈)', tflops: 2516, tbps: 8.0, gb: 288 },
     { group: 'Google TPU' },
+    { id: 'v4', label: 'TPU v4', tflops: 275, tflops8: 275, tbps: 1.2, gb: 34.4 },
     { id: 'v5e', label: 'TPU v5e', tflops: 197, tflops8: 197, tbps: 0.819, gb: 17.2 },
     { id: 'v5p', label: 'TPU v5p', tflops: 459, tflops8: 459, tbps: 2.765, gb: 102 },
     { id: 'v6e', label: 'TPU v6e (Trillium)', tflops: 918, tflops8: 918, tbps: 1.638, gb: 34.4 },
     { id: 'v7', label: 'TPU7x (Ironwood)', tflops: 2307, tbps: 7.37, gb: 206 },
+    { group: 'Other accelerators' },
+    { id: 'gaudi3', label: 'Intel Gaudi 3 (≈)', tflops: 1835, tflops8: 1835, tbps: 3.7, gb: 128 },
+    { id: 'trn2', label: 'AWS Trainium2', tflops: 667, tflops8: 1299, tbps: 2.9, gb: 103 },
   ];
   const HWBYID = Object.fromEntries(HW.filter((h) => h.id).map((h) => [h.id, h]));
 
@@ -614,103 +654,6 @@
   }
 
 
-  function intensityMap(el, legendEl, st, which) {
-    if (!el.isConnected) return;
-    const { hw, o, w } = st;
-    const mdl = st.m || model;
-    const Is = hw.peak / hw.bw;
-    // Plain ridge I* = pi/beta only when every FLOP runs at the BF16 peak and a pass is one kernel; otherwise the
-    // colours, the ridge line and the tooltip all follow the roofline time of the pass (passTime).
-    const plain = !hw.fp8 && !hw.peakAttn && hw.kernels !== 'sum';
-    const W = 640, H = 434, mg = { l: 54, r: 14, t: 24, b: 44 };
-    const cx0 = 9, cx1 = 20, by1 = 10, nx = 44, ny = 40;
-    const X = (C) => mg.l + ((Math.log2(C) - cx0) / (cx1 - cx0)) * (W - mg.l - mg.r);
-    const Y = (B) => H - mg.b - (Math.log2(B) / by1) * (H - mg.t - mg.b);
-    const exact = (B, C) => {
-      const ww = { ...w, B };
-      if (which === 'ar') {
-        const r = M.pass(mdl, M.passes.arDecode(ww, C), o), t = M.passTime(r, hw);
-        return { I: r.AI, bound: t.compute, rr: Math.log2(t.ratio) };
-      }
-      const d0 = M.pass(mdl, M.passes.tdDenoise(ww, C, 0), o), d1 = M.pass(mdl, M.passes.tdDenoise(ww, C, 1), o), cm = M.pass(mdl, M.passes.tdCommit(ww, C), o);
-      const F = d0.F + (w.S - 1) * d1.F + cm.F, Q = d0.Q + (w.S - 1) * d1.Q + cm.Q;
-      const t1 = M.passTime(d1, hw);
-      return { I: F / Q, Iden: d1.AI, Icom: cm.AI, bound: t1.compute, rr: Math.log2(t1.ratio) };
-    };
-    const cells = [], vals = [], rrs = [], cxs = [], cys = [], colors = [];
-    const need = memNeed(mdl, o, w, which === 'ar' ? 'ar' : 'td'), lmem = [];
-    let anyOver = false;
-    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Heatmap of the exact ${which === 'ar' ? 'AR decode' : 'TD canvas'} arithmetic intensity by batch and context">`;
-    for (let j = 0; j < nx; j++) {
-      const ca = cx0 + ((cx1 - cx0) * j) / nx, cb = cx0 + ((cx1 - cx0) * (j + 1)) / nx;
-      const C = Math.round(2 ** ((ca + cb) / 2));
-      cxs[j] = X(2 ** ((ca + cb) / 2));
-      for (let i = 0; i < ny; i++) {
-        const ba = (by1 * i) / ny, bb = (by1 * (i + 1)) / ny, B = 2 ** ((ba + bb) / 2);
-        cys[i] = Y(B);
-        const e = exact(B, C), over = need(B, C) > hw.mem;
-        anyOver = anyOver || over;
-        lmem.push(Math.log2(need(B, C) / hw.mem));
-        cells.push({ B, C, ...e, over });
-        vals.push(Math.log2(e.I));
-        rrs.push(e.rr);
-        const col = plain ? intensityColor(e.I, Is) : intensityColor(Is * 2 ** e.rr, Is);
-        colors.push(over ? dimColor(col) : col);
-      }
-    }
-    s += gridSvg(gridImage(colors, nx, ny), mg.l, mg.t, W - mg.r, H - mg.b);
-    for (const e of [10, 12, 14, 16, 18, 20]) s += `<text x="${X(2 ** e)}" y="${H - mg.b + 16}" text-anchor="middle">${e >= 20 ? `${2 ** (e - 20)}M` : `${2 ** (e - 10)}k`}</text>`;
-    s += `<text class="lbl" x="${(mg.l + W - mg.r) / 2}" y="${H - 6}" text-anchor="middle">context C (tokens)</text>`;
-    for (const e of [0, 2, 4, 6, 8, 10]) s += `<text x="${mg.l - 6}" y="${Y(2 ** e) + 4}" text-anchor="end">${2 ** e}</text>`;
-    s += `<text class="lbl" x="4" y="13">batch B</text>`;
-
-    // exact iso-intensity contours, and the ridge contour in bold
-    const xc = (j) => cxs[j], yc = (i) => cys[i];
-    const draw = (segs, cls, extra = '') => segs.map(([a, b]) => `<line class="${cls}" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"${extra}/>`).join('');
-    const levels = which === 'ar' ? [1.5, 2, 4, 8, 16, 32, 64] : [64, 128, 512, 1024, 2048];
-    levels.forEach((lev, k) => {
-      const segs = contour(vals, nx, ny, Math.log2(lev), xc, yc);
-      if (!segs.length) return;
-      s += draw(segs, 'iso');
-      const target = mg.l + (W - mg.l - mg.r) * (0.08 + 0.12 * k);
-      const best = segs.reduce((acc, sg) => { const mx = (sg[0][0] + sg[1][0]) / 2; return Math.abs(mx - target) < Math.abs(acc.mx - target) ? { sg, mx } : acc; }, { sg: segs[0], mx: (segs[0][0][0] + segs[0][1][0]) / 2 });
-      const my = (best.sg[0][1] + best.sg[1][1]) / 2;
-      s += `<text class="isolbl" x="${best.mx.toFixed(1)}" y="${(my - 4).toFixed(1)}" text-anchor="middle">${lev}</text>`;
-    });
-    s += draw(contour(lmem, nx, ny, 0, xc, yc), 'memline');
-    const ridge = contour(rrs, nx, ny, 0, xc, yc);
-    const ridgeName = plain ? `ridge <tspan class="cal-i">I</tspan><tspan baseline-shift="super" font-size="70%">⋆</tspan> = ${Math.round(Is)}` : 'ridge of this accelerator';
-    s += draw(ridge, 'halo-l') + draw(ridge, 'ridge');
-    if (ridge.length) {
-      const top = ridge.reduce((a, sg) => (Math.min(sg[0][1], sg[1][1]) < Math.min(a[0][1], a[1][1]) ? sg : a));
-      s += `<text class="clbl" x="${(top[0][0] + 6).toFixed(1)}" y="${(Math.min(top[0][1], top[1][1]) - 8).toFixed(1)}">${ridgeName}: compute-bound beyond</text>`;
-    } else {
-      s += `<text class="clbl" x="${W - mg.r - 8}" y="${mg.t + 16}" text-anchor="end">never reaches the ${ridgeName} in this range</text>`;
-    }
-    s += '</svg><div class="tip" hidden></div>';
-    el.innerHTML = s + memNote(hw, anyOver, which === 'ar' ? 'AR' : 'TD');
-    intensityLegend(legendEl, Is);
-    if (!plain) legendEl.insertAdjacentHTML('beforeend', '<span class="muted">Colours show how far each pass is from the ridge of this accelerator (FP8 peak, attention ceiling or kernel-by-kernel rule), not the intensity against π/β.</span>');
-
-    const svg = el.querySelector('svg'), tip = el.querySelector('.tip');
-    ['pointermove', 'pointerdown'].forEach((type) => svg.addEventListener(type, (ev) => {
-      const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
-      const q = pt.matrixTransform(svg.getScreenCTM().inverse());
-      const j = Math.floor(((q.x - mg.l) / (W - mg.l - mg.r)) * nx), i = Math.floor(((H - mg.b - q.y) / (H - mg.t - mg.b)) * ny);
-      if (j < 0 || j >= nx || i < 0 || i >= ny) { tip.hidden = true; return; }
-      const c = cells[j * ny + i];
-      const ctx = c.C >= 1e6 ? `${fmt(c.C / 2 ** 20)}M` : `${fmt(c.C / 1024)}k`;
-      tip.innerHTML = `<b>B ≈ ${fmt(c.B, 2)}, C ≈ ${ctx}</b><br><span class="cal-i">I</span> = ${fmt(c.I)} FLOP/B${plain ? ` (ridge ${Math.round(Is)})` : ''}` +
-        (which === 'td' ? `<br>denoise pass ${fmt(c.Iden)}, commit ${fmt(c.Icom)}` : '') +
-        `<br>${which === 'td' ? 'denoise pass' : 'step'} is ${c.bound ? 'compute' : 'memory'}-bound` + (c.over ? '<br><b>does not fit in memory</b>' : '');
-      tip.hidden = false;
-      const box = el.getBoundingClientRect(), px = ev.clientX - box.left, py = ev.clientY - box.top;
-      tip.style.left = `${Math.max(0, Math.min(px + 12, box.width - tip.offsetWidth - 4))}px`;
-      tip.style.top = `${Math.max(0, py - tip.offsetHeight - 10)}px`;
-    }));
-    svg.addEventListener('mouseleave', () => { tip.hidden = true; });
-  }
-
 
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
@@ -827,11 +770,11 @@
     const pick = (segs, key) => segs.reduce((best, sg) => (key(sg) < key(best) ? sg : best));
     const mid = (sg) => [(sg[0][0] + sg[1][0]) / 2, (sg[0][1] + sg[1][1]) / 2];
 
-    const GS = hw.complete ? 'Γ̄' : 'Γ';  // the complete gain in the calculator, the exact bound in Figures 36 and 38
+    const GS = hw.complete ? 'Γ̄' : 'Γ';  // the complete gain in the calculator, the exact bound in Figures 36 and 37
     const tdSegs = contour(ltd, nx, ny, 0, xc, yc);
     const gSegs = contour(lg, nx, ny, 0, xc, yc);
     const kvSegs = contour(lkv, nx, ny, 0, xc, yc);
-    s += lines(contour(lmem, nx, ny, 0, xc, yc), 'memline') + lines(contour(lmemAR, nx, ny, 0, xc, yc), 'memline-ar') + (st.best ? '' : both(kvSegs) + both(tdSegs)) + both(gSegs, '6 4');
+    s += lines(contour(lmem, nx, ny, 0, xc, yc), 'memline') + lines(contour(lmemAR, nx, ny, 0, xc, yc), 'memline-ar') + (st.best ? both(tdSegs, '6 3 1.5 3') : both(kvSegs) + both(tdSegs)) + both(gSegs, '6 4');  // the calculator keeps TD's compute-bound line, dash-dotted
     const { c } = bare(st, mdl);
     // context at which attention is half of an AR step's FLOPs in the exact accounting (independent of the batch)
     const attnShare = (C) => { const r = M.pass(mdl, M.passes.arDecode({ ...w, B: 1 }, C), o); return r.fatt / r.F; };
@@ -839,9 +782,11 @@
     if (attnShare(2 ** cx1) >= 0.5) { let lo = 2 ** cx0, hi = 2 ** cx1; for (let k = 0; k < 50; k++) { const mid = Math.sqrt(lo * hi); if (attnShare(mid) < 0.5) lo = mid; else hi = mid; } C50 = hi; }
     const c50In = C50 > 2 ** cx0 && C50 < 2 ** cx1;
     if (c50In) s += `<line x1="${X(C50)}" x2="${X(C50)}" y1="${mg.t}" y2="${H - mg.b}" class="curve" stroke-dasharray="2 4"/>`;
+    // The calculator: the context at which the Throughput tab is drawn, as a triangle under the context axis.
+    if (st.best && w.C >= 2 ** cx0 && w.C <= 2 ** cx1) { const x = X(w.C), y = H - mg.b; s += `<path d="M${(x - 5).toFixed(1)} ${y + 8} L${(x + 5).toFixed(1)} ${y + 8} L${x.toFixed(1)} ${y}Z" fill="currentColor" stroke="#fff" stroke-width="1"><title>Throughput tab: C = ${w.C}</title></path>`; }
     let bestLive = [];
-    if (!st.best && tdSegs.length) { const p = mid(pick(tdSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, st.hw.kernels === 'sum' ? 'every TD kernel compute-bound above' : 'TD compute-bound above'); }
-    // Figure 36 and the calculator: the batch of largest gain at each context, among the batches at which TD fits. The grid's best row
+    if (tdSegs.length) { const p = mid(pick(tdSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, st.hw.kernels === 'sum' ? 'every TD kernel compute-bound above' : 'TD compute-bound above'); }
+    // The calculator: the batch of largest gain at each context, among the batches at which TD fits. The grid's best row
     // is refined by a parabola through log Γ of its two neighbours, in log2 B.
     if (st.best) {
       const h = by1 / ny, pts = [];
@@ -898,8 +843,15 @@
     if (gSegs.length) { const p = mid(pick(gSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, `${GS} = 1`); }
     if (!st.best && kvSegs.length) { const yT = Y(24); const p = mid(pick(kvSegs, (sg) => Math.abs(mid(sg)[1] - yT))); s += label(Math.min(p[0] + 10, W - mg.r - 4), p[1] + 4, 'AR: KV bytes &gt; weight bytes →', p[0] > W - 230 ? 'end' : 'start'); }
     s += '</svg><div class="tip" hidden></div>';
-    el.innerHTML = s + (st.noNote ? '' : memNoteBoth(hw, anyOver, anyBoth));  // noNote: a map shown without the note under it (Figure 38)
+    el.innerHTML = s + (st.noNote ? '' : memNoteBoth(hw, anyOver, anyBoth));  // noNote: a map shown without the note under it (Figure 37)
     mapLegend(legendEl);
+    // The calculator's map has no caption: a key under the colour scale names its memory limits.
+    if (st.best && (anyOver || anyBoth)) {
+      legendEl.insertAdjacentHTML('beforeend', '<div class="map-key">'
+        + (anyOver ? `<span><svg width="14" height="10" aria-hidden="true"><rect width="14" height="10" fill="${dimColor(gainColor(4))}"/></svg>faded: TD does not fit in memory</span>` : '')
+        + (anyBoth ? '<span><svg width="14" height="10" aria-hidden="true"><defs><pattern id="oomHatchKey" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.4"/></pattern></defs><rect width="14" height="10" fill="url(#oomHatchKey)" stroke="currentColor" stroke-opacity="0.25"/></svg>hatched: neither decoder fits</span>' : '')
+        + '</div>');
+    }
 
     const svg = el.querySelector('svg'), tip = el.querySelector('.tip');
     ['pointermove', 'pointerdown'].forEach((type) => svg.addEventListener(type, (ev) => {
@@ -908,7 +860,7 @@
       const j = Math.floor(((q.x - mg.l) / (W - mg.l - mg.r)) * nx), i = Math.floor(((H - mg.b - q.y) / (H - mg.t - mg.b)) * ny);
       if (j < 0 || j >= nx || i < 0 || i >= ny) { tip.hidden = true; return; }
       const cell = cells[j * ny + i];
-      tip.innerHTML = `<b>B ≈ ${fmt(cell.B, 2)}, C ≈ ${kTok(cell.C)}</b><br>${GS} = ${cell.gain.toFixed(2)}×<br>TD denoising pass ${cell.tdCompute ? 'compute' : 'memory'}-bound<br>AR step ${cell.arCompute ? 'compute' : 'memory'}-bound<br>AR: KV is ${Math.round(100 * cell.arKVshare)}% of weight + KV bytes` + (cell.overAR ? '<br><b>neither decoder fits in memory</b>' : cell.over ? '<br><b>TD does not fit in memory</b> (AR does)' : '');
+      tip.innerHTML = `<b>B ≈ ${fmt(cell.B, 2)}, C ≈ ${kTok(cell.C)}</b><br>${GS} = ${cell.gain.toFixed(2)}×<br>TD denoising pass: ${cell.tdCompute ? 'every kernel compute-bound' : 'some kernels memory-bound'}<br>AR step: ${cell.arCompute ? 'every kernel compute-bound' : 'some kernels memory-bound'}<br>AR: KV is ${Math.round(100 * cell.arKVshare)}% of weight + KV bytes` + (cell.overAR ? '<br><b>neither decoder fits in memory</b>' : cell.over ? '<br><b>TD does not fit in memory</b> (AR does)' : '');
       tip.hidden = false;
       const box = el.getBoundingClientRect(), px = ev.clientX - box.left, py = ev.clientY - box.top;
       tip.style.left = `${Math.max(0, Math.min(px + 12, box.width - tip.offsetWidth - 4))}px`;
@@ -1001,9 +953,6 @@
   // ---------------------------------------------------------------- static figures (reference setting)
   function staticFigures() {
     bstarChart($('bstar'), $('bstar-legend'), REF);
-    regimeMap($('map-ref'), $('map-ref-legend'), { ...REF, best: true });
-    intensityMap($('imap-ar'), $('imap-ar-legend'), REF, 'ar');
-    intensityMap($('imap-td'), $('imap-td-legend'), REF, 'td');
     regimeMap($('map-ex'), $('map-ex-legend'), { ...REF, w: { ...REF.w, b: 32 }, noNote: true });
     regimeMap($('map-ex2'), $('map-ex2-legend'), { ...REF, m: M.MODELS.llama31_8b.build(), w: { ...REF.w, lambdaTD: 2 } });
   }
@@ -1019,10 +968,23 @@
     for (const key of SPEC_NUM) $(`m-${key}`).value = v[key];
     $('m-kvs').checked = !!g.kvShared; $('m-sc').checked = !!m.selfCond; $('m-tied').checked = !!m.tied;
     $('m-fSC').value = m.fSC || Math.round(0.75 * m.d);
+    // the routing law was fitted on DiffusionGemma only (Part 4): its presets use it, the others (A3)
+    $('m-law').checked = LAW_MODELS.includes($('c-model').value) && m.E > 0;
+    $('m-gamma').value = LAW.gamma; $('m-xi').value = LAW.xi;
     syncScWidth();
   }
   // Layer i is global when (i + 1) is a multiple of "Global every"; the others are sliding-window layers.
-  const syncScWidth = () => { document.querySelector('.sc-width').hidden = !$('m-sc').checked; };
+  const syncScWidth = () => {
+    document.querySelector('.sc-width').hidden = !$('m-sc').checked;
+    const moe = (parseFloat($('m-E').value) || 0) > 0;
+    document.querySelectorAll('.law-on').forEach((e) => { e.hidden = !moe; });
+    document.querySelector('.law-params').hidden = !moe || !$('m-law').checked;
+    document.querySelector('.sparse-params').hidden = !$('s-on').checked;
+    document.querySelector('.kvonce').hidden = !$('m-kvs').checked;
+    // with one global layer in one, the window layers do not exist: grey out their column
+    const noWin = (Math.round(parseFloat($('m-period').value)) || 1) <= 1;
+    document.querySelectorAll('#c-mspecs .win-col').forEach((e) => { e.classList.toggle('off', noWin); if (e.tagName === 'INPUT') e.disabled = noWin; });
+  };
   function modelFromSpecs() {
     const n = (k, lo = 0) => Math.max(lo, Math.round(parseFloat($(`m-${k}`).value)) || 0);
     const L = n('L', 1), d = n('d', 1), period = n('period', 1), nq = n('nq', 1);
@@ -1048,127 +1010,55 @@
 
   // The complete roofline (Definition 6): launch floor per kernel (Part 4), and the routing law fitted on
   // DiffusionGemma's AR steps (Part 4), used for DiffusionGemma and its sparse variant only; other models use (A3).
-  const T_LAUNCH = 3e-6;
-  const LAW = { gamma: 0.060, xi: 0.86 };
-  const withLaw = (m) => (['dgemma', 'dgemma_sparse'].includes($('c-model').value) && m.E > 0 ? { ...m, law: LAW } : m);
+  const T_LAUNCH = 3e-6;  // the default launch floor, measured on the H200 (Part 4)
+  const LAW = { gamma: 0.060, xi: 0.86 }, LAW_MODELS = ['dgemma', 'dgemma_sparse'];
+  const withLaw = (m) => {
+    if (!(m.E > 0) || !$('m-law').checked) return m;
+    const g = parseFloat($('m-gamma').value), x = parseFloat($('m-xi').value);
+    return { ...m, law: { gamma: g > 0 ? g : LAW.gamma, xi: x > 0 ? Math.min(1, x) : LAW.xi } };
+  };
 
   function settings() {
     const v = (id) => parseFloat($(id).value);
     const fp8 = $('c-prec').value === 'fp8';
     const b = Math.max(1, Math.round(v('c-b')) || 1);
-    const G = Math.max(b, Math.round((v('c-G') || b) / b) * b);
     const peak = Math.max(1, v('c-peak') || 1) * 1e12, peak8 = Math.max(1, v('c-peak8') || 2 * v('c-peak') || 2) * 1e12;
     return {
       m: withLaw(sparseApply(modelFromSpecs())),
-      hw: { complete: true, tLaunch: T_LAUNCH, peak, peakFp8: peak8, peakAttn: ((HWBYID[$('c-hw').value] || {}).tflopsAttn ?? ($('c-hw').value === 'custom' ? LAST_ATTN : undefined)) * 1e12 || undefined, bw: Math.max(0.01, v('c-bw') || 0.01) * 1e12, mem: Math.max(1, v('c-mem') || 1) * 1e9, fp8, kernels: 'sum' },
-      o: { bw: fp8 ? 1 : 2, bwOther: 2, bkv: 2, ba: 0, bl: 2, kvOnce: $('c-kvonce').checked, rkv: 1, honourWindow: true, complete: true },
-      w: { B: Math.max(1, Math.round(v('c-B')) || 1), P: Math.max(1, Math.round(v('c-P')) || 1), G, b, S: Math.max(1, Math.round(v('c-S')) || 1), r: Math.max(0.01, v('c-r') || 1), lambdaAR: 2, lambdaTD: $('m-sc').checked ? 5 : 2 },
+      hw: { complete: true, tLaunch: (v('c-t0') >= 0 ? v('c-t0') : T_LAUNCH * 1e6) * 1e-6, peak, peakFp8: peak8, peakAttn: v('c-attn') > 0 ? v('c-attn') * 1e12 : undefined, bw: Math.max(0.01, v('c-bw') || 0.01) * 1e12, mem: Math.max(1, v('c-mem') || 1) * 1e9, fp8, kernels: 'sum' },  // blank attention ceiling: attention runs at the BF16 peak
+      o: { bw: fp8 ? 1 : 2, bwOther: 2, bkv: $('c-kvp').value === 'fp8' ? 1 : 2, ba: 0, bl: 2, kvOnce: $('c-kvonce').checked, rkv: 1, honourWindow: true, complete: true },
+      w: { B: 1,  // the map and the chart range over the batch
+         C: Math.max(1, Math.round(v('c-C')) || 1), b, S: Math.max(1, Math.round(v('c-S')) || 1), r: Math.max(0.01, v('c-r') || 1), lambdaAR: 2, lambdaTD: $('m-sc').checked ? 5 : 2 },
     };
   }
 
-  const REGIMES = {
-    R1: ['short context', 'both memory-bound'],
-    R2: ['short context', 'AR memory-bound, TD compute-bound'],
-    R3: ['short context', 'AR compute-bound, TD memory-bound'],
-    R4: ['short context', 'both compute-bound'],
-    R5: ['long context', 'both memory-bound'],
-    R6: ['long context', 'AR memory-bound, TD compute-bound'],
-    R7: ['long context', 'AR compute-bound, TD memory-bound'],
-    R8: ['long context', 'both compute-bound'],
-  };
 
-  function verdict(st, r) {
-    const { m, hw, o, w } = st;
-    const Cm = w.P + w.G / 2;
-    const e = M.steady(m, w, o, hw, Cm);
-    const long = e.arKVshare >= 0.5;
-    const id = `R${(long ? 4 : 0) + (e.arCompute ? 2 : 0) + (e.tdCompute ? 1 : 0) + 1}`;
-    const [ctx, bound] = REGIMES[id];
-    const g = r.gainDecode;
-    const head = (g >= 1 ? `TD is <b>${g.toFixed(2)}×</b> faster than AR` : `AR is <b>${(1 / g).toFixed(2)}×</b> faster than TD`) + ' (complete roofline, Definition 6)';
-    $('c-verdict').className = `verdict ${g >= 1 ? 'win' : 'lose'}`;
-    $('c-verdict').innerHTML = `<div class="big">${head}</div>
-      <div class="chips"><span class="chip">${ctx}</span><span class="chip">${bound}</span></div>`;
-  }
-
-  // Bytes, FLOPs, roofline time and utilisation per generated token, at context C, for an AR step and a TD canvas.
-  function perToken(m, w, o, hw, C) {
-    const ar = M.pass(m, M.passes.arDecode(w, C), o), tA = M.passTime(ar, hw);
-    const d0 = M.pass(m, M.passes.tdDenoise(w, C, 0), o), d1 = M.pass(m, M.passes.tdDenoise(w, C, 1), o), cm = M.pass(m, M.passes.tdCommit(w, C), o);
-    const F = d0.F + (w.S - 1) * d1.F + cm.F, Q = d0.Q + (w.S - 1) * d1.Q + cm.Q;
-    const t0 = M.passTime(d0, hw), t1 = M.passTime(d1, hw), tm = M.passTime(cm, hw);
-    const t = t0.t + (w.S - 1) * t1.t + tm.t, tc = t0.tc + (w.S - 1) * t1.tc + tm.tc;
-    const n = w.B * w.b;
-    return {
-      ar: { bytes: ar.Q / w.B, flop: ar.F / w.B, weights: ar.qw / w.B, cache: (ar.qkvr + ar.qkvw) / w.B, t: tA.t / w.B, util: tA.tc / tA.t },
-      td: { bytes: Q / n, flop: F / n, weights: (d0.qw + (w.S - 1) * d1.qw + cm.qw) / n, cache: (d0.qkvr + (w.S - 1) * d1.qkvr + cm.qkvr + cm.qkvw) / n, t: t / n, util: tc / t },
-    };
-  }
   const pad = (x, n) => String(x).padStart(n);
 
   function render(withMaps = true) {
     const st = settings();
     const { m, hw, o, w } = st;
-    const r = M.generate(m, w, o, hw);
-    const memA = M.footprint(m, w, o, 'ar').total, memT = M.footprint(m, w, o, 'td').total;
 
-    // Smallest AR batch that matches TD's throughput.
-    const arAt = (B) => M.generate(m, { ...w, B }, o, hw).ar;
-    let lo = 1, hi = 1, hiRes = arAt(1);
-    while (hiRes.thrDecode < r.td.thrDecode && hi < 8192) { lo = hi + 1; hi *= 2; hiRes = arAt(hi); }
-    let match = null;
-    if (hiRes.thrDecode >= r.td.thrDecode) {
-      while (lo < hi) { const mid = (lo + hi) >> 1; const x = arAt(mid); if (x.thrDecode >= r.td.thrDecode) { hi = mid; hiRes = x; } else lo = mid + 1; }
-      match = { B: hi, res: arAt(hi), fits: M.footprint(m, { ...w, B: hi }, o, 'ar').total <= hw.mem };
-    }
-
-    verdict(st, r);
-    const tile = (k, v, s) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
-    $('c-tiles').innerHTML = [
-      tile('<span class="swatch" style="background:var(--bdr-td)"></span>TD decode throughput', `${comma(r.td.thrDecode)} tok/s`, `${Math.round((100 * r.td.dec.computeBoundTime) / r.td.dec.t)}% of time compute-bound`),
-      tile('<span class="swatch" style="background:var(--bdr-ar)"></span>AR decode throughput', `${comma(r.ar.thrDecode)} tok/s`, `${Math.round((100 * r.ar.dec.computeBoundTime) / r.ar.dec.t)}% of time compute-bound`),
-      tile('Latency, TD / AR', `${time(r.td.latency)} / ${time(r.ar.latency)}`, `first token ${time(r.td.ttft)} / ${time(r.ar.ttft)}`),
-      tile('AR at equal throughput', match ? `batch ${match.B}${match.fits ? '' : `, <span class="oom">does not fit in ${fmt(hw.mem / 1e9)} GB</span>`}` : 'not reachable', match ? `latency ${time(match.res.latency)}, ${fmt(match.res.latency / r.td.latency)}× TD's` : 'up to batch 8192'),
-      tile('Tokens per forward pass, linear penalty', `${(w.b / omega(w)).toFixed(1)}, ${bare(st, m).c.Pi(w.B).toFixed(2)}`, `TPF = b/ω, and Π_lin(B) at batch ${w.B} (Definition 4)`),
-      tile('Memory needed, TD / AR', `${fmt(memT / 1e9)} / ${fmt(memA / 1e9)} GB`, memT > hw.mem || memA > hw.mem ? `<span class="oom">exceeds ${fmt(hw.mem / 1e9)} GB</span>` : `fits in ${fmt(hw.mem / 1e9)} GB`),
-    ].join('');
-
+    // Throughput at the fixed context C, cell by cell the same computation as the gain map's column at C.
+    const C = w.C, needTD = memNeed(m, o, w, 'td'), needAR = memNeed(m, o, w, 'ar');
     const Bs = [];
     for (let B = 1; B <= 8192; B *= 2) {
       Bs.push(B);
-      const ww = { ...w, B };
-      if (B >= 16 && M.footprint(m, ww, o, 'ar').total > hw.mem && M.footprint(m, ww, o, 'td').total > hw.mem) break;
+      if (B >= 16 && needAR(B, C) > hw.mem && needTD(B, C) > hw.mem) break;
     }
-    if (!Bs.includes(w.B)) { Bs.push(w.B); Bs.sort((a, b) => a - b); }
     const pts = Bs.map((B) => {
-      const ww = { ...w, B };
-      const g = M.generate(m, ww, o, hw);
-      return { B, ar: g.ar.thrDecode, td: g.td.thrDecode, gain: g.gainDecode,
-        oomA: M.footprint(m, ww, o, 'ar').total > hw.mem, oomT: M.footprint(m, ww, o, 'td').total > hw.mem };
+      const e = M.steady(m, { ...w, B }, o, hw, C);
+      return { B, ar: B / e.ar.t, td: (B * w.b) / e.canvas, gain: e.gain, oomA: needAR(B, C) > hw.mem, oomT: needTD(B, C) > hw.mem };
     });
     const thrFmt = (v) => (v >= 1000 ? `${v / 1000}k` : `${v}`);
     lineChart($('ch-thr'), [
       { color: '--bdr-ar', label: '', points: pts.map((p) => ({ x: p.B, y: p.ar, oom: p.oomA })) },
       { color: '--bdr-td', label: '', points: pts.map((p) => ({ x: p.B, y: p.td, oom: p.oomT })) },
-    ], { aria: 'Decode throughput of AR and TD against batch size', current: w.B, yFmt: thrFmt, yLabel: 'decode throughput, tokens per second',
-      tip: (i) => `<b>batch ${pts[i].B}</b><br><span class="swatch" style="background:var(--bdr-td)"></span>TD ${comma(pts[i].td)} tok/s${pts[i].oomT ? ' <span class="oom">over memory</span>' : ''}<br><span class="swatch" style="background:var(--bdr-ar)"></span>AR ${comma(pts[i].ar)} tok/s${pts[i].oomA ? ' <span class="oom">over memory</span>' : ''}` });
-    const Cm = Math.round(w.P + w.G / 2);
-    const us = Bs.map((B) => { const e = perToken(m, { ...w, B }, o, hw, Cm); return { B, ar: e.ar.util, td: e.td.util, k: e.td.flop / e.ar.flop }; });
-    lineChart($('ch-util'), [
-      { color: '--bdr-ar', label: '', points: us.map((u, i) => ({ x: u.B, y: Math.max(1e-4, u.ar), oom: pts[i].oomA })) },
-      { color: '--bdr-ar', label: '', dash: '5 4', points: us.map((u, i) => ({ x: u.B, y: Math.max(1e-4, u.k * u.ar), oom: pts[i].oomA })) },  // Γ > 1 exactly when TD's share exceeds k × AR's
-      { color: '--bdr-td', label: '', points: us.map((u, i) => ({ x: u.B, y: Math.max(1e-4, u.td), oom: pts[i].oomT })) },
-    ], { aria: 'Share of the accelerator peak used by AR and TD against batch size', current: w.B, refY: 1, yLabel: 'share of the peak FLOP rate (dashed: AR\'s share times the FLOP ratio)', yFmt: (v) => `${v >= 1 ? v * 100 : +(v * 100).toPrecision(2)}%`,
-      tip: (i) => `<b>batch ${us[i].B}</b><br><span class="swatch" style="background:var(--bdr-td)"></span>TD ${(100 * us[i].td).toFixed(1)}% of peak<br><span class="swatch" style="background:var(--bdr-ar)"></span>AR ${(100 * us[i].ar).toFixed(2)}% of peak<br>AR × FLOP ratio ${us[i].k.toFixed(1)} = ${(100 * us[i].k * us[i].ar).toFixed(1)}%` });
-    lineChart($('ch-gain'), [
-      { color: '--ink', label: '', points: pts.map((p) => ({ x: p.B, y: p.gain, oom: p.oomA || p.oomT })) },
-    ], { aria: 'TD over AR gain against batch size', current: w.B, refY: 1, yFmt: (v) => `${v}×`, yLabel: 'gain Γ̄, TD throughput over AR\'s',
-      tip: (i) => `<b>batch ${pts[i].B}</b><br>Γ̄ = ${pts[i].gain.toFixed(2)}×` });
+    ], { aria: 'Decode throughput of AR and TD against batch size', yFmt: thrFmt, yLabel: 'decode throughput, tokens per second',
+      tip: (i) => `<b>batch ${pts[i].B}</b><br><span class="swatch" style="background:var(--bdr-td)"></span>TD ${comma(pts[i].td)} tok/s${pts[i].oomT ? ' <span class="oom">over memory</span>' : ''}<br><span class="swatch" style="background:var(--bdr-ar)"></span>AR ${comma(pts[i].ar)} tok/s${pts[i].oomA ? ' <span class="oom">over memory</span>' : ''}<br>TD / AR = ${pts[i].gain.toFixed(2)}×` });
 
     if (withMaps) {
       regimeMap($('map-calc'), $('map-calc-legend'), { ...st, best: true });
-      intensityMap($('imap-ar-calc'), $('imap-ar-calc-legend'), st, 'ar');
-      intensityMap($('imap-td-calc'), $('imap-td-calc-legend'), st, 'td');
     }
     document.querySelectorAll('#calc .mapfig.tabpanel').forEach((f) => f.classList.toggle('stale', !withMaps));
     writeState();
@@ -1180,9 +1070,9 @@
   }
 
   // ---------------------------------------------------------------- calculator state in the page address
-  const STATE_IDS = ['c-hw', 'c-peak', 'c-peak8', 'c-bw', 'c-mem', 'c-prec', 'c-model', 's-on', 's-m', 's-beta', 's-HI', 's-hI', 's-sI', 'c-P', 'c-G', 'c-b', 'c-S', 'c-r', 'c-B',
-    'c-kvonce', ...SPEC_NUM.map((k) => `m-${k}`), 'm-fSC', 'm-kvs', 'm-sc', 'm-tied'];
-  const HW_FIELDS = ['c-peak', 'c-peak8', 'c-bw', 'c-mem'];
+  const STATE_IDS = ['c-hw', 'c-peak', 'c-peak8', 'c-attn', 'c-bw', 'c-mem', 'c-prec', 'c-kvp', 'c-model', 's-on', 's-m', 's-beta', 's-HI', 's-hI', 's-sI', 'c-C', 'c-b', 'c-S', 'c-r',
+    'c-kvonce', 'c-t0', ...SPEC_NUM.map((k) => `m-${k}`), 'm-fSC', 'm-kvs', 'm-sc', 'm-tied', 'm-law', 'm-gamma', 'm-xi'];
+  const HW_FIELDS = ['c-peak', 'c-peak8', 'c-attn', 'c-bw', 'c-mem'];
   const keyOf = (id) => id.replace(/^c-/, '');
   const valOf = (el) => (el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value);
   let DEFAULTS = null;
@@ -1192,10 +1082,9 @@
     let q;
     try { q = new URLSearchParams(location.search); } catch (e) { q = new URLSearchParams(); }
     for (const id of STATE_IDS) q.delete(keyOf(id));
-    q.delete('attn');
     q.delete('kern'); // the timing rule is no longer an option
-    // a custom accelerator keeps the attention ceiling of the preset it was edited from
-    if ($('c-hw').value === 'custom' && LAST_ATTN) q.set('attn', String(LAST_ATTN));
+    q.delete('B'); // the batch is no longer an input: the map and the chart range over it
+    q.delete('P'); q.delete('G'); // the prompt and generation lengths were replaced by the context C
     for (const id of STATE_IDS) {
       if (HW_FIELDS.includes(id) && $('c-hw').value !== 'custom') continue;
       if (id.startsWith('m-') && $('c-model').value !== 'custom') continue;
@@ -1212,22 +1101,20 @@
     if (![...q.keys()].length) return;
     const set = (id) => { const k = keyOf(id); if (!q.has(k)) return; const el = $(id); if (el.type === 'checkbox') el.checked = q.get(k) === '1'; else el.value = q.get(k); };
     set('c-hw'); if ($('c-hw').value !== 'custom') applyPreset();
-    else if (q.has('attn')) LAST_ATTN = parseFloat(q.get('attn')) || undefined;
     set('c-model'); if (M.MODELS[$('c-model').value]) { const m = M.MODELS[$('c-model').value].build(); fillSpecs(m); }
     for (const id of STATE_IDS) if (id !== 'c-hw' && id !== 'c-model') set(id);
     syncScWidth();
   }
 
-  // The attention ceiling of the last preset applied: a custom accelerator edited from it keeps it.
-  let LAST_ATTN;
   function applyPreset() {
     const h = HWBYID[$('c-hw').value];
     if (!h) return;
-    LAST_ATTN = h.tflopsAttn;
+    $('c-attn').value = h.tflopsAttn ?? '';
     $('c-peak').value = h.tflops;
     $('c-peak8').value = h.tflops8 || 2 * h.tflops;
     $('c-bw').value = h.tbps;
     $('c-mem').value = h.gb;
+    $('c-t0').value = h.t0 ?? T_LAUNCH * 1e6;
     $('c-prec').value = h.prec || 'bf16';
   }
 
@@ -1326,7 +1213,7 @@
     }
     $('c-hw').innerHTML = `${opts}</optgroup><option value="custom">Custom</option>`;
     $('c-hw').value = 'h200meas';  // the measured ceilings of Part 4: the defaults stay as close as possible to the measurements
-    $('c-model').innerHTML = ['MoE', 'Dense'].map((g) => `<optgroup label="${g}">${Object.entries(M.MODELS).filter(([, s]) => s.group === g).map(([id, s]) => `<option value="${id}">${s.label}</option>`).join('')}</optgroup>`).join('') + '<option value="custom">Custom</option>';
+    $('c-model').innerHTML = [['Diffusion', 'Text diffusion'], ['MoE', 'Mixture of experts'], ['Dense', 'Dense']].map(([g, gl]) => `<optgroup label="${gl}">${Object.entries(M.MODELS).filter(([, s]) => s.group === g).map(([id, s]) => `<option value="${id}">${s.label}</option>`).join('')}</optgroup>`).join('') + '<option value="custom">Custom</option>';
     $('c-model').value = 'dgemma';
     fillSpecs(M.MODELS.dgemma.build());
     applyPreset();
@@ -1346,11 +1233,12 @@
       const m = spec.build();
       fillSpecs(m);
       $('s-on').checked = !!m.sparse;
+      syncScWidth();
       if (m.sparse) { $('s-m').value = m.sparse.m; $('s-beta').value = m.sparse.beta; $('s-HI').value = m.sparse.HI; $('s-hI').value = m.sparse.hI; $('s-sI').value = m.sparse.sI; }
       commit();
     });
-    document.querySelectorAll('#c-mspecs input').forEach((el) => el.addEventListener('input', () => { $('c-model').value = 'custom'; }));
-    for (const id of ['c-peak', 'c-peak8', 'c-bw', 'c-mem']) $(id).addEventListener('input', () => { $('c-hw').value = 'custom'; });
+    document.querySelectorAll('#c-mspecs input:not([id^="s-"])').forEach((el) => el.addEventListener('input', () => { $('c-model').value = 'custom'; }));
+    for (const id of HW_FIELDS) $(id).addEventListener('input', () => { $('c-hw').value = 'custom'; });
     document.querySelectorAll('.calc input, .calc select').forEach((el) => { el.addEventListener('input', schedule); el.addEventListener('change', commit); });
     let lastHw = $('c-hw').value !== 'custom' ? $('c-hw').value : 'h200meas';
     let lastModel = M.MODELS[$('c-model').value] ? $('c-model').value : 'dgemma';
@@ -1364,6 +1252,11 @@
     $('c-reset').addEventListener('click', () => { $('c-hw').value = lastHw; applyPreset(); render(); });
     $('m-reset').addEventListener('click', () => { $('c-model').value = lastModel; const m = M.MODELS[lastModel].build(); fillSpecs(m); render(); });
     $('m-sc').addEventListener('change', syncScWidth);
+    $('m-law').addEventListener('change', syncScWidth);
+    $('s-on').addEventListener('change', syncScWidth);
+    $('m-kvs').addEventListener('change', syncScWidth);
+    $('m-E').addEventListener('input', syncScWidth);
+    $('m-period').addEventListener('input', syncScWidth);
     $('c-share').addEventListener('click', async () => {
       writeState();
       let ok = false;

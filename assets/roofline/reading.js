@@ -466,20 +466,6 @@
   card.addEventListener('pointerleave', () => { overCard = false; hideCard(); });
   addEventListener('scroll', () => { if (!card.hidden && !overCard) hideCard(); }, { passive: true });
 
-  // ---------------------------------------------------------------- calculator verdict on phones
-  // On a narrow screen the form comes before the result, so its first line stays in view while the
-  // form is scrolled: a sticky copy of the verdict's headline.
-  const verdictEl = document.getElementById('c-verdict');
-  if (verdictEl) {
-    const bar = el('<div class="calc-sticky" aria-hidden="true"></div>');
-    verdictEl.closest('.calc').prepend(bar);
-    // shown only while the real verdict is off screen
-    new IntersectionObserver(([en]) => bar.classList.toggle('off', en.isIntersecting), { rootMargin: '-64px 0px 0px 0px' }).observe(verdictEl);
-    const sync = () => { const h = verdictEl.firstElementChild; bar.textContent = h ? h.textContent.replace(/\s+/g, ' ').trim() : ''; };
-    new MutationObserver(sync).observe(verdictEl, { childList: true, subtree: true, characterData: true });
-    sync();
-  }
-
   // ---------------------------------------------------------------- wide diagrams on narrow screens
   // A diagram wider than the column scrolls sideways; say so, and fade the edge that hides more.
   let remark = 0;
