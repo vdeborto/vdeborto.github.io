@@ -15,14 +15,14 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=9cf0b5b522"></script>
 <script defer src="/assets/roofline/figures.js?v=c896565eb2"></script>
-<script defer src="/assets/roofline/symbols.js?v=4de1b12cd7"></script>
+<script defer src="/assets/roofline/symbols.js?v=670a343ee2"></script>
 <script defer src="/assets/roofline/reading.js?v=5a61558a03"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
 <p class="book-part">Part 1 of <a href="/notes/block-diffusion-rooflines-6f924020/">Decoding at the Ridge</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/summary/" rel="prev">Summary</a></span><span class="bl-row">Next: <a href="/notes/block-diffusion-rooflines-6f924020/linear/" rel="next">2 · Weights and cache</a></span></span></p>
 <section class="bdr-col" id="setup">
-  <div class="chapter-intro"><p>In this chapter, we first lay down the setup and discuss the concept of arithmetic intensities, see <a href="https://arxiv.org/abs/2211.05102">Pope et al., 2022</a> for a more thorough introduction to the topic. Next, we derive the throughput gains of TD versus AR and discuss a few consequences of our main result.</p>
+  <div class="chapter-intro"><p>In this chapter, we first lay down the setup and discuss the concept of arithmetic intensities; see <a href="https://arxiv.org/abs/2211.05102">Pope et al., 2022</a> for a more thorough introduction to the topic. Next, we derive the throughput gains of TD versus AR and discuss a few consequences of our main result.</p>
 
     <h3 id="the-setup">The setup</h3>
 
@@ -169,7 +169,7 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
         <tr><td class="l">cached tokens, per sparse layer</td><td class="l">\(m\) of \(C\)</td><td class="l">one sequence</td><td class="l">1, \(b\)</td><td class="l">\(\Pi_{\mathrm{sel}} = \dfrac{U_{C,m}(b)}{U_{C,m}(1)}\)</td></tr>
       </tbody>
     </table></div>
-    <p>TD is hurt more by sparsity than AR. The following penalties quantify this in three scenarios: on linear layers, on attention layers and overall</p>
+    <p>TD is hurt more by sparsity than AR. The following penalties quantify this in three scenarios: on linear layers, on attention layers and overall.</p>
     <div class="eq eq-wide">\[ \Pi_{\mathrm{lin}}(B) = \frac{\class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{lin}}}(B)}{\class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{lin}}}(B)} = \frac{\class{mj-td}{W^{\mathrm{TD}}}(B)}{\class{mj-ar}{W^{\mathrm{AR}}}(B)},\qquad \Pi_{\mathrm{attn}}(C) = \frac{\class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{attn}}}(C)}{\class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{attn}}}(C)},\qquad \Pi(B,C) = \frac{\class{mj-td}{Q^{\mathrm{TD}}}(B,C)}{\class{mj-ar}{Q^{\mathrm{AR}}}(B,C)}, \]</div>
     <div class="eq eq-narrow">\[ \begin{gathered} \Pi_{\mathrm{lin}} = \frac{\class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{lin}}}}{\class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{lin}}}} = \frac{\class{mj-td}{W^{\mathrm{TD}}}}{\class{mj-ar}{W^{\mathrm{AR}}}},\\[4pt] \Pi_{\mathrm{attn}} = \frac{\class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{attn}}}}{\class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{attn}}}},\qquad \Pi = \frac{\class{mj-td}{Q^{\mathrm{TD}}}}{\class{mj-ar}{Q^{\mathrm{AR}}}}, \end{gathered} \]</div>
     <p>so that \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}_{\mathrm{lin}}} = b\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{lin}}}/\Pi_{\mathrm{lin}}\), \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}_{\mathrm{attn}}} = b\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{attn}}}/\Pi_{\mathrm{attn}}\) and \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} = b\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}/\Pi\). </p>
@@ -208,7 +208,7 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
         <li>For a pass with \(\mathcal{I} = F/Q\): \(\max(F/\pi,\,Q/\beta) = \dfrac{F}{\beta}\max\Bigl(\dfrac{1}{\mathcal{I}^\star},\dfrac{1}{\mathcal{I}}\Bigr) = \dfrac{F}{\beta\,\min(\mathcal{I}, \mathcal{I}^\star)}\).</li>
         <li><i>AR.</i> A step costs \(B\class{mj-ar}{F^{\mathrm{AR}}}\) FLOPs at intensity \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\) and yields \(B\) tokens: \(\class{mj-ar}{T^{\mathrm{AR}}} = \class{mj-ar}{F^{\mathrm{AR}}}\,/\,\bigl(\beta\min(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}, \mathcal{I}^\star)\bigr)\) per token.</li>
         <li><i>TD.</i> A commit pass costs \(B\class{mj-td}{F^{\mathrm{TD}}} = Bb\class{mj-ar}{F^{\mathrm{AR}}}\) FLOPs at intensity \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}}\). A denoising pass multiplies both \(\class{mj-td}{F^{\mathrm{TD}}}\) and \(\class{mj-td}{Q^{\mathrm{TD}}}\) by \(r\), so it has the same intensity and takes \(r\) times as long. A canvas therefore takes \(\omega\) times one commit pass and yields \(Bb\) tokens: \(\class{mj-td}{T^{\mathrm{TD}}} = \omega \class{mj-ar}{F^{\mathrm{AR}}}\,/\,\bigl(\beta\min(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}}, \mathcal{I}^\star)\bigr)\) per token.</li>
-        <li>\(\Gamma = \class{mj-ar}{T^{\mathrm{AR}}}/\class{mj-td}{T^{\mathrm{TD}}}\), and \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} = \class{mj-td}{F^{\mathrm{TD}}}/\class{mj-td}{Q^{\mathrm{TD}}} = b\class{mj-ar}{F^{\mathrm{AR}}}/(\Pi \class{mj-ar}{Q^{\mathrm{AR}}}) = b\class{mj-ar}{I^{\mathrm{AR}}}/\Pi\) by <a class="xref" href="#def4">Definition 4</a>. \(\blacksquare\)</li>
+        <li>\(\Gamma = \class{mj-ar}{T^{\mathrm{AR}}}/\class{mj-td}{T^{\mathrm{TD}}}\), and \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} = \class{mj-td}{F^{\mathrm{TD}}}/\class{mj-td}{Q^{\mathrm{TD}}} = b\class{mj-ar}{F^{\mathrm{AR}}}/(\Pi \class{mj-ar}{Q^{\mathrm{AR}}}) = b\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}/\Pi\) by <a class="xref" href="#def4">Definition 4</a>. \(\blacksquare\)</li>
       </ol>
     </details>
   </div>
@@ -279,7 +279,7 @@ However, we can also look at it in terms of hardware choice. In particular, unde
 
 
 
-    <details class="proof"><summary>Proof</summary><p>(1) If \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \ge \mathcal{I}^\star\), the denominator of <a class="xref" href="#prop1">Proposition 1</a> is \(\mathcal{I}^\star\) and the numerator is at most \(\mathcal{I}^\star\), so \(\Gamma \le 1/\omega\). Otherwise the denominator is \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\), and \(\min(b\class{mj-ar}{I^{\mathrm{AR}}}/\Pi,\,\mathcal{I}^\star)/\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} = \min(b/\Pi,\,\mathcal{I}^\star/\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}})\); dividing by \(\omega\) gives the formula. (2) By <a class="xref" href="#lemma1">Lemma 1</a>, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(\cdot, C)\) is non-decreasing in \(B\). Hence, in \(\Gamma = \min(\mathrm{TPF}/\Pi,\ \mathcal{I}^\star/(\omega \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}))\), the first term is non-decreasing in \(B\) and the second is non-increasing, and the minimum is maximal where they cross, i.e., where \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} = b\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}/\Pi = \mathcal{I}^\star\) (c). If the first term is already the larger at \(B = 1\), the maximum is at \(B = 1\) (a); if it is the smaller at every batch, \(\Gamma\) is the first term, which is non-decreasing (b). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary><p>(1) If \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \ge \mathcal{I}^\star\), the denominator of <a class="xref" href="#prop1">Proposition 1</a> is \(\mathcal{I}^\star\) and the numerator is at most \(\mathcal{I}^\star\), so \(\Gamma \le 1/\omega\). Otherwise the denominator is \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\), and \(\min(b\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}/\Pi,\,\mathcal{I}^\star)/\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} = \min(b/\Pi,\,\mathcal{I}^\star/\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}})\); dividing by \(\omega\) gives the formula. (2) By <a class="xref" href="#lemma1">Lemma 1</a>, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(\cdot, C)\) is non-decreasing in \(B\). Hence, in \(\Gamma = \min(\mathrm{TPF}/\Pi,\ \mathcal{I}^\star/(\omega \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}))\), the first term is non-decreasing in \(B\) and the second is non-increasing, and the minimum is maximal where they cross, i.e., where \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} = b\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}/\Pi = \mathcal{I}^\star\) (c). If the first term is already the larger at \(B = 1\), the maximum is at \(B = 1\) (a); if it is the smaller at every batch, \(\Gamma\) is the first term, which is non-decreasing (b). \(\blacksquare\)</p></details>
   </div>
 
 

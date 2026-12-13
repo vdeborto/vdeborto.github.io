@@ -536,7 +536,7 @@ def fig_eff_routing(d, C=1024):
 
 
 def fig_lorenz(d, B=16, Cs=(1024, 4096, 16384, 65536)):
-    """Concentration of routing: S(r), the share of a layer's selections taken by its r most selected experts
+    """Concentration of routing: Φ(j), the share of a layer's selections taken by its j most selected experts
     (frequencies of Definition 5, per repeat), mean over the 30 MoE layers and three repeats, with a band of
     one standard deviation; AR and TD at batch B and each context (data: export.py, lorenz)."""
     E, k, R = 128, 8, 64  # x axis: the R most selected experts; beyond, every curve is within a few percent of 1
@@ -550,14 +550,14 @@ def fig_lorenz(d, B=16, Cs=(1024, 4096, 16384, 65536)):
                  f'<text x="{ml - 6}" y="{Y(v) + 4:.1f}" text-anchor="end" font-size="12" fill="{MUT}">{v:.1f}</text>')
     for r in range(0, R + 1, 8):
         s.append(f'<text x="{X(r):.1f}" y="{H - mb + 16}" text-anchor="middle" font-size="12" fill="{MUT}">{r}</text>')
-    s.append(f'<text x="{(ml + W - mr) / 2}" y="{H - 10}" text-anchor="middle" font-size="12" fill="{MUT}">r, the number of most selected experts of a layer (of E = 128)</text>')
-    s.append(f'<text transform="translate(16,{(mt + H - mb) / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{MUT}">share of the layer\'s selections, S(r)</text>')
-    # uniform routing, S(r) = r/E, and the guide at r = k
+    s.append(f'<text x="{(ml + W - mr) / 2}" y="{H - 10}" text-anchor="middle" font-size="12" fill="{MUT}">j, the number of most selected experts of a layer (of E = 128)</text>')
+    s.append(f'<text transform="translate(16,{(mt + H - mb) / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{MUT}">share of the layer\'s selections, Φ(j)</text>')
+    # uniform routing, Φ(j) = j/E, and the guide at j = k
     s.append(f'<line x1="{X(0)}" y1="{Y(0)}" x2="{X(R)}" y2="{Y(R / E):.1f}" stroke="{MUT}" stroke-width="1.4" stroke-dasharray="6 4"/>')
     ang = -math.degrees(math.atan2(Y(0) - Y(R / E), X(R) - X(0)))
-    s.append(f'<text transform="translate({X(48):.1f},{Y(48 / E) + 16:.1f}) rotate({ang:.1f})" text-anchor="middle" font-size="12" fill="{MUT}">uniform routing, S(r) = r/E</text>')
+    s.append(f'<text transform="translate({X(48):.1f},{Y(48 / E) + 16:.1f}) rotate({ang:.1f})" text-anchor="middle" font-size="12" fill="{MUT}">uniform routing, Φ(j) = j/E</text>')
     s.append(f'<line x1="{X(k):.1f}" y1="{Y(0)}" x2="{X(k):.1f}" y2="{Y(1) - 4}" stroke="{MUT}" stroke-width="1" stroke-dasharray="2 3"/>'
-             f'<text x="{X(k) + 4:.1f}" y="{Y(0) - 6:.1f}" font-size="12" fill="{MUT}">r = k = 8</text>')
+             f'<text x="{X(k) + 4:.1f}" y="{Y(0) - 6:.1f}" font-size="12" fill="{MUT}">j = k = 8</text>')
     shade = lambda col, p: f"color-mix(in srgb, {col} {p}%, {BG})"
     series = [("ar", AR, C, 100, 1.6) for C in Cs] + [("td", TD, C, p, 2.2) for C, p in zip(Cs, (38, 60, 80, 100))]
     for mode, col, C, p, w_ in series:
@@ -2036,7 +2036,7 @@ def blocks():
                      "roofscope runs on the H100, H200 and B200, with vLLM 0.28 or SGLang 0.5.23. The measurements of this book use one H200 and vLLM 0.28."),
         "labels": fig("fig-labels", "Figure 17", "Each graph-mode kernel takes the module of the eager kernel with the same key.", "", fig_labels(),
                       ""),
-        "label_shares": fig("fig-label-shares", "Figure 18", "Across all full-batch runs, how does the labelling rule performs.", "", fig_label_shares(),
+        "label_shares": fig("fig-label-shares", "Figure 18", "Across all full-batch runs, how the labelling rule performs.", "", fig_label_shares(),
                             ""),
         "run": fig("fig-run", "Figure 16", "From prefill to timed window", "", fig_run(),
                    ""),

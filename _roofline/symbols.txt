@@ -66,10 +66,6 @@ r
   match: \\mathrm\{TPF\}
   rank: 30
 
-P,\ G
-  what: prompt tokens and generated tokens per sequence (1,024 and 8,192)
-  in: Proposition 1
-
 \lambda
   what: logit-sized reads and writes of HBM per output position (5 for TD, 2 for AR); 0 means the logits stay on-chip
   in: Part 7
@@ -146,7 +142,7 @@ d
 
 V
   what: vocabulary size (262,144)
-  in: Definition 1
+  in: Part 5
 
 \mathcal{L}_{\mathrm{G}},\ \mathcal{L}_{\mathrm{W}},\ \mathcal{L}_{\mathrm{S}}
   what: sets of the global-attention, sliding-window and sparse layers (5, 25 and none in DiffusionGemma)
@@ -156,7 +152,7 @@ V
   scope: T
 
 w
-  what: window of a sliding-window layer, which sees at most \(w\) earlier tokens (1,023)
+  what: window of a sliding-window layer, which sees at most \(w\) earlier tokens (1,024)
   in: Definition 1
   match: (^|[^\\A-Za-z_])w(?![A-Za-z])
   rank: 390
@@ -246,7 +242,7 @@ h_{I,\ell},\ s_I
   what: tokens that query \(i\) selects in a sparse layer
   in: Remark 1
 
-z_{i,j},\ \gamma_{i,a}
+z_{i,j},\ \psi_{i,a}
   what: the indexer's score of cached token \(j\) for query \(i\), and the query-dependent weight of indexer head \(a\)
   in: Remark 1
 
@@ -545,6 +541,13 @@ U_{\mathrm{freq}}
   rank: 630
   scope: P
 
+\Phi_\ell(j)
+  what: share of the selections of layer \(\ell\) taken by its \(j\) most selected experts
+  in: Part 4
+  match: \\Phi_
+  rank: 635
+  scope: P
+
 \mu
   what: rows per touched expert, \(Nk/U\)
   in: Appendix C
@@ -588,7 +591,7 @@ U
   scope: P
 
 h
-  what: head dimension of a global layer (512)
+  what: head dimension \(h_\ell\) of a global layer, written \(h\) in Appendix C (512)
   in: Appendix C
   match: (^|[^\\A-Za-z_])h(?![A-Za-z_])
   rank: 690

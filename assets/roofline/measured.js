@@ -659,20 +659,20 @@
         if (v) curves.push({ mode: 'td', C, v, col: c.td, w: allMode ? 1.6 + 0.4 * j : 2.6, op: allMode ? op[j] : 1, bold: !allMode || C === tdTopC, band: !allMode });
       });
 
-      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of a layer's expert selections S(r) against r at batch ${st.B}${allMode ? ', contexts 1k to 64k' : `, context ${kc(st.C)}`}">`;
+      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of a layer's expert selections Φ(j) against j at batch ${st.B}${allMode ? ', contexts 1k to 64k' : `, context ${kc(st.C)}`}">`;
       for (const t of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
         s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${c.rule}"/><text x="${m.l - 7}" y="${Y(t) + 4}" text-anchor="end">${t.toFixed(1)}</text>`;
       }
       for (let r = 0; r <= R; r += 8) s += `<text x="${X(r)}" y="${H - m.b + 16}" text-anchor="middle">${r}</text>`;
-      s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">most selected experts r (of E = 128)</text>`;
+      s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">most selected experts j (of E = 128)</text>`;
       s += `<text x="4" y="14" class="ink"></text>`;
 
-      // uniform routing S(r) = r / E and guide at r = k = 8
+      // uniform routing Φ(j) = j / E and guide at j = k = 8
       s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(R)}" y2="${Y(R / E)}" stroke="${c.muted}" stroke-width="1.4" stroke-dasharray="6 4"/>`;
       const ang = -Math.atan2(Y(0) - Y(R / E), X(R) - X(0)) * 180 / Math.PI;
-      s += `<text transform="translate(${X(44).toFixed(1)},${(Y(44 / E) + 15).toFixed(1)}) rotate(${ang.toFixed(1)})" text-anchor="middle" fill="${c.muted}">uniform S(r) = r/E</text>`;
+      s += `<text transform="translate(${X(44).toFixed(1)},${(Y(44 / E) + 15).toFixed(1)}) rotate(${ang.toFixed(1)})" text-anchor="middle" fill="${c.muted}">uniform Φ(j) = j/E</text>`;
       s += `<line x1="${X(K)}" y1="${Y(0)}" x2="${X(K)}" y2="${m.t}" stroke="${c.muted}" stroke-width="1" stroke-dasharray="2 3"/>`;
-      s += `<text x="${X(K) + 5}" y="${m.t + 12}" fill="${c.muted}">r = k = 8</text>`;
+      s += `<text x="${X(K) + 5}" y="${m.t + 12}" fill="${c.muted}">j = k = 8</text>`;
 
       // ±1 SD bands in single-context mode
       for (const cv of curves) {

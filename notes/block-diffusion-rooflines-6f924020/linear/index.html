@@ -15,7 +15,7 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=9cf0b5b522"></script>
 <script defer src="/assets/roofline/figures.js?v=c896565eb2"></script>
-<script defer src="/assets/roofline/symbols.js?v=4de1b12cd7"></script>
+<script defer src="/assets/roofline/symbols.js?v=670a343ee2"></script>
 <script defer src="/assets/roofline/reading.js?v=5a61558a03"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -26,22 +26,22 @@ sitemap: false
 
 <ul><li>At <em>short context</em>, the network can be approximated by its linear layers only. </li><li>At <em>large context</em>, the network can be approximated by its attention layers only.</li></ul>
 
-<p>Investigating those different regimes also highlight the roles of the different quantities that dictate the throughput gains of TD over AR.
-For instance, one of our main conclusion will be that the canvas size \(b\) is for the attention layers what the batch size \(B\) is for the linear layers, i.e., the critical hyperparameter which maximises the arithmetic intensity of that specific operation.</p>
+<p>Investigating those different regimes also highlights the roles of the different quantities that dictate the throughput gains of TD over AR.
+For instance, one of our main conclusions will be that the canvas size \(b\) is for the attention layers what the batch size \(B\) is for the linear layers, i.e., the critical hyperparameter which maximises the arithmetic intensity of that specific operation.</p>
 
 <p>Finally, by looking at each operation independently we can better understand what drives the limitations and the gains of each kernel. 
-This is especially useful as some operations might be memory bound while other might be compute bound.</p>
+This is especially useful as some operations might be memory bound while others might be compute bound.</p>
 
 <p>Each section is split into the following categories:</p>
 
-<ul><li>What are the sparsity penalty and main quantities in that regime (linear or attention)? </li><li>When does the regime dominates?</li><li>What is the throughput gain in that regime limit?</li></ul>
+<ul><li>What are the sparsity penalty and main quantities in that regime (linear or attention)? </li><li>When does the regime dominate?</li><li>What is the throughput gain in that regime limit?</li></ul>
 
 
     <h3 id="lin-layers">Linear layers</h3>
 
   <h4 id="lin-penalty">The expert and linear penalties</h4>
 
-  <p>The main result of this section is to compare the arithmetic intensity of TD against the one of AR in <a class="xref" href="#prop3">Proposition 3</a>, in the case where the model can be approximated by its linear layers only. In particular, we show that \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}_{\mathrm{lin}}} = \frac{b\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{lin}}}}{\Pi_{\mathrm{lin}}(B)}\).
+  <p>The main result of this section is to compare the arithmetic intensity of TD against that of AR in <a class="xref" href="#prop3">Proposition 3</a>, in the case where the model can be approximated by its linear layers only. In particular, we show that \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}_{\mathrm{lin}}} = \frac{b\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{lin}}}}{\Pi_{\mathrm{lin}}(B)}\).
   This means that, looking only at the linear layers, if \(b/\Pi_{\mathrm{lin}}(B) > 1\) a forward pass of TD is more efficient than one of AR.
 However, for this to happen we need \(\Pi_{\mathrm{lin}}(B) \leq b \). For this to happen, we need to control the <em>sparsity penalty</em> that is due to the MoE in linear layers. This is the purpose of <a class="xref" href="#prop-lin-limits">Proposition 4</a>, in which we show that the penalty disappears as \(B\) grows since then both AR and TD pay the price of loading most of the experts. 
 Another specific setting in which the penalty disappears is for dense models where there is no sparsity.</p>
@@ -84,7 +84,7 @@ Another specific setting in which the penalty disappears is for dense models whe
   <p>We have now established that the arithmetic intensity of TD and AR are linked through the canvas size \(b\) and the linear penalty \(\Pi_{\mathrm{lin}}\). 
 Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Proposition 2</a>, we have shown that for each method the arithmetic intensity \(\mathcal{I}^X\) with \(X \in \{\mathrm{AR}, \mathrm{TD}\}\) can be decomposed between
 \(\mathcal{I}_{\mathrm{lin}}^X\), the linear layer regime, and \(\mathcal{I}_{\mathrm{attn}}^X\) as follows: \( \mathcal{I}^X = \theta_{\mathrm{lin}}^X \mathcal{I}_{\mathrm{lin}}^X + \theta_{\mathrm{attn}}^X \mathcal{I}_{\mathrm{attn}}^X\). 
-  In <a class="xref" href="#prop4">Proposition 5</a>, we give a condition on the batch size \(B\) and the context \(C\) so that the \(\theta_{\mathrm{lin}}^X \geq x\).</p>
+  In <a class="xref" href="#prop4">Proposition 5</a>, we give a condition on the batch size \(B\) and the context \(C\) so that \(\theta_{\mathrm{lin}}^X \geq x\).</p>
 
   <div class="box prop" id="prop4">
     <div class="bdr-title"><span class="tag">Proposition 5</span>When the linear layers dominate</div>
@@ -127,10 +127,10 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
   <h4 id="attn-kinds">Dense, windowed and sparse attention</h4>
 
   <p>The case of attention layers is maybe more subtle and interesting.
-  In fact, attention layers are really were TD shines above AR. Indeed, in order to maximize the arithmetic intensity of linear layers for AR (or TD) one can simply increase the batch size \(B\). And therefore, we can have \(\mathcal{I}^{X}_{\mathrm{lin}} \geq \mathcal{I}^\star\) for \(X \in \{\mathrm{AR}, \mathrm{TD}\}\) which means that if \(\mathcal{I}^{X} \approx \mathcal{I}^{X}_{\mathrm{lin}}\) then both models are in the compute-bound regime and TD is not needed, as per <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>.
-  On the other hand, for linear layers, the KV cache is <em>not</em> shared by the batch and therefore increasing the batch size cannot ensure \(\mathcal{I}^{X}_{\mathrm{attn}} \geq \mathcal{I}^\star\) for \(X \in \{\mathrm{AR}, \mathrm{TD}\}\). However, we will show that the <strong>canvas size</strong> plays the role of the <strong>batch size</strong>.</p>
+  In fact, attention layers are really where TD shines above AR. Indeed, in order to maximize the arithmetic intensity of linear layers for AR (or TD) one can simply increase the batch size \(B\). And therefore, we can have \(\mathcal{I}^{X}_{\mathrm{lin}} \geq \mathcal{I}^\star\) for \(X \in \{\mathrm{AR}, \mathrm{TD}\}\) which means that if \(\mathcal{I}^{X} \approx \mathcal{I}^{X}_{\mathrm{lin}}\) then both models are in the compute-bound regime and TD is not needed, as per <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>.
+  On the other hand, for attention layers, the KV cache is <em>not</em> shared by the batch and therefore increasing the batch size cannot ensure \(\mathcal{I}^{X}_{\mathrm{attn}} \geq \mathcal{I}^\star\) for \(X \in \{\mathrm{AR}, \mathrm{TD}\}\). However, we will show that the <strong>canvas size</strong> plays the role of the <strong>batch size</strong>.</p>
 
-  <p>Before diving into the throughput gain in the attention layer case, we will first investigate what is the equivalent of the MoE sparsity in the attention case.
+  <p>Before diving into the throughput gain in the attention layer case, we will first investigate what the equivalent of the MoE sparsity in the attention case is.
   It turns out that sparse attention layers (like DeepSeek Sparse Attention) are the MoE sparsity equivalent. We start by recalling how DSA works.</p>
 
   <details class="box remark" id="dsa">
@@ -138,9 +138,9 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     <p>For a query at position \(i\), with hidden state \(x_i\) and \(C\) cached tokens \(j\), a DSA layer does three things.</p>
     <ol>
       <li><b>Scan.</b> A small indexer with \(n_I\) heads of dimension \(h_I\) (\(n_{I,\ell}\) and \(h_{I,\ell}\) of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definition 1</a>, for the layer at hand), in FP8, scores every cached token:
-        <div class="eq eq-wide">\[ z_{i,j} = \sum_{a=1}^{n_I} \gamma_{i,a}\,\mathrm{ReLU}\bigl(q^I_{i,a}\cdot k^I_j\bigr),\qquad q^I_{i,a} = W^I_{q,a}\,x_i,\quad k^I_j = W^I_k\,x_j, \]</div>
-        <div class="eq eq-narrow">\[ \begin{gathered} z_{i,j} = \sum_{a=1}^{n_I} \gamma_{i,a}\,\mathrm{ReLU}\bigl(q^I_{i,a}\cdot k^I_j\bigr),\\[4pt] q^I_{i,a} = W^I_{q,a}\,x_i,\qquad k^I_j = W^I_k\,x_j, \end{gathered} \]</div>
-        with query-dependent weights \(\gamma_{i,a}\).<sup class="fn-ref" id="fnref-dsa-latent"><a href="#fn-dsa-latent">4</a></sup> The scan's intensity for one query is \(\mathcal{I}_{\mathrm{idx}} = \alpha_{\mathrm{I}}/\nu_{\mathrm{I}} = 2n_I/s_I\).<sup class="fn-ref" id="fnref-dsa-scale"><a href="#fn-dsa-scale">5</a></sup></li>
+        <div class="eq eq-wide">\[ z_{i,j} = \sum_{a=1}^{n_I} \psi_{i,a}\,\mathrm{ReLU}\bigl(q^I_{i,a}\cdot k^I_j\bigr),\qquad q^I_{i,a} = W^I_{q,a}\,x_i,\quad k^I_j = W^I_k\,x_j, \]</div>
+        <div class="eq eq-narrow">\[ \begin{gathered} z_{i,j} = \sum_{a=1}^{n_I} \psi_{i,a}\,\mathrm{ReLU}\bigl(q^I_{i,a}\cdot k^I_j\bigr),\\[4pt] q^I_{i,a} = W^I_{q,a}\,x_i,\qquad k^I_j = W^I_k\,x_j, \end{gathered} \]</div>
+        with query-dependent weights \(\psi_{i,a}\).<sup class="fn-ref" id="fnref-dsa-latent"><a href="#fn-dsa-latent">4</a></sup> The scan's intensity for one query is \(\mathcal{I}_{\mathrm{idx}} = \alpha_{\mathrm{I}}/\nu_{\mathrm{I}} = 2n_I/s_I\).<sup class="fn-ref" id="fnref-dsa-scale"><a href="#fn-dsa-scale">5</a></sup></li>
       <li><b>Select.</b> \(\mathcal M_i = \) the \(m\) cached tokens with the largest \(z_{i,j}\) (\(m = 2{,}048\) in DeepSeek-V3.2).<sup class="fn-ref" id="fnref-indexer-training"><a href="#fn-indexer-training" title="The indexer is trained to match the dense attention distribution (KL divergence, during a short dense warm-up and then during sparse training) and receives no gradient from the language-modelling loss.">6</a></sup></li>
       <li><b>Attend.</b> Ordinary attention over the selected set, \(u_i = \mathrm{Attn}\bigl(q_i, \{k_j, v_j : j \in \mathcal M_i\}\bigr)\): \(\alpha_{\mathrm{S}} = 4n_q\sum_{\ell\in\mathcal{L}_{\mathrm{S}}}h_\ell\) FLOPs and \(\nu_{\mathrm{S}}\) KV bytes per selected token, summed over the sparse layers: the same constants as a dense layer, over \(m\) tokens instead of \(C\).</li>
     </ol>
@@ -200,7 +200,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
   </div>
   <h4 id="attn-dominate">When are we in the attention layer regime?</h4>
 
-  <p>When does the attention layer regime is all that matters? The following proposition (<a class="xref" href="#prop6">Proposition 8</a>) answers to that question.
+  <p>When is the attention layer regime all that matters? The following proposition (<a class="xref" href="#prop6">Proposition 8</a>) answers that question.
   While <a class="xref" href="#prop6">Proposition 8</a> can be seen as a rephrasing of <a class="xref" href="#prop4">Proposition 5</a>, we still state it to highlight the impact of the large context \(C\).</p>
 
   <div class="box prop" id="prop6">
@@ -260,7 +260,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
       <li><b>AR:</b> if \(\mathcal{I}_{\mathrm{attn}} \lt \mathcal{I}^\star\), \(\class{mj-ar}{B^{\mathrm{AR}}_\star}(C)\) is non-decreasing in \(C\), and infinite beyond some finite context.</li>
       <li><b>TD:</b> if \(b\,\mathcal{I}_{\mathrm{attn}} \gt \mathcal{I}^\star\), \(\class{mj-td}{B^{\mathrm{TD}}_\star}(C)\) is non-increasing in \(C\), and equal to 1 beyond some finite context.</li>
     </ol>
-    <details class="proof"><summary>Proof</summary><p>Write \(n = 1\) for AR and \(n = b\) for TD, \(W_n\) and \(\mathcal{I}_n\) for the weights and the intensity of the pass, and \(D_n(C) = n\,\class{mj-ar}{F^{\mathrm{AR}}}(C) - \mathcal{I}^\star \class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{attn}}}(C)\), the FLOPs per sequence left for the weights once its cache reads are compute-bound. Multiplying out \(\mathcal{I}_n \ge \mathcal{I}^\star\) gives \(B\,D_n(C) \ge \mathcal{I}^\star s_wW_n(B)\). The right side is positive, so no batch works when \(D_n \le 0\). For \(C \ge w\), \(D_n\) is affine in \(C\) with slope \((nI_{\mathrm{attn}} - \mathcal{I}^\star)\,\nu_{\mathrm{G}}\). A smaller \(D_n\) can only remove batches from the feasible set, so a negative slope makes the smallest compute-bound batch non-decreasing and eventually infinite; a positive slope makes the set grow until batch 1 works, once \(D_n \ge \mathcal{I}^\star s_wW_n(1)\). The same argument shows that a TD pass with \(b\,\mathcal{I}_{\mathrm{attn}} \lt \mathcal{I}^\star\) behaves like AR. Nothing needs a closed form for \(W_n(B)\), so the argument covers MoE models; the inequality holds at every context, and only the slope of \(D_n\) needs \(C \ge w\). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary><p>Write \(n = 1\) for AR and \(n = b\) for TD, \(W_n\) and \(\mathcal{I}_n\) for the weights and the intensity of the pass, and \(D_n(C) = n\,\class{mj-ar}{F^{\mathrm{AR}}}(C) - \mathcal{I}^\star \class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{attn}}}(C)\), the FLOPs per sequence left for the weights once its cache reads are compute-bound. Multiplying out \(\mathcal{I}_n \ge \mathcal{I}^\star\) gives \(B\,D_n(C) \ge \mathcal{I}^\star s_wW_n(B)\). The right side is positive, so no batch works when \(D_n \le 0\). For \(C \ge w\), \(D_n\) is affine in \(C\) with slope \((n\mathcal{I}_{\mathrm{attn}} - \mathcal{I}^\star)\,\nu_{\mathrm{G}}\). A smaller \(D_n\) can only remove batches from the feasible set, so a negative slope makes the smallest compute-bound batch non-decreasing and eventually infinite; a positive slope makes the set grow until batch 1 works, once \(D_n \ge \mathcal{I}^\star s_wW_n(1)\). The same argument shows that a TD pass with \(b\,\mathcal{I}_{\mathrm{attn}} \lt \mathcal{I}^\star\) behaves like AR. Nothing needs a closed form for \(W_n(B)\), so the argument covers MoE models; the inequality holds at every context, and only the slope of \(D_n\) needs \(C \ge w\). \(\blacksquare\)</p></details>
   </div>
 
 

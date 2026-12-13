@@ -15,7 +15,7 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=9cf0b5b522"></script>
 <script defer src="/assets/roofline/figures.js?v=c896565eb2"></script>
-<script defer src="/assets/roofline/symbols.js?v=4de1b12cd7"></script>
+<script defer src="/assets/roofline/symbols.js?v=670a343ee2"></script>
 <script defer src="/assets/roofline/reading.js?v=5a61558a03"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -23,7 +23,7 @@ sitemap: false
 <p class="book-part">Part 8 of <a href="/notes/block-diffusion-rooflines-6f924020/">Decoding at the Ridge</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/calculator/" rel="prev">7 · Throughput calculator</a></span><span class="bl-row">Next: <a href="/notes/block-diffusion-rooflines-6f924020/extensions/" rel="next">9 · Extensions and serving</a></span></span></p>
 <section class="bdr-col" id="examples">
   <p class="chapter-intro">We now present a set of exercises to get a better grasp and intuition on those rooflines.
-Here, the idea is to perform some napkin math so the answers to those exercises is more about getting the formula and the leading order (or trend) right than it is about precise numerics.</p>
+Here, the idea is to perform some napkin math so the answers to those exercises are more about getting the formula and the leading order (or trend) right than it is about precise numerics.</p>
   <h3 id="ex-data">Numbers and rules</h3>
   <div class="table-wrap"><table>
     <caption id="table-3">Table 3. Rounded numbers for the exercises. Weights are in BF16, 2 bytes per parameter; unless stated otherwise, \(b = 256\), \(S = 14\) and \(r = 1\), so that \(\omega = 15\).</caption>
@@ -63,8 +63,8 @@ Here, the idea is to perform some napkin math so the answers to those exercises 
   <ol class="exercise">
     <li><p><b>Heights and throughput.</b> What is the relationship between the heights of the two points and the throughput gain \(\Gamma\)?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>First, let us describe what the roofline graph is plotting. On the roofline graph, the \(y\)-axis is describing how much FLOPs are consumed per second. We recall that one forward pass corresponds to \(F\) FLOPs. The time for one forward pass is the maximum between the time it takes to perform calculations and the time it takes to move bytes. Hence, we have</p>
-        <div class="eq">\[ T = \max\left( \frac{F}{\pi}, \frac{Q}{\beta}\right), \]</div>
+        <p>First, let us describe what the roofline graph is plotting. On the roofline graph, the \(y\)-axis is describing how many FLOPs are consumed per second. We recall that one forward pass corresponds to \(F\) FLOPs. The time for one forward pass is the maximum between the time it takes to perform calculations and the time it takes to move bytes. Hence, we have</p>
+        <div class="eq">\[ T = \max\left( \frac{F}{\pi}, \frac{Q}{\beta}\right). \]</div>
         <p>Hence, the attainable FLOP/s \(R\), i.e., the height of a point on the roofline graph, is given by</p>
         <div class="eq">\[ R = F/T = \pi \min\left( 1, \frac{F \beta}{Q \pi}\right) = \pi \min\left( 1, \frac{\mathcal{I}}{\mathcal{I}^\star}\right). \]</div>
         <p>Hence, on a logarithmic scale we have</p>
@@ -108,26 +108,26 @@ Here, the idea is to perform some napkin math so the answers to those exercises 
         <p>Let \(a\) be the factor by which the new formats divide the bytes of both passes, so that both intensities are multiplied by \(a\), and \(p\) the factor by which they speed up the peak \(\pi\). The bandwidth \(\beta\), in bytes per second, does not depend on what the bytes encode, so the ridge \(\mathcal{I}^\star = \pi/\beta\) is multiplied by \(p\). Hence, according to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>, the gain becomes</p>
         <div class="eq">\[ \Gamma' = \frac{1}{\omega}\cdot\frac{\min(a\,\class{mj-td}{\mathcal{I}^{\mathrm{TD}}},\ p\,\mathcal{I}^\star)}{\min(a\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}},\ p\,\mathcal{I}^\star)}. \]</div>
         <p>Dividing the numerator and the denominator by \(a\), we get that</p>
-        <div class="eq">\[ \Gamma' = \frac{1}{\omega}\cdot\frac{\min(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}},\ \rho\,\mathcal{I}^\star)}{\min(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}},\ \rho\,\mathcal{I}^\star)}, \qquad \rho = \frac{p}{a}. \]</div>
+        <div class="eq">\[ \Gamma' = \frac{1}{\omega}\cdot\frac{\min(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}},\ \zeta\,\mathcal{I}^\star)}{\min(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}},\ \zeta\,\mathcal{I}^\star)}, \qquad \zeta = \frac{p}{a}. \]</div>
         </details></li>
     <li><p><b>FP8 weights and FP8 multiplications.</b> Does this favour TD or AR, compared with BF16 storage and multiplications?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>In FP8, every value takes 1 byte instead of 2, so every intensity doubles, \(a = 2\), at every batch and context. Since every multiplication runs at the FP8 peak, \(p = 2\). Hence, \(\rho = 1\), and according to Question 1, \(\Gamma\) does not change: FP8 favours neither.</p></details></li>
+        <p>In FP8, every value takes 1 byte instead of 2, so every intensity doubles, \(a = 2\), at every batch and context. Since every multiplication runs at the FP8 peak, \(p = 2\). Hence, \(\zeta = 1\), and according to Question 1, \(\Gamma\) does not change: FP8 favours neither.</p></details></li>
     <li><p><b>NVFP4 weights and BF16 multiplications.</b> The weights are stored in NVFP4, about 0.56 bytes per value, on the H200, which has no FP4 multiplication and multiplies them in BF16. Does this favour TD or AR, compared with BF16 weights?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>Neglecting the BF16 cache, the intensities are multiplied by \(a = 2/0.56 \approx 3.6\), while \(p = 1\). Hence, \(\rho \approx 1/3.6 \lt 1\), and according to Question 1, the setting acts like BF16 with the ridge \(206/3.6 \approx 57\): it favours AR. </p></details></li>
+        <p>Neglecting the BF16 cache, the intensities are multiplied by \(a = 2/0.56 \approx 3.6\), while \(p = 1\). Hence, \(\zeta \approx 1/3.6 \lt 1\), and according to Question 1, the setting acts like BF16 with the ridge \(206/3.6 \approx 57\): it favours AR. </p></details></li>
     <li><p><b>NVFP4 weights and FP4 multiplications.</b> The weights are in NVFP4 as in Question 3, on the B200, which multiplies them at its FP4 peak, four times its BF16 peak. Does this favour TD or AR, compared with BF16 on the B200?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>As in Question 3, \(a \approx 3.6\), while now \(p = 4\). Hence, \(\rho \approx 4/3.6 \approx 1.1 \gt 1\), and according to Question 1, the setting acts like BF16 with a ridge about 10% higher than the B200's, \(281 \cdot 1.1 \approx 310\): it slightly favours TD.</p></details></li>
+        <p>As in Question 3, \(a \approx 3.6\), while now \(p = 4\). Hence, \(\zeta \approx 4/3.6 \approx 1.1 \gt 1\), and according to Question 1, the setting acts like BF16 with a ridge about 10% higher than the B200's, \(281 \cdot 1.1 \approx 310\): it slightly favours TD.</p></details></li>
     <li><p><b>Long context.</b> At very long context, do the formats of Questions 2–4 change \(\Gamma\)? What if the KV cache is stored in FP8 while attention still multiplies in BF16, on the H200?</p>
       <details class="answer"><summary>Solution</summary>
         <p>Using  <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>, we have that \(\Gamma \to \mathcal{I}^\star/(\omega\,\mathcal{I}_{\mathrm{attn}})\) as \( C \to +\infty\). A cache of \(s_{\mathrm{kv}}\) bytes per value multiplies \(\mathcal{I}_{\mathrm{attn}}\) by \(a = 2/s_{\mathrm{kv}}\), and attention multiplications that run \(p\) times faster multiply the ridge by \(p\). Hence, as in Question 1, we have that</p>
-        <div class="eq">\[ \Gamma \to \rho\,\frac{\mathcal{I}^\star}{\omega\,\mathcal{I}_{\mathrm{attn}}}, \qquad \rho = \frac{p}{a}, \]</div>
-        <p>with the BF16 values \(\mathcal{I}^\star\) and \(\mathcal{I}_{\mathrm{attn}} = 8\), i.e., \(\rho\) times the BF16 limit, \(206/(15 \cdot 8) \approx 1.72\) on the H200 and \(281/(15 \cdot 8) \approx 2.34\) on the B200. Therefore:</p>
+        <div class="eq">\[ \Gamma \to \zeta\,\frac{\mathcal{I}^\star}{\omega\,\mathcal{I}_{\mathrm{attn}}}, \qquad \zeta = \frac{p}{a}, \]</div>
+        <p>with the BF16 values \(\mathcal{I}^\star\) and \(\mathcal{I}_{\mathrm{attn}} = 8\), i.e., \(\zeta\) times the BF16 limit, \(206/(15 \cdot 8) \approx 1.72\) on the H200 and \(281/(15 \cdot 8) \approx 2.34\) on the B200. Therefore:</p>
         <ul>
-          <li>Question 2: the cache is in FP8 and attention runs at the FP8 peak, so \(\rho = 1\), and the limit does not change.</li>
-          <li>Questions 3 and 4: the cache and attention stay in BF16, so \(\rho = 1\), and the limit does not change.</li>
-          <li>FP8 cache and BF16 attention: \(a = 2\) and \(p = 1\), so \(\rho = 1/2\), and the limit halves to \(0.86\). Hence, it favours AR.</li>
+          <li>Question 2: the cache is in FP8 and attention runs at the FP8 peak, so \(\zeta = 1\), and the limit does not change.</li>
+          <li>Questions 3 and 4: the cache and attention stay in BF16, so \(\zeta = 1\), and the limit does not change.</li>
+          <li>FP8 cache and BF16 attention: \(a = 2\) and \(p = 1\), so \(\zeta = 1/2\), and the limit halves to \(0.86\). Hence, it favours AR.</li>
         </ul></details></li>
   </ol>
 
@@ -164,7 +164,7 @@ The penalty is not divided by \(8\) in that scenario.</p>
     <li><p><b>TD starts winning.</b> From which batch does TD win?</p>
       <details class="answer"><summary>Solution</summary>
         <p>
-While TD is memory bound, we have that the throughput gain is given by \(\Gamma = \frac{\mathrm{TPF}}{\Pi}\). We recall that \(\Pi(1) \approx 8\) hence, in order to find the batch at which TD wins we need to solve for \(B\) the following equation
+While TD is memory bound, we have that the throughput gain is given by \(\Gamma = \frac{\mathrm{TPF}}{\Pi}\). We recall that \(\Pi(1) \approx 8\); hence, in order to find the batch at which TD wins we need to solve for \(B\) the following equation
 
 <p>\[ \Pi(B) = \mathrm{TPF} \approx 2 .\]</p>
 
@@ -172,7 +172,7 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
 
 <p>\[\Pi(B) \approx \frac{1 - \left( 1 - \frac{k}{E}\right)^{bB}}{1 - \left( 1 - \frac{k}{E}\right)^{B}} .\]</p>
 
-<p>Since at \(B=1\) already have shown that \(\left( 1 - \frac{k}{E}\right)^{bB}\approx 1/8\) we can approximate,</p>
+<p>Since at \(B=1\) we have already shown that \(\left( 1 - \frac{k}{E}\right)^{bB}\approx 1/8\) we can approximate,</p>
 
 <p>\[\Pi(B) \approx \frac{1}{1 - \left( 1 - \frac{k}{E}\right)^{B}} .\]</p>
 
@@ -188,17 +188,17 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
 
 <p>\[ 1.5 \cdot k B \approx E . \]</p>
 
-<p>Hence, we have \(B \approx 16 / 1.5 \approx 11\). In reality, we have that \(B\) is slightly lower with \(B \approx 8\). The main reason for this approximation is because we have neglected the non-expert weights.</p>
+<p>Hence, we have \(B \approx 16 / 1.5 \approx 11\). In reality, we have that \(B\) is slightly lower with \(B \approx 8\). The main reason for this approximation is that we have neglected the non-expert weights.</p>
 </p></details></li>
     <li><p><b>The best batch.</b> At which batch size is the gain maximal?</p>
       <details class="answer"><summary>Solution</summary>
 
         <p>We know from <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>(2) that the multiplicative throughput gain \(\Gamma\) is maximal when TD is just compute bound.
-        In practice, we have that, recalling that we operate in bf16 precision and that at batch size 1, we already have that the canvas touches all the experts,</p>
+        In practice, we have that, recalling that we operate in BF16 precision and that at batch size 1, we already have that the canvas touches all the experts,</p>
 
         <p>\[ \class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \approx \frac{2 N_{\mathrm{act}}bB}{2 W_{\mathrm{tot}}} = bB \frac{W_{\mathrm{ne}} + L k W^{\mathrm{e}}}{W_{\mathrm{ne}} + L E W^{\mathrm{e}}} \]</p>
 
-        <p>This can be simplified in</p>
+        <p>This can be simplified to</p>
 
         <p>\[\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \approx \frac{bBk}{E} \frac{1 + \frac{W_{\mathrm{ne}}}{L k W^{\mathrm{e}}}}{1 + \frac{W_{\mathrm{ne}}}{L E W^{\mathrm{e}}}} .\]</p>
 
@@ -257,7 +257,7 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
       <details class="answer"><summary>Solution</summary>
         <p>First, at batch 1 and short context, AR's intensity is \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} = 1\), far below \(\mathcal{I}^\star = 206\), so AR is memory bound. Hence, we recall that according to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a> (1) we have that</p>
         <div class="eq">\[ \Gamma = \min \left( \frac{\mathrm{TPF}}{\Pi}, \frac{\mathcal{I}^\star}{\omega \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}}\right) =  \min \left( \mathrm{TPF}, \frac{\mathcal{I}^\star}{\omega \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}}\right) . \]</div>
-        <p>Hence, \(\Gamma = \mathrm{TPF}\) if and only if \(\mathrm{TPF} \leq \frac{\mathcal{I}^\star}{\omega \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}}\), i.e., if and only if TD is memory bound. The main flaw in the reasoning is to assume that TD is memory bound. While it was true in <a class="xref" href="#exercise">Exercise 3</a>, it is no longer true for a dense model which is more favorable to TD. Indeed, since there is no penalty, and since we are considering the bf16 precision model, we have that</p>
+        <p>Hence, \(\Gamma = \mathrm{TPF}\) if and only if \(\mathrm{TPF} \leq \frac{\mathcal{I}^\star}{\omega \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}}\), i.e., if and only if TD is memory bound. The main flaw in the reasoning is to assume that TD is memory bound. While it was true in <a class="xref" href="#exercise">Exercise 3</a>, it is no longer true for a dense model which is more favorable to TD. Indeed, since there is no penalty, and since we are considering the BF16 precision model, we have that</p>
         <div class="eq">\[ \class{mj-td}{\mathcal{I}^{\mathrm{TD}}} = \frac{2 b B N_{\mathrm{act}}}{2 W_{\mathrm{tot}}} = bB, \]</div>
         <p>since \(N_{\mathrm{act}} = W_{\mathrm{tot}}\) for a dense model. Hence, at batch size \(B=1\) we already have \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} = 256 \geq \mathcal{I}^\star = 206\). Therefore, TD is compute bound and, with \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(1) = 1\), we have that</p>
         <div class="eq">\[ \Gamma = \frac{\mathcal{I}^\star}{\omega \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(1)} = \frac{206}{15 \cdot 1} \approx 14 . \]</div>
@@ -270,7 +270,7 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
 
       <p>First, we recall that for AR, we have that \(\class{mj-ar}{F^{\mathrm{AR}}} = 2 B N_{\mathrm{act}}\), since a step performs 2 FLOPs per active parameter and per token.
       Regarding the bytes that need to be transferred, we have that for large batch \(\class{mj-ar}{Q^{\mathrm{AR}}} \approx 2 \cdot 2 \cdot B C L h n_{kv} \).
-      The first 2 comes from the fact that we are storing both the keys and the values and the second 2 comes from the bf16 precision. 
+      The first 2 comes from the fact that we are storing both the keys and the values and the second 2 comes from the BF16 precision. 
       We have that</p>
 
       <p>\[ C L h n_{kv} \approx 1000 \cdot 32 \cdot 128 \cdot 8 \approx 3.3 \times 10^{7} ,\]</p>
@@ -291,7 +291,7 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> · Weights and cache</p>
   <p>We go back to DiffusionGemma on the H200 in BF16, with \(b = 256\) and \(S = 14\), and replace its five global layers with the sparse layers of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#dsa">Remark 1</a> (<a class="xref" href="#table-3">Table 3</a>). Each query of these layers attends to \(m = 2{,}048\) tokens. Let us recall a few useful quantities: 
 
-<ul><li>per query token and cached token the FLOPs in the indexer attention are given by \(\alpha_{\mathrm{I}} = 10{,}240\). Similarly, the bytes in the indexer attention per query and cached token is given by \(\nu_{\mathrm{I}} = 640\)B. Hence, we get that the arithmetic intensity of the indexer attention per query and per cached token is \(\mathcal{I}_{\mathrm{idx}} = 16\).</li><li>per query token and selected token the FLOPs in the sparse attention are given by \(\alpha_{\mathrm{S}} = 163{,}840\). Similarly, the bytes in the indexer attention per query and cached token is given by \(\nu_{\mathrm{S}} = 20{,}480\)B. Hence, we get that the arithmetic intensity of the indexer attention per query and per cached token is \(\mathcal{I}_{\mathrm{attn}} = 8\)<sup class="fn-ref" id="fnref-sparse-constants"><a href="#fn-sparse-constants">2</a></sup>.</li></ul>
+<ul><li>per query token and cached token the FLOPs in the indexer attention are given by \(\alpha_{\mathrm{I}} = 10{,}240\). Similarly, the bytes in the indexer attention per query and cached token are given by \(\nu_{\mathrm{I}} = 640\)B. Hence, we get that the arithmetic intensity of the indexer attention per query and per cached token is \(\mathcal{I}_{\mathrm{idx}} = 16\).</li><li>per query token and selected token the FLOPs in the sparse attention are given by \(\alpha_{\mathrm{S}} = 163{,}840\). Similarly, the bytes in the sparse attention per query and selected token are given by \(\nu_{\mathrm{S}} = 20{,}480\)B. Hence, we get that the arithmetic intensity of the sparse attention per query and per selected token is \(\mathcal{I}_{\mathrm{attn}} = 8\)<sup class="fn-ref" id="fnref-sparse-constants"><a href="#fn-sparse-constants">2</a></sup>.</li></ul>
 
 <p><p>The goal of this exercise is to understand the impact of sparse attention on the throughput gains of TD. For simplicity we work at \(B=1\).</p>
 </p>
@@ -308,7 +308,7 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
       <details class="answer"><summary>Solution</summary>
 
       <p>First, let us start with AR.
-      We are at \(B=1\) so we have that the FLOPs for a AR query are given by the FLOPs of the indexer over all the cached tokens and the FLOPs of the sparse attention over the selected tokens</p>
+      We are at \(B=1\) so we have that the FLOPs for an AR query are given by the FLOPs of the indexer over all the cached tokens and the FLOPs of the sparse attention over the selected tokens</p>
 
       <p>\[ \class{mj-ar}{F^{\mathrm{AR}}_{\mathrm{attn}}} = \alpha_{\mathrm{I}} C + \alpha_{\mathrm{S}} m . \]</p>
 
@@ -324,7 +324,7 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
 
       <p>\[\class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{attn}}} = \nu_{\mathrm{I}} C + \nu_{\mathrm{S}}\, U_{C,m}(b). \]</p>
 
-      <p>There are similarities between the sparse attention and the sparse MoE. In particular, here the context \(C\) can be identified with the number of experts \(E\). The number of selected cached tokens \(m\) can be identified with the top-k \(k\) experts in the MoE layers. The main difference comes from the fact that the batch size \(B\) plays no role in sparse attention. Another difference is that \(E\) is a _model choice_ whereas \(C\) can grow arbitrarily. Finally, another difference lies in the presence of the indexer which corresponds to the equivalent of a _dense_ layer in the MoE setting and will dominate at large context.</p>
+      <p>There are similarities between the sparse attention and the sparse MoE. In particular, here the context \(C\) can be identified with the number of experts \(E\). The number of selected cached tokens \(m\) can be identified with the top-k \(k\) experts in the MoE layers. The main difference comes from the fact that the batch size \(B\) plays no role in sparse attention. Another difference is that \(E\) is a <em>model choice</em> whereas \(C\) can grow arbitrarily. Finally, another difference lies in the presence of the indexer which corresponds to the equivalent of a <em>dense</em> layer in the MoE setting and will dominate at large context.</p>
 
       </details></li>
     <li><p><b>The shape of the penalty.</b> Write the attention penalty \(\Pi_{\mathrm{attn}} = \class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{attn}}}/\class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{attn}}}\) as a function of \(u = 1 - m/C \in [0, 1)\). Show that, for \(C \ge m\), it first increases and then decreases with the context.</p>
@@ -380,30 +380,30 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
 
       <p>We recall that</p>
 
-      <p>\[ \Pi_{\mathrm{attn}} = \frac{\nu_I C + \nu_S U_{C,m}(b)}{\nu_I C + \nu_S m} = \frac{\nu_I + \nu_S U_{C,m}(b)/C}{\nu_I + \nu_S (1 - u)} = \frac{\nu - \nu_S u^b }{\nu - \nu_S u} ,\]</p>
+      <p>\[ \Pi_{\mathrm{attn}} = \frac{\nu_I C + \nu_S U_{C,m}(b)}{\nu_I C + \nu_S m} = \frac{\nu_I + \nu_S U_{C,m}(b)/C}{\nu_I + \nu_S (1 - u)} = \frac{\nu - \nu_S u^b }{\nu - \nu_S u} .\]</p>
 
       <p>We have that</p>
 
       <p>\[ \Pi_{\mathrm{attn}} \leq \frac{\nu}{\nu - \nu_S} \leq \frac{\nu_S + \nu_I}{\nu_I} \leq 1 + \frac{\nu_S}{\nu_I} . \]</p>
 
-      <p>Similarly, denote \(\xi = \nu_S / \nu \leq 1\), we have that</p>
+      <p>Similarly, denoting \(s = \nu_S / \nu \leq 1\), we have that</p>
 
-      <p>\[  \Pi_{\mathrm{attn}} \leq \sum_{k \in \mathrm{N}} \xi^k u^k (1 - \xi u^b) \leq \sum_{k \in \{0, \dots, b-1\}} \xi^k u^k \leq b ,\]</p>
+      <p>\[  \Pi_{\mathrm{attn}} \leq \sum_{n \in \mathrm{N}} s^n u^n (1 - s u^b) \leq \sum_{n \in \{0, \dots, b-1\}} s^n u^n \leq b ,\]</p>
 
       <p>which concludes the proof.</p>
 
       </details></li>
     <li><p><b>Where the peak sits.</b> For a long canvas, show that the penalty peaks near \(C^\star \approx \frac{bm}{\ln(1 + b\,\frac{\nu_I}{\nu_I + \nu_S})}\). </p>
       <details class="answer"><summary>Solution</summary>
-        <p>By Question 2, the peak \(u^\star\) solves \(g(u) = 0\). Dividing by \(\nu_S \nu\) and writing \(\xi = \nu_S/\nu\),  we have to solve</p>
-        <div class="eq">\[ u^{b-1}\,\bigl[b - \xi\,(b - 1)\,u\bigr] = 1. \]</div>
-        <p>For a long canvas, the peak is at \(u\) close to 1, so we write \(u = 1 - x/b\), i.e., \(x = bm/C\). Then \(u^{b-1} \approx e^{-x}\). In addition, since \(1 - \xi = \nu_I/\nu\) and \(\xi \approx 1\), we have
+        <p>By Question 2, the peak \(u^\star\) solves \(g(u) = 0\). Dividing by \(\nu_S \nu\) and writing \(s = \nu_S/\nu\),  we have to solve</p>
+        <div class="eq">\[ u^{b-1}\,\bigl[b - s\,(b - 1)\,u\bigr] = 1. \]</div>
+        <p>For a long canvas, the peak is at \(u\) close to 1, so we write \(u = 1 - x/b\), i.e., \(x = bm/C\). Then \(u^{b-1} \approx e^{-x}\). In addition, since \(1 - s = \nu_I/\nu\) and \(s \approx 1\), we have
 
-      <p>\[ b - \xi(b-1)u \approx b -\xi(b-1)(1-x/b) \approx 1 + b(1-\xi)  + \xi x  .\]</p>
+      <p>\[ b - s(b-1)u \approx b -s(b-1)(1-x/b) \approx 1 + b(1-s)  + s x  .\]</p>
 
       <p>Therefore, we have</p>
 
-      <p>\[ b - \xi(b-1)u \approx 1 + \frac{b \nu_I}{\nu} + x. \]</p>
+      <p>\[ b - s(b-1)u \approx 1 + \frac{b \nu_I}{\nu} + x. \]</p>
 
       Combining this result with \(u^{b-1} \approx e^{-x}\), we have that</p>
         <div class="eq">\[ e^{x} \approx 1 + \frac{b\,\nu_I}{\nu} + x. \]</div>
@@ -447,8 +447,8 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
     <li><p><b>The limit.</b> As the context grows, does TD win with \(S = 14\)?  Compare with dense attention.</p>
       <details class="answer"><summary>Solution</summary>
         <p>We have that</p>
-        <div class="eq eq-wide">\[ \Gamma \to \frac{\nu_{\mathrm{I}} C/\beta}{\omega\,\alpha_{\mathrm{I}} C/\pi} = \frac{\mathcal{I}^\star}{\omega\,\mathcal{I}_{\mathrm{idx}}} \approx \frac{206}{15 \cdot 16} \approx \frac{200}{240} \approx 0.8, \]</div>
-        <div class="eq eq-narrow">\[ \begin{aligned} \Gamma &\to \frac{\nu_{\mathrm{I}} C/\beta}{\omega\,\alpha_{\mathrm{I}} C/\pi} = \frac{\mathcal{I}^\star}{\omega\,\mathcal{I}_{\mathrm{idx}}}\\[4pt] &\approx \frac{206}{15 \cdot 16} \approx 0.86, \end{aligned} \]</div>
+        <div class="eq eq-wide">\[ \Gamma \to \frac{\nu_{\mathrm{I}} C/\beta}{\omega\,\alpha_{\mathrm{I}} C/\pi} = \frac{\mathcal{I}^\star}{\omega\,\mathcal{I}_{\mathrm{idx}}} \approx \frac{206}{15 \cdot 16} \approx \frac{200}{240} \approx 0.8. \]</div>
+        <div class="eq eq-narrow">\[ \begin{aligned} \Gamma &\to \frac{\nu_{\mathrm{I}} C/\beta}{\omega\,\alpha_{\mathrm{I}} C/\pi} = \frac{\mathcal{I}^\star}{\omega\,\mathcal{I}_{\mathrm{idx}}}\\[4pt] &\approx \frac{206}{15 \cdot 16} \approx 0.86. \end{aligned} \]</div>
         <p>With dense global layers, the same argument with \(\alpha_{\mathrm{S}}\) and \(\nu_{\mathrm{S}}\) in place of \(\alpha_{\mathrm{I}}\) and \(\nu_{\mathrm{I}}\) gives <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a> (1),</p>
         <div class="eq">\[ \Gamma \to \frac{\mathcal{I}^\star}{\omega\,\mathcal{I}_{\mathrm{attn}}} \approx \frac{206}{15 \cdot 8} \approx 1.6 . \]</div>
         </details></li>
@@ -463,27 +463,27 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
     <li><p><b>The uniform and independent limit.</b> Show that \(\gamma \to 0\) and \(\xi = 1\) recover (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</p>
       <details class="answer"><summary>Solution</summary>
         <p>As \(\gamma \to 0\), \((1 - e^{-\gamma})/(1 - e^{-\gamma E}) \to 1/E\) and \(e^{-\gamma(j-1)} \to 1\), so \(\rho_{(j)} \to k/E\) for every \(j\). With \(\xi = 1\), \(B b^{\xi} = Bb\), and \(U_{\mathrm{exp}}(B, b) \to E\bigl[1 - (1 - k/E)^{Bb}\bigr] = U_{E,k}(Bb)\), the coverage function of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definition 1</a>.</p></details></li>
-    <li><p><b>Inclusion probabilities.</b> Let \(S\) be a random set of \(k\) distinct ranks among \(1, \dots, E\). Show that numbers \(\rho_{(1)}, \dots, \rho_{(E)}\) are its inclusion probabilities, \(\rho_{(j)} = \Pr[j \in S]\), for some such \(S\) if and only if \(0 \le \rho_{(j)} \le 1\) for every \(j\) and \(\sum_{j=1}^{E} \rho_{(j)} = k\).</p>
+    <li><p><b>Inclusion probabilities.</b> Let \(\mathcal{K}\) be a random set of \(k\) distinct ranks among \(1, \dots, E\). Show that numbers \(\rho_{(1)}, \dots, \rho_{(E)}\) are its inclusion probabilities, \(\rho_{(j)} = \Pr[j \in \mathcal{K}]\), for some such \(\mathcal{K}\) if and only if \(0 \le \rho_{(j)} \le 1\) for every \(j\) and \(\sum_{j=1}^{E} \rho_{(j)} = k\).</p>
       <details class="answer"><summary>Solution</summary>
-        <p><em>Necessity.</em> Each \(\rho_{(j)}\) is a probability, so \(0 \le \rho_{(j)} \le 1\), and \(\sum_{j=1}^{E} \rho_{(j)} = \mathbb{E}\bigl[\sum_{j=1}^{E} \mathbf{1}\{j \in S\}\bigr] = \mathbb{E}\,|S| = k\).</p>
-        <p><em>Sufficiency.</em> Lay intervals \(I_1, \dots, I_E\) of lengths \(\rho_{(1)}, \dots, \rho_{(E)}\) end to end, so that they tile \([0, k)\). Draw \(U\) uniformly on \([0, 1)\) and let \(S\) be the set of ranks \(j\) whose interval \(I_j\) contains one of the \(k\) points \(U, U + 1, \dots, U + k - 1\). Each point lies in exactly one interval, and an interval of length at most 1 contains at most one point, so \(S\) has exactly \(k\) elements. For the same reason, \(\Pr[j \in S]\) is the expected number of points in \(I_j\), which is \(\sum_{i=0}^{k-1} \Pr[U + i \in I_j] = \rho_{(j)}\), since \(U + i\) is uniform on \([i, i + 1)\) and these unit intervals tile \([0, k)\).</p></details></li>
+        <p><em>Necessity.</em> Each \(\rho_{(j)}\) is a probability, so \(0 \le \rho_{(j)} \le 1\), and \(\sum_{j=1}^{E} \rho_{(j)} = \mathbb{E}\bigl[\sum_{j=1}^{E} \mathbf{1}\{j \in \mathcal{K}\}\bigr] = \mathbb{E}\,|\mathcal{K}| = k\).</p>
+        <p><em>Sufficiency.</em> Lay intervals \(I_1, \dots, I_E\) of lengths \(\rho_{(1)}, \dots, \rho_{(E)}\) end to end, so that they tile \([0, k)\). Draw \(U\) uniformly on \([0, 1)\) and let \(\mathcal{K}\) be the set of ranks \(j\) whose interval \(I_j\) contains one of the \(k\) points \(U, U + 1, \dots, U + k - 1\). Each point lies in exactly one interval, and an interval of length at most 1 contains at most one point, so \(\mathcal{K}\) has exactly \(k\) elements. For the same reason, \(\Pr[j \in \mathcal{K}]\) is the expected number of points in \(I_j\), which is \(\sum_{i=0}^{k-1} \Pr[U + i \in I_j] = \rho_{(j)}\), since \(U + i\) is uniform on \([i, i + 1)\) and these unit intervals tile \([0, k)\).</p></details></li>
     <li><p><b>The admissible decays.</b> Show that the \(\rho_{(j)}\) are inclusion probabilities exactly when \(\gamma \le \gamma_{\max}\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>), that \(\gamma_{\max} \approx \ln\bigl(k/(k-1)\bigr)\), and check that \(\gamma = 0.060\) is admissible.</p>
       <details class="answer"><summary>Solution</summary>
         <p>The \(\rho_{(j)}\) are positive and sum to \(k\) by construction, so by the previous question they are inclusion probabilities if and only if every \(\rho_{(j)}\) is at most 1. Since \(\rho_{(j)}\) decreases with \(j\), this holds if and only if \(\rho_{(1)} \le 1\). Write \(q = e^{-\gamma}\). Then \(\rho_{(1)} = k(1 - q)/(1 - q^{E}) = k/(1 + q + \dots + q^{E-1})\), which increases with \(\gamma\) from \(k/E\) at \(\gamma \to 0\) to \(k\) as \(\gamma \to \infty\). Hence, for \(1 \lt k \lt E\), \(\rho_{(1)} \le 1\) if and only if \(\gamma \le \gamma_{\max}\), the root of \(k(1 - e^{-\gamma}) = 1 - e^{-\gamma E}\). At the root \(e^{-\gamma E}\) is negligible (\(e^{-17}\) for \(E = 128\)), so \(k(1 - e^{-\gamma_{\max}}) \approx 1\), i.e., \(\gamma_{\max} \approx \ln\bigl(k/(k-1)\bigr) = \ln(8/7) = 0.1335\) for \(k = 8\). At \(\gamma = 0.060\), \(1 - e^{-\gamma} = 0.05824\) and \(1 - e^{-\gamma E} = 0.99954\), so \(\rho_{(1)} = 8 \cdot 0.05824 / 0.99954 = 0.466 \le 1\).</p></details></li>
     <li><p><b>One token.</b> Compute \(U_{\mathrm{exp}}(1, 1)\).</p>
       <details class="answer"><summary>Solution</summary>
         <p>With \(B = b = 1\), the exponent \(B b^{\xi}\) is 1, so \(U_{\mathrm{exp}}(1, 1) = \sum_{j=1}^{E} \rho_{(j)}\). Since every \(\rho_{(j)}\) lies in \((0, 1)\) (previous question), no term is capped, and the geometric sum gives \(\sum_{j=1}^{E} \rho_{(j)} = k\). Hence \(U_{\mathrm{exp}}(1, 1) = 8\), the count measured for AR at batch 1.</p></details></li>
-    <li><p><b>How the probabilities move with \(\gamma\).</b> Write \(\rho_{(j)}'\) for the derivative of \(\rho_{(j)}\) with respect to \(\gamma\). Show that \(\sum_{j=1}^{E} \rho_{(j)}' = 0\), and that \(\rho_{(j)}'/\rho_{(j)} = c(\gamma) - (j - 1)\) for a function \(c\) that does not depend on \(j\). Deduce that there is a rank \(r\) such that \(\rho_{(j)}' \ge 0\) for \(j \le r\) and \(\rho_{(j)}' \le 0\) for \(j \gt r\).</p>
+    <li><p><b>How the probabilities move with \(\gamma\).</b> Write \(\rho_{(j)}'\) for the derivative of \(\rho_{(j)}\) with respect to \(\gamma\). Show that \(\sum_{j=1}^{E} \rho_{(j)}' = 0\), and that \(\rho_{(j)}'/\rho_{(j)} = c(\gamma) - (j - 1)\) for a function \(c\) that does not depend on \(j\). Deduce that there is a rank \(j^\star\) such that \(\rho_{(j)}' \ge 0\) for \(j \le j^\star\) and \(\rho_{(j)}' \le 0\) for \(j \gt j^\star\).</p>
       <details class="answer"><summary>Solution</summary>
-        <p>Since \(\sum_{j=1}^{E} \rho_{(j)} = k\) for every \(\gamma\), differentiating gives \(\sum_{j=1}^{E} \rho_{(j)}' = 0\). Moreover, \(\log \rho_{(j)} = \log\bigl(k(1 - e^{-\gamma})/(1 - e^{-\gamma E})\bigr) - \gamma(j - 1)\), whose derivative is \(c(\gamma) - (j - 1)\), where \(c\) is the derivative of the first term. Since \(\rho_{(j)} \gt 0\), the sign of \(\rho_{(j)}'\) is that of \(c(\gamma) - (j - 1)\), which decreases with \(j\). Hence the \(\rho_{(j)}'\) change sign at most once, from nonnegative to nonpositive, at some rank \(r\). In words, a larger \(\gamma\) moves probability from the less popular ranks to the more popular ones.</p></details></li>
+        <p>Since \(\sum_{j=1}^{E} \rho_{(j)} = k\) for every \(\gamma\), differentiating gives \(\sum_{j=1}^{E} \rho_{(j)}' = 0\). Moreover, \(\log \rho_{(j)} = \log\bigl(k(1 - e^{-\gamma})/(1 - e^{-\gamma E})\bigr) - \gamma(j - 1)\), whose derivative is \(c(\gamma) - (j - 1)\), where \(c\) is the derivative of the first term. Since \(\rho_{(j)} \gt 0\), the sign of \(\rho_{(j)}'\) is that of \(c(\gamma) - (j - 1)\), which decreases with \(j\). Hence the \(\rho_{(j)}'\) change sign at most once, from nonnegative to nonpositive, at some rank \(j^\star\). In words, a larger \(\gamma\) moves probability from the less popular ranks to the more popular ones.</p></details></li>
     <li><p><b>The marginal value of a rank.</b> Write \(N = B\,b^{\xi}\) and \(f(x) = 1 - (1 - x)^{N}\), so that \(U_{\mathrm{exp}}(B, b) = \sum_{j=1}^{E} f(\rho_{(j)})\). Show that \(f'\) is nonincreasing on \([0, 1]\), and deduce that \(f'(\rho_{(j)})\) is nondecreasing in \(j\). </p>
       <details class="answer"><summary>Solution</summary>
         <p>We have \(f'(x) = N(1 - x)^{N-1}\), which is nonincreasing on \([0, 1]\) since \(N \ge 1\), and constant when \(N = 1\). Since \(\rho_{(j)}\) decreases with \(j\), \(f'(\rho_{(j)})\) is nondecreasing in \(j\): one more unit of probability adds less to the count on a popular rank, which the pass almost surely touches already, than on a rare one. The argument needs every \(\rho_{(j)}\) in \([0, 1]\), the domain on which \(f\) is a probability of being touched, which holds exactly when \(\gamma \le \gamma_{\max}\).</p></details></li>
-    <li><p><b>The count decreases with \(\gamma\).</b> Show that \(dU_{\mathrm{exp}}/d\gamma \le 0\) on \([0, \gamma_{\max}]\). When is it zero?<br><em>Hint:</em> subtract \(f'(\rho_{(r)})\sum_{j=1}^{E} \rho_{(j)}' = 0\).</p>
+    <li><p><b>The count decreases with \(\gamma\).</b> Show that \(dU_{\mathrm{exp}}/d\gamma \le 0\) on \([0, \gamma_{\max}]\). When is it zero?<br><em>Hint:</em> subtract \(f'(\rho_{(j^\star)})\sum_{j=1}^{E} \rho_{(j)}' = 0\).</p>
       <details class="answer"><summary>Solution</summary>
         <p>By the hint,</p>
-        <div class="eq">\[ \frac{dU_{\mathrm{exp}}}{d\gamma} = \sum_{j=1}^{E} f'(\rho_{(j)})\,\rho_{(j)}' = \sum_{j=1}^{E} \bigl[f'(\rho_{(j)}) - f'(\rho_{(r)})\bigr]\,\rho_{(j)}'. \]</div>
-        <p>For \(j \le r\), the bracket is nonpositive (previous question) and \(\rho_{(j)}' \ge 0\); for \(j \gt r\), the bracket is nonnegative and \(\rho_{(j)}' \le 0\). Every term is nonpositive, so \(dU_{\mathrm{exp}}/d\gamma \le 0\). For \(N = 1\), \(f'\) is constant and \(U_{\mathrm{exp}} = k\) at every \(\gamma\) (Question 4). For \(N \gt 1\) and \(\gamma \gt 0\), \(f'\) is strictly decreasing and the \(\rho_{(j)}\) are distinct, so the terms with \(\rho_{(j)}' \ne 0\) are negative and \(U_{\mathrm{exp}}\) strictly decreases. The derivative vanishes at \(\gamma = 0\), where all \(\rho_{(j)}\) are equal.</p></details></li>
+        <div class="eq">\[ \frac{dU_{\mathrm{exp}}}{d\gamma} = \sum_{j=1}^{E} f'(\rho_{(j)})\,\rho_{(j)}' = \sum_{j=1}^{E} \bigl[f'(\rho_{(j)}) - f'(\rho_{(j^\star)})\bigr]\,\rho_{(j)}'. \]</div>
+        <p>For \(j \le j^\star\), the bracket is nonpositive (previous question) and \(\rho_{(j)}' \ge 0\); for \(j \gt j^\star\), the bracket is nonnegative and \(\rho_{(j)}' \le 0\). Every term is nonpositive, so \(dU_{\mathrm{exp}}/d\gamma \le 0\). For \(N = 1\), \(f'\) is constant and \(U_{\mathrm{exp}} = k\) at every \(\gamma\) (Question 4). For \(N \gt 1\) and \(\gamma \gt 0\), \(f'\) is strictly decreasing and the \(\rho_{(j)}\) are distinct, so the terms with \(\rho_{(j)}' \ne 0\) are negative and \(U_{\mathrm{exp}}\) strictly decreases. The derivative vanishes at \(\gamma = 0\), where all \(\rho_{(j)}\) are equal.</p></details></li>
     <li><p><b>(<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>) is an upper bound.</b> Deduce that \(U_{\mathrm{exp}}(B, b) \le U_{E,k}(Bb)\) for every \(\gamma \in [0, \gamma_{\max}]\) and \(\xi \in (0, 1]\), as <a class="xref" href="#figure-41">Figure 41</a> shows.</p>
       <details class="answer"><summary>Solution</summary>
         <p>By the previous question, \(U_{\mathrm{exp}}\) is largest at \(\gamma = 0\), where \(\rho_{(j)} = k/E\) (Question 1) and \(U_{\mathrm{exp}} = E\bigl[1 - (1 - k/E)^{B b^{\xi}}\bigr] = U_{E,k}(B b^{\xi})\). Since \(U_{E,k}(N)\) increases with \(N\) and \(B b^{\xi} \le Bb\) for \(\xi \le 1\), \(U_{\mathrm{exp}}(B, b) \le U_{E,k}(B b^{\xi}) \le U_{E,k}(Bb)\). Both effects of the law, popularity and the effective canvas, therefore lower the count.</p></details></li>
@@ -496,7 +496,7 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
 
   <h3 id="ex-vocab">Exercise 7: the vocabulary matrix</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Part 5</a> · The complete roofline</p>
-  <p>We go back to DiffusionGemma on the H200, with \(b = 256\) and a 1k context. As in <a class="xref" href="#ex-roofline">Exercise 1</a>, the network can be approximated by its linear layers. <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> ignores the vocabulary matrix (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>, What the formulas leave out). In this exercise, we quantify how much is left aside by doing so. We recall the memory transfer of logits and probabilities in AR and TD (with self-conditioning) settings in <a class="xref" href="#figure-42">Figure 42</a>. For simplicity, in the case of TD, we assume that every call to the network uses self-conditioning and therefore account for \(\class{mj-td}{\lambda^{\mathrm{TD}}}=5\) memory transfer of logits and probability while every AR call account for \(\class{mj-ar}{\lambda^{\mathrm{AR}}}=2\).</p>
+  <p>We go back to DiffusionGemma on the H200, with \(b = 256\) and a 1k context. As in <a class="xref" href="#ex-roofline">Exercise 1</a>, the network can be approximated by its linear layers. <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> ignores the vocabulary matrix (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>, What the formulas leave out). In this exercise, we quantify how much is left aside by doing so. We recall the memory transfer of logits and probabilities in AR and TD (with self-conditioning) settings in <a class="xref" href="#figure-42">Figure 42</a>. For simplicity, in the case of TD, we assume that every call to the network uses self-conditioning and therefore accounts for \(\class{mj-td}{\lambda^{\mathrm{TD}}}=5\) memory transfers of logits and probabilities while every AR call accounts for \(\class{mj-ar}{\lambda^{\mathrm{AR}}}=2\).</p>
   <div class="bdr-fig wide" id="fig-logits">
     <div class="fig-k" id="figure-42">Figure 42 · interactive</div>
     <p class="fig-title">Logit and vocabulary matrix memory transfer.</p>
@@ -505,7 +505,7 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
   <ol class="exercise">
     <li><p><b>The lookup.</b> A token also enters the network through the matrix, as its input embedding. Why can we ignore this use?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>The input embedding is a lookup: it copies the row of the matrix indexed by the token. Hence, it performs no FLOPs and reads \(d\) parameters per position, i.e., \(2d \approx 2 \cdot 2,816 \approx 6\) kB in BF16. On the other hand, the LM head requires to move the whole vocabulary matrix which corresponds to \(2 V d \approx 2 \cdot 262,144 \cdot 2,816 \approx 1.5\) GB in BF16. Hence, the input embedding look up contributes no FLOPs and has negligible memory transfer.</p></details></li>
+        <p>The input embedding is a lookup: it copies the row of the matrix indexed by the token. Hence, it performs no FLOPs and reads \(d\) parameters per position, i.e., \(2d \approx 2 \cdot 2,816 \approx 6\) kB in BF16. On the other hand, the LM head requires moving the whole vocabulary matrix which corresponds to \(2 V d \approx 2 \cdot 262,144 \cdot 2,816 \approx 1.5\) GB in BF16. Hence, the input embedding lookup contributes no FLOPs and has negligible memory transfer.</p></details></li>
     <li><p><b>The accounting.</b> How many FLOPs and bytes does the vocabulary matrix add to a TD pass and to an AR step at batch \(B\)?</p>
       <details class="answer"><summary>Solution</summary>
 
@@ -513,21 +513,21 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
 
       <p>\[ \Delta \class{mj-ar}{F^{\mathrm{AR}}} = 2 B d V . \]</p>
 
-      <p>Now regarding the memory transfer, we have to receive the logits from the head to HBM and send it back to sample from the model. This is what is meant by \(\class{mj-ar}{\lambda^{\mathrm{AR}}} = 2 \). Note that the head writes the logits in BF16, and we count all the logits and probabilities in BF16 (the stock AR sampler of vLLM makes FP32 copies, but this term is negligible next to \(2dV\) at the batches we consider). Therefore, we have that</p>
+      <p>Now regarding the memory transfer, we have to receive the logits from the head to HBM and send them back to sample from the model. This is what is meant by \(\class{mj-ar}{\lambda^{\mathrm{AR}}} = 2 \). Note that the head writes the logits in BF16, and we count all the logits and probabilities in BF16 (the stock AR sampler of vLLM makes FP32 copies, but this term is negligible next to \(2dV\) at the batches we consider). Therefore, we have that</p>
 
       <p>\[ \Delta \class{mj-ar}{Q^{\mathrm{AR}}} = 2 \cdot 2 \cdot B V + 2 d V , \]</p>
 
       <p>where the last term corresponds to the memory transfer of the vocabulary matrix to perform the LM head operations.</p>
 
-      <p>Now, let us turn to TD. Regarding the FLOPs, we still have the LM head to perfom decoding of the logits. Additionally due to self-conditioning we also have the mean embedding of the self-conditioning. Hence, we get that</p>
+      <p>Now, let us turn to TD. Regarding the FLOPs, we still have the LM head to perform decoding of the logits. Additionally due to self-conditioning we also have the mean embedding of the self-conditioning. Hence, we get that</p>
 
       <p>\[ \Delta \class{mj-td}{F^{\mathrm{TD}}} = 2 \cdot 2 \cdot  B b d V . \]</p>
 
-      <p>Finally, regarding the bytes transfer of TD, we now have \(\class{mj-td}{\lambda^{\mathrm{TD}}}=5\) transfer of BF16 probabilities/logits (first the logits are sent back to HBM, then they are moved for sampling, the logits are moved to compute probabilities and back, finally they are sent at the beginning of the next steps to perform the expected embedding of self-conditioning). These are the five transfers of the sampler kernel of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/defects/">Appendix B</a>. Hence, we have</p>
+      <p>Finally, regarding the bytes transfer of TD, we now have \(\class{mj-td}{\lambda^{\mathrm{TD}}}=5\) transfers of BF16 probabilities/logits (first the logits are sent back to HBM, then they are moved for sampling, the logits are moved to compute probabilities and back, finally they are sent at the beginning of the next step to perform the expected embedding of self-conditioning). These are the five transfers of the sampler kernel of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/defects/">Appendix B</a>. Hence, we have</p>
 
       <p>\[ \Delta \class{mj-td}{Q^{\mathrm{TD}}} = 5 \cdot 2 \cdot B b V + 2\cdot 2 \cdot d V . \]</p>
 
-      <p>Note that the vocabulary matrix is sent twice, once at the beginning of the forward pass to compute the self-conditioning expected embedding and a second time at the end of the forward pass to compute the logits, the latter is similar to AR.</p>
+      <p>Note that the vocabulary matrix is sent twice, once at the beginning of the forward pass to compute the self-conditioning expected embedding and a second time at the end of the forward pass to compute the logits; the latter is similar to AR.</p>
       </details></li>
     <li><p><b>The intensities.</b> How does the matrix move the intensities of AR and TD? Does TD reach the ridge earlier or later?</p>
       <details class="answer"><summary>Solution</summary>
@@ -543,11 +543,11 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
         <div class="eq">\[ \class{mj-td}{\mathcal{I}^{\mathrm{TD}}_V} = \frac{4BbdV}{4dV + 10BbV} = \frac{2Bbd}{2d + 5Bb}, \]</div>
         <p>which tends to \(2d/5 \approx 1{,}100\) as \(B\) grows.  
 
-  <p>Let us compute the batch size at which we have that \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \approx 1{,}100 \). Recalling that we operate in bf16 precision and that at batch size 1 the canvas already touches all the experts, we have that</p>
+  <p>Let us compute the batch size at which we have that \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \approx 1{,}100 \). Recalling that we operate in BF16 precision and that at batch size 1 the canvas already touches all the experts, we have that</p>
 
   <p>\[ \class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \approx \frac{2 N_{\mathrm{act}} bB}{2 W_{\mathrm{tot}}} \approx bB \frac{W_{\mathrm{ne}} + L k W^{\mathrm{e}}}{W_{\mathrm{ne}} + L E W^{\mathrm{e}}} . \]</p>
 
-  <p>This can be simplified in</p>
+  <p>This can be simplified to</p>
 
   <p>\[ \class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \approx \frac{bBk}{E} \frac{1 + \frac{W_{\mathrm{ne}}}{L k W^{\mathrm{e}}}}{1 + \frac{W_{\mathrm{ne}}}{L E W^{\mathrm{e}}}} . \]</p>
 
@@ -566,7 +566,7 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
   <p>Hence before \(B \approx 1{,}100 / 32 \approx 35 \), we have that the vocabulary matrix increases the arithmetic intensity of TD and decreases it after that. Since the batch required to make TD compute bound is lower than \(B \approx 35\), we have that the batch required to make TD compute bound is lower (as the arithmetic intensity is higher in that region).</p>
   </p>
        </details></li>
-    <li><p><b>The updated gain.</b> The proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> uses that a TD pass performs \(b\) times the FLOPs of an AR step. This is not true anymore, give an updated version of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>.</p>
+    <li><p><b>The updated gain.</b> The proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> uses that a TD pass performs \(b\) times the FLOPs of an AR step. This is not true anymore; give an updated version of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>.</p>
       <details class="answer"><summary>Solution</summary>
         <p>First, we recall from (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a1">A1</a>) that a pass with \(F\) FLOPs at intensity \(\mathcal{I}\) takes</p>
         <div class="eq">\[ T = \max\left(\frac{F}{\pi}, \frac{Q}{\beta}\right) = \frac{F\,\mathcal{I}^\star}{\pi \min(\mathcal{I}, \mathcal{I}^\star)}. \]</div>
@@ -587,16 +587,16 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
         <div class="eq">\[ \Gamma = \frac{\mathcal{I}^\star}{\omega\, \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}} . \]</div>
         <p>Now, for the new throughput gain, we have, using Question 4,</p>
         <div class="eq">\[ \Gamma_V = \frac{1 + \phi}{1 + 2\phi} \cdot \frac{\mathcal{I}^\star}{\omega\, \mathcal{I}'^{\mathrm{AR}}} . \]</div>
-        <p>Hence, using Question 3, the ratio \(r_V = \Gamma_V / \Gamma\) is given by</p>
-        <div class="eq">\[ r_V = \frac{1 + \phi}{1 + 2\phi} \cdot \frac{\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}}{\mathcal{I}'^{\mathrm{AR}}} = \frac{1 + \phi}{1 + 2\phi} \cdot \frac{1}{1 - \theta + \theta\, \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_V} / \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}} . \]</div>
-        <p>First, recall that \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \leq \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_V}\) (Question 3), so that both factors are at most 1, and \(r_V \leq 1\). Now let us estimate how much we lose by including the vocabulary matrix.</p>
+        <p>Hence, using Question 3, the ratio \(q_V = \Gamma_V / \Gamma\) is given by</p>
+        <div class="eq">\[ q_V = \frac{1 + \phi}{1 + 2\phi} \cdot \frac{\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}}{\mathcal{I}'^{\mathrm{AR}}} = \frac{1 + \phi}{1 + 2\phi} \cdot \frac{1}{1 - \theta + \theta\, \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_V} / \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}} . \]</div>
+        <p>First, recall that \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \leq \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_V}\) (Question 3), so that both factors are at most 1, and \(q_V \leq 1\). Now let us estimate how much we lose by including the vocabulary matrix.</p>
         <p>We recall that</p>
         <div class="eq">\[ \theta = \frac{\Delta Q}{Q + \Delta Q} \approx \frac{1.5}{50} \approx 0.03 \]</div>
         <p>once AR reads all the weights. Finally, we have that \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_V} \approx B\) and, from Question 3 of <a class="xref" href="#exercise">Exercise 3</a>, the following approximation</p>
         <div class="eq">\[ \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx \frac{2kB}{E} \approx \frac{B}{8} . \]</div>
         <p>Hence, the second factor is about \(1/(1 + 7 \cdot 0.03) \approx 0.83\), and, with the factor \(0.8\) of Question 4, we have</p>
-        <div class="eq">\[ r_V \approx 0.8 \cdot 0.83 \approx 0.7 . \]</div>
-        <p>Just above the best batch, at batch 8, AR reads about 11B parameters, i.e., 22 GB, so that \(\theta \approx 1.5/23.5 \approx 0.06\) and \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx 8 \cdot 3.1/11 \approx 2.3\). The second factor is then about \(1/(1 + 0.06 \cdot 2.5) \approx 0.87\), and \(r_V \approx 0.7\) as well.</p>
+        <div class="eq">\[ q_V \approx 0.8 \cdot 0.83 \approx 0.7 . \]</div>
+        <p>Just above the best batch, at batch 8, AR reads about 11B parameters, i.e., 22 GB, so that \(\theta \approx 1.5/23.5 \approx 0.06\) and \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx 8 \cdot 3.1/11 \approx 2.3\). The second factor is then about \(1/(1 + 0.06 \cdot 2.5) \approx 0.87\), and \(q_V \approx 0.7\) as well.</p>
         <p>Hence, above the best batch, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> overstates \(\Gamma\) by about 1.4, almost independently of the batch. Indeed, TD pays for the matrix in FLOPs at all its positions, twice with self-conditioning, whereas AR pays for it in bytes shared by the batch. The cost model, which counts 27 uses per TD position and the cache, gives 1.36 at batch 110.</p></details></li>
   </ol>
 
@@ -624,12 +624,12 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
         <p>Dividing \(F\) by \(T_{\mathrm{pow}}\) and writing \(\mathcal{I} = F / Q\), we obtain the power-capped attainable FLOP rate</p>
         <div class="eq">\[ R(\mathcal{I}) = \min\left(\pi,\ \beta\,\mathcal{I},\ \frac{\Delta P}{\varepsilon_{\mathrm{flop}} + \varepsilon_{\mathrm{byte}}/\mathcal{I}}\right). \]</div>
         <p>As \(\mathcal{I} \to \infty\), the third term approaches an effective compute ceiling \(\pi_{\mathrm{pow}} = \Delta P / \varepsilon_{\mathrm{flop}}\); as \(\mathcal{I} \to 0\), it approaches \(\beta_{\mathrm{pow}}\,\mathcal{I}\) with effective bandwidth ceiling \(\beta_{\mathrm{pow}} = \Delta P / \varepsilon_{\mathrm{byte}}\). On the H200, memory-bound AR kernels remain well below \(700\,\text{W}\) at \(1{,}980\,\text{MHz}\) (\(\beta_{\mathrm{pow}} \gt \beta\)), whereas compute-bound TD passes reach \(P_{\mathrm{cap}}\) (\(\pi_{\mathrm{pow}} \lt \pi\)), lowering TD's compute roof without touching AR's bandwidth slope.</p></details></li>
-    <li><p><b>Switching activity and DVFS.</b> In CMOS dynamic voltage and frequency scaling (DVFS), supporting a clock \(f\) requires a supply voltage \(V(f)\) scaling roughly as \(V \propto f^{(\gamma-1)/2}\) with \(\gamma \in [1, 3]\) (\(\gamma = 1\) at fixed voltage, \(\gamma = 3\) under linear \(V \propto f\)), so that \(P_{\mathrm{dyn}} = \alpha\,C_{\mathrm{L}} V^2 f \propto \alpha\,f^\gamma\). Show that reducing \(\alpha\) by a factor \(c \gt 1\) at fixed \(\Delta P\) increases the sustainable clock by \(c^{1/\gamma}\), and compare with <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>'s \(8{,}192^3\) FP8 GEMM on normal inputs (\(714\,\text{W}\), \(1{,}395\,\text{MHz}\), \(1{,}236\,\text{TFLOP/s}\)) versus constant inputs (\(465\,\text{W}\), \(1{,}680\,\text{MHz}\), \(1{,}488\,\text{TFLOP/s}\)).</p>
+    <li><p><b>Switching activity and DVFS.</b> In CMOS dynamic voltage and frequency scaling (DVFS), supporting a clock \(f\) requires a supply voltage \(V(f)\) scaling roughly as \(V \propto f^{(\chi-1)/2}\) with \(\chi \in [1, 3]\) (\(\chi = 1\) at fixed voltage, \(\chi = 3\) under linear \(V \propto f\)), so that \(P_{\mathrm{dyn}} = \alpha\,C_{\mathrm{L}} V^2 f \propto \alpha\,f^\chi\). Show that reducing \(\alpha\) by a factor \(c \gt 1\) at fixed \(\Delta P\) increases the sustainable clock by \(c^{1/\chi}\), and compare with <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>'s \(8{,}192^3\) FP8 GEMM on normal inputs (\(714\,\text{W}\), \(1{,}395\,\text{MHz}\), \(1{,}236\,\text{TFLOP/s}\)) versus constant inputs (\(465\,\text{W}\), \(1{,}680\,\text{MHz}\), \(1{,}488\,\text{TFLOP/s}\)).</p>
       <details class="answer"><summary>Solution</summary>
-        <p>Holding \(P_{\mathrm{dyn}} = \Delta P\) constant under \(P_{\mathrm{dyn}} \propto \alpha\,f^\gamma\) gives \(\alpha' (f')^\gamma = \alpha\,f^\gamma\). With \(\alpha' = \alpha / c\), we obtain</p>
-        <div class="eq">\[ \frac{f'}{f} = c^{1/\gamma}, \qquad \frac{\pi(f')}{\pi(f)} = c^{1/\gamma} . \]</div>
+        <p>Holding \(P_{\mathrm{dyn}} = \Delta P\) constant under \(P_{\mathrm{dyn}} \propto \alpha\,f^\chi\) gives \(\alpha' (f')^\chi = \alpha\,f^\chi\). With \(\alpha' = \alpha / c\), we obtain</p>
+        <div class="eq">\[ \frac{f'}{f} = c^{1/\chi}, \qquad \frac{\pi(f')}{\pi(f)} = c^{1/\chi} . \]</div>
         <p>On <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>'s \(8{,}192^3\) FP8 GEMM, the clock ratio between constant and normal inputs is \(1{,}680 / 1{,}395 = 1.204\), matching the measured throughput ratio \(1{,}488 / 1{,}236 = 1.204\). Note that constant inputs stop at \(1{,}680\,\text{MHz}\) while drawing only \(465\,\text{W}\), reflecting firmware clock limits below the \(1{,}980\,\text{MHz}\) boost ceiling.</p></details></li>
-    <li><p><b>Raising the power cap versus reducing energy per FLOP.</b> Suppose a next-generation accelerator doubles its dynamic power budget to \(2\,\Delta P\). Compare the increase in \(\pi_{\mathrm{pow}}\) (and hence in \(\Gamma\) when TD is compute-bound and AR is memory-bound) under (a) raising the clock of a fixed set of SMs via cubic DVFS (\(\gamma = 3\)), versus (b) doubling the number of SMs at fixed \((V, f)\), or halving \(\varepsilon_{\mathrm{flop}}\).</p>
+    <li><p><b>Raising the power cap versus reducing energy per FLOP.</b> Suppose a next-generation accelerator doubles its dynamic power budget to \(2\,\Delta P\). Compare the increase in \(\pi_{\mathrm{pow}}\) (and hence in \(\Gamma\) when TD is compute-bound and AR is memory-bound) under (a) raising the clock of a fixed set of SMs via cubic DVFS (\(\chi = 3\)), versus (b) doubling the number of SMs at fixed \((V, f)\), or halving \(\varepsilon_{\mathrm{flop}}\).</p>
       <details class="answer"><summary>Solution</summary>
         <p>Under cubic DVFS at fixed SM count, \(P_{\mathrm{dyn}} \propto f^3\) implies \(f \propto (\Delta P)^{1/3}\). Doubling \(\Delta P\) therefore increases \(\pi(f)\) and \(\Gamma\) by at most \(2^{1/3} \approx 1.26\) (and less if \(f\) hits \(f_{\max}\)). By contrast, doubling the SM count at fixed \((V, f)\) or halving \(\varepsilon_{\mathrm{flop}}\) raises \(\pi_{\mathrm{pow}} = \Delta P / \varepsilon_{\mathrm{flop}}\) linearly by a factor of \(2\), doubling \(\Gamma\) in the compute-bound TD regime (as long as AR remains memory-bound).</p></details></li>
   </ol>

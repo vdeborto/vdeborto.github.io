@@ -10,7 +10,7 @@ Of course, this formula is *idealized*, as it holds under some critical assumpti
 You can click on any formula to see a definition of the symbols it uses.
 <!-- intro:setup -->
 
-  In this chapter, we first lay down the setup and discuss the concept of arithmetic intensities, see [Pope et al., 2022](https://arxiv.org/abs/2211.05102) for a more thorough introduction to the topic. Next, we derive the throughput gains of TD versus AR and discuss a few consequences of our main result. 
+  In this chapter, we first lay down the setup and discuss the concept of arithmetic intensities; see [Pope et al., 2022](https://arxiv.org/abs/2211.05102) for a more thorough introduction to the topic. Next, we derive the throughput gains of TD versus AR and discuss a few consequences of our main result. 
 
     <h3 id="the-setup">The setup</h3>
 
@@ -34,7 +34,7 @@ Text Diffusion (TD) is one of the popular alternatives to traditional Autoregres
 * **Capabilities:** Can dLMs deliver intelligent models on par with (or better than) their AR counterparts? Improving the capabilities of native dLMs is an active field of research. It is still unclear which diffusion model approach and representation will yield the best results: continuous/discrete modeling, vocabulary embedding or one-hot token representation, etc. 
 * **Serving speed:** How much faster can a dLM be compared with AR? This discussion is the topic of this blogpost. We will see that it requires a good understanding of rooflines, hardware specifications but also kernel engineering and serving software. 
 
-Therefore, in the rest of this blogpost, *we do not concern ourselves with discussion on the quality of dLMs*. Our only goal is to identify in which scenarios, both in theory and in practice, dLMs can provide substantial serving gains over AR.
+Therefore, in the rest of this blogpost, *we do not concern ourselves with a discussion of the quality of dLMs*. Our only goal is to identify in which scenarios, both in theory and in practice, dLMs can provide substantial serving gains over AR.
 
   <h3 id="intro-read">AI statement</h3>
 
@@ -55,14 +55,14 @@ In this section, we discuss some of the assumptions of Proposition 1. In particu
 
 [^expert-sel]: We do not discuss any other sparsity selection issue such as sparse attention indexing in the case of DSA, since DiffusionGemma and Gemma 4 do not use such kernels. 
 <!-- intro:stack -->
-The previous section concludes our theoretical investigations of rooflines. We have derived theoretical throughput gains in Proposition 1. This proposition and all the adjacent theory is an *ideal scenario*. In Parts 3–6, we confront our theory with the reality of inference engineering: 
+The previous section concludes our theoretical investigations of rooflines. We have derived theoretical throughput gains in Proposition 1. This proposition and all the adjacent theory are an *ideal scenario*. In Parts 3–6, we confront our theory with the reality of inference engineering: 
 
 1. Part 3: How do we measure the time of every component of a step?
 2. Part 4: How do our assumptions hold against reality? More precisely, we measure empirical ceilings on hardware and discuss expert routing assumptions. 
 3. Part 5: How far is each component of the model from its roofline?
 4. Part 6: Can we design better kernels to close the gap between theory and practice, and how does the measured gain then compare with the bound?
 
-A measured step can be slower than what the theory covers for many *(many)* reasons, from hardware limitation to kernel deficiencies. We will go through most of them and update our rooflines through those sections. We begin by describing the roofscope tool which will be the main framework through which we understand those gains and deficiencies. 
+A measured step can be slower than what the theory covers for many *(many)* reasons, from hardware limitations to kernel deficiencies. We will go through most of them and update our rooflines through those sections. We begin by describing the roofscope tool which will be the main framework through which we understand those gains and deficiencies. 
 <!-- intro:kernels -->
 In the previous part, we have shown how we could update Proposition 1 into a throughput gain predictor which matches the reality of serving better. In this part, we analyse TD and AR kernel by kernel. We first show how to compute the *efficiency* of a given kernel. Then, we analyse each kernel and show that while most AR kernels run close to their roofline derived in Part 5, this is not the case for TD. In particular, global attention and expert layers suffer. We briefly present two kernel designs (see also Appendix C for more details) which help us recover some of the lost performance. More precisely, those new kernels move the batch at which AR overtakes TD from 16–32 to 32–64 at contexts 1k–4k.
 <!-- intro:bound -->
@@ -71,10 +71,10 @@ So far, we have shown that some of the assumptions of Proposition 1 have to be c
 * MoE routing cannot be modelled as independent and uniform. In fact, we come up with a much better approximation relying on an *effective* canvas size and an exponential law for the popularity of experts.
 * Finally, launch floors for kernels cannot be ignored.
 
-Combining those observations with what Proposition 1 leaves out, we obtain a non-negligible gap between what Proposition 1 derives and the measured throughput gain. In order to close this gap, in this section we incorporate what we derived in Part 4 and what Proposition 1 leaves out, in order to obtain a bound that is more reflective of what happens in practice. Of course, it comes at the cost of readability, and we still recommend understanding deeply Proposition 1 in order to get a better grasp of the asymptotics (in \(B\) and \(C\)) which govern the expected gains.  
+Combining those observations with what Proposition 1 leaves out, we obtain a non-negligible gap between what Proposition 1 derives and the measured throughput gain. In order to close this gap, in this section we incorporate what we derived in Part 4 and what Proposition 1 leaves out, in order to obtain a bound that is more reflective of what happens in practice. Of course, it comes at the cost of readability, and we still recommend understanding Proposition 1 deeply in order to get a better grasp of the asymptotics (in \(B\) and \(C\)) which govern the expected gains.  
 <!-- intro:defects -->
 Our first runs of DiffusionGemma in stock vLLM 0.28.0 left TD far below its roofline. Tracing the largest components to their kernels revealed three defects of the engine and one of our harness, all fixed in every measurement of Parts 3–6. The sampler fix also replaces the stock sampler with a kernel of our own, the custom sampler that Part 6 counts among TD's tuning.
 <!-- intro:kernel-design -->
 Part 6 replaces two of vLLM's kernels for TD: the routed experts, and global attention at head dimension 512. Both rewrites keep more data on the chip, and we time each alone and in the engine.
 <!-- intro:conclusion -->
-We state what the bound and the measurements of the previous chapters establish, the limitations of this study and the open problems they leave, and what accelerators built for decoding do to the gain.
+Four findings summarise the bound and the measurements, followed by the limits of this study and a bound on the gain on accelerators built for decoding.

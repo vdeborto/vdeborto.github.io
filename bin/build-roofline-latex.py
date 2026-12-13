@@ -69,7 +69,7 @@ STATES = {
     "eff": [[r, c] for r in ("empirical (Part 4)", "complete (Definition 6)") for c in ("1k", "64k")],
     "recover": [[c] for c in CTX],
     "routing": [[d, c] for d in ("TD:", "AR:") for c in CTX],
-    "fig-eta-stock": [[d, r] for d in ("TD", "AR") for r in ("empirical (Part 4)", "complete (Definition 6)")],
+    "fig-eta-stock": [["TD"], ["AR"]],
     "fig-eta-maps": [["TD, new kernels", c] for c in CTX] + [["TD, vLLM kernels", "1k"], ["AR", "1k"]],
     "attnread": [["dense"], ["sliding window"], ["sparse (DSA)"]],
     "logits": [["AR"], ["TD"]],
@@ -80,7 +80,6 @@ STATES = {
              ["global attention", "vLLM's kernels"], ["global attention", "the rewrite"]],
 }
 KEEP_WIDTH = {"chip"}  # multi-state figures whose layout needs the full column
-CALC_PANELS = ["c-c-gain", "c-c-thr", "c-c-util"]  # the calculator's charts, printed alone
 
 UNICODE = {
     "\u00a0": "~", "²": "\\textsuperscript{2}", "µ": "\\textmu{}", "·": "\\textperiodcentered{}",
@@ -1030,13 +1029,24 @@ async def capture(chapters, outdir, warn, only=None):
                     await click_tab(page, u["id"])
                 if u["calc"]:
                     # The calculator: each chart alone, at the default settings.
-                    for pid in CALC_PANELS:
+                    # Panels are read from the calculator's tab buttons (the site renames them); charts are
+                    # drawn narrow, the gain map keeps its width.
+                    calc_panels = await page.evaluate(
+                        "(i)=>[...document.querySelectorAll(`[data-unit=\"${i}\"] button[data-tab]`)]"
+                        ".map(b=>b.dataset.tab).filter(id=>document.getElementById(id))"
+                        ".map(id=>({id, map: document.getElementById(id).classList.contains('mapfig')}))", i)
+                    if not calc_panels:
+                        raise SystemExit(f"{url}: calculator has no tab panels")
+                    for cp in calc_panels:
+                        pid = cp["id"]
                         await click_tab(page, pid)
-                        await page.evaluate("([id, w])=>{const e=document.getElementById(id); e.style.width=w+'px'; e.style.maxWidth=w+'px'; window.dispatchEvent(new Event('resize'))}", [pid, NARROW])
+                        if not cp["map"]:
+                            await page.evaluate("([id, w])=>{const e=document.getElementById(id); e.style.width=w+'px'; e.style.maxWidth=w+'px'; window.dispatchEvent(new Event('resize'))}", [pid, NARROW])
                         await page.wait_for_timeout(700)
                         await page.evaluate("(id)=>document.getElementById(id).setAttribute('data-unit', 'p-' + id)", pid)
-                        # The site gives the three charts the gain chart's legend and caption: both are left out.
-                        sh = await shoot(page, "p-" + pid, figdir, f"{key}-{pid}", pad, extra_hide=",.legend")
+                        # Each panel keeps its own legend (AR / TD, the map's key) and the slider row, which
+                        # states the context C; the caption is left out.
+                        sh = await shoot(page, "p-" + pid, figdir, f"{key}-{pid}", pad)
                         sh["desc"] = await page.evaluate(DESCRIBE_JS, i)
                         sh["panel_id"], sh["nocap"] = pid, True
                         panels.append(sh)
