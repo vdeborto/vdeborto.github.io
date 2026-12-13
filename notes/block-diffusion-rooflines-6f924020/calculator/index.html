@@ -310,9 +310,9 @@
 <script type="application/json" id="bdr-book">{"title":"Decoding at the Ridge","home":"/notes/block-diffusion-rooflines-6f924020/","chapters":[{"slug":"","num":"0","title":"Introduction","url":"/notes/block-diffusion-rooflines-6f924020/"},{"slug":"summary","num":"","title":"Summary","url":"/notes/block-diffusion-rooflines-6f924020/summary/"},{"slug":"setup","num":"1","title":"Setup and the gain","url":"/notes/block-diffusion-rooflines-6f924020/setup/"},{"slug":"linear","num":"2","title":"Weights and cache","url":"/notes/block-diffusion-rooflines-6f924020/linear/"},{"slug":"stack","num":"3","title":"Measuring a step","url":"/notes/block-diffusion-rooflines-6f924020/stack/"},{"slug":"effective","num":"4","title":"Measured inputs","url":"/notes/block-diffusion-rooflines-6f924020/effective/"},{"slug":"bound","num":"5","title":"The complete roofline","url":"/notes/block-diffusion-rooflines-6f924020/bound/"},{"slug":"kernels","num":"6","title":"Optimised kernels","url":"/notes/block-diffusion-rooflines-6f924020/kernels/"},{"slug":"calculator","num":"7","title":"Throughput calculator","url":"/notes/block-diffusion-rooflines-6f924020/calculator/"},{"slug":"examples","num":"8","title":"Core exercises","url":"/notes/block-diffusion-rooflines-6f924020/examples/"},{"slug":"extensions","num":"9","title":"Extensions and serving","url":"/notes/block-diffusion-rooflines-6f924020/extensions/"},{"slug":"conclusion","num":"","title":"Conclusion","url":"/notes/block-diffusion-rooflines-6f924020/conclusion/"},{"slug":"related","num":"","title":"Related work","url":"/notes/block-diffusion-rooflines-6f924020/related/"},{"slug":"symbols","num":"A","title":"Symbols","url":"/notes/block-diffusion-rooflines-6f924020/symbols/"},{"slug":"defects","num":"B","title":"Engine defects","url":"/notes/block-diffusion-rooflines-6f924020/defects/"},{"slug":"kernel-design","num":"C","title":"Kernel design","url":"/notes/block-diffusion-rooflines-6f924020/kernel-design/"}],"current":"calculator"}</script>
 
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
-<script defer src="/assets/roofline/note.js?v=38e9bf0431"></script>
-<script defer src="/assets/roofline/figures.js?v=93a84678b8"></script>
-<script defer src="/assets/roofline/symbols.js?v=2e7ee943f6"></script>
+<script defer src="/assets/roofline/note.js?v=9cf0b5b522"></script>
+<script defer src="/assets/roofline/figures.js?v=c896565eb2"></script>
+<script defer src="/assets/roofline/symbols.js?v=4de1b12cd7"></script>
 <script defer src="/assets/roofline/reading.js?v=5a61558a03"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -334,7 +334,7 @@
 <li>
 <strong>Models:</strong> 31 presets of text diffusion, mixture-of-experts and dense models, read from their configuration files. For a text diffusion preset, AR decodes an autoregressive twin of the same backbone; for any other preset, TD decodes a diffusion twin without self-conditioning, unless specified otherwise.</li>
 <li>
-<strong>Routing:</strong> the exponential–effective-canvas law of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a> for DiffusionGemma and its sparse variant, with \(\gamma = 0.060\) and \(\xi = 0.86\), and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>) for every other model, since their routing was not measured. Those parameters can be modified manually to investigate the effect of MoE sparsity on throughput gains. Token selection in sparse attention layers follows (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</li>
+<strong>Routing:</strong> the exponential–effective-canvas law of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a> for DiffusionGemma and its sparse variant, with \(\gamma = 0.060\) and \(\xi = 0.86\), and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>) for every other model, since their routing was not measured. Those parameters can be modified manually, with \(\gamma\) up to \(\gamma_{\max}\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>), to investigate the effect of MoE sparsity on throughput gains. Token selection in sparse attention layers follows (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</li>
 <li>
 <strong>Launches:</strong> the counts of vLLM's DiffusionGemma kernels (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>), applied per layer and per pass to every model, at 3 µs each on every accelerator by default; the launch floor can be changed under the accelerator's Edit specs.</li>
 <li>
@@ -388,7 +388,6 @@
 <label for="m-L"><span>Layers \(L\)</span><input id="m-L" type="number" min="1" step="1"></label><label for="m-d"><span>Hidden \(d\)</span><input id="m-d" type="number" min="1" step="1"></label><label for="m-V"><span>Vocab \(V\)</span><input id="m-V" type="number" min="0" step="1"></label>
 </div>
             <label class="check" for="m-tied"><input id="m-tied" type="checkbox"><span>Tied embeddings</span></label>
-            <p class="hint">Tied: the input embedding and the output head are one \(V \times d\) matrix, held once in memory. Untied, the model holds \(Vd\) more parameters (0.74B for DiffusionGemma) and reads no more bytes per pass: a pass reads the whole head, but only the embedding rows of its tokens.</p>
           </fieldset>
           <fieldset class="spec-group">
 <legend>Attention</legend>
@@ -402,12 +401,6 @@
             </div>
             <label class="check" for="m-kvs"><input id="m-kvs" type="checkbox"><span>Global layers share \(K = V\)</span></label>
             <label class="check sub kvonce" for="c-kvonce"><input id="c-kvonce" type="checkbox"><span>Cached once (\(\kappa^c = 1\))</span></label>
-            <ul class="hint">
-              <li>Layers: 1 in 6 makes one layer in six global and the others window layers; 1 in 1 makes every layer global.</li>
-              <li>Window: the \(w + 1\) tokens a window layer attends to, the query's own included; 1,024 for DiffusionGemma.</li>
-              <li>\(K = V\): each global layer projects one tensor per KV head and uses it as both keys and values, so it has no value projection.</li>
-              <li>Cached once: the cache stores that tensor once instead of twice, which halves the global layers' KV bytes and doubles their intensity \(\mathcal{I}_{\mathrm{attn}}\). vLLM, and the measurements of this book, store it twice.</li>
-            </ul>
           </fieldset>
           <fieldset class="spec-group">
 <legend>Sparse attention</legend>
@@ -436,6 +429,7 @@
               <li>Width 0 removes the dense MLP; 0 experts removes the MoE block.</li>
               <li class="law-on">Measured routing law (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>): a pass over \(B\) sequences of \(n\) positions, \(n = 1\) for AR and \(n = b\) for TD, routes like \(B n^{\xi}\) independent tokens, each of which picks the \(j\)-th most popular expert with probability proportional to \(e^{-\gamma (j - 1)}\).</li>
               <li class="law-on">Decay \(\gamma\): how uneven expert popularity is. Exponent \(\xi\): how alike the positions of a sequence route, independently at \(\xi = 1\) and as one token at \(\xi = 0\). A larger \(\gamma\) or a smaller \(\xi\) means fewer distinct experts per pass, hence fewer expert bytes; as \(\gamma \to 0\) with \(\xi = 1\), the law reduces to (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</li>
+              <li class="law-on">\(\gamma\) is at most \(\gamma_{\max} =\) <span id="m-gmax">0.1335</span> for these \(E\) and \(k\), the largest decay at which every \(\rho_{(j)}\) is a probability (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>); a larger value is lowered to it.</li>
               <li class="law-on">Fitted on DiffusionGemma's AR steps, \(\gamma = 0.060\) and \(\xi = 0.86\). Unchecked, routing follows (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</li>
             </ul>
           </fieldset>
