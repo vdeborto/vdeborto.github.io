@@ -125,19 +125,20 @@ def key_js(entries, color=None):
 def section(intro, groups, entries):
     """The Symbols chapter, as a section of the note (class names as in the note's source)."""
     s = ['<section class="col" id="symbols">', "  <h2>Symbols</h2>", f"  <p>{intro}</p>"]
-    for g in groups:
+    for g in groups:  # one box per group, laid out as the notation tables of Definition 1
         rows = [e for e in entries if e["group"] == g and e.get("page") != "no"]
         if not rows:
             continue
-        s.append(f"  <h3>{g}</h3>")
-        s.append('  <div class="table-wrap"><table class="symbols-table sym-sheet">')
-        s.append('    <thead><tr><th class="l">Symbol</th><th class="l">Meaning</th><th class="l">Introduced</th></tr></thead>')
-        s.append("    <tbody>")
+        s.append('  <div class="box def widebox sym-box">')
+        s.append(f'    <div class="title">{g}</div>')
+        s.append('    <div class="table-wrap"><table class="defs sym-defs">')
+        s.append("      <tbody>")
         for e in rows:
             sym = _html.escape(e["sym"]) if e["plain"] else f"\\({e['sym']}\\)"
-            s.append(f'      <tr><td>{sym}</td><td class="l">{glue(e["what"])}</td><td class="l sym-in">{e["in"]}</td></tr>')
-        s.append("    </tbody>")
-        s.append("  </table></div>")
+            s.append(f'        <tr><td>{sym}</td><td class="l">{glue(e["what"])}</td><td class="l sym-in">{e["in"]}</td></tr>')
+        s.append("      </tbody>")
+        s.append("    </table></div>")
+        s.append("  </div>")
     s.append("</section>")
     return "\n".join(s)
 

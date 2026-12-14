@@ -1481,47 +1481,72 @@ def fig_flags():
 
 
 
-HW_CHIPS = [  # (label, ridge point against SRAM bandwidth, AR's batch-1 intensity 2/s_w, dx, dy of the label)
-    ("Groq 3 LPU, FP8", 1200 / 150, 2, 10, 16),
-    ("WSE-3, 16-bit", 125e3 / 21e3, 1, -10, -12),
-    ("Corsair, 8-bit", 2400 / 150, 2, 10, 16),
+HW_CHIPS = [  # (label, memory bandwidth that holds the weights in B/s, peak FLOP/s at the quoted precision, HBM?, label dx, dy, anchor)
+    ("H200", 4.8e12, 1.979e15, True, 9, 4, "start"),
+    ("B200", 8e12, 4.5e15, True, 9, 4, "start"),
+    ("Groq 3 LPU", 150e12, 1.2e15, False, 9, 12, "start"),
+    ("Corsair", 150e12, 2.4e15, False, 9, -2, "start"),
+    ("WSE-3|16-bit", 21e15, 125e15, False, 0, 20, "middle"),  # "|" breaks the label in two lines
 ]
 
 
-def fig_hw_bound(omega=15):
-    """Conclusion: the bound max(1, I*/I_AR(1))/omega against I*/I_AR(1), with three SRAM chips and the H200."""
-    W, H, ml, mr, mt, mb = 640, 300, 52, 24, 22, 48
-    x1, y1 = 20, 1.4
-    X = lambda v: ml + v / x1 * (W - ml - mr)
-    Y = lambda v: H - mb - v / y1 * (H - mt - mb)
-    s = [arrow_defs(20, INK)]
-    s.append(f'<rect x="{X(0)}" y="{Y(1)}" width="{X(x1) - X(0)}" height="{Y(0) - Y(1)}" fill="{AR}" fill-opacity="0.07"/>')
-    for t in (0, 5, 10, 15, 20):
-        s.append(f'<line x1="{X(t)}" x2="{X(t)}" y1="{Y(0)}" y2="{Y(0) + 5}" stroke="{MUT}"/>'
-                 f'<text x="{X(t)}" y="{Y(0) + 18}" text-anchor="middle" font-size="12" fill="{MUT}">{t}</text>')
-    for t in (0, 0.5, 1):
-        s.append(f'<line x1="{X(0) - 5}" x2="{X(0)}" y1="{Y(t)}" y2="{Y(t)}" stroke="{MUT}"/>'
-                 f'<text x="{X(0) - 8}" y="{Y(t) + 4}" text-anchor="end" font-size="12" fill="{MUT}">{t:g}</text>')
-    s.append(f'<line x1="{X(0)}" x2="{X(x1)}" y1="{Y(0)}" y2="{Y(0)}" stroke="{MUT}"/><line x1="{X(0)}" x2="{X(0)}" y1="{Y(0)}" y2="{Y(y1)}" stroke="{MUT}"/>')
-    s.append(f'<text x="{(X(0) + X(x1)) / 2}" y="{H - 8}" text-anchor="middle" font-size="12" fill="{INK}">x = ℐ★ / {sub("ℐ", "AR")}(1), the ridge point over AR\'s intensity at batch 1</text>')
-    s.append(f'<text x="14" y="{(Y(0) + Y(y1)) / 2}" text-anchor="middle" font-size="12" fill="{INK}" transform="rotate(-90 14 {(Y(0) + Y(y1)) / 2})">bound on the gain Γ</text>')
-    s.append(f'<line x1="{X(0)}" x2="{X(x1)}" y1="{Y(1)}" y2="{Y(1)}" stroke="{INK}" stroke-dasharray="4 3"/>'
-             f'<text x="{X(0.3)}" y="{Y(1) - 6}" font-size="12" fill="{INK}">TD as fast as AR</text>'
-             f'<text x="{X(0.3)}" y="{Y(0.86)}" font-size="12" fill="{AR}">AR faster at every batch</text>')
-    s.append(f'<line x1="{X(omega)}" x2="{X(omega)}" y1="{Y(0)}" y2="{Y(y1)}" stroke="{MUT}" stroke-dasharray="2 3"/>'
-             f'<text x="{X(omega) + 5}" y="{Y(0.08)}" font-size="12" fill="{MUT}">break-even: x = ω = {omega}</text>')
-    pts = " ".join(f"{X(v):.1f},{Y(max(1, v) / omega):.1f}" for v in [0, 1, x1])
-    s.append(f'<polyline points="{pts}" fill="none" stroke="{TD}" stroke-width="2.2"/>')
-    s.append(f'<text x="{X(15.5)}" y="{Y(0.86)}" font-size="12" fill="{TD}">max(1, x) / ω</text>')
-    for lab, ridge, iar, dx, dy in HW_CHIPS:
-        v = ridge / iar
-        g = max(1, v) / omega
-        s.append(f'<circle cx="{X(v)}" cy="{Y(g)}" r="5" fill="{TD}"><title>{lab}: ℐ★ = {ridge:.0f}, bound {g:.2f}</title></circle>'
-                 f'<text x="{X(v) + dx}" y="{Y(g) + dy}" text-anchor="{"start" if dx > 0 else "end"}" font-size="12" fill="{INK}">{lab}: {g:.2f}</text>')
-    h200 = 1979 / 4.8 / 2  # datasheet FP8 dense FLOP/s over HBM bandwidth, over AR's 2 FLOP/byte in FP8
-    s.append(f'<line x1="{X(18.6)}" x2="{X(19.9)}" y1="{Y(1.33)}" y2="{Y(1.39)}" stroke="{INK}" stroke-width="1.4" marker-end="url(#pa20)"/>'
-             f'<text x="{X(18.4)}" y="{Y(1.33) + 4}" text-anchor="end" font-size="12" fill="{INK}">H200, FP8: x = {h200:.0f}, bound {h200 / omega:.1f}, off scale</text>')
-    return svg(W, H, "Bound on TD's gain against the ridge point: three SRAM chips lie below the break-even ridge", "".join(s))
+def fig_hw_bound(omega=15, s_w=1):
+    """Conclusion: accelerators by memory bandwidth and peak rate on log-log axes. A chip's ridge point is its peak
+    rate over its bandwidth, so chips with the same ridge point lie on one 45-degree diagonal; below the break-even
+    diagonal 2 omega / s_w, Proposition 1 bounds TD's gain by 1 at every batch."""
+    import math
+    lg = math.log10
+    u0, u1, v0, v1, pxd = 12.5, 16.5, 14.7, 17.5, 130  # log10 of B/s and FLOP/s; one decade = pxd on both axes
+    ml, mr, mt, mb = 72, 48, 34, 50
+    W, H = ml + (u1 - u0) * pxd + mr, mt + (v1 - v0) * pxd + mb
+    X = lambda u: ml + (u - u0) * pxd
+    Y = lambda v: mt + (v1 - v) * pxd
+
+    def diag(i):  # the segment of v = u + log10(i) inside the box
+        c = lg(i)
+        ua, ub = max(u0, v0 - c), min(u1, v1 - c)
+        return (ua, ua + c), (ub, ub + c)
+
+    s = [arrow_defs(43, INK)]
+    (pa, pb), even = diag(2 * omega / s_w), 2 * omega / s_w
+    # the region below the break-even diagonal: Gamma <= 1 at every batch
+    corner = f" {X(u1):.1f},{Y(v1):.1f}" if pb[1] >= v1 - 1e-9 else ""  # the diagonal leaves through the top edge
+    s.append(f'<polygon points="{X(pa[0]):.1f},{Y(pa[1]):.1f} {X(pb[0]):.1f},{Y(pb[1]):.1f}{corner} {X(u1):.1f},{Y(v0):.1f}" fill="{AR}" fill-opacity="0.08"/>')
+    for e, lab in ((13, "10"), (14, "100"), (15, "1,000"), (16, "10,000")):
+        s.append(f'<line x1="{X(e):.1f}" x2="{X(e):.1f}" y1="{Y(v0):.1f}" y2="{Y(v0) + 5:.1f}" stroke="{MUT}"/>'
+                 f'<text x="{X(e):.1f}" y="{Y(v0) + 18:.1f}" text-anchor="middle" font-size="12" fill="{MUT}">{lab}</text>')
+    for e, lab in ((15, "1"), (16, "10"), (17, "100")):
+        s.append(f'<line x1="{X(u0) - 5:.1f}" x2="{X(u0):.1f}" y1="{Y(e):.1f}" y2="{Y(e):.1f}" stroke="{MUT}"/>'
+                 f'<text x="{X(u0) - 8:.1f}" y="{Y(e) + 4:.1f}" text-anchor="end" font-size="12" fill="{MUT}">{lab}</text>')
+    s.append(f'<rect x="{X(u0):.1f}" y="{Y(v1):.1f}" width="{X(u1) - X(u0):.1f}" height="{Y(v0) - Y(v1):.1f}" fill="none" stroke="{MUT}" stroke-opacity="0.6"/>')
+    s.append(f'<text x="{(X(u0) + X(u1)) / 2:.1f}" y="{H - 8:.1f}" text-anchor="middle" font-size="12" fill="{INK}">bandwidth of the memory that holds the weights (TB/s, log scale)</text>')
+    yc = (Y(v0) + Y(v1)) / 2
+    s.append(f'<text x="16" y="{yc:.1f}" text-anchor="middle" font-size="12" fill="{INK}" transform="rotate(-90 16 {yc:.1f})">peak rate (PFLOP/s, log scale)</text>')
+    for i, lab in ((10, "ℐ★ = 10"), (100, "100"), (1000, "1,000 FLOP/byte")):
+        (a_, b_) = diag(i)
+        s.append(f'<line x1="{X(a_[0]):.1f}" y1="{Y(a_[1]):.1f}" x2="{X(b_[0]):.1f}" y2="{Y(b_[1]):.1f}" stroke="{MUT}" stroke-dasharray="1.5 3"/>')
+        top = b_[1] >= v1 - 1e-9
+        s.append(f'<text x="{X(b_[0]) - (4 if top else 6):.1f}" y="{Y(b_[1]) + (13 if top else -5):.1f}" text-anchor="end" font-size="12" fill="{MUT}">{lab}</text>')
+    s.append(f'<line x1="{X(pa[0]):.1f}" y1="{Y(pa[1]):.1f}" x2="{X(pb[0]):.1f}" y2="{Y(pb[1]):.1f}" stroke="{INK}" stroke-width="1.5" stroke-dasharray="6 4"/>')
+    ul = 15.3  # the break-even label runs along its diagonal, above it
+    s.append(f'<text x="{X(ul):.1f}" y="{Y(ul + lg(even)) - 7:.1f}" text-anchor="middle" font-size="12" fill="{INK}" transform="rotate(-45 {X(ul):.1f} {Y(ul + lg(even)) - 7:.1f})">break-even: ℐ★ = 2ω/{sub("s", "w")} = {even:g}</text>')
+    s.append(f'<text x="{X(u1) - 8:.1f}" y="{Y(v0) - 10:.1f}" text-anchor="end" font-size="12" fill="{AR}">Γ ≤ 1 at every batch</text>')
+    for lab, bw, fl, hbm, dx, dy, anc in HW_CHIPS:
+        u, v = lg(bw), lg(fl)
+        ridge = fl / bw
+        fill = INK if hbm else "var(--bdr-bg)"
+        lines = lab.split("|")
+        lines[-1] += f": {ridge:,.0f}"
+        s.append(f'<circle cx="{X(u):.1f}" cy="{Y(v):.1f}" r="5" fill="{fill}" stroke="{INK}" stroke-width="1.6"><title>{" ".join(lab.split("|"))}: ℐ★ = {ridge:,.0f} FLOP/byte</title></circle>')
+        for k, ln in enumerate(lines):
+            s.append(f'<text x="{X(u) + dx:.1f}" y="{Y(v) + dy + 14 * k:.1f}" text-anchor="{anc}" font-size="12" fill="{INK}">{ln}</text>')
+    ty = Y(15.9)
+    s.append(f'<line x1="{X(u1) - 70:.1f}" x2="{X(u1) + 30:.1f}" y1="{ty:.1f}" y2="{ty:.1f}" stroke="{INK}" stroke-width="1.4" marker-end="url(#pa43)"/>'
+             f'<text x="{X(u1) - 74:.1f}" y="{ty + 4:.1f}" text-anchor="end" font-size="12" fill="{INK}">Taalas HC1: no weight reads</text>')
+    ly = Y(v1) - 16  # the key, above the plot
+    s.append(f'<circle cx="{X(u0) + 6:.1f}" cy="{ly:.1f}" r="5" fill="{INK}" stroke="{INK}" stroke-width="1.6"/><text x="{X(u0) + 16:.1f}" y="{ly + 4:.1f}" font-size="12" fill="{INK}">weights in HBM</text>'
+             f'<circle cx="{X(u0) + 146:.1f}" cy="{ly:.1f}" r="5" fill="var(--bdr-bg)" stroke="{INK}" stroke-width="1.6"/><text x="{X(u0) + 156:.1f}" y="{ly + 4:.1f}" font-size="12" fill="{INK}">weights in SRAM</text>')
+    return svg(round(W), round(H), "Accelerators by memory bandwidth and peak FP8 rate on log-log axes; the diagonals are constant ridge points; the three SRAM chips lie below the break-even ridge of 30 FLOP/byte and the H200 and B200 above it", "".join(s))
 
 
 REL_TOP = [("Measured gains", "rel-measured"), ("Rooflines and cost models", "rel-roofline"), ("Speculative decoding", "rel-spec")]
@@ -2041,7 +2066,7 @@ def blocks():
         "run": fig("fig-run", "Figure 16", "From prefill to timed window", "", fig_run(),
                    ""),
         "hw_bound": fig("fig-hw-bound", "Figure 43", "Below the break-even ridge, TD loses at every batch.", "", fig_hw_bound(),
-                        "The bound \\(\\max(1, x)/\\omega\\) with \\(\\omega = 15\\), against \\(x = \\mathcal{I}^\\star/\\mathcal{I}^{\\mathrm{AR}}(1)\\), where \\(\\mathcal{I}^{\\mathrm{AR}}(1) = 2/s_w\\). The three SRAM chips divide their quoted compute by their SRAM bandwidth and assume that the weights and the KV cache fit in SRAM; the H200 divides its datasheet FP8 rate by its HBM bandwidth. DiffusionGemma\'s 26 GB of FP8 weights exceed a Corsair card\'s 2 GB of SRAM; against its DRAM, the ridge point of Corsair is about 6,000."),
+                        "Each accelerator at the bandwidth of the memory that holds the weights and its peak rate, in FP8 unless stated, on logarithmic axes with equal decades. A chip\'s ridge point \\(\\mathcal{I}^\\star\\) is its peak rate over its bandwidth, so chips with the same ridge point lie on one diagonal (dotted, in FLOP/byte). Below the dashed diagonal \\(\\mathcal{I}^\\star = 2\\omega/s_w\\), with \\(\\omega = 15\\) and \\(s_w = 1\\), the bound gives \\(\\Gamma \\le 1\\) at every batch. The H200 and B200 use their datasheet rates and HBM bandwidth. The SRAM chips assume that the weights and the KV cache fit in SRAM; WSE-3 computes in 16 bits, whose break-even ridge is 15. DiffusionGemma\'s 26 GB of FP8 weights exceed a Corsair card\'s 2 GB of SRAM; against its DRAM, Corsair\'s ridge point is about 6,000. Taalas\'s HC1 hardwires the weights, so it has no point."),
         "related_map": fig("fig-related-map", "Figure 44", "Most lines of work move one factor of the gain.", "Click a box to read the topic.", fig_related_map(),
                            "The columns are the factors of Proposition 1, \\(\\Gamma = \\min(b\\,\\mathcal{I}^{\\mathrm{AR}}/\\Pi,\\ \\mathcal{I}^\\star)\\,/\\,\\bigl(\\omega\\min(\\mathcal{I}^{\\mathrm{AR}},\\ \\mathcal{I}^\\star)\\bigr)\\): the passes per canvas \\(\\omega\\), the penalty \\(\\Pi\\) and the ridge point \\(\\mathcal{I}^\\star\\). The dashed column is the efficiency that Proposition 1 leaves out and Definition 7 measures; the top row treats the gain as a whole."),
         "defects_waterfall": fig("fig-defects-waterfall", "Figure 45", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),
