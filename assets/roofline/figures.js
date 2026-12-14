@@ -987,6 +987,39 @@
     reset(); onTheme(draw); watchWidth(pic, draw);
   }
 
+  // ---------------------------------------------------------------- Figure 43: chips against the break-even ridge
+  // The figure is drawn by bin/roofline_practice.py (fig_hw_bound); this only moves the break-even diagonal
+  // I* = 2 omega / s_w (s_w = 1) and its shading when the slider sets S, with omega = S + 1 (r = 1).
+  function figHwBound(root) {
+    const q = (k) => root.querySelector(`[data-hw="${k}"]`);
+    const g = q('geom'), input = q('S'), line = q('even'), shade = q('shade'), val = q('even-val'), sOut = q('S-out'), out = q('out');
+    if (!g || !input || !line || !shade) return;
+    const n = (k) => +g.dataset[k], u0 = n('u0'), u1 = n('u1'), v0 = n('v0'), v1 = n('v1'), pxd = n('pxd'), ml = n('ml'), mt = n('mt');
+    const X = (u) => (ml + (u - u0) * pxd).toFixed(1), Y = (v) => (mt + (v1 - v) * pxd).toFixed(1);
+    const chips = out.dataset.chips.split(';').map((c) => { const [name, ridge, sw, shown] = c.split('|'); return { name, ridge: +ridge, sw: +sw, shown }; });
+    // the ridge as the plot labels it; a 2-byte chip is compared with its own break-even ridge, which the dashed line does not show
+    const list = (cs, om) => cs.map((c) => `${c.name} (${c.shown}${c.sw === 1 ? '' : `, against ${2 * om / c.sw}`})`).join(', ');
+    function draw() {
+      const S = +input.value, om = S + 1, even = 2 * om, c = Math.log10(even);
+      const ua = Math.max(u0, v0 - c), ub = Math.min(u1, v1 - c);
+      line.setAttribute('x1', X(ua)); line.setAttribute('y1', Y(ua + c)); line.setAttribute('x2', X(ub)); line.setAttribute('y2', Y(ub + c));
+      const pts = [];
+      if (ua <= u0 + 1e-9) pts.push(`${X(u0)},${Y(v0)}`);  // the diagonal enters through the left edge: the bottom-left corner is below it
+      pts.push(`${X(ua)},${Y(ua + c)}`, `${X(ub)},${Y(ub + c)}`);
+      if (ub + c >= v1 - 1e-9) pts.push(`${X(u1)},${Y(v1)}`);  // it leaves through the top edge
+      pts.push(`${X(u1)},${Y(v0)}`);
+      shade.setAttribute('points', pts.join(' '));
+      if (val) val.textContent = String(even);
+      if (sOut) sOut.textContent = `${S}  (ω = ${om})`;
+      const below = chips.filter((ch) => ch.ridge < 2 * om / ch.sw), above = chips.filter((ch) => ch.ridge >= 2 * om / ch.sw);
+      out.textContent = `ω = ${om}: the break-even ridge is ${even} FLOP/byte with 1-byte weights and ${om} with 2-byte weights. `
+        + (below.length ? `Below it, TD loses at every batch: ${list(below, om)}.` : 'Every chip lies above it.')
+        + (below.length && above.length ? ` Above it: ${list(above, om)}.` : '');
+    }
+    input.addEventListener('input', draw);
+    draw();
+  }
+
   // ---------------------------------------------------------------- mount
   const FIGS = {
     reuse: figReuse, roofline: figRoofline, context: figContext, accel: figAccel,
@@ -995,6 +1028,8 @@
   document.querySelectorAll('[data-fig]').forEach((root) => {
     try { FIGS[root.dataset.fig](root); } catch (e) { root.textContent = 'This figure failed to load.'; console.error(e); }
   });
+  const hwb = document.getElementById('fig-hw-bound');
+  if (hwb) { try { figHwBound(hwb); } catch (e) { console.error(e); } }
   const redraw = () => rerenders.forEach((f) => f());
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
   new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

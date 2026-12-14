@@ -1511,7 +1511,7 @@ def fig_hw_bound(omega=15, s_w=1):
     (pa, pb), even = diag(2 * omega / s_w), 2 * omega / s_w
     # the region below the break-even diagonal: Gamma <= 1 at every batch
     corner = f" {X(u1):.1f},{Y(v1):.1f}" if pb[1] >= v1 - 1e-9 else ""  # the diagonal leaves through the top edge
-    s.append(f'<polygon points="{X(pa[0]):.1f},{Y(pa[1]):.1f} {X(pb[0]):.1f},{Y(pb[1]):.1f}{corner} {X(u1):.1f},{Y(v0):.1f}" fill="{AR}" fill-opacity="0.08"/>')
+    s.append(f'<polygon points="{X(pa[0]):.1f},{Y(pa[1]):.1f} {X(pb[0]):.1f},{Y(pb[1]):.1f}{corner} {X(u1):.1f},{Y(v0):.1f}" fill="{AR}" fill-opacity="0.08" data-hw="shade"/>')
     for e, lab in ((13, "10"), (14, "100"), (15, "1,000"), (16, "10,000")):
         s.append(f'<line x1="{X(e):.1f}" x2="{X(e):.1f}" y1="{Y(v0):.1f}" y2="{Y(v0) + 5:.1f}" stroke="{MUT}"/>'
                  f'<text x="{X(e):.1f}" y="{Y(v0) + 18:.1f}" text-anchor="middle" font-size="12" fill="{MUT}">{lab}</text>')
@@ -1527,9 +1527,7 @@ def fig_hw_bound(omega=15, s_w=1):
         s.append(f'<line x1="{X(a_[0]):.1f}" y1="{Y(a_[1]):.1f}" x2="{X(b_[0]):.1f}" y2="{Y(b_[1]):.1f}" stroke="{MUT}" stroke-dasharray="1.5 3"/>')
         top = b_[1] >= v1 - 1e-9
         s.append(f'<text x="{X(b_[0]) - (4 if top else 6):.1f}" y="{Y(b_[1]) + (13 if top else -5):.1f}" text-anchor="end" font-size="12" fill="{MUT}">{lab}</text>')
-    s.append(f'<line x1="{X(pa[0]):.1f}" y1="{Y(pa[1]):.1f}" x2="{X(pb[0]):.1f}" y2="{Y(pb[1]):.1f}" stroke="{INK}" stroke-width="1.5" stroke-dasharray="6 4"/>')
-    ul = 15.3  # the break-even label runs along its diagonal, above it
-    s.append(f'<text x="{X(ul):.1f}" y="{Y(ul + lg(even)) - 7:.1f}" text-anchor="middle" font-size="12" fill="{INK}" transform="rotate(-45 {X(ul):.1f} {Y(ul + lg(even)) - 7:.1f})">break-even: ℐ★ = 2ω/{sub("s", "w")} = {even:g}</text>')
+    s.append(f'<line x1="{X(pa[0]):.1f}" y1="{Y(pa[1]):.1f}" x2="{X(pb[0]):.1f}" y2="{Y(pb[1]):.1f}" stroke="{INK}" stroke-width="1.5" stroke-dasharray="6 4" data-hw="even"/>')
     s.append(f'<text x="{X(u1) - 8:.1f}" y="{Y(v0) - 10:.1f}" text-anchor="end" font-size="12" fill="{AR}">Γ ≤ 1 at every batch</text>')
     for lab, bw, fl, hbm, dx, dy, anc in HW_CHIPS:
         u, v = lg(bw), lg(fl)
@@ -1545,8 +1543,19 @@ def fig_hw_bound(omega=15, s_w=1):
              f'<text x="{X(u1) - 74:.1f}" y="{ty + 4:.1f}" text-anchor="end" font-size="12" fill="{INK}">Taalas HC1: no weight reads</text>')
     ly = Y(v1) - 16  # the key, above the plot
     s.append(f'<circle cx="{X(u0) + 6:.1f}" cy="{ly:.1f}" r="5" fill="{INK}" stroke="{INK}" stroke-width="1.6"/><text x="{X(u0) + 16:.1f}" y="{ly + 4:.1f}" font-size="12" fill="{INK}">weights in HBM</text>'
-             f'<circle cx="{X(u0) + 146:.1f}" cy="{ly:.1f}" r="5" fill="var(--bdr-bg)" stroke="{INK}" stroke-width="1.6"/><text x="{X(u0) + 156:.1f}" y="{ly + 4:.1f}" font-size="12" fill="{INK}">weights in SRAM</text>')
-    return svg(round(W), round(H), "Accelerators by memory bandwidth and peak FP8 rate on log-log axes; the diagonals are constant ridge points; the three SRAM chips lie below the break-even ridge of 30 FLOP/byte and the H200 and B200 above it", "".join(s))
+             f'<circle cx="{X(u0) + 146:.1f}" cy="{ly:.1f}" r="5" fill="var(--bdr-bg)" stroke="{INK}" stroke-width="1.6"/><text x="{X(u0) + 156:.1f}" y="{ly + 4:.1f}" font-size="12" fill="{INK}">weights in SRAM</text>'
+             f'<line x1="{X(u0) + 292:.1f}" x2="{X(u0) + 320:.1f}" y1="{ly:.1f}" y2="{ly:.1f}" stroke="{INK}" stroke-width="1.5" stroke-dasharray="6 4"/>'
+             f'<text x="{X(u0) + 326:.1f}" y="{ly + 4:.1f}" font-size="12" fill="{INK}">break-even ℐ★ = 2ω/{sub("s", "w")} = <tspan data-hw="even-val">{even:g}</tspan></text>')
+    # geometry for figures.js (figHwBound), which moves the break-even line when the slider changes omega
+    s.append(f'<g data-hw="geom" data-u0="{u0}" data-u1="{u1}" data-v0="{v0}" data-v1="{v1}" data-pxd="{pxd}" data-ml="{ml}" data-mt="{mt}"></g>')
+    S0 = omega - 1  # r = 1: a canvas costs S + 1 passes
+    chips = ";".join(f"{l.replace('|', ' ')}|{fl / bw:.6g}|{2 if '16-bit' in l else 1}|{fl / bw:,.0f}" for l, bw, fl, *_ in HW_CHIPS)  # name|ridge|bytes per weight|ridge as labelled
+    ctl = (f'<div class="fig-controls"><label><span>denoising passes <i>S</i> <output data-hw="S-out">{S0}  (ω = {omega})</output></span>'
+           f'<input type="range" min="1" max="32" step="1" value="{S0}" data-hw="S" aria-label="denoising passes S"></label></div>')
+    below = [f"{l.replace('|', ' ')} ({fl / bw:,.0f}{', against ' + str(omega) if '16-bit' in l else ''})" for l, bw, fl, *_ in HW_CHIPS if fl / bw < 2 * omega / (2 if '16-bit' in l else 1)]
+    out = (f'<p class="readout" aria-live="polite" data-hw="out" data-chips="{chips}">ω = {omega}: the break-even ridge is {2 * omega} FLOP/byte '
+           f'with 1-byte weights and {omega} with 2-byte weights. Below it, TD loses at every batch: {", ".join(below)}.</p>')
+    return ctl + svg(round(W), round(H), "Accelerators by memory bandwidth and peak FP8 rate on log-log axes; the diagonals are constant ridge points; the three SRAM chips lie below the break-even ridge of 30 FLOP/byte and the H200 and B200 above it", "".join(s)) + out
 
 
 REL_TOP = [("Measured gains", "rel-measured"), ("Rooflines and cost models", "rel-roofline"), ("Speculative decoding", "rel-spec")]
@@ -2066,7 +2075,7 @@ def blocks():
         "run": fig("fig-run", "Figure 16", "From prefill to timed window", "", fig_run(),
                    ""),
         "hw_bound": fig("fig-hw-bound", "Figure 43", "Below the break-even ridge, TD loses at every batch.", "", fig_hw_bound(),
-                        "Each accelerator at the bandwidth of the memory that holds the weights and its peak rate, in FP8 unless stated, on logarithmic axes with equal decades. A chip\'s ridge point \\(\\mathcal{I}^\\star\\) is its peak rate over its bandwidth, so chips with the same ridge point lie on one diagonal (dotted, in FLOP/byte). Below the dashed diagonal \\(\\mathcal{I}^\\star = 2\\omega/s_w\\), with \\(\\omega = 15\\) and \\(s_w = 1\\), the bound gives \\(\\Gamma \\le 1\\) at every batch. The H200 and B200 use their datasheet rates and HBM bandwidth. The SRAM chips assume that the weights and the KV cache fit in SRAM; WSE-3 computes in 16 bits, whose break-even ridge is 15. DiffusionGemma\'s 26 GB of FP8 weights exceed a Corsair card\'s 2 GB of SRAM; against its DRAM, Corsair\'s ridge point is about 6,000. Taalas\'s HC1 hardwires the weights, so it has no point."),
+                        ""),
         "related_map": fig("fig-related-map", "Figure 44", "Most lines of work move one factor of the gain.", "Click a box to read the topic.", fig_related_map(),
                            "The columns are the factors of Proposition 1, \\(\\Gamma = \\min(b\\,\\mathcal{I}^{\\mathrm{AR}}/\\Pi,\\ \\mathcal{I}^\\star)\\,/\\,\\bigl(\\omega\\min(\\mathcal{I}^{\\mathrm{AR}},\\ \\mathcal{I}^\\star)\\bigr)\\): the passes per canvas \\(\\omega\\), the penalty \\(\\Pi\\) and the ridge point \\(\\mathcal{I}^\\star\\). The dashed column is the efficiency that Proposition 1 leaves out and Definition 7 measures; the top row treats the gain as a whole."),
         "defects_waterfall": fig("fig-defects-waterfall", "Figure 45", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),
