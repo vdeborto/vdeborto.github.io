@@ -963,7 +963,7 @@ def fig_act_ratio():
     """Exercise 9: throughput with activations over throughput without them, R = 1/(1 + min(Q_act/Q_w, I*/I_act)),
     for the linear layers of DiffusionGemma on an H200 (FP8 weights, sustained 1,327 TFLOP/s and 4.27 TB/s),
     independent routing (A3), b = 256. Activations of attention, the dense MLP and the routed experts only, in BF16,
-    per token and layer (window / global): the steps of Exercise 9, Question 1 (180,352 / 194,688 elements,
+    per token and layer (window / global): the count of Exercise 9 (180,352 / 194,688 elements,
     q_act = 10.96 MB); standard fusions, i.e. QK-norm, RoPE and the cache write in the QKV epilogue, GELU.mul in the
     gate/up epilogues, the weighted sum in mm2 (85,376 / 101,760, 5.29 MB); and also fused MLPs, the intermediates on
     chip (69,888 / 86,272, 4.36 MB). Parameter counts from roofscope's cost model: W_ne = 1.65695619e9,
@@ -973,7 +973,7 @@ def fig_act_ratio():
     Is = pi / beta
     W = lambda N: Wne + L_ * E_ * (1 - (1 - K_ / E_) ** N) * We
     LEVELS = [  # (name, elements per token per layer: window, global; dash)
-        ("no fusion (Question 1)", 180352, 194688, ""),
+        ("no fusion", 180352, 194688, ""),
         ("standard fusions", 85376, 101760, "7 4"),
         ("also fused MLPs", 69888, 86272, "1.5 3.5"),
     ]
@@ -2141,7 +2141,7 @@ def blocks():
         "run": fig("fig-run", "Figure 16", "From prefill to timed window", "", fig_run(),
                    ""),
         "act_ratio": fig("fig-act-ratio", "Figure 43", "Once compute-bound, TD loses 36% of its throughput to activation traffic without fusion, 21% with standard fusions and 18% with fused MLPs; AR loses at most 2.8%.", "Hover over a point to read its ratio and the activation bytes as a share of the weight bytes.", fig_act_ratio(),
-                         "Linear layers of DiffusionGemma on an H200 with FP8 weights and the sustained ceilings of Part 4, independent routing (A3) and \\(b = 256\\), with the activations of attention, the dense MLP and the routed experts. The ratio \\(R\\) is the throughput with activation traffic over the throughput without it (Exercise 9, Question 4). Solid lines count the activations of Exercise 9, Question 1. Dashed lines apply the standard fusions: QK-norm, RoPE and the cache write run in the epilogue of the QKV projection, GELU·mul in that of the gate and up projections, and the second expert GEMM sums the weighted expert rows. Dotted lines also keep the MLP intermediates on chip. Once a pass is compute-bound, \\(R = 1/(1 + \\hat{\\mathcal{I}}^{\\star,\\mathrm{s}}/\\mathcal{I}_{\\mathrm{act}})\\), with \\(\\mathcal{I}_{\\mathrm{act}} = 563\\), \\(1{,}167\\) and \\(1{,}416\\) FLOP/byte for the three counts."),
+                         "Linear layers of DiffusionGemma on an H200 with FP8 weights and the sustained ceilings of Part 4, independent routing (A3) and \\(b = 256\\), with the activations of attention, the dense MLP and the routed experts. The ratio \\(R\\) is the throughput with activation traffic over the throughput without it (Exercise 9, Question 3). Solid lines count the activations of Exercise 9 without fusion. Dashed lines apply the standard fusions: QK-norm, RoPE and the cache write run in the epilogue of the QKV projection, GELU·mul in that of the gate and up projections, and the second expert GEMM sums the weighted expert rows. Dotted lines also keep the MLP intermediates on chip. Once a pass is compute-bound, \\(R = 1/(1 + \\hat{\\mathcal{I}}^{\\star,\\mathrm{s}}/\\mathcal{I}_{\\mathrm{act}})\\), with \\(\\mathcal{I}_{\\mathrm{act}} = 563\\), \\(1{,}167\\) and \\(1{,}416\\) FLOP/byte for the three counts."),
         "hw_bound": fig("fig-hw-bound", "Figure 44", "Below the break-even ridge, TD loses at every batch.", "", fig_hw_bound(),
                         ""),
         "related_map": fig("fig-related-map", "Figure 45", "Most lines of work move one factor of the gain.", "Click a box to read the topic.", fig_related_map(),
