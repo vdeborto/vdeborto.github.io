@@ -452,7 +452,7 @@ Here, the idea is to perform some napkin math so the answers to those exercises 
 
   <h3 id="ex-precision">Exercise 2: number formats</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a> · Setup and the gain</p>
-  <p>We keep DiffusionGemma on the H200 at a 1k context, and change the format of the weights, of the KV cache and of the matrix multiplications. A format of \(s\) bytes per value multiplies the intensity of what it stores by \(2/s\):<sup class="fn-ref" id="fnref-3"><a href="#fn-3" title="The reference is BF16, which takes 2 bytes per value, hence the ratio.">1</a></sup> \(s_w\) acts on \(\mathcal{I}_{\mathrm{lin}}\) and \(s_{\mathrm{kv}}\) on \(\mathcal{I}_{\mathrm{attn}} = 4g/(\kappa^c_\ell s_{\mathrm{kv}})\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definitions 1</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def3">3</a>). </p>
+  <p>We keep DiffusionGemma on the H200 at a 1k context, and change the format of the weights, of the KV cache and of the matrix multiplications. A format of \(s\) bytes per value multiplies the intensity of what it stores by \(2/s\):<sup class="fn-ref" id="fnref-bf16-ref"><a href="#fn-bf16-ref" title="The reference is BF16, which takes 2 bytes per value, hence the ratio.">1</a></sup> \(s_w\) acts on \(\mathcal{I}_{\mathrm{lin}}\) and \(s_{\mathrm{kv}}\) on \(\mathcal{I}_{\mathrm{attn}} = 4g/(\kappa^c_\ell s_{\mathrm{kv}})\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definitions 1</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def3">3</a>). </p>
 
 
 
@@ -1338,7 +1338,7 @@ Since we consider linear layers only, we only need to focus on the dense layers 
 
 <section class="footnotes" aria-label="Notes"><h3 id="s-notes">Notes</h3>
 <ol>
-<li id="fn-3">The reference is BF16, which takes 2 bytes per value, hence the ratio. <a href="#fnref-3" class="fn-back" aria-label="Back to the text">↩</a>
+<li id="fn-bf16-ref">The reference is BF16, which takes 2 bytes per value, hence the ratio. <a href="#fnref-bf16-ref" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
 <li id="fn-sparse-constants">
 <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definition 1</a> over the five layers, each with 16 query heads and K and V for 2 KV heads of dimension 512 in BF16, and DeepSeek-V3.2's indexer, 8 heads of dimension 128 with FP8 keys: \(\alpha_{\mathrm{S}} = 4 \cdot 16 \cdot 5 \cdot 512\), \(\nu_{\mathrm{S}} = 2 \cdot 5 \cdot 2 \cdot 2 \cdot 512\), \(\alpha_{\mathrm{I}} = 2 \cdot 5 \cdot 8 \cdot 128\) and \(\nu_{\mathrm{I}} = 5 \cdot 128\). <a href="#fnref-sparse-constants" class="fn-back" aria-label="Back to the text">↩</a>
