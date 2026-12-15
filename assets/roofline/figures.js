@@ -987,7 +987,7 @@
     reset(); onTheme(draw); watchWidth(pic, draw);
   }
 
-  // ---------------------------------------------------------------- Figure 43: chips against the break-even ridge
+  // ---------------------------------------------------------------- Figure 44: chips against the break-even ridge
   // The figure is drawn by bin/roofline_practice.py (fig_hw_bound); this only moves the break-even diagonal
   // I* = 2 omega / s_w (s_w = 1) and its shading when the slider sets S, with omega = S + 1 (r = 1).
   function figHwBound(root) {

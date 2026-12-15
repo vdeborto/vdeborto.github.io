@@ -58,6 +58,24 @@ TARGET_BURST = {"td": {"experts": 0.746, "attnG": 0.612}, "ar": {"experts": 0.58
 TARGET_DEFAULT = 0.8
 
 
+def act_per_token(m, layer):
+    """Activation elements one token moves through HBM in one layer, under the kernel rule of Remark 2: every
+    matmul with weights, the attention kernel and the KV-cache store run alone; the other operations fill one
+    fused kernel between two of them (the residual norms in the kernel after attention, the norm of the dense
+    output in the last kernel); a tensor crossing a boundary is written once and read once by each kernel that
+    uses it, and the first expert matmul reads the expert input once per selected expert.
+    Residual 4d; attention 4d + h(6 nq + 2 kp nkv + 2 kc nkv); dense MLP 4d + 6 fD; experts (1 + 3k)d + 6k fE;
+    router 2d + 2E + 5k."""
+    kp, kc = cm.kappa(layer), cm.cache_tensors(layer, cm.Opts())
+    attn = 4 * m.d + layer.h * (6 * layer.nq + 2 * kp * layer.nkv + 2 * kc * layer.nkv)
+    dense = (4 * m.d + 6 * m.fD) if m.fD else 0
+    moe = ((3 + 3 * m.k) * m.d + 6 * m.k * m.fE + 2 * m.E + 5 * m.k) if m.E else 0
+    return 4 * m.d + attn + dense + moe
+
+
+cm.act_per_token = act_per_token  # the book's rule replaces roofscope's older count (costmodel.act_per_token)
+
+
 def target(mode, name):
     e = TARGET_BURST[mode].get(name)
     if e is None:

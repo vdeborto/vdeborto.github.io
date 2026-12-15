@@ -161,10 +161,13 @@
     return mask === 'bidir' ? n * Math.min(C + n, msel) : sumMin(C + 1, C + n, msel);
   }
 
-  // Activation elements moved per token per layer under the reference kernel schedule.
-  function actPerToken(m, l) {
-    return 23 * m.d + l.h * (6 * l.nq + 4 * kappa(l) * l.nkv) + 2 * m.fD
-      + m.k * (3 * m.d + 2 * m.fE) + m.E + 2 * m.k;
+  // Activation elements moved per token per layer under the kernel rule of Remark 2: residual stream
+  // 4d, attention 4d + h(6nq + 2κp·nkv + 2κc·nkv), dense MLP 4d + 6fD, MoE block (3 + 3k)d + 6k·fE + 2E + 5k.
+  function actPerToken(m, l, o) {
+    const attn = 4 * m.d + l.h * (6 * l.nq + 2 * kappa(l) * l.nkv + 2 * cacheTensors(l, o) * l.nkv);
+    const dense = m.fD ? 4 * m.d + 6 * m.fD : 0;
+    const moe = m.E ? (3 + 3 * m.k) * m.d + 6 * m.k * m.fE + 2 * m.E + 5 * m.k : 0;
+    return 4 * m.d + attn + dense + moe;
   }
 
   // ------------------------------------------------------------ one forward pass
@@ -208,7 +211,7 @@
       kvW += p.B * p.kvWrite * perTok;
       const c = sparse ? 'attnS' : l.attn === 'sliding' && o.honourWindow ? 'attnW' : 'attnG';
       cls[c].F += fa; kv[c].r += p.B * cached * perTok; kv[c].w += p.B * p.kvWrite * perTok;
-      act += N * actPerToken(m, l);
+      act += N * actPerToken(m, l, o);
     }
     const dep = p.depth ?? 1;
     r.flin *= dep; r.fatt *= dep; kvR *= dep; kvW *= dep; act *= dep;
@@ -384,7 +387,7 @@
       const a = 4 * l.nq * l.h, nu = o.bkv * cacheTensors(l, o) * l.nkv * l.h * o.rkv;
       if (l.attn === 'sparse') { aSp += a; nuSp += nu; aI += 2 * m.sparse.HI * m.sparse.hI; nuI += m.sparse.hI * m.sparse.sI * o.rkv; }
       else if (l.attn === 'sliding' && o.honourWindow) { aS += a; nuS += nu; } else { aG += a; nuG += nu; }
-      sumA += actPerToken(m, l);
+      sumA += actPerToken(m, l, o);
     }
     const sp = m.sparse || SPARSE, msel = sp.m;
     // Union of the selections of n queries, in tokens (Definition 4).

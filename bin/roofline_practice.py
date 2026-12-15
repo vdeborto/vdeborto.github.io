@@ -959,6 +959,72 @@ def fig_ulaw():
     return svg(W, H, "Distinct experts per layer against the effective token count, for AR with b consecutive steps per sequence and TD canvases, with the fitted law and the uniform independent count", "".join(s))
 
 
+def fig_act_ratio():
+    """Exercise 9: throughput with activations over throughput without them, R = 1/(1 + min(Q_act/Q_w, I*/I_act)),
+    for the linear layers of DiffusionGemma on an H200 (FP8 weights, sustained 1,327 TFLOP/s and 4.27 TB/s),
+    independent routing (A3), b = 256. Activations of attention, the dense MLP and the routed experts only, in BF16,
+    per token and layer (window / global): the steps of Exercise 9, Question 1 (180,352 / 194,688 elements,
+    q_act = 10.96 MB); standard fusions, i.e. QK-norm, RoPE and the cache write in the QKV epilogue, GELU.mul in the
+    gate/up epilogues, the weighted sum in mm2 (85,376 / 101,760, 5.29 MB); and also fused MLPs, the intermediates on
+    chip (69,888 / 86,272, 4.36 MB). Parameter counts from roofscope's cost model: W_ne = 1.65695619e9,
+    W^e = 5,947,392, N_act = 3.08433027e9."""
+    L_, E_, K_, We, Wne, Nact = 30, 128, 8, 5947392, 1.65695619e9, 3.08433027e9
+    pi, beta, b = 1327e12, 4.27e12, 256
+    Is = pi / beta
+    W = lambda N: Wne + L_ * E_ * (1 - (1 - K_ / E_) ** N) * We
+    LEVELS = [  # (name, elements per token per layer: window, global; dash)
+        ("no fusion (Question 1)", 180352, 194688, ""),
+        ("standard fusions", 85376, 101760, "7 4"),
+        ("also fused MLPs", 69888, 86272, "1.5 3.5"),
+    ]
+    qs = [2 * (25 * w + 5 * g) for _, w, g, _ in LEVELS]
+    assert qs[0] == 10964480
+    R = lambda N, q: 1 / (1 + min(q * N / W(N), Is / (2 * Nact / q)))
+    Bstar = Is * (Wne + L_ * E_ * We) / (2 * Nact) / b
+    Wd, H = 640, 412
+    ml, mr, top, ph = 58, 152, 78, 260
+    pw, yb, y0 = Wd - ml - mr, top + ph, 0.5
+    X = lambda B: ml + pw * B / 64
+    Y = lambda r: yb - ph * (r - y0) / (1 - y0)
+    s = []
+    for r in (0.5, 0.6, 0.7, 0.8, 0.9, 1.0):
+        s.append(f'<line x1="{ml}" y1="{Y(r):.1f}" x2="{ml + pw}" y2="{Y(r):.1f}" stroke="{RULE}" stroke-width="{1 if r == 0.5 else .6}"/>'
+                 f'<text x="{ml - 7}" y="{Y(r) + 4:.1f}" text-anchor="end" font-size="11" fill="{MUT}">{r:.1f}</text>')
+    for B in (1, 8, 16, 24, 32, 40, 48, 56, 64):
+        s.append(f'<line x1="{X(B):.1f}" y1="{yb}" x2="{X(B):.1f}" y2="{yb + 4}" stroke="{MUT}"/>'
+                 f'<text x="{X(B):.1f}" y="{yb + 17}" text-anchor="middle" font-size="11" fill="{MUT}">{B}</text>')
+    s.append(f'<text x="{ml + pw / 2:.1f}" y="{yb + 38}" text-anchor="middle" font-size="12" fill="{INK2}">batch B (sequences)</text>')
+    s.append(f'<text transform="translate(16 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">R, throughput with / without activations</text>')
+    # key: one line style per activation count (two rows), then the colours
+    for k, ((name, _, _, dash), q) in enumerate(zip(LEVELS, qs)):
+        kx, ky = ml + (k % 2) * 310, 16 + 20 * (k // 2)
+        s.append(f'<line x1="{kx}" y1="{ky}" x2="{kx + 26}" y2="{ky}" stroke="{INK2}" stroke-width="2.2" stroke-dasharray="{dash}"/>'
+                 f'<text x="{kx + 32}" y="{ky + 4}" font-size="11.5" fill="{INK2}">{name}, {q / 1e6:.1f} MB/token</text>')
+    s.append(f'<text x="{ml + 310}" y="40" font-size="11.5" fill="{MUT}">colour: <tspan fill="{AR}" font-weight="600">AR</tspan>, '
+             f'<tspan fill="{TD}" font-weight="600">TD</tspan></text>')
+    # ridge batch, the same at every activation count (it depends on the weights only)
+    s.append(f'<line x1="{X(Bstar):.1f}" y1="{Y(1.0):.1f}" x2="{X(Bstar):.1f}" y2="{yb}" stroke="{TD}" stroke-width="1" stroke-dasharray="2 3"/>'
+             f'<text x="{X(Bstar) + 5:.1f}" y="{Y(0.53):.1f}" font-size="11" fill="{TD}">TD compute-bound from B ≈ {Bstar:.1f}</text>')
+    Bs = [1 + 63 * i / 252 for i in range(253)]
+    for (name, _, _, dash), q in zip(LEVELS, qs):
+        for dec, col, n in (("AR", AR, 1), ("TD", TD, b)):
+            pts = " ".join(f"{X(B):.1f},{Y(R(B * n, q)):.1f}" for B in Bs)
+            s.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="2.2" stroke-dasharray="{dash}"/>')
+            for B in (1, 2, 4, 8, 16, 32, 64):
+                r = R(B * n, q)
+                s.append(f'<circle cx="{X(B):.1f}" cy="{Y(r):.1f}" r="3" fill="{col}"><title>{dec}, {name}, B = {B}: R = {r:.3f}, '
+                         f'activation bytes {100 * q * B * n / W(B * n):.1f}% of weight bytes</title></circle>')
+    # right-hand labels: R at B = 64
+    xr = ml + pw + 8
+    ar = [R(64, q) for q in qs]
+    s.append(f'<text x="{xr}" y="{Y(1.0) - 20:.1f}" font-size="11" font-weight="600" fill="{AR}">AR at B = 64:'
+             f'<tspan x="{xr}" dy="15">{" → ".join(f"{v:.3f}" for v in ar)}</tspan></text>')
+    for (name, _, _, _), q, short in zip(LEVELS, qs, ("no fusion", "standard", "fused MLPs")):
+        v = R(64 * b, q)
+        s.append(f'<text x="{xr}" y="{Y(v) + 4:.1f}" font-size="11.5" font-weight="600" fill="{TD}">TD, {short}: {v:.2f}</text>')
+    return svg(Wd, H, "Throughput ratio with and without activation traffic for AR and TD against the batch, at three levels of kernel fusion", "".join(s))
+
+
 def fig_label_shares():
     """Share of kernel time by attribution path, averaged over all full-batch points (campaign 4:
     27 AR points / 81 runs and 25 TD points / 75 runs, H200, vLLM 0.28, FP8)."""
@@ -1403,7 +1469,7 @@ def fig_attrib():
 
 
 def fig_defects_waterfall(d):
-    """Figure 45: step-time waterfall at TD (B = 16, C = 16k) across the Appendix B fixes,
+    """Figure 46: step-time waterfall at TD (B = 16, C = 16k) across the Appendix B fixes,
     from flags-fixed vLLM 0.28 down to the stock-kernel baseline."""
     W, H = 660, 272
     xl, xr, yt, yb = 56, 646, 66, 214
@@ -1910,7 +1976,7 @@ def t_moe():
                  [["(8, 1k)", "15.03 → 12.23 (−19%)", "0.37 → 0.43", "43.56 → 40.07 (−8.0%)"],
                   ["(32, 1k)", "46.60 → 34.26 (−26%)", "0.40 → 0.54", "158.75 → 147.81 (−6.9%)"],
                   ["(32, 16k)", "45.59 → 33.37 (−27%)", "0.41 → 0.55", "227.44 → 217.54 (−4.4%)"],
-                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.42 → 0.58", "326.30 → 299.23 (−8.3%)"]], fold="Figure 51")
+                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.42 → 0.58", "326.30 → 299.23 (−8.3%)"]], fold="Figure 52")
 
 
 def t_attn():
@@ -1918,7 +1984,7 @@ def t_attn():
                  ["TD point (B, C)", "FA4, page 64: TFLOP/s (fraction of ceiling)", "pair kernel, page 80: TFLOP/s (fraction of ceiling)", "TD step (ms)"],
                  [["(8, 16k)", "335 (0.52)", "455 (0.70)", "58.05 → 53.27 (−8.2%)"],
                   ["(32, 16k)", "320 (0.49)", "436 (0.67)", "222.37 → 208.24 (−6.4%)"],
-                  ["(8, 64k)", "330 (0.51)", "453 (0.70)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 54")
+                  ["(8, 64k)", "330 (0.51)", "453 (0.70)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 55")
 
 
 def t_recover(d):
@@ -2033,7 +2099,7 @@ def blocks():
                       "An illustration of the inference in DiffusionGemma. The noise level \\(t\\) goes from 1 to 0 over the \\(S\\) denoising passes, in steps of \\(\\Delta t = 1/S\\), and \\(x_0\\) is the clean canvas. We briefly highlight the dependency of each step on the self-conditioning signal \\(s_t\\). We will discuss the role of self-conditioning in more detail when deriving rooflines. "),
         "map": fig("fig-map", "Figure 4 · interactive", "Parts 1 and 2 bound the gain on paper; Parts 3–6 measure it on one H200.", "", fig_map(),
                    "Each box links to its chapter."),
-        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The datasheet bound misses the measured gain by up to a factor 2.3 either way; the complete gain lies within 0.95–1.49 times it.", "Choose a context; hover over or tap a batch to read the bound, the complete gain and the two measured gains.",
+        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The datasheet bound misses the measured gain by up to a factor 2.3 either way; the complete gain lies within 0.95–1.48 times it.", "Choose a context; hover over or tap a batch to read the bound, the complete gain and the two measured gains.",
                       '<div data-mfig="ladder" data-series="a,b,c,d"></div>',
                       "DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the roofline bound of the exact accounting with datasheet rates and independent routing (A3); (b) is the complete gain of Definition 6 (Part 5), with the launch counts of vLLM's kernels; (c) and (d), in magenta, are the gains measured in vLLM with its own kernels and with the new kernels of Part 6. The ratios in the title compare (a) and (b) with (c) over the 25 measured points. Logarithmic batch axis."),
         "roofline": fig("fig-eff-roofline", "Figure 19", "Empirical and datasheet rooflines.", "", fig_eff_roofline(d),
@@ -2074,27 +2140,29 @@ def blocks():
                             ""),
         "run": fig("fig-run", "Figure 16", "From prefill to timed window", "", fig_run(),
                    ""),
-        "hw_bound": fig("fig-hw-bound", "Figure 43", "Below the break-even ridge, TD loses at every batch.", "", fig_hw_bound(),
+        "act_ratio": fig("fig-act-ratio", "Figure 43", "Once compute-bound, TD loses 36% of its throughput to activation traffic without fusion, 21% with standard fusions and 18% with fused MLPs; AR loses at most 2.8%.", "Hover over a point to read its ratio and the activation bytes as a share of the weight bytes.", fig_act_ratio(),
+                         "Linear layers of DiffusionGemma on an H200 with FP8 weights and the sustained ceilings of Part 4, independent routing (A3) and \\(b = 256\\), with the activations of attention, the dense MLP and the routed experts. The ratio \\(R\\) is the throughput with activation traffic over the throughput without it (Exercise 9, Question 4). Solid lines count the activations of Exercise 9, Question 1. Dashed lines apply the standard fusions: QK-norm, RoPE and the cache write run in the epilogue of the QKV projection, GELU·mul in that of the gate and up projections, and the second expert GEMM sums the weighted expert rows. Dotted lines also keep the MLP intermediates on chip. Once a pass is compute-bound, \\(R = 1/(1 + \\hat{\\mathcal{I}}^{\\star,\\mathrm{s}}/\\mathcal{I}_{\\mathrm{act}})\\), with \\(\\mathcal{I}_{\\mathrm{act}} = 563\\), \\(1{,}167\\) and \\(1{,}416\\) FLOP/byte for the three counts."),
+        "hw_bound": fig("fig-hw-bound", "Figure 44", "Below the break-even ridge, TD loses at every batch.", "", fig_hw_bound(),
                         ""),
-        "related_map": fig("fig-related-map", "Figure 44", "Most lines of work move one factor of the gain.", "Click a box to read the topic.", fig_related_map(),
+        "related_map": fig("fig-related-map", "Figure 45", "Most lines of work move one factor of the gain.", "Click a box to read the topic.", fig_related_map(),
                            "The columns are the factors of Proposition 1, \\(\\Gamma = \\min(b\\,\\mathcal{I}^{\\mathrm{AR}}/\\Pi,\\ \\mathcal{I}^\\star)\\,/\\,\\bigl(\\omega\\min(\\mathcal{I}^{\\mathrm{AR}},\\ \\mathcal{I}^\\star)\\bigr)\\): the passes per canvas \\(\\omega\\), the penalty \\(\\Pi\\) and the ridge point \\(\\mathcal{I}^\\star\\). The dashed column is the efficiency that Proposition 1 leaves out and Definition 7 measures; the top row treats the gain as a whole."),
-        "defects_waterfall": fig("fig-defects-waterfall", "Figure 45", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),
-                                 "TD step time per pass at \\(B = 16\\), \\(C = 16\\text{k}\\) in vLLM 0.28. The last bar, with all three fixes, is the stock-kernel baseline of Parts 5 and 6; the first adds back the savings of the window fix (Figure 47) and of the fused sampler (Figure 48)."),
-        "flags": fig("fig-flags", "Figure 46", "A CUDA graph replays the addresses it captured.", "", fig_flags(),
+        "defects_waterfall": fig("fig-defects-waterfall", "Figure 46", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),
+                                 "TD step time per pass at \\(B = 16\\), \\(C = 16\\text{k}\\) in vLLM 0.28. The last bar, with all three fixes, is the stock-kernel baseline of Parts 5 and 6; the first adds back the savings of the window fix (Figure 48) and of the fused sampler (Figure 49)."),
+        "flags": fig("fig-flags", "Figure 47", "A CUDA graph replays the addresses it captured.", "", fig_flags(),
                      "DiffusionGemma passes a causal flag per sequence to the attention kernel: 0 for a bidirectional denoising pass, 1 for the causal commit pass. In vLLM 0.28 the flags lived in a bool buffer converted to int32 at every step; under CUDA graphs the attention kernels kept reading the copy made at capture."),
-        "window": fig("fig-window", "Figure 47", "A window layer read the whole cache.", "", fig_window(),
+        "window": fig("fig-window", "Figure 48", "A window layer read the whole cache.", "", fig_window(),
                       "Key blocks that one window layer reads in a bidirectional pass, not to scale. The stock kernel loaded every block of the cache and masked those outside the window. Times per pass are window attention in the engine at \\(B = 16\\), \\(C = 16\\text{k}\\)."),
-        "sampler": fig("fig-sampler", "Figure 48", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
+        "sampler": fig("fig-sampler", "Figure 49", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
                        "Sweeps over one row of logits in a denoising pass, in order. Bar length is the part of the row read, bar height the bytes per logit: 4 in FP32, 2 in BF16. The short bar is the inverse-CDF draw, which reads one block of the vocabulary again."),
-        "chip": fig("fig-chip", "Figure 49 · interactive", "Both rewrites keep more data on the chip.",
+        "chip": fig("fig-chip", "Figure 50 · interactive", "Both rewrites keep more data on the chip.",
                     "Choose a kernel and a version. For the experts, press ▶ or play to go through the kernels one at a time; hover over or tap any part to read what it is.",
                     '<div data-mfig="chip"></div>',
-                    "The H200 drawn schematically. <b>Experts</b>: the kernels of one MoE layer at TD batch 32, in order, with what each writes to HBM (Figure 50). <b>Global attention</b>: what one SM holds in shared memory (Figure 53), and a timeline of three tiles of keys, drawn from the 36% busy share of FlashAttention 4's tensor cores and from the per-tile timings of the pair kernel's exchange."),
-        "moe": fig("fig-moe", "Figure 50", "The new expert path runs six kernels where vLLM's runs nine.", "", fig_moe(),
+                    "The H200 drawn schematically. <b>Experts</b>: the kernels of one MoE layer at TD batch 32, in order, with what each writes to HBM (Figure 51). <b>Global attention</b>: what one SM holds in shared memory (Figure 54), and a timeline of three tiles of keys, drawn from the 36% busy share of FlashAttention 4's tensor cores and from the per-tile timings of the pair kernel's exchange."),
+        "moe": fig("fig-moe", "Figure 51", "The new expert path runs six kernels where vLLM's runs nine.", "", fig_moe(),
                    "One MoE layer at TD batch 32 (\\(Nk = 65{,}536\\) rows, one per (token, expert) pair). Each box is one kernel unless marked, in order, with what it writes to HBM for the next step to read back. The new path pads the 704 columns of the activation and of the quantised \\(a\\) to 768, hence 101 and 50 MB against 92 and 46 MB."),
-        "pair": fig("fig-pair", "Figure 52", "The two thread blocks of the pair exchange only their partial score tiles.", "", fig_pair(),
+        "pair": fig("fig-pair", "Figure 53", "The two thread blocks of the pair exchange only their partial score tiles.", "", fig_pair(),
                     "Each thread block holds half of the head dimension for the same 128 query rows. The crossing arrows are the exchange: each block writes its \\(M_q \\times M_k\\) partial scores into the partner's shared memory and waits for the partner's before the softmax."),
-        "smem": fig("fig-smem", "Figure 53", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
+        "smem": fig("fig-smem", "Figure 54", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
                     "Shared memory per thread block against the 227 KB of one SM. FA4 holds 64 full-width query rows and one stage of 64 keys; a block of the pair holds 128 half-width query rows (the same 64 KB) and two stages of 64 keys, plus two \\(128 \\times 64\\) FP16 exchange buffers."),
         "stock_breakdown": fig("fig-stock-breakdown", "Figure 32 · interactive", "Experts and vocabulary at short context, global attention at long context.", "Choose a view and a batch; hover over or tap a bar to read its components.",
                                '<div data-mfig="breakdown"></div>',
@@ -2110,10 +2178,10 @@ def blocks():
         "recover": fig("fig-recover", "Figure 35 · interactive", "Experts and global attention are still the main culprits.", "Choose a context and a batch.",
                        '<div data-mfig="recover"></div>',
                        ""),
-        "moe_eff": fig("fig-moe-eff", "Figure 51", "Closer to the roofline, short of cuBLAS.", "",
+        "moe_eff": fig("fig-moe-eff", "Figure 52", "Closer to the roofline, short of cuBLAS.", "",
                        fig_moe_eff(),
                        "Complete efficiency of the expert path (Definition 7) in dedicated runs (Table 4); labels give the change in time per pass. The dashed line is the target, stacked cuBLAS at batch 32."),
-        "attn_eff": fig("fig-attn-eff", "Figure 54", "The pair kernel lifts global attention from 0.5 to 0.7 of its ceiling.", "",
+        "attn_eff": fig("fig-attn-eff", "Figure 55", "The pair kernel lifts global attention from 0.5 to 0.7 of its ceiling.", "",
                         fig_attn_eff(),
                         "Global attention in the engine at three points, one run each: FlashAttention 4 with 64-token pages against the pair kernel with 80-token pages; the label gives the change in TD's step time. The ceiling is FlashAttention 3's sustained rate (Part 4). Table 5 gives the numbers."),
         "t_stock": t_stock(d), "t_eta": t_eta(d, comp), "t_vs2": t_vs2(d),
