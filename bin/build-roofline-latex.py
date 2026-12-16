@@ -1381,6 +1381,10 @@ def main():
     date = dt.date.today().strftime("%-d %B %Y")
     pre = (PREAMBLE.replace("%TITLE%", tex_escape(title)).replace("%SUBTITLE%", tex_escape(subtitle))
            .replace("%URL%", SITE + BASE).replace("%DATE%", date))
+    # The site's TeX macros (assets/tex/macros.tex, also read by MathJax on every page) go in the preamble.
+    macros = ROOT / "assets" / "tex" / "macros.tex"
+    (out / "macros.tex").write_text(macros.read_text() if macros.exists() else "")
+    pre = pre.replace("\\begin{document}", "\\input{macros}\n\\begin{document}", 1)
     (out / "main.tex").write_text(pre + "".join(f"\\input{{chapters/{n}}}\n" for n in files) + "\\end{document}\n")
     for f in (out / "chapters").iterdir():
         if f.name not in files:
