@@ -1025,6 +1025,51 @@ def fig_act_ratio():
     return svg(Wd, H, "Throughput ratio with and without activation traffic for AR and TD against the batch, at three levels of kernel fusion", "".join(s))
 
 
+def fig_sum_one():
+    """Exercise 8, Question 2: T_sum / T_one against the batch for TD's linear layers of DiffusionGemma at a 1k
+    context on an H200 in FP8 (datasheet 1,979 TFLOP/s and 4.8 TB/s), b = 256, W_ne = 1.7 B (all active),
+    W_exp = 22.8 B read, L k W^e = 1.44 B active. T_sum sums the roofline time of each component; T_one takes
+    one roofline over the summed FLOPs and bytes."""
+    pi, beta, b = 1979e12, 4.8e12, 256
+    nF, nQ = 2 * 1.7e9 * b / pi * 1e3, 1.7e9 / beta * 1e3
+    eF, eQ = 2 * 1.44e9 * b / pi * 1e3, 22.8e9 / beta * 1e3
+    T_sum = lambda B: max(nF * B, nQ) + max(eF * B, eQ)
+    T_one = lambda B: max((nF + eF) * B, nQ + eQ)
+    ratio = lambda B: T_sum(B) / T_one(B)
+    B_ridge, B_exp = (nQ + eQ) / (nF + eF), eQ / eF
+    assert abs(ratio(8) - 1.272) < 1e-3 and abs(B_ridge - 6.28) < 0.01
+    Wd, H = 640, 340
+    ml, mr, top, ph = 58, 24, 30, 236
+    pw, yb, y0, y1, Bmax = Wd - ml - mr, top + ph, 0.9, 1.6, 16
+    X = lambda B: ml + pw * B / Bmax
+    Y = lambda r: yb - ph * (r - y0) / (y1 - y0)
+    s = []
+    for r in (0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6):
+        s.append(f'<line x1="{ml}" y1="{Y(r):.1f}" x2="{ml + pw}" y2="{Y(r):.1f}" stroke="{RULE}" stroke-width="{1 if r == 1.0 else .6}"/>'
+                 f'<text x="{ml - 7}" y="{Y(r) + 4:.1f}" text-anchor="end" font-size="11" fill="{MUT}">{r:.1f}</text>')
+    for B in (0, 2, 4, 6, 8, 10, 12, 14, 16):
+        s.append(f'<line x1="{X(B):.1f}" y1="{yb}" x2="{X(B):.1f}" y2="{yb + 4}" stroke="{MUT}"/>'
+                 f'<text x="{X(B):.1f}" y="{yb + 17}" text-anchor="middle" font-size="11" fill="{MUT}">{B}</text>')
+    s.append(f'<text x="{ml + pw / 2:.1f}" y="{yb + 38}" text-anchor="middle" font-size="12" fill="{INK2}">batch B (sequences)</text>')
+    s.append(f'<text transform="translate(16 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">T<tspan baseline-shift="sub" font-size="10">sum</tspan> / T<tspan baseline-shift="sub" font-size="10">one</tspan></text>')
+    # the two batches where a regime changes: the whole pass reaches the ridge, then the experts do
+    for Bx in (B_ridge, B_exp):
+        s.append(f'<line x1="{X(Bx):.1f}" y1="{top}" x2="{X(Bx):.1f}" y2="{yb}" stroke="{MUT}" stroke-width="1" stroke-dasharray="6 4"/>')
+    s.append(f'<text x="{X(B_ridge) - 6:.1f}" y="{top + 12}" text-anchor="end" font-size="11.5" fill="{INK2}">B ≈ {B_ridge:.1f}: summed compute</text><text x="{X(B_ridge) - 6:.1f}" y="{top + 27}" text-anchor="end" font-size="11.5" fill="{INK2}">= summed memory</text>')
+    s.append(f'<text x="{X(B_exp) + 6:.1f}" y="{Y(1.0) - 30:.1f}" font-size="11.5" fill="{INK2}">B ≈ {B_exp:.0f}: experts</text>'
+             f'<text x="{X(B_exp) + 6:.1f}" y="{Y(1.0) - 15:.1f}" font-size="11.5" fill="{INK2}">compute-bound</text>')
+    Bs = [1 + (Bmax - 1) * i / 300 for i in range(301)]
+    pts = " ".join(f"{X(B):.1f},{Y(ratio(B)):.1f}" for B in Bs)
+    s.append(f'<polyline points="{pts}" fill="none" stroke="{TD}" stroke-width="2.2"/>')
+    for B, dx, dy, anchor in ((1, 8, 16, "start"), (B_ridge, 8, -4, "start"), (8, 8, -6, "start")):
+        r = ratio(B)
+        name = "peak" if B == B_ridge else f"B = {B:g}"
+        s.append(f'<circle cx="{X(B):.1f}" cy="{Y(r):.1f}" r="3.5" fill="{TD}"><title>B = {B:.1f}: T_sum = {T_sum(B):.2f} ms, '
+                 f'T_one = {T_one(B):.2f} ms, ratio {r:.2f}</title></circle>'
+                 f'<text x="{X(B) + dx:.1f}" y="{Y(r) + dy:.1f}" text-anchor="{anchor}" font-size="11.5" font-weight="600" fill="{TD}">{name}: {r:.1f}</text>')
+    return svg(Wd, H, "Ratio of the summed per-component roofline times to the single roofline time against the batch, for TD's linear layers", "".join(s))
+
+
 def fig_label_shares():
     """Share of kernel time by attribution path, averaged over all full-batch points (campaign 4:
     27 AR points / 81 runs and 25 TD points / 75 runs, H200, vLLM 0.28, FP8)."""
@@ -2245,6 +2290,8 @@ def blocks():
                             ""),
         "run": fig("fig-run", "Figure 16", "From prefill to timed window", "", fig_run(),
                    ""),
+        "sum_one": fig("fig-sum-one", "Exercise 8, Question 2", "Single versus sum rooflines ratio.", "", fig_sum_one(),
+                       ""),
         "act_ratio": fig("fig-act-ratio", "Figure 43", "Activation traffic hurts TD more than AR. Fusion can salvage most of it.", "", fig_act_ratio(),
                          ""),
         "hw_bound": fig("fig-hw-bound", "Figure 44", "Below the break-even ridge, TD loses at every batch.", "", fig_hw_bound(),
