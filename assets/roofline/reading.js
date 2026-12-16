@@ -259,6 +259,8 @@
       const r = mj.getBoundingClientRect();
       if (r.bottom < 60 || r.top > innerHeight - 40 || r.right > colR + 4 || !r.height) return;
       if (mj.closest('.bdr-card:not(.open), summary, .sym-key, .xref-card')) return;
+      // a closed <details> still lays out its content in Chrome: skip formulas hidden in one
+      for (let d = mj.closest('details'); d; d = d.parentElement.closest('details')) if (!d.open) return;
       const d = r.bottom < line ? line - r.bottom : r.top > line ? r.top - line : 0;
       if (d < bestD) { bestD = d; best = mj; }
     });

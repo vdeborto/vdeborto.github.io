@@ -35,7 +35,7 @@ window.BDR_SYMBOLS = [
   ["\\\\Pi_\\{\\\\mathrm\\{sel\\}\\}", "\\Pi_{\\mathrm{sel}}", "selection penalty: cached tokens a canvas selects in a sparse layer over those one query selects", ""],
   ["W_\\{\\\\mathrm\\{ne\\}\\}", "W_{\\mathrm{ne}}", "non-expert parameters of all layers (1.66B for DiffusionGemma)", ""],
   ["W\\^\\{\\\\mathrm\\{e\\}\\}", "W^{\\mathrm{e}}", "parameters of one expert in one layer, <span class=\"nobr\">\\(3d\\,f_{\\mathrm{E}}\\)</span> (5.95M)", ""],
-  ["(^|[^\\\\A-Za-z_])E(?![A-Za-z_])", "E", "experts per MoE layer (128)", ""],
+  ["(^|[^\\\\A-Za-z_])(?<!\\\\mathrm\\{)E(?![A-Za-z_])", "E", "experts per MoE layer (128)", ""],
   ["(^|[^\\\\A-Za-z_])k(?![A-Za-z^_])", "k", "experts each token selects (8)", ""],
   ["(^|[^\\\\A-Za-z_])L(?![A-Za-z_])", "L", "layers (30)", ""],
   ["(^|[^\\\\A-Za-z_])m(?![A-Za-z])", "m", "cached tokens each query selects in a sparse layer (2048 in the sparse variant)", ""],
