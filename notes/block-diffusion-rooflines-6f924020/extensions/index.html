@@ -1,7 +1,7 @@
 ---
 layout: page
 title: "Extensions and serving"
-description: "Part 9 of Decoding at the Ridge: eight draft exercises (Exercises 10–17, to be vetted) extending the rooflines to HBM capacity, speculative decoding, prefill and disaggregation, rolling sampling, looped models, MLA, shared prefixes and multi-GPU parallelism."
+description: "Part 9 of Decoding at the Ridge: eight exercises (Exercise 10 vetted, Exercises 11–17 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, prefill and disaggregation, rolling sampling, looped models, MLA, shared prefixes and multi-GPU parallelism."
 _styles: ".post-header .post-description { display: none; }"
 permalink: /notes/block-diffusion-rooflines-6f924020/extensions/
 robots: noindex, nofollow
@@ -24,12 +24,16 @@ sitemap: false
 <section class="bdr-col" id="extensions">
   <p class="chapter-intro">These exercises apply the rooflines of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Parts 1</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">5</a> to serving: memory capacity, other decoders and architectures, shared prefixes and several GPUs. As in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/">Part 8</a>, the numbers come from <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#table-3">Table 3</a>, and the answers aim at the leading order.</p>
   <div class="ex-vet-banner" id="ex-unvetted-ext">
-    <p><b>Draft exercises (<a class="xref" href="#ex-memory">Exercises 10</a>–<a class="xref" href="#ex-parallelism">17</a>) — to be vetted.</b> Every exercise on this page is a draft addition pending review.</p>
+    <p><b>Draft exercises (<a class="xref" href="#ex-speculative">Exercises 11</a>–<a class="xref" href="#ex-parallelism">17</a>) — to be vetted.</b> <a class="xref" href="#ex-memory">Exercise 10</a> is vetted; the others are draft additions pending review.</p>
   </div>
 
   <h3 id="ex-memory">Exercise 10: memory capacity</h3>
-  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> · Weights and cache <span class="ex-vet">to be vetted</span></p>
-  <p><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> assumes that the batch fits in HBM. Since any token can select any expert, an MoE model keeps all its parameters in HBM: DiffusionGemma stores 50 GB of BF16 weights for 3.1B active parameters, against 16 GB for Llama 3.1 8B. We reserve 10% of the H200's 141 GB for the engine, which leaves \(M = 127\,\text{GB}\), and neglect the activation buffers until Question 4. Beyond the window, a sequence at context \(C\) caches \(q(C) = q_{\mathrm{win}} + C\,q_{\mathrm{glob}}\), with \(q_{\mathrm{win}} = 0.2\,\text{GB}\) and \(q_{\mathrm{glob}} = 20\,\text{kB}\) for DiffusionGemma, and \(q_{\mathrm{win}} = 0\) and \(q_{\mathrm{glob}} = 131\,\text{kB}\) for Llama 3.1 8B.</p>
+  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> · Weights and cache</p>
+  <p><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> assumes that the batch fits in HBM. Since any token can select any expert, an MoE model keeps all its parameters in HBM: DiffusionGemma stores 50 GB of BF16 weights for 3.1B active parameters, against 16 GB for Llama 3.1 8B (a dense model). We reserve 10% of the H200's 141 GB for the engine, which leaves \(M = 127\,\text{GB}\), and neglect other bytes until Question 4. 
+
+<p>For the rest of the exercise, we need to keep track of the cache. A sequence at context \(C\) caches \(q(C) = q_{\mathrm{win}} + C\,q_{\mathrm{glob}}\), with \(q_{\mathrm{win}} = 0.2\,\text{GB}\) and \(q_{\mathrm{glob}} = 20\,\text{kB}\) for DiffusionGemma, and \(q_{\mathrm{win}} = 0\) and \(q_{\mathrm{glob}} = 131\,\text{kB}\) for Llama 3.1 8B.</p>
+
+<p>The goal of this exercise is to examine some of our considerations we derived about throughput gains around the question "does it fit on the chip?".</p>
   <ol class="exercise">
     <li><p><b>The largest batch.</b> Give the largest batch \(B_{\max}(C)\) that fits on one H200, for both models, at \(C = 1\text{k}\), 16k, 64k and 256k. Above which context does DiffusionGemma fit more sequences, despite three times as many weights?</p>
       <details class="answer"><summary>Solution</summary>
@@ -40,18 +44,21 @@ sitemap: false
           <li>DiffusionGemma: \(B_{\max} = 350\), 148, 52 and 14;</li>
           <li>Llama 3.1 8B: \(B_{\max} = 847\), 52, 13 and 3.</li>
         </ul>
-        <p>DiffusionGemma fits more sequences when \(77/(0.2 + 20 \cdot 10^{-6}C) \gt 111/(131 \cdot 10^{-6}C)\), i.e., beyond \(C \approx 2.8\text{k}\). Indeed, 25 of its 30 layers keep a window of 1,024 tokens, so its cache grows 6.5 times more slowly with \(C\).</p></details></li>
+        <p>DiffusionGemma fits more sequences when \(77/(0.2 + 20 \cdot 10^{-6}C) \gt 111/(131 \cdot 10^{-6}C)\), i.e., beyond \(C \approx 2.8\text{k}\). Hence, global layers can really be detrimental when the context starts increasing. </p></details></li>
     <li><p><b>Out of memory before parity.</b> At short context, AR catches up with TD at \(B_\times = \class{mj-ar}{B^{\mathrm{AR}}_\star}/\omega \approx 110\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor2">Corollary 2</a>). Neglecting the effect of the cache on \(B_\times\), above which context \(C_{\mathrm{cap}}\) does this batch no longer fit, with BF16 and with FP8 weights?</p>
       <details class="answer"><summary>Solution</summary>
         <p>\(B_{\max}(C) \lt B_\times\) if and only if</p>
         <div class="eq">\[ C \gt C_{\mathrm{cap}} = \frac{1}{q_{\mathrm{glob}}}\Bigl(\frac{M - s_wW_{\mathrm{tot}}}{B_\times} - q_{\mathrm{win}}\Bigr). \]</div>
-        <p>In BF16, \(C_{\mathrm{cap}} = (77/110 - 0.2)/(20 \cdot 10^{-6}) \approx 25\text{k}\). FP8 weights free 25 GB, so \(C_{\mathrm{cap}} = (102/110 - 0.2)/(20 \cdot 10^{-6}) \approx 36\text{k}\). Beyond \(C_{\mathrm{cap}}\), AR cannot reach its parity batch on one H200. These contexts are upper bounds, since the cache also raises the parity batch: with the cache in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>, the parity batch exceeds \(B_{\max}\) from about 7k in BF16, and AR never catches up beyond about 33k.</p></details></li>
-    <li><p><b>An FP8 cache.</b> With FP8 weights, store the cache in FP8 as well, while attention still multiplies in BF16. Give \(B_{\max}(64\text{k})\) and the long-context limit of \(\Gamma\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-precision">Exercise 2</a>, Question 5). Which decoder does it favour?</p>
+        <p>In BF16, \(C_{\mathrm{cap}} = (77/110 - 0.2)/(20 \cdot 10^{-6}) \approx 25\text{k}\). FP8 weights free 25 GB, so \(C_{\mathrm{cap}} = (102/110 - 0.2)/(20 \cdot 10^{-6}) \approx 36\text{k}\). Beyond \(C_{\mathrm{cap}}\), AR cannot reach its parity batch on one H200. </p></details></li>
+    <li><p><b>An FP8 cache.</b> With FP8 weights, store the cache in FP8 as well. Give the largest batch at 64k and the context \(C_{\mathrm{cap}}\) of Question 2. Which decoder does the extra room help?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>Halving \(q_{\mathrm{win}}\) and \(q_{\mathrm{glob}}\) doubles \(B_{\max}(64\text{k})\), from 68 to 137. According to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-precision">Exercise 2</a>, Question 5, the limit of \(\Gamma\) halves, from 1.72 to 0.86, so AR wins at long context at every batch. Hence, an FP8 cache favours AR twice, whereas FP8 weights with FP8 multiplications add capacity and leave \(\Gamma\) unchanged (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-precision">Exercise 2</a>, Question 2).</p></details></li>
-    <li><p><b>The canvas logits.</b> The vocabulary head writes an \((N, V)\) tensor of logits for the \(N\) tokens of a pass. Compare its BF16 size for AR and TD at \(B = 64\), together with the self-conditioning probabilities, with the cache of a 64k sequence.</p>
+        <p>Halving \(q_{\mathrm{win}}\) and \(q_{\mathrm{glob}}\) doubles \(B_{\max}(64\text{k})\) with FP8 weights, from 68 to 137, and moves the capacity limit from 36k to</p>
+        <div class="eq">\[ C_{\mathrm{cap}} = \frac{102/110 - 0.1}{10 \cdot 10^{-6}} \approx 83\text{k} . \]</div>
+        <p>The extra room helps AR. TD is compute-bound from a few sequences on and gains nothing from more of them, whereas AR needs about 110 sequences to catch up, which now fit up to 83k instead of 36k. The cache format also changes the intensity of attention, and hence the long-context limit of \(\Gamma\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-precision">Exercise 2</a>, Question 5).</p></details></li>
+    <li><p><b>The canvas logits.</b> Questions 1–3 count weights and cache only. A pass also writes buffers proportional to its number of tokens \(N\), with \(N = B\) for AR and \(N = Bb\) for TD. The largest are the logits, an \((N, V)\) tensor with \(V = 262{,}144\), and, for TD, the self-conditioning probabilities of the same shape. At \(B = 64\), give their BF16 size for each decoder. Then give the largest TD batch at 64k with BF16 weights once these buffers are counted.</p>
       <details class="answer"><summary>Solution</summary>
-        <p>The logits take \(2NV\) bytes. For AR, \(N = 64\) gives 34 MB. For TD, \(N = Bb = 16{,}384\) gives 8.6 GB, and 17.2 GB with the probabilities. A 64k sequence caches 1.5 GB, so the two buffers take the place of about 12 sequences, 14% of \(M\). Sampling the canvases in chunks shrinks the buffers to the size of a chunk, at the price of more kernel launches (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>).</p></details></li>
+        <p>Each tensor takes \(2NV\) bytes. For AR, \(N = 64\) gives 34 MB, which is negligible. For TD, \(N = Bb = 16{,}384\) gives 8.6 GB of logits and 17.2 GB with the probabilities, the cache of about 12 sequences at 64k. Per TD sequence, the two buffers take \(4bV\) bytes, i.e., 0.27 GB next to its 1.48 GB of cache at 64k, so</p>
+        <div class="eq">\[ B_{\max}^{\mathrm{TD}}(64\text{k}) = \left\lfloor \frac{77}{1.48 + 0.27} \right\rfloor = 44 \quad \text{instead of } 52 . \]</div></details></li>
   </ol>
 
   <h3 id="ex-speculative">Exercise 11: speculative decoding</h3>
