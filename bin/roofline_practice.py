@@ -1955,6 +1955,111 @@ def dumbbell(rows, lo, hi, ticks, fmtx, refs, xlabel, label_w=150):
     return svg(W, H, xlabel, "".join(s))
 
 
+# Activation traffic of one block under the kernel rule of Remark 2 (Exercise 9). The kernels run left to right
+# above an HBM band; each tensor is a bar in the band between the kernel that writes it (arrow down) and the
+# kernel that reads it (arrow up), and its length is the elements it moves per token on a window layer of
+# DiffusionGemma, on one scale for the three blocks.
+def _m(*segs):
+    """A math label: segments (text, kind), kind "" upright, "i" italic, "_" / "_i" subscript (upright / italic),
+    "^i" italic superscript. Offsets are absolute, so the baseline comes back after each script."""
+    out, shift = [], 0
+    for text, kind in segs:
+        target = 3.5 if kind.startswith("_") else (-5 if kind.startswith("^") else 0)
+        attrs = (f' dy="{target - shift}"' if target != shift else "") + (' font-size="9.5"' if target else "") \
+            + (' font-style="italic"' if kind.endswith("i") else "")
+        out.append(f"<tspan{attrs}>{text}</tspan>")
+        shift = target
+    return "".join(out)
+
+
+_D, _FD, _FE, _K, _H, _NQ, _NKV = 2816, 2112, 704, 8, 256, 16, 8  # window layer: h = 256, n_q = 16, n_kv = 8
+_2D = _m(("2", ""), ("d", "i"))
+_2HNQ = _m(("2", ""), ("h", "i"), ("n", "i"), ("q", "_i"))
+# (kernels, tensors); a tensor is (label of its count, elements moved, writer, reader, lane), kernels indexed
+# left to right; reader None: read by the cache store, drawn under the band.
+TRAFFIC = {
+    "attn": (["sum, norms", "QKV", "norms, RoPE", "attention", "out proj.", "add, norms"],
+             [(_2D, 2 * _D, 0, 1, 1),
+              (_m(("2", ""), ("h", "i"), ("(", ""), ("n", "i"), ("q", "_i"), (" + ", ""), ("κ", "i"), ("p", "^i"),
+                  ("n", "i"), ("kv", "_"), (")", "")), 2 * _H * (_NQ + 2 * _NKV), 1, 2, 1),
+              (_m(("2", ""), ("κ", "i"), ("c", "^i"), ("h", "i"), ("n", "i"), ("kv", "_")), 2 * 2 * _H * _NKV, 2, None, 2),
+              (_2HNQ, 2 * _H * _NQ, 2, 3, 1),
+              (_2HNQ, 2 * _H * _NQ, 3, 4, 1),
+              (_2D, 2 * _D, 4, 5, 1)]),
+    "dense": (["add, norms", "gate/up", "GELU·mul", "down", "sum, norms"],
+              [(_2D, 2 * _D, 0, 1, 1), (_m(("4", ""), ("f", "i"), ("D", "_")), 4 * _FD, 1, 2, 1),
+               (_m(("2", ""), ("f", "i"), ("D", "_")), 2 * _FD, 2, 3, 1), (_2D, 2 * _D, 3, 4, 1)]),
+    "exp": (["add, norms", "mm1", "GELU·mul", "mm2", "sum, norms"],
+            [(_m(("(1 + ", ""), ("k", "i"), (")", ""), ("d", "i")), (1 + _K) * _D, 0, 1, 1),
+             (_m(("4", ""), ("k", "i"), ("f", "i"), ("E", "_")), 4 * _K * _FE, 1, 2, 1),
+             (_m(("2", ""), ("k", "i"), ("f", "i"), ("E", "_")), 2 * _K * _FE, 2, 3, 1),
+             (_m(("2", ""), ("k", "i"), ("d", "i")), 2 * _K * _D, 3, 4, 1)]),
+}
+TRAFFIC_LABEL = {
+    "attn": "Attention: six kernels in order above HBM; each of six tensors is written by one kernel and read by the next; the keys and values are read by the cache store, and attention reads them back through the KV cache",
+    "dense": "Dense MLP: five kernels in order above HBM; each of four tensors is written by one kernel and read by the next",
+    "exp": "Routed experts: five kernels in order above HBM; mm1 reads the input once per selected expert",
+}
+_TMAX = max(t[1] for _, ts in TRAFFIC.values() for t in ts)
+
+
+def fig_traffic(block):
+    """Each tensor is a round trip through HBM: a line leaves the kernel that writes it, runs along the tensor's
+    bar in the HBM band and rises into the kernel that reads it."""
+    kernels, tensors = TRAFFIC[block]
+    W, P, KW, KH, ky = 640, 100, 88, 34, 22       # the same width and pitch for the three blocks
+    KB = ky + KH
+    BT, BY, BY2, BH = KB + 18, KB + 36, KB + 80, 8  # band top, bar centre in lanes 1 and 2, bar height
+    lane2 = any(t[4] == 2 for t in tensors)
+    BB = BY2 + 16 if lane2 else BY + 32
+    H = BB + (58 if lane2 else 6)
+    cx = lambda j: 10 + P / 2 + P * j          # kernel centres
+    bx = lambda j: 10 + P * (j + 1)            # boundary between kernel j and kernel j + 1
+    scale = (P - 12) / _TMAX
+    serif = 'style="font-family:var(--bdr-font-body)"'
+    flow = f'fill="none" stroke="{INK2}" stroke-width="1.3" stroke-linecap="round"'
+    s = [arrow_defs(11, INK2), arrow_defs(12, MUT),
+         f'<text x="10" y="13" font-size="12" fill="{MUT}">kernels, in execution order</text>',
+         f'<rect x="10" y="{BT}" width="{P * len(kernels)}" height="{BB - BT}" rx="8" fill="{GREEN}" fill-opacity="0.07"/>',
+         f'<text x="18" y="{BT + 15}" font-size="12" fill="{MUT}">HBM</text>']
+
+    def kernel(x, y, name):
+        return (f'<rect x="{x - KW / 2}" y="{y}" width="{KW}" height="{KH}" rx="6" fill="var(--bdr-surface)" stroke="{INK2}" stroke-width="1"/>'
+                f'<text x="{x}" y="{y + 21}" text-anchor="middle" font-size="12" fill="{INK}">{fits(name, 12, KW - 6, "traffic " + block)}</text>')
+
+    def bar(x, y, L):
+        L = max(L, 6)
+        return f'<rect x="{x - L / 2:.1f}" y="{y - BH / 2}" width="{L:.1f}" height="{BH}" rx="{BH / 2}" fill="{GREEN}"/>'
+
+    for j, name in enumerate(kernels):
+        s.append(kernel(cx(j), ky, name))
+    r = 7  # corner radius of the round trip
+    for label, moved, w, rd, lane in tensors:
+        L = scale * moved
+        if lane == 1:
+            x = bx(w)
+            a, b = x - 16, x + 16
+            s.append(f'<path d="M{a},{KB} V{BY - r} Q{a},{BY} {a + r},{BY} H{b - r} Q{b},{BY} {b},{BY - r} V{KB + 3}" {flow} marker-end="url(#pa11)"/>')
+            s.append(bar(x, BY, L))
+            s.append(f'<text x="{x}" y="{BY + 22}" text-anchor="middle" font-size="13" fill="{INK}" {serif}>{label}</text>')
+            if block == "exp" and w == 0:  # mm1 gathers the input once per selected expert
+                s.append(f'<text x="{b + 6}" y="{BY - 10}" font-size="13" fill="{INK}" {serif}>{_m(("×", ""), ("k", "i"))}</text>')
+        else:  # the keys and values: written by norms and RoPE, read by the cache store under the band
+            x = cx(w) + 12
+            cy = BB + 14
+            s.append(f'<path d="M{x},{KB} V{cy - 3}" {flow} marker-end="url(#pa11)"/>')
+            s.append(bar(x, BY2, L))
+            s.append(f'<text x="{x - max(L, 6) / 2 - 8:.1f}" y="{BY2 + 5}" text-anchor="end" font-size="13" fill="{INK}" {serif}>{label}</text>')
+            s.append(kernel(x, cy, "cache store"))
+            # the cache store writes the KV cache, which attention (the next kernel) reads: dashed, outside the count
+            xa = cx(w + 1) + 12
+            ym = cy + KH / 2
+            s.append(f'<path d="M{x + KW / 2},{ym} H{xa - 8} Q{xa},{ym} {xa},{ym - 8} V{KB + 3}" fill="none" stroke="{MUT}" '
+                     f'stroke-dasharray="4 3" stroke-width="1.1" marker-end="url(#pa12)"/>')
+            s.append(f'<text x="{xa + 8}" y="{ym + 4}" font-size="12" fill="{MUT}">KV cache</text>')
+    return svg(W, H, TRAFFIC_LABEL[block], "".join(s))
+
+
 def fig_moe_eff():
     # complete efficiencies (Definition 7): complete roofline time of the experts per step (bin/roofline_complete.py,
     # routing law, launch counts of each kernel) over the expert path per pass of the dedicated runs (Table 4)
@@ -2178,6 +2283,17 @@ def blocks():
         "recover": fig("fig-recover", "Figure 35 · interactive", "Experts and global attention are still the main culprits.", "Choose a context and a batch.",
                        '<div data-mfig="recover"></div>',
                        ""),
+        "traffic_attn": fig("fig-traffic-attn", "Attention",
+                            "Attention moves \\(4d + h_\\ell(6n_q + 2\\kappa^p_\\ell n_{\\mathrm{kv},\\ell} + 2\\kappa^c_\\ell n_{\\mathrm{kv},\\ell})\\) elements per token.",
+                            "", fig_traffic("attn"),
+                            ""),
+        "traffic_dense": fig("fig-traffic-dense", "Dense MLP",
+                             "The dense MLP moves \\(4d + 6f_{\\mathrm{D}}\\) elements per token.",
+                             "", fig_traffic("dense"), ""),
+        "traffic_exp": fig("fig-traffic-exp", "Routed experts",
+                           "The routed experts move \\((1 + 3k)d + 6kf_{\\mathrm{E}}\\) elements per token.",
+                           "", fig_traffic("exp"),
+                           ""),
         "moe_eff": fig("fig-moe-eff", "Figure 52", "Closer to the roofline, short of cuBLAS.", "",
                        fig_moe_eff(),
                        "Complete efficiency of the expert path (Definition 7) in dedicated runs (Table 4); labels give the change in time per pass. The dashed line is the target, stacked cuBLAS at batch 32."),
