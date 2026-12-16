@@ -1,7 +1,7 @@
 ---
 layout: page
 title: "Extensions and serving"
-description: "Part 9 of Decoding at the Ridge: eight exercises (Exercise 10 vetted, Exercises 11–17 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, prefill and disaggregation, rolling sampling, looped models, MLA, shared prefixes and multi-GPU parallelism."
+description: "Part 9 of Decoding at the Ridge: six exercises (Exercise 10 vetted, Exercises 11–15 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, rolling sampling, MLA, shared prefixes and multi-GPU parallelism."
 _styles: ".post-header .post-description { display: none; }"
 permalink: /notes/block-diffusion-rooflines-6f924020/extensions/
 robots: noindex, nofollow
@@ -24,7 +24,7 @@ sitemap: false
 <section class="bdr-col" id="extensions">
   <p class="chapter-intro">These exercises apply the rooflines of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Parts 1</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">5</a> to serving: memory capacity, other decoders and architectures, shared prefixes and several GPUs. As in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/">Part 8</a>, the numbers come from <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#table-3">Table 3</a>, and the answers aim at the leading order.</p>
   <div class="ex-vet-banner" id="ex-unvetted-ext">
-    <p><b>Draft exercises (<a class="xref" href="#ex-speculative">Exercises 11</a>–<a class="xref" href="#ex-parallelism">17</a>) — to be vetted.</b> <a class="xref" href="#ex-memory">Exercise 10</a> is vetted; the others are draft additions pending review.</p>
+    <p><b>Draft exercises (<a class="xref" href="#ex-speculative">Exercises 11</a>–<a class="xref" href="#ex-parallelism">15</a>) — to be vetted.</b> <a class="xref" href="#ex-memory">Exercise 10</a> is vetted; the others are draft additions pending review.</p>
   </div>
 
   <h3 id="ex-memory">Exercise 10: memory capacity</h3>
@@ -63,63 +63,51 @@ sitemap: false
 
   <h3 id="ex-speculative">Exercise 11: speculative decoding</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a> · Setup and the gain <span class="ex-vet">to be vetted</span></p>
-  <p>In speculative decoding (SD), a drafter proposes \(K\) tokens and the target model verifies the \(K + 1\) positions in one pass, which commits \(n_{\mathrm{SD}}\) tokens on average. We take \(K = 4\) and \(n_{\mathrm{SD}} = 4\), an AR target with DiffusionGemma's architecture on the H200 in BF16 under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), and, until Question 3, a drafter of negligible cost, such as an MTP head.</p>
+
+<p>Speculative decoding (SD) is a common technique in AR serving workloads to make inference <em>more parallel</em>. We won't dive here into how speculative decoding works and why it is lossless (see <a href="https://arxiv.org/abs/2211.17192">this</a> for instance). Here we will only compare the gains of SD with respect to AR with the gains of TD with respect to AR.</p>
+
+<p>We consider block-diffusion drafters such as <a href="https://arxiv.org/abs/2602.06036">DFlash</a> and <a href="https://inco.ai/blog/dflash2/">DFlash2</a>. In one round, the drafter predicts a block of \(b_{\mathrm{SD}}\) positions in one parallel pass. The target model then verifies the \(b_{\SD}\) proposed tokens and accepts \(1 \leq n_{\SD} \leq b_{\SD}\) on average.</p>
+
+<p>For simplicity, we assume that the drafter is a scaled down version of the target AR model (hence we can assume that both the FLOPs and the bytes are scaled by a factor \(r\)).</p>
+
+<p>The target is an AR model with DiffusionGemma's architecture on the H200 in BF16, under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</p>
+
+
   <ol class="exercise">
-    <li><p><b>SD as a canvas.</b> Show that SD obeys <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> with a canvas of \(b_{\mathrm{SD}} = K + 1\) positions and \(\mathrm{TPF}_{\mathrm{SD}} = n_{\mathrm{SD}}\). What is \(\omega_{\mathrm{SD}}\)?</p>
+    <li><p><b>A round as a canvas.</b> Show that the throughput gain of SD over AR is</p>
+      <div class="eq">\[ \Gamma_{\SD} = \frac{n_{\SD}}{(1+r)\,b_{\SD}}\,\frac{\min(\mathcal{I}^{\SD}, \mathcal{I}^\star)}{\min(\mathcal{I}^{\AR}, \mathcal{I}^\star)}, \]</div>
+      <p>where \(\mathcal{I}^{\SD}\) is the intensity of the verification pass. What is the waste factor \(\omega_{\SD}\), and how does a round compare with a TD canvas?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>A verification pass reads the weights and the cache as a TD pass over \(K + 1\) positions does, performs \(K + 1\) times the FLOPs of an AR step and commits \(n_{\mathrm{SD}}\) tokens. Hence, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> applies with \(b_{\mathrm{SD}}\) and \(\mathrm{TPF}_{\mathrm{SD}}\), and</p>
-        <div class="eq">\[ \omega_{\mathrm{SD}} = \frac{b_{\mathrm{SD}}}{\mathrm{TPF}_{\mathrm{SD}}} = \frac{K + 1}{n_{\mathrm{SD}}} = 1.25, \]</div>
-        <p>against \(\omega = 15\) for TD.</p></details></li>
-    <li><p><b>Batch 1 and parity.</b> Compare \(\Gamma_{\mathrm{SD}}\) and \(\class{mj-td}{\Gamma_{\mathrm{TD}}}\) at batch 1, and the batches at which AR catches up with each, using \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx B/8\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#exercise">Exercise 3</a>, Question 4).</p>
+        <p>First, let us consider the time for AR to generate one token.</p>
+        <div class="eq">\[ T^{\AR} = \max\left(\frac{F^{\AR}}{\pi}, \frac{Q^{\AR}}{\beta}\right). \]</div>
+        <p>Now, in order to generate \(n_{\SD}\) tokens with SD we have, with \(F^{\SD}\) and \(Q^{\SD}\) the FLOPs and bytes of the verification pass,</p>
+        <div class="eq">\[ T^{\SD} = (1+r)\max\left(\frac{F^{\SD}}{\pi}, \frac{Q^{\SD}}{\beta}\right). \]</div>
+        <p>We have that \(F^{\SD} = b_{\SD} F^{\AR}\). Hence, we have that</p>
+        <div class="eq">\[ \begin{aligned} \frac{1}{T^{\SD}} &amp;= \frac{1}{1+r}\min\left(\frac{\pi}{F^{\SD}}, \frac{\beta}{Q^{\SD}}\right) = \frac{1}{1+r}\,\frac{\beta}{F^{\SD}}\min\left(\frac{\pi}{\beta}, \frac{F^{\SD}}{Q^{\SD}}\right) \\ &amp;= \frac{1}{1+r}\,\frac{\beta}{b_{\SD} F^{\AR}}\min(\mathcal{I}^\star, \mathcal{I}^{\SD}). \end{aligned} \]</div>
+        <p>Similarly, we have that</p>
+        <div class="eq">\[ \frac{1}{T^{\AR}} = \frac{\beta}{F^{\AR}}\min(\mathcal{I}^\star, \mathcal{I}^{\AR}). \]</div>
+        <p>Therefore, the throughput gain of SD is given by</p>
+        <div class="eq">\[ \Gamma_{\SD} = \frac{n_{\SD}\,T^{\AR}}{T^{\SD}} = \frac{n_{\SD}}{(1+r)\,b_{\SD}}\,\frac{\min(\mathcal{I}^{\SD}, \mathcal{I}^\star)}{\min(\mathcal{I}^{\AR}, \mathcal{I}^\star)}. \]</div>
+        <p>This is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a> with</p>
+        <div class="eq">\[ \omega_{\SD} = \frac{(1+r)\,b_{\SD}}{n_{\SD}} . \]</div>
+        <p>A round is thus a TD canvas of \(b_{\SD}\) positions with a single denoising pass of relative cost \(r\) (the draft), which commits \(n_{\SD}\) of its \(b_{\SD}\) positions instead of all of them.</p></details></li>
+    <li><p><b>Batch 1 and parity.</b> DFlash2 reports \(n_{\mathrm{SD}} = 4.8\) on average with \(b_{\mathrm{SD}} = 8\) for Qwen3.8-27B. Its drafter has 5 layers and multiplies by the target's LM head; we take \(r = 0.3\). At a 1k context, compare \(\Gamma_{\mathrm{SD}}\) and \(\class{mj-td}{\Gamma_{\mathrm{TD}}}\) at batch 1, then give the batch at which AR catches up with each.<br><em>Hints:</em> under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), a pass over \(N\) tokens reads</p>
+      <div class="eq">\[ W(N) = W_{\mathrm{ne}} + L\,W^{\mathrm{e}}\,U_{E,k}(N), \qquad U_{E,k}(N) = E\Bigl(1 - \bigl(1 - \tfrac{k}{E}\bigr)^{N}\Bigr), \]</div>
+      <p>with \(W_{\mathrm{ne}} = 1.7\,\text{B}\) and \(LW^{\mathrm{e}} = 0.18\,\text{B}\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#table-3">Table 3</a>), and an AR step reads \(W(1) \approx N_{\mathrm{act}} = 3.1\,\text{B}\). For parity, use \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx B/8\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#exercise">Exercise 3</a>, Question 4).</p>
       <details class="answer"><summary>Solution</summary>
-        <p>At batch 1, both passes are memory-bound, so \(\Gamma = \mathrm{TPF}/\Pi_{\mathrm{lin}}\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>). Five tokens touch \(U_{E,k}(5) = 128\,(1 - (15/16)^5) \approx 35\) experts per layer, so \(\class{mj-ar}{W^{\mathrm{AR}}}(5) \approx 1.7 + 0.18 \cdot 35 \approx 8.0\text{B}\), and</p>
-        <div class="eq">\[ \Gamma_{\mathrm{SD}}(1) \approx \frac{4}{8.0/3.1} \approx 1.6, \qquad \class{mj-td}{\Gamma_{\mathrm{TD}}}(1) \approx \frac{17.1}{24.5/3.1} \approx 2.2 . \]</div>
-        <p>SD pays a penalty three times smaller, but TD commits four times more tokens per pass: \(\class{mj-td}{\Gamma_{\mathrm{TD}}}\) reaches 6.5 at \(B \approx 6\), whereas \(\Gamma_{\mathrm{SD}} \le n_{\mathrm{SD}} = 4\). Once both are compute-bound, \(\Gamma = \mathcal{I}^\star/(\omega\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}})\), which equals 1 at \(B_\times \approx 8\mathcal{I}^\star/\omega\):</p>
-        <div class="eq">\[ B^{\mathrm{SD}}_\times \approx \frac{8 \cdot 206}{1.25} \approx 1{,}300, \qquad \class{mj-td}{B^{\mathrm{TD}}_\times} \approx \frac{8 \cdot 206}{15} \approx 110 . \]</div>
-        <p>Since \(\omega_{\mathrm{SD}} \ll \omega\), SD wastes few FLOPs per committed token and keeps its gain up to batches twelve times larger, beyond the 350 sequences that fit at a 1k context (<a class="xref" href="#ex-memory">Exercise 10</a>).</p></details></li>
-    <li><p><b>Long context and the drafter.</b> Give the long-context limit of \(\Gamma_{\mathrm{SD}}\). If the drafter costs \(\delta\) AR steps per verification, for which \(\delta\) does SD beat TD at long context?</p>
+        <p>Eight tokens touch \(U_{E,k}(8) = 128\,(1 - (15/16)^8) \approx 52\) experts per layer, so \(W(8) \approx 1.7 + 0.18 \cdot 52 \approx 11.0\,\text{B}\) and \(\Pi_{\mathrm{lin}}(8) \approx 3.5\). By Question 1,</p>
+        <div class="eq">\[ \Gamma_{\mathrm{SD}}(1) \approx \frac{4.8}{1.3 \cdot 3.5} \approx 1.1, \qquad \class{mj-td}{\Gamma_{\mathrm{TD}}}(1) \approx \frac{17.1}{24.7/3.1} \approx 2.2 . \]</div>
+        <p>At batch 1, the verification pays most of the MoE penalty: eight tokens already read 3.5 times the weights of an AR step, for 4.8 committed tokens. On the other hand, \(\omega_{\mathrm{SD}} = 1.3 \cdot 8/4.8 \approx 2.2\) against \(\omega = 15\), so AR catches up at</p>
+        <div class="eq">\[ B^{\mathrm{SD}}_\times \approx \frac{8 \cdot 206}{2.2} \approx 760, \qquad \class{mj-td}{B^{\mathrm{TD}}_\times} \approx \frac{8 \cdot 206}{15} \approx 110 . \]</div>
+        <p>TD is compute-bound from \(B \approx 6\), and its gain then falls as the batch grows, while that of SD still rises. Evaluating both gains with <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a> at each batch, SD overtakes TD at \(B \approx 30\), where both are about 3.2. Hence, TD wins below about 30 sequences and SD above, and SD keeps a gain of about 2.2 at the 350 sequences that fit at a 1k context (<a class="xref" href="#ex-memory">Exercise 10</a>).</p></details></li>
+    <li><p><b>Long context and the drafter.</b> Give the long-context limit of \(\Gamma_{\mathrm{SD}}\) for DFlash2. For which \(r\) does SD beat TD at long context? Which \(\omega\) would TD need to win?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>On the global layers, \(b_{\mathrm{SD}}\mathcal{I}_{\mathrm{attn}} = 40 \lt 206\), so a verification stays memory-bound and costs one AR step, whereas TD is compute-bound (\(b\,\mathcal{I}_{\mathrm{attn}} = 2{,}048\)). Hence, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>,</p>
-        <div class="eq">\[ \Gamma_{\mathrm{SD}} \to \frac{n_{\mathrm{SD}}}{1 + \delta}, \qquad \class{mj-td}{\Gamma_{\mathrm{TD}}} \to \frac{\mathcal{I}^\star}{\omega\,\mathcal{I}_{\mathrm{attn}}} \approx 1.72 . \]</div>
-        <p>SD beats TD when \(\delta \lt n_{\mathrm{SD}}/1.72 - 1 \approx 1.3\), provided that the drafter's own cache stays small.</p></details></li>
+        <p>On the global layers, \(b_{\mathrm{SD}}\mathcal{I}_{\mathrm{attn}} = 64 \lt 206\), so a verification stays memory-bound and reads the cache once, as an AR step does, whereas TD is compute-bound (\(b\,\mathcal{I}_{\mathrm{attn}} = 2{,}048\)). Hence, by Question 1 and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>,</p>
+        <div class="eq">\[ \Gamma_{\mathrm{SD}} \to \frac{n_{\mathrm{SD}}}{1 + r} \approx \frac{4.8}{1.3} \approx 3.7, \qquad \class{mj-td}{\Gamma_{\mathrm{TD}}} \to \frac{\mathcal{I}^\star}{\omega\,\mathcal{I}_{\mathrm{attn}}} \approx 1.72 . \]</div>
+        <p>SD beats TD when \(r \lt n_{\mathrm{SD}}/1.72 - 1 \approx 1.8\), that is, even with a drafter that caches as much as the target. TD wins at long context only if \(\omega \lt \mathcal{I}^\star/(3.7\,\mathcal{I}_{\mathrm{attn}}) \approx 7\), i.e., with at most six denoising steps per canvas for DiffusionGemma, whose denoising and commit passes cost the same (\(\omega = S + 1\)).</p></details></li>
   </ol>
 
-  <h3 id="ex-prefill">Exercise 12: prefill and end-to-end time</h3>
-  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a> · Setup and the gain <span class="ex-vet">to be vetted</span></p>
-  <p><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> measures decoding at a fixed context. A request first prefills a prompt of \(C_{\mathrm{in}}\) tokens, in the same way for both decoders, and then decodes \(C_{\mathrm{out}}\) tokens. We take DiffusionGemma on the H200 in BF16 at the datasheet rates, \(\pi = 989\,\text{TFLOP/s}\) and \(\beta = 4.8\,\text{TB/s}\), at batch 1.</p>
-  <ol class="exercise">
-    <li><p><b>Prefill.</b> From which prompt length is prefill compute-bound? Give \(T_{\mathrm{prefill}}(C_{\mathrm{in}})\) at 1k and 64k, and the prompt length at which causal global attention costs as many FLOPs as the linear layers.</p>
-      <details class="answer"><summary>Solution</summary>
-        <p>A prompt touches every expert, so its linear intensity is \(N_{\mathrm{act}}C_{\mathrm{in}}/W_{\mathrm{tot}}\), which reaches \(\mathcal{I}^\star\) at \(C_{\mathrm{in}} = \mathcal{I}^\star W_{\mathrm{tot}}/N_{\mathrm{act}} \approx 1.6\text{k}\). Below, prefill reads the 49 GB of weights, in 10 ms at 1k. Above, the linear layers cost \(2N_{\mathrm{act}}C_{\mathrm{in}}\) FLOPs, the window layers \(\alpha_{\mathrm{W}} w\,C_{\mathrm{in}}\), and causal global attention, whose queries see \(C_{\mathrm{in}}/2\) tokens on average, \(\alpha_{\mathrm{G}}C_{\mathrm{in}}^2/2\), with \(\alpha_{\mathrm{G}} = 163{,}840\) and \(\alpha_{\mathrm{W}} = 409{,}600\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definition 1</a> with the dimensions of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#table-3">Table 3</a>). Hence,</p>
-        <div class="eq">\[ T_{\mathrm{prefill}}(C_{\mathrm{in}}) = \frac{(2N_{\mathrm{act}} + \alpha_{\mathrm{W}} w)\,C_{\mathrm{in}} + \alpha_{\mathrm{G}}C_{\mathrm{in}}^2/2}{\pi}, \]</div>
-        <p>i.e., 0.79 s at 64k. Global attention costs as much as the linear layers at \(C_{\mathrm{in}} = 4N_{\mathrm{act}}/\alpha_{\mathrm{G}} \approx 75\text{k}\).</p></details></li>
-    <li><p><b>Decode.</b> At batch 1, both decoders are memory-bound and their time per token is affine in the context. Show that decoding \(C_{\mathrm{out}}\) tokens takes \(C_{\mathrm{out}}\) times the time per token at the midpoint \(C_{\mathrm{in}} + C_{\mathrm{out}}/2\), and give the decode gain \(\Gamma_{\mathrm{dec}}\) for \((C_{\mathrm{in}}, C_{\mathrm{out}}) = (64\text{k}, 256)\), \((1\text{k}, 8\text{k})\) and \((64\text{k}, 8\text{k})\).</p>
-      <details class="answer"><summary>Solution</summary>
-        <p>The integral of an affine function over an interval is its length times the value at the midpoint. An AR step reads 6.2 GB of weights, 0.2 GB of window cache and 20 kB per token of context; a TD pass reads 49 GB instead of 6.2 GB, and TD takes 15 passes per 256 tokens. Hence:</p>
-        <div class="table-wrap"><table>
-          <thead><tr><th class="l">\((C_{\mathrm{in}}, C_{\mathrm{out}})\)</th><th>AR decode</th><th>TD decode</th><th>\(\Gamma_{\mathrm{dec}}\)</th></tr></thead>
-          <tbody>
-            <tr><td class="l">(64k, 256)</td><td>0.41 s</td><td>0.16 s</td><td>2.6</td></tr>
-            <tr><td class="l">(1k, 8k)</td><td>11.1 s</td><td>4.9 s</td><td>2.2</td></tr>
-            <tr><td class="l">(64k, 8k)</td><td>13.3 s</td><td>5.1 s</td><td>2.6</td></tr>
-          </tbody>
-        </table></div></details></li>
-    <li><p><b>End to end.</b> Let \(\theta_{\mathrm{dec}}\) be the share of decoding in the time of an AR request. Express the end-to-end gain \(\Gamma_{\mathrm{e2e}}\) in terms of \(\theta_{\mathrm{dec}}\) and \(\Gamma_{\mathrm{dec}}\), and evaluate it for the three requests of Question 2.</p>
-      <details class="answer"><summary>Solution</summary>
-        <p>Prefill takes the same time for both decoders, so, as in Amdahl's law,</p>
-        <div class="eq">\[ \Gamma_{\mathrm{e2e}} = \frac{1}{1 - \theta_{\mathrm{dec}} + \theta_{\mathrm{dec}}/\Gamma_{\mathrm{dec}}} \le \frac{1}{1 - \theta_{\mathrm{dec}}} . \]</div>
-        <ul>
-          <li>(64k, 256): \(\theta_{\mathrm{dec}} = 0.34\) and \(\Gamma_{\mathrm{e2e}} = 1.27\); no decoder can exceed 1.5.</li>
-          <li>(1k, 8k): \(\theta_{\mathrm{dec}} \approx 1\) and \(\Gamma_{\mathrm{e2e}} \approx 2.2\).</li>
-          <li>(64k, 8k): \(\theta_{\mathrm{dec}} = 0.94\) and \(\Gamma_{\mathrm{e2e}} = 2.4\).</li>
-        </ul>
-        <p>Hence, TD speeds up requests with long outputs, such as reasoning, and much less those dominated by their prompt, such as retrieval.</p></details></li>
-    <li><p><b>Disaggregation.</b> AR serving often runs prefill and decoding, or attention and experts, on different chips, because AR decoding is memory-bound whereas prefill and batched experts are compute-bound. Does this split still pay with TD?</p>
-      <details class="answer"><summary>Solution</summary>
-        <p>Much less. A TD pass reaches the ridge at \(B \approx 6\) at short context, and its attention is compute-bound from batch 1 at long context (\(b\,\mathcal{I}_{\mathrm{attn}} = 2{,}048 \gt 206\)). Hence, prefill, attention and experts all run best on the same compute-rich chip. Moreover, a prefill chunk of 256 tokens has the width of a canvas, so the two can share a batch.</p></details></li>
-  </ol>
-
-  <h3 id="ex-res">Exercise 13: rolling entropy sampling</h3>
+  <h3 id="ex-res">Exercise 12: rolling entropy sampling</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a> · Setup and the gain <span class="ex-vet">to be vetted</span></p>
   <p>Block diffusion denoises a canvas of \(b = 256\) tokens until the whole block has converged, then commits it in a separate pass. The Rolling Entropy Sampler (RES, <a href="https://arxiv.org/abs/2611.29066">Pynadath et al., 2026</a>) commits any converged prefix of \(\ell \ge 32\) tokens, slides the window of 256 tokens forward, and encodes the prefix in the pass that denoises the rest, with a mask causal on the prefix and bidirectional after it. On DiffusionGemma, it raises the TPF averaged over seven benchmarks from 19.3 to 25.5.</p>
   <ol class="exercise">
@@ -136,22 +124,7 @@ sitemap: false
         <p>According to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#exercise">Exercise 3</a>, \(b = 32\) divides the TPF by 8 but leaves \(\Pi(1) \approx 8\), so \(\Gamma(1) \approx 0.25\), and TD reaches the ridge at \(B \approx 41\) instead of 6. RES commits as often, while every pass keeps the intensity of a canvas of 256 tokens.</p></details></li>
   </ol>
 
-  <h3 id="ex-looped">Exercise 14: looped transformers</h3>
-  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a> · Setup and the gain <span class="ex-vet">to be vetted</span></p>
-  <p>A looped transformer runs \(L_0\) prelude layers once, a core of \(L_{\mathrm{loop}}\) layers \(K_{\mathrm{loop}}\) times with shared weights, and \(L_1\) coda layers once. We take Inkling 2 Mini (Thinking Machines Lab): \(L_0 = L_1 = 6\), \(L_{\mathrm{loop}} = 12\) and \(K_{\mathrm{loop}} = 3\), i.e., 24 physical and 48 logical layers, with \(E = 128\), \(k = 8\), 3.4B active parameters over the physical layers and 5.4B over the logical ones, and a 20 GB checkpoint whose core weighs 10 GB. An H200 has 60 MB of L2 cache.</p>
-  <ol class="exercise">
-    <li><p><b>Looping and intensity.</b> Running the core \(K_{\mathrm{loop}}\) times on the same weights seems to raise the intensity. Show that it does not when the core exceeds L2, even if \(B\) AR sequences are staggered across the loops. When does it?</p>
-      <details class="answer"><summary>Solution</summary>
-        <p>The core, 10 GB, does not fit in 60 MB of L2, so every loop reads its weights from HBM again, and the FLOPs and bytes are those of the unrolled 48-layer model. Staggering the \(B\) sequences across the loops lets one read of the core serve \(B\) tokens, each at its own loop, which is what one read of a logical layer serves in the unrolled model, so the FLOPs per byte do not change. Looping raises the intensity only when the core fits on chip.</p></details></li>
-    <li><p><b>Capacity.</b> At \(C = 64\text{k}\) and \(M = 127\,\text{GB}\), compare \(B_{\max}\) for (a) an unrolled twin, with 40 GB of weights and 1.5 GB of cache per sequence, (b) Inkling 2 Mini with one cache per loop, 20 GB and 1.5 GB, and (c) Inkling 2 Mini with one cache shared by the loops, 20 GB and 0.75 GB.</p>
-      <details class="answer"><summary>Solution</summary>
-        <p>\(B_{\max} = \lfloor (127 - \text{weights})/\text{cache} \rfloor\) gives 58, 71 and 142. Sharing the cache doubles the capacity but not the bandwidth: every loop still reads the shared cache from HBM.</p></details></li>
-    <li><p><b>Looping and the gain.</b> Does looping change \(\Gamma\) between a looped AR model and its looped TD twin? Against the unlooped 24-layer AR model, by how much must looping shorten the outputs to solve a problem faster?</p>
-      <details class="answer"><summary>Solution</summary>
-        <p>Both twins run the same 48 logical layers with the same bytes, so looping cancels in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>. At small batch, an AR token costs its active parameters, so looped AR, at 5.4B per token, solves a problem faster than the 24-layer model, at 3.4B, only if its outputs are shorter by a factor below \(3.4/5.4 \approx 0.63\), i.e., at least 37% fewer tokens.</p></details></li>
-  </ol>
-
-  <h3 id="ex-mla">Exercise 15: multi-head latent attention</h3>
+  <h3 id="ex-mla">Exercise 13: multi-head latent attention</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> · Weights and cache <span class="ex-vet">to be vetted</span></p>
   <p>Multi-head latent attention (MLA, in DeepSeek-V2 and DeepSeek-V3) caches, per layer and token, one latent vector of dimension \(d_c\) and one RoPE key of dimension \(d_R\). At decoding time, the key and value up-projections fold into the query and output projections, so that all \(n_q\) query heads read the same cached vector. We take \(d_c = 512\), \(d_R = 64\), a BF16 cache and the H200 in BF16.</p>
   <ol class="exercise">
@@ -172,27 +145,27 @@ sitemap: false
         <p>GQA stores \(\kappa^c n_{\mathrm{kv}} h\,s_{\mathrm{kv}} = 2 \cdot 2 \cdot 512 \cdot 2 = 4{,}096\) bytes, and MLA \(576 \cdot 2 = 1{,}152\), 3.6 times fewer, which multiplies \(B_{\max}\) at long context by about 3.6 (<a class="xref" href="#ex-memory">Exercise 10</a>).</p></details></li>
   </ol>
 
-  <h3 id="ex-hydragen">Exercise 16: shared prefixes</h3>
+  <h3 id="ex-hydragen">Exercise 14: shared prefixes</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> · Weights and cache <span class="ex-vet">to be vetted</span></p>
-  <p>In agentic serving, the \(B\) sequences of a batch often share a prefix of \(C_{\mathrm{sys}}\) tokens, followed by private suffixes of \(C_{\mathrm{priv}}\) tokens. <a href="https://arxiv.org/abs/2402.05099">Hydragen</a> (Juravsky et al., 2024) splits exact attention into a prefix and a suffix part, merged through their log-sum-exp, and batches the \(B\) queries over the prefix, whose cache is then read once per batch. We take the global attention of DiffusionGemma at long context on the H200 in BF16 and neglect the linear layers, so that, without sharing, \(\Gamma \to \Gamma_\infty = \mathcal{I}^\star/(\omega\,\mathcal{I}_{\mathrm{attn}}) \approx 1.72\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>).</p>
+  <p>In agentic serving, the \(B\) sequences of a batch often share a prefix of \(C_{\mathrm{sys}}\) tokens, followed by private suffixes of \(C_{\mathrm{priv}}\) tokens. <a href="https://arxiv.org/abs/2402.05099">Hydragen</a> (Juravsky et al., 2024) splits exact attention into a prefix and a suffix part, merged through their log-sum-exp, and batches the \(B\) queries over the prefix, whose cache is then read once per batch. We take DiffusionGemma on the H200 in BF16 with \(C_{\mathrm{priv}} = 4\text{k}\), so that \(C = C_{\mathrm{sys}} + C_{\mathrm{priv}} \ge w\) and the window cache of each sequence holds its own tokens. Without sharing, \(\Gamma \to \Gamma_\infty = \mathcal{I}^\star/(\omega\,\mathcal{I}_{\mathrm{attn}}) \approx 1.72\) as \(C \to \infty\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>).</p>
   <ol class="exercise">
-    <li><p><b>The gain with a shared prefix.</b> Let \(\psi = C_{\mathrm{sys}}/(C_{\mathrm{sys}} + C_{\mathrm{priv}})\). Show that, while AR is memory-bound,</p>
-      <div class="eq">\[ \Gamma(B) = \Gamma_\infty\Bigl(1 - \psi + \frac{\psi}{B}\Bigr). \]</div>
+    <li><p><b>The AR intensity with a shared prefix.</b> Let \(f = 2N_{\mathrm{act}} + \alpha_{\mathrm{G}}C + \alpha_{\mathrm{W}}w\) be the FLOPs of an AR token. Show that</p>
+      <div class="eq">\[ \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B) = \frac{f}{2W(B)/B + \nu_{\mathrm{G}}\,(C_{\mathrm{priv}} + C_{\mathrm{sys}}/B) + \nu_{\mathrm{W}}w}, \]</div>
+      <p>and that \(\Gamma(B) = \mathcal{I}^\star/(\omega\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B))\) while TD is compute-bound and AR memory-bound. If one neglects the weights and the window layers, from which batch does AR win when the whole context is shared? Why is this misleading?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>Over the batch, AR performs \(B\alpha_{\mathrm{G}}(C_{\mathrm{sys}} + C_{\mathrm{priv}})\) FLOPs and reads \(\nu_{\mathrm{G}}(C_{\mathrm{sys}} + BC_{\mathrm{priv}})\) bytes, so</p>
-        <div class="eq">\[ \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{attn}}}(B) = \frac{\mathcal{I}_{\mathrm{attn}}}{1 - \psi + \psi/B} . \]</div>
-        <p>TD performs \(b\) times these FLOPs on the same bytes, \(b\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{attn}}} \ge 2{,}048 \gt \mathcal{I}^\star\), so it is compute-bound, and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a> gives \(\Gamma = \mathcal{I}^\star/(\omega\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{attn}}})\). In particular, a prefix shared entirely (\(\psi = 1\)) gives \(\Gamma = 1.72/B\): it acts like the weights, and AR wins from \(B = 2\).</p></details></li>
-    <li><p><b>How much sharing.</b> Below which \(\psi\) does TD win at every batch? Above it, from which batch does AR win, for \(\psi = 8/9\), 2/3 and 1/2?</p>
+        <p>Over the batch, AR performs \(Bf\) FLOPs. It reads the weights once, \(2W(B)\) bytes, the cache of the prefix once, \(\nu_{\mathrm{G}}C_{\mathrm{sys}}\), and, per sequence, its private global cache \(\nu_{\mathrm{G}}C_{\mathrm{priv}}\) and its window cache \(\nu_{\mathrm{W}}w\). Dividing by \(B\) gives \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B)\). TD performs \(b\) times these FLOPs and reads \(2W(Bb)\) and the same cache, so it is compute-bound at the batches of Question 2, and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a> gives \(\Gamma(B)\).</p>
+        <p>Without the weights and the window layers, a fully shared context gives \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B) = B\,\alpha_{\mathrm{G}}/\nu_{\mathrm{G}} = B\,\mathcal{I}_{\mathrm{attn}}\), so \(\Gamma = 1.72/B\) and AR would win from \(B = 2\). However, at 32k the cache of the prefix takes 0.66 GB, against 6.3 GB of weights at batch 1 and 49 GB once every expert is touched. Hence, sharing the prefix removes a small part of the bytes of AR until the weights are amortized.</p></details></li>
+    <li><p><b>Parity.</b> Give the batch \(B_\times\) at which AR catches up for prefixes of 32k, 128k and 1M tokens, and compare with unshared sequences.<br><em>Hint:</em> replacing \(W(B)\) by \(W_{\mathrm{tot}} = 24.5\,\text{B}\) gives an upper bound in closed form.</p>
       <details class="answer"><summary>Solution</summary>
-        <p>As \(B \to \infty\), \(\Gamma \to \Gamma_\infty(1 - \psi)\), so TD wins at every batch if and only if</p>
-        <div class="eq">\[ \psi \le \psi_{\mathrm{crit}} = 1 - \frac{1}{\Gamma_\infty} \approx 0.42 . \]</div>
-        <p>Otherwise, \(\Gamma(B_\times) = 1\) gives \(B_\times = \psi/(\psi - \psi_{\mathrm{crit}})\), i.e., 1.9, 2.7 and 6.1, so AR wins from \(B = 2\), 3 and 7.</p></details></li>
+        <p>AR catches up when \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B) = \mathcal{I}^\star/\omega \approx 13.7\). Since \(W(B) \le W_{\mathrm{tot}}\),</p>
+        <div class="eq">\[ B_\times \le \frac{(\mathcal{I}^\star/\omega)\,(2W_{\mathrm{tot}} + \nu_{\mathrm{G}}C_{\mathrm{sys}})}{f - (\mathcal{I}^\star/\omega)\,(\nu_{\mathrm{G}}C_{\mathrm{priv}} + \nu_{\mathrm{W}}w)}, \]</div>
+        <p>i.e., 80, 29 and 6 for prefixes of 32k, 128k and 1M tokens, and evaluating \(W(B)\) gives \(B_\times \approx 80\), 24 and 3. Without sharing, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\) tends to \(f/(\nu_{\mathrm{G}}C + \nu_{\mathrm{W}}w) \lt \mathcal{I}^\star/\omega\), so TD wins at every batch, with \(\Gamma \to 1.04\), 1.42 and 1.67. Hence, a shared prefix acts like the weights: read once per batch, it lets AR catch up as at short context (\(B_\times \approx 110\)), and the sooner the longer the prefix, since a long prefix raises the FLOPs \(f\) of a token but not the bytes of a sequence.</p></details></li>
     <li><p><b>Capacity.</b> With 77 GB for the cache (<a class="xref" href="#ex-memory">Exercise 10</a>), compare \(B_{\max}\) for a 32k prefix shared by sequences with 4k private suffixes and for unshared sequences of 36k tokens.</p>
       <details class="answer"><summary>Solution</summary>
-        <p>An unshared sequence caches \(0.2 + 0.72 = 0.92\,\text{GB}\), so \(B_{\max} = 83\). With sharing, the prefix takes 0.64 GB once and each sequence \(0.2 + 0.08 = 0.28\,\text{GB}\), so \(B_{\max} = \lfloor (77 - 0.64)/0.28 \rfloor = 272\), 3.3 times more. This is the case \(\psi = 8/9\) of Question 2: sharing gives AR the gain from \(B = 2\) and the capacity to run 272 sequences.</p></details></li>
+        <p>An unshared sequence caches \(0.2 + 0.74 = 0.94\,\text{GB}\), so \(B_{\max} = 81\). With sharing, the prefix takes 0.66 GB once and each sequence \(0.2 + 0.08 = 0.28\,\text{GB}\), so \(B_{\max} = \lfloor (77 - 0.66)/0.28 \rfloor = 272\), 3.4 times more. Sharing thus lets AR run 272 sequences, far beyond \(B_\times \approx 80\) (Question 2), so AR wins at full load.</p></details></li>
   </ol>
 
-  <h3 id="ex-parallelism">Exercise 17: serving on several GPUs</h3>
+  <h3 id="ex-parallelism">Exercise 15: serving on several GPUs</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Part 5</a> · The complete roofline <span class="ex-vet">to be vetted</span></p>
   <p>We serve DiffusionGemma in BF16, at short context unless stated otherwise, on \(P \in \{2, 4, 8\}\) H200 GPUs of one node, with a total batch \(B_{\mathrm{tot}}\). NVLink gives each GPU \(\beta_{\mathrm{NV}} = 450\,\text{GB/s}\), with a latency \(t_{\mathrm{NV}} \approx 7\,\mu\text{s}\) per collective; InfiniBand gives about 50 GB/s per GPU between nodes.</p>
   <ol class="exercise">
