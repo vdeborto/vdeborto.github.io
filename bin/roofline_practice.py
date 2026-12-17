@@ -1190,6 +1190,49 @@ def canvas_data():
     return d
 
 
+def fig_mla():
+    """Exercise 13: MLA at decoding time. A new token writes one cache row (c_t, k^R_t) of d_c + d_R values;
+    all n_q query heads read the same rows (the up-projections are folded into the query and the output)."""
+    W, H = 460, 318
+    x0, wc, wr = 120, 200, 25          # cache columns: c (d_c = 512) and k^R (d_R = 64), drawn to scale
+    xr = x0 + wc                        # left edge of the k^R column
+    s = [arrow_defs(41)]
+    # the new token's hidden state and the two projections that write its row
+    s.append(f'<rect x="194" y="12" width="52" height="26" rx="4" fill="none" stroke="{INK}" stroke-width="1.2"/>'
+             f'<text x="220" y="30" text-anchor="middle" font-size="13" fill="{INK}">{sub("h", "t")}</text>'
+             f'<text x="256" y="30" font-size="12" fill="{MUT}">hidden state of the new token</text>')
+    s.append(f'<line x1="210" y1="38" x2="210" y2="76" stroke="{INK}" stroke-width="1.2" marker-end="url(#pa41)"/>'
+             f'<text x="203" y="63" text-anchor="end" font-size="12" fill="{INK}">{sup("W", "DKV")}</text>')
+    s.append(f'<line x1="232" y1="38" x2="{xr + wr / 2}" y2="76" stroke="{INK}" stroke-width="1.2" marker-end="url(#pa41)"/>'
+             f'<text x="{xr + wr / 2 + 8}" y="58" font-size="12" fill="{INK}">{sup("W", "KR")} and RoPE</text>')
+    # the cache of one layer: the new row t, then older rows
+    rows = ((80, 24, "t", 0.85), (110, 20, "t − 1", 0.28), (134, 20, "t − 2", 0.28), (172, 20, "1", 0.28))
+    for y, h, lab, op in rows:
+        s.append(f'<rect x="{x0}" y="{y}" width="{wc}" height="{h}" fill="{GEMM_C}" fill-opacity="{op}"/>'
+                 f'<rect x="{xr}" y="{y}" width="{wr}" height="{h}" fill="{AMBER}" fill-opacity="{op}"/>'
+                 f'<text x="{x0 - 8}" y="{y + h / 2 + 4}" text-anchor="end" font-size="12" fill="{INK if op > 0.5 else MUT}">{lab}</text>')
+    s.append(f'<text x="{x0 + wc / 2}" y="97" text-anchor="middle" font-size="12.5" style="fill:var(--bdr-bg)">'
+             f'{sub("c", "t")}, {sub("d", "c")} = 512 values</text>'
+             f'<text x="{xr + wr / 2}" y="97" text-anchor="middle" font-size="12" style="fill:var(--bdr-bg)">{sup("k", "R")}</text>')
+    s.append(f'<text x="{x0 + (wc + wr) / 2}" y="164" text-anchor="middle" font-size="13" fill="{MUT}">⋮</text>')
+    s.append(f'<text x="{xr + wr + 8}" y="97" font-size="12" fill="{INK}">{sub("d", "R")} = 64</text>')
+    s.append(f'<rect x="{x0 - 3}" y="76" width="{wc + wr + 6}" height="120" rx="3" fill="none" stroke="{MUT}" stroke-dasharray="3 3"/>')
+    for i, line in enumerate(("cache of one", "layer, one row", "per token")):
+        s.append(f'<text x="{xr + wr + 8}" y="{132 + 15 * i}" font-size="12" fill="{MUT}">{line}</text>')
+    # the n_q query heads, all reading the same rows
+    heads = ((112, "head 1"), (190, "head 2"), (290, None))
+    for x, lab in heads:
+        s.append(f'<line x1="{x + 32}" y1="238" x2="{x + 32}" y2="200" stroke="{INK}" stroke-width="1.2" marker-end="url(#pa41)"/>'
+                 f'<rect x="{x}" y="238" width="64" height="26" rx="4" fill="none" stroke="{INK}" stroke-width="1.2"/>'
+                 f'<text x="{x + 32}" y="256" text-anchor="middle" font-size="12" fill="{INK}">{lab or "head " + sub("n", "q")}</text>')
+    s.append(f'<text x="273" y="256" text-anchor="middle" font-size="13" fill="{MUT}">⋯</text>')
+    s.append(f'<text x="362" y="216" font-size="12" fill="{MUT}">scores and</text>'
+             f'<text x="362" y="231" font-size="12" fill="{MUT}">weighted sum</text>')
+    s.append(f'<text x="10" y="290" font-size="12" fill="{INK}">head <tspan font-style="italic">i</tspan> folds {sup("W", "UK")}{sub("", "i")} into its query and {sup("W", "UV")}{sub("", "i")} into its output,</text>'
+             f'<text x="10" y="307" font-size="12" fill="{INK}">so no per-head key or value is formed or cached</text>')
+    return svg(W, H, "MLA at decoding time: every query head reads the same cached row per token", "".join(s))
+
+
 def fig_canvas_ridge(d):
     r = d["ridge"]
     return svg(r["width"], r["height"], "Heat map of the ridge canvas over batch and context", r["body"])
@@ -2437,6 +2480,8 @@ def blocks():
                             "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). Hatched cells do not fit TD's weights. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas size, see Question 5."),
         "canvas_gain": fig("fig-canvas-gain", "Exercise 12", "The larger \\(\\delta\\), the larger the gains.", "", fig_canvas_gain(cvd),
                            "Roofline bound \\(\\Gamma^\\star\\) at the ridge canvas of the previous figure, with \\(\\omega(b^\\circ) = 15\\,(b^\\circ/256)^\\delta\\), at least 1, in the accounting of Figure 37."),
+        "mla": fig("fig-mla", "Exercise 13", "Every query head reads the same cached row", "", fig_mla(),
+                   "MLA at decoding time, for one layer. A new token \\(t\\) writes one row of \\(d_c + d_R = 576\\) values: the latent \\(c_t = W^{\\mathrm{DKV}} h_t\\) and the RoPE key \\(k^R_t\\). All \\(n_q\\) query heads score and average the same rows, since the up-projections \\(W^{\\mathrm{UK}}_i\\) and \\(W^{\\mathrm{UV}}_i\\) are folded into the query and the output. Widths are to scale."),
         "act_ratio": fig("fig-act-ratio", "Figure 43", "Activation traffic hurts TD more than AR. Fusion can salvage most of it.", "", fig_act_ratio(),
                          ""),
         "hw_bound": fig("fig-hw-bound", "Figure 44", "Below the break-even ridge, TD loses at every batch.", "", fig_hw_bound(),

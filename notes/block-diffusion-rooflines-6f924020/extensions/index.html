@@ -1,7 +1,7 @@
 ---
 layout: page
 title: "Extensions and serving"
-description: "Part 9 of Decoding at the Ridge: six exercises (Exercises 10 and 11 vetted, Exercises 12–15 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes and multi-GPU parallelism."
+description: "Part 9 of Decoding at the Ridge: six exercises (Exercises 10–12 vetted, Exercises 13–15 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes and multi-GPU parallelism."
 _styles: ".post-header .post-description { display: none; }"
 permalink: /notes/block-diffusion-rooflines-6f924020/extensions/
 robots: noindex, nofollow
@@ -26,7 +26,7 @@ sitemap: false
 <section class="bdr-col" id="extensions">
   <p class="chapter-intro">These exercises apply the rooflines of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Parts 1</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">5</a> to serving: memory capacity, other decoders, the choice of the canvas, other architectures, shared prefixes and several GPUs. As in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/">Part 8</a>, the numbers come from <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#table-3">Table 3</a>, and the answers aim at the leading order.</p>
   <div class="ex-vet-banner" id="ex-unvetted-ext">
-    <p><b>Draft exercises (<a class="xref" href="#ex-canvas">Exercises 12</a>–<a class="xref" href="#ex-parallelism">15</a>) — to be vetted.</b> <a class="xref" href="#ex-memory">Exercises 10</a> and <a class="xref" href="#ex-speculative">11</a> are vetted; the others are draft additions pending review.</p>
+    <p><b>Draft exercises (<a class="xref" href="#ex-mla">Exercises 13</a>–<a class="xref" href="#ex-parallelism">15</a>) — to be vetted.</b> <a class="xref" href="#ex-memory">Exercises 10</a>–<a class="xref" href="#ex-canvas">12</a> are vetted; the others are draft additions pending review.</p>
   </div>
 
   <h3 id="ex-memory">Exercise 10: memory capacity</h3>
@@ -60,7 +60,7 @@ sitemap: false
     <li><p><b>The canvas logits.</b> Questions 1–3 count weights and cache only. A pass also writes buffers proportional to its number of tokens \(N\), with \(N = B\) for AR and \(N = Bb\) for TD. The largest are the logits, an \((N, V)\) tensor with \(V = 262{,}144\), and, for TD, the self-conditioning probabilities of the same shape. At \(B = 64\), give their BF16 size for each decoder. Then give the largest TD batch at 64k with BF16 weights once these buffers are counted.</p>
       <details class="answer"><summary>Solution</summary>
         <p>Each tensor takes \(2NV\) bytes. For AR, \(N = 64\) gives 34 MB, which is negligible. For TD, \(N = Bb = 16{,}384\) gives 8.6 GB of logits and 17.2 GB with the probabilities, the cache of about 12 sequences at 64k. Per TD sequence, the two buffers take \(4bV\) bytes, i.e., 0.27 GB next to its 1.48 GB of cache at 64k, so</p>
-        <div class="eq">\[ B_{\max}^{\mathrm{TD}}(64\text{k}) = \left\lfloor \frac{77}{1.48 + 0.27} \right\rfloor = 44 \quad \text{instead of } 52 . \]</div></details></li>
+        <div class="eq">\[ \class{mj-td}{B_{\max}^{\mathrm{TD}}}(64\text{k}) = \left\lfloor \frac{77}{1.48 + 0.27} \right\rfloor = 44 \quad \text{instead of } 52 . \]</div></details></li>
   </ol>
 
   <h3 id="ex-speculative">Exercise 11: speculative decoding</h3>
@@ -79,24 +79,24 @@ sitemap: false
 
   <ol class="exercise">
     <li><p><b>A round as a canvas.</b> Show that the throughput gain of SD over AR is</p>
-      <div class="eq">\[ \Gamma_{\SD} = \frac{n_{\SD}}{(1+r)\,b_{\SD}}\,\frac{\min(\mathcal{I}^{\SD}, \mathcal{I}^\star)}{\min(\mathcal{I}^{\AR}, \mathcal{I}^\star)}, \]</div>
+      <div class="eq">\[ \Gamma_{\SD} = \frac{n_{\SD}}{(1+r)\,b_{\SD}}\,\frac{\min(\mathcal{I}^{\SD}, \mathcal{I}^\star)}{\min(\class{mj-ar}{\mathcal{I}^{\AR}}, \mathcal{I}^\star)}, \]</div>
       <p>where \(\mathcal{I}^{\SD}\) is the intensity of the verification pass. What is the waste factor \(\omega_{\SD}\), and how does a round compare with a TD canvas?</p>
       <details class="answer"><summary>Solution</summary>
         <p>First, let us consider the time for AR to generate one token.</p>
-        <div class="eq">\[ T^{\AR} = \max\left(\frac{F^{\AR}}{\pi}, \frac{Q^{\AR}}{\beta}\right). \]</div>
+        <div class="eq">\[ \class{mj-ar}{T^{\AR}} = \max\left(\frac{\class{mj-ar}{F^{\AR}}}{\pi}, \frac{\class{mj-ar}{Q^{\AR}}}{\beta}\right). \]</div>
         <p>Now, in order to generate \(n_{\SD}\) tokens with SD we have, with \(F^{\SD}\) and \(Q^{\SD}\) the FLOPs and bytes of the verification pass,</p>
         <div class="eq">\[ T^{\SD} = (1+r)\max\left(\frac{F^{\SD}}{\pi}, \frac{Q^{\SD}}{\beta}\right). \]</div>
-        <p>We have that \(F^{\SD} = b_{\SD} F^{\AR}\). Hence, we have that</p>
-        <div class="eq">\[ \begin{aligned} \frac{1}{T^{\SD}} &amp;= \frac{1}{1+r}\min\left(\frac{\pi}{F^{\SD}}, \frac{\beta}{Q^{\SD}}\right) = \frac{1}{1+r}\,\frac{\beta}{F^{\SD}}\min\left(\frac{\pi}{\beta}, \frac{F^{\SD}}{Q^{\SD}}\right) \\ &amp;= \frac{1}{1+r}\,\frac{\beta}{b_{\SD} F^{\AR}}\min(\mathcal{I}^\star, \mathcal{I}^{\SD}). \end{aligned} \]</div>
+        <p>We have that \(F^{\SD} = b_{\SD} \class{mj-ar}{F^{\AR}}\). Hence, we have that</p>
+        <div class="eq">\[ \begin{aligned} \frac{1}{T^{\SD}} &amp;= \frac{1}{1+r}\min\left(\frac{\pi}{F^{\SD}}, \frac{\beta}{Q^{\SD}}\right) = \frac{1}{1+r}\,\frac{\beta}{F^{\SD}}\min\left(\frac{\pi}{\beta}, \frac{F^{\SD}}{Q^{\SD}}\right) \\ &amp;= \frac{1}{1+r}\,\frac{\beta}{b_{\SD} \class{mj-ar}{F^{\AR}}}\min(\mathcal{I}^\star, \mathcal{I}^{\SD}). \end{aligned} \]</div>
         <p>Similarly, we have that</p>
-        <div class="eq">\[ \frac{1}{T^{\AR}} = \frac{\beta}{F^{\AR}}\min(\mathcal{I}^\star, \mathcal{I}^{\AR}). \]</div>
+        <div class="eq">\[ \frac{1}{\class{mj-ar}{T^{\AR}}} = \frac{\beta}{\class{mj-ar}{F^{\AR}}}\min(\mathcal{I}^\star, \class{mj-ar}{\mathcal{I}^{\AR}}). \]</div>
         <p>Therefore, the throughput gain of SD is given by</p>
-        <div class="eq">\[ \Gamma_{\SD} = \frac{n_{\SD}\,T^{\AR}}{T^{\SD}} = \frac{n_{\SD}}{(1+r)\,b_{\SD}}\,\frac{\min(\mathcal{I}^{\SD}, \mathcal{I}^\star)}{\min(\mathcal{I}^{\AR}, \mathcal{I}^\star)}. \]</div>
+        <div class="eq">\[ \Gamma_{\SD} = \frac{n_{\SD}\,\class{mj-ar}{T^{\AR}}}{T^{\SD}} = \frac{n_{\SD}}{(1+r)\,b_{\SD}}\,\frac{\min(\mathcal{I}^{\SD}, \mathcal{I}^\star)}{\min(\class{mj-ar}{\mathcal{I}^{\AR}}, \mathcal{I}^\star)}. \]</div>
         <p>This is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a> with</p>
         <div class="eq">\[ \omega_{\SD} = \frac{(1+r)\,b_{\SD}}{n_{\SD}} . \]</div>
         <p>A round is thus a TD canvas of \(b_{\SD}\) positions with a single denoising pass of relative cost \(r\) (the draft), which commits \(n_{\SD}\) of its \(b_{\SD}\) positions instead of all of them.</p>
 
-<p>Interestingly, the waste factor for TD is given by \(\omega_\TD = Sr+1\), assume the same ratio for the drafter and the TD head. Hence, the equivalent number of steps for a TD with the same canvas is given by</p>
+<p>Interestingly, the waste factor for TD is given by \(\class{mj-td}{\omega_\TD} = Sr+1\), assuming the same ratio for the drafter and the TD head. Hence, the equivalent number of steps for a TD with the same canvas is given by</p>
 
 <p>\[ S = \frac{1}{r}\left[ \frac{(1+r)b_\SD}{n_\SD} - 1\right] .\]</p>
 
@@ -108,15 +108,15 @@ sitemap: false
 
       <p>At batch size \(1\) both TD and SD are memory bound. Hence, the throughput gain is given by</p>
 
-      <p>\[ \Gamma_{\SD} = \frac{n_\SD}{(1+r)b_\SD} \frac{\calI^\SD}{\calI^\AR} = \frac{n_\SD}{1+r} \frac{Q^\AR}{Q^\SD} .  \]</p>
+      <p>\[ \Gamma_{\SD} = \frac{n_\SD}{(1+r)b_\SD} \frac{\calI^\SD}{\class{mj-ar}{\calI^\AR}} = \frac{n_\SD}{1+r} \frac{\class{mj-ar}{Q^\AR}}{Q^\SD} .  \]</p>
 
 <p>Similarly, we have that</p>
 
-      <p>\[ \Gamma_{\TD} = \frac{b}{S+1} \frac{\calI^\TD}{\calI^\AR} = \frac{b}{S+1} \frac{Q^\AR}{Q^\TD} .  \]</p>
+      <p>\[ \class{mj-td}{\Gamma_{\TD}} = \frac{1}{S+1} \frac{\class{mj-td}{\calI^\TD}}{\class{mj-ar}{\calI^\AR}} = \frac{b}{S+1} \frac{\class{mj-ar}{Q^\AR}}{\class{mj-td}{Q^\TD}} .  \]</p>
 
 <p>We are at 1k context so we can assume that the memory transfer is mostly through the linear layers and we have</p>
 
-<p>\[ Q^\TD \approx W_{\mathrm{ne}} + LW^\mathrm{e}E . \]</p>
+<p>\[ \class{mj-td}{Q^\TD} \approx W_{\mathrm{ne}} + LW^\mathrm{e}E . \]</p>
 
 <p>In addition, we have that</p>
 
@@ -136,17 +136,17 @@ sitemap: false
 
 <p>Hence, we have that</p>
 
-<p>\[ \frac{Q^\AR}{Q^\SD} \approx \frac{3.1}{1.7+51 \times 0.18} \approx \frac{3.1}{1.7+9}\approx 0.3 .\]</p>
+<p>\[ \frac{\class{mj-ar}{Q^\AR}}{Q^\SD} \approx \frac{3.1}{1.7+51 \times 0.18} \approx \frac{3.1}{1.7+9}\approx 0.3 .\]</p>
 
 <p>In addition, we have that</p>
 
-<p>\[ \frac{Q^\AR}{Q^\TD} \approx \frac{3.1}{1.7+128 \times 0.18} \approx \frac{3.1}{1.7+20}\approx 0.15 . \]</p>
+<p>\[ \frac{\class{mj-ar}{Q^\AR}}{\class{mj-td}{Q^\TD}} \approx \frac{3.1}{1.7+128 \times 0.18} \approx \frac{3.1}{1.7+23}\approx 0.13 . \]</p>
 
 <p>This corresponds to the penalties incurred by TD and SD for touching more experts than AR.</p>
 
 <p>Therefore, we get that for TD</p>
 
-<p>\[\Gamma_\TD \approx \frac{256}{15} \times 0.15 \approx 17 \times 0.15 \approx 2.55 .\]</p>
+<p>\[\class{mj-td}{\Gamma_\TD} \approx \frac{256}{15} \times 0.13 \approx 17 \times 0.13 \approx 2.2 .\]</p>
 
 <p>For SD, we get</p>
 
@@ -158,13 +158,13 @@ sitemap: false
 
 <p>Denoting \(X \in \{\SD, \TD\}\), we have that to solve for \(B\)</p>
 
-<p>\[ 1 = \frac{\calI^\star}{\omega_X \calI^\AR} \approx \frac{1,600}{\omega_X B_\times^X} . \]</p>
+<p>\[ 1 = \frac{\calI^\star}{\omega_X \class{mj-ar}{\calI^\AR}} \approx \frac{1,600}{\omega_X B_\times^X} . \]</p>
 
 <p>Hence, we have to solve for</p>
 
 <p>\[ B_\times^X = \frac{1,600}{\omega_X} . \]</p>
 
-<p>For TD, we have \(\omega_\TD = 15 \) and hence \(B_\times^\TD \approx 110\). For SD, we have</p>
+<p>For TD, we have \(\class{mj-td}{\omega_\TD} = 15 \) and hence \(\class{mj-td}{B_\times^\TD} \approx 110\). For SD, we have</p>
 
 <p>\[ \omega_\SD = \frac{(1+r) b_\SD}{n_\SD} = \frac{(1+0.3) \times 8}{4.8} \approx \frac{10}{4.8} \approx 2 . \]</p>
 
@@ -182,7 +182,7 @@ sitemap: false
 
 <p>Hence, we have that for \(X \in \{\SD, \TD\}\) we have</p>
 
-<p>\[\calI_\attn^X = b_X\calI_\attn^\AR = b_X \frac{4 g }{\kappa^c s_{\mathrm{kv}}} = 8 b_X  .\]</p>
+<p>\[\calI_\attn^X = b_X\class{mj-ar}{\calI_\attn^\AR} = b_X \frac{4 g }{\kappa^c s_{\mathrm{kv}}} = 8 b_X  .\]</p>
 
 <p>Recall that we have that \(\calI^\star = 206\) and therefore, we have that \(\SD\) is memory bound since \(8b_\SD \leq 206\) while TD is compute bound.</p>
 
@@ -192,13 +192,13 @@ sitemap: false
 
 <p>However, TD is compute bound and we get that</p>
 
-<p>\[ \Gamma_\TD = \frac{\calI^\star}{\omega \calI^\AR} \approx \frac{206}{15 \times 8} \approx 1.7. \]</p>
+<p>\[ \class{mj-td}{\Gamma_\TD} = \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}} \approx \frac{206}{15 \times 8} \approx 1.7. \]</p>
 
 </details></li>
   </ol>
 
   <h3 id="ex-canvas">Exercise 12: choosing the canvas</h3>
-  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> · Weights and cache <span class="ex-vet">to be vetted</span></p>
+  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> · Weights and cache</p>
 <p>So far we have considered that \(b\), the canvas size, is fixed no matter what the batch size and the context are. Here, we discuss what is an <em>optimal</em> canvas size. Of course, we also need to consider a certain number of steps for each canvas size. Here we make the following assumption, regarding the "waste function" \(\omega(b)\): there exists \(\delta \in [0,1]\) such that</p>
 
 <p>\[ \omega(b) = 15 \left( \frac{b}{256}\right)^\delta , \]</p>
@@ -209,29 +209,29 @@ sitemap: false
     <li><p><b>The best canvas.</b> Let \(\delta \lt 1\). Show that the gain is maximal at the <em>ridge canvas</em> \(b^\circ\), at which TD becomes compute-bound.</p>
       <details class="answer"><summary>Solution</summary>
         <p>Every expert is assumed to be read, so that \(\Pi\) does not depend on \(b\), and AR is memory-bound. Hence, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>, we have that</p>
-        <div class="eq">\[ \Gamma = \min\left( \frac{\TPF(b)}{\Pi}, \frac{\calI^\star}{\omega(b)\calI^\AR}\right) . \]</div>
+        <div class="eq">\[ \Gamma = \min\left( \frac{\TPF(b)}{\Pi}, \frac{\calI^\star}{\omega(b)\class{mj-ar}{\calI^\AR}}\right) . \]</div>
         <p>We have that</p>
         <div class="eq">\[ \TPF(b) = b/\omega(b) = \frac{256^\delta}{15} b^{1-\delta} . \]</div>
-        <p>Hence, we have that \( b \mapsto \frac{\TPF(b)}{\Pi}\) is non-decreasing with \(b\) while \(b \mapsto \frac{\calI^\star}{\omega(b)\calI^\AR}\) is non-increasing. The switch between the two regimes occurs when TD becomes compute-bound, i.e., we need to find \(b^\circ\) such that \(\calI^\TD(b^\circ) = \calI^\star\). If \(\delta = 0\), the second term does not depend on \(b\), so that every \(b \geq b^\circ\) gives the same gain.</p>
+        <p>Hence, we have that \( b \mapsto \frac{\TPF(b)}{\Pi}\) is non-decreasing with \(b\) while \(b \mapsto \frac{\calI^\star}{\omega(b)\class{mj-ar}{\calI^\AR}}\) is non-increasing. The switch between the two regimes occurs when TD becomes compute-bound, i.e., we need to find \(b^\circ\) such that \(\class{mj-td}{\calI^\TD}(b^\circ) = \calI^\star\). If \(\delta = 0\), the second term does not depend on \(b\), so that every \(b \geq b^\circ\) gives the same gain.</p>
       </details></li>
     <li><p><b>Short context.</b> Neglect the cache. Give \(b^\circ\) as a function of \(B\), and the best canvas at batch 1, 16 and 64.<br><em>Hint:</em> in BF16, a pass whose canvases touch every expert performs \(2bB\) FLOPs per active parameter and reads 2 bytes per parameter. DiffusionGemma has \(N_{\mathrm{act}} = W_{\mathrm{ne}} + LkW^{\mathrm{e}} = 3.1\,\text{B}\) active parameters out of \(W_{\mathrm{tot}} = W_{\mathrm{ne}} + LEW^{\mathrm{e}} = 24.5\,\text{B}\), with \(W_{\mathrm{ne}} = 1.7\,\text{B}\), \(W^{\mathrm{e}} = 6\,\text{M}\), \(L = 30\), \(k = 8\) and \(E = 128\).</p>
       <details class="answer"><summary>Solution</summary>
         <p>By the hint, the intensity of a pass is</p>
-        <div class="eq">\[ \calI^\TD \approx \frac{2bB\,N_{\mathrm{act}}}{2W_{\mathrm{tot}}} = bB\,\frac{3.1}{24.5} \approx \frac{bB}{7.9} . \]</div>
-        <p>Solving \(\calI^\TD = \calI^\star\) for \(b\) gives</p>
+        <div class="eq">\[ \class{mj-td}{\calI^\TD} \approx \frac{2bB\,N_{\mathrm{act}}}{2W_{\mathrm{tot}}} = bB\,\frac{3.1}{24.5} \approx \frac{bB}{7.9} . \]</div>
+        <p>Solving \(\class{mj-td}{\calI^\TD} = \calI^\star\) for \(b\) gives</p>
         <div class="eq">\[ b^\circ \approx \frac{7.9\,\calI^\star}{B} \approx \frac{1{,}630}{B} . \]</div>
         <p>Hence, the best canvas is about 1,630 tokens at batch 1, 100 at batch 16 and 25 at batch 64, and DiffusionGemma's \(b = 256\) is the best canvas around batch 6.</p></details></li>
     <li><p><b>Long context.</b> Give the limit of \(b^\circ\) when the cache dominates the bytes. <br><em>Hint:</em> We have that \(\calI_{\mathrm{attn}} = 4g/(\kappa^c s_{\mathrm{kv}})\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def3">Definition 3</a>). DiffusionGemma's global layers have \(g = 16/2 = 8\) query heads per KV head and cache keys and values separately (\(\kappa^c = 2\)) in BF16 (\(s_{\mathrm{kv}} = 2\)), so that \(\calI_{\mathrm{attn}} = 8\).</p>
       <details class="answer"><summary>Solution</summary>
-<p>At long context, the global cache dominates both the FLOPs and the bytes of a pass: each of its \(bB\) tokens performs \(\calI_{\mathrm{attn}}\) FLOPs per byte of global cache, which the pass reads once. Hence, \(\calI^\TD \to b\,\calI_{\mathrm{attn}}\), so that</p>
+<p>At long context, the global cache dominates both the FLOPs and the bytes of a pass: each of its \(bB\) tokens performs \(\calI_{\mathrm{attn}}\) FLOPs per byte of global cache, which the pass reads once. Hence, \(\class{mj-td}{\calI^\TD} \to b\,\calI_{\mathrm{attn}}\), so that</p>
         <div class="eq">\[ b^\circ \to \frac{\calI^\star}{\calI_{\mathrm{attn}}} = \frac{206}{8} \approx 26, \]</div>
         <p>whatever the batch.</p>
       </details></li>
     <li><p><b>The best gain.</b> Give the best gain \(\Gamma^\star\) at the ridge canvas, and its long-context limit as a function of \(\delta\).</p>
       <details class="answer"><summary>Solution</summary>
         <p>At \(b^\circ\), TD is just compute-bound. Hence, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>,</p>
-        <div class="eq">\[ \Gamma^\star = \frac{\calI^\star}{\omega(b^\circ)\, \min(\calI^\AR, \calI^\star)}, \qquad \omega(b^\circ) = 15 \left( \frac{b^\circ}{256} \right)^{\delta} . \]</div>
-        <p>At long context, \(\calI^\AR \to \calI_{\mathrm{attn}} = 8\) and \(b^\circ \approx 26\), so that</p>
+        <div class="eq">\[ \Gamma^\star = \frac{\calI^\star}{\omega(b^\circ)\, \min(\class{mj-ar}{\calI^\AR}, \calI^\star)}, \qquad \omega(b^\circ) = 15 \left( \frac{b^\circ}{256} \right)^{\delta} . \]</div>
+        <p>At long context, \(\class{mj-ar}{\calI^\AR} \to \calI_{\mathrm{attn}} = 8\) and \(b^\circ \approx 26\), so that</p>
         <div class="eq">\[ \Gamma^\star \to \frac{206}{15 \cdot 8} \left( \frac{256}{26} \right)^{\delta} \approx 1.7 \times 9.8^{\delta}. \]</div>
         <p>A larger \(\delta\) gives a larger gain because \(b^\circ \lt 256\): with \(\omega(256) = 15\) fixed, a larger \(\delta\) means fewer passes below 256.</p>
       </details></li>
@@ -254,7 +254,15 @@ sitemap: false
 
   <h3 id="ex-mla">Exercise 13: multi-head latent attention</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> · Weights and cache <span class="ex-vet">to be vetted</span></p>
-  <p>Multi-head latent attention (MLA, in DeepSeek-V2 and DeepSeek-V3) caches, per layer and token, one latent vector of dimension \(d_c\) and one RoPE key of dimension \(d_R\). At decoding time, the key and value up-projections fold into the query and output projections, so that all \(n_q\) query heads read the same cached vector. We take \(d_c = 512\), \(d_R = 64\), a BF16 cache and the H200 in BF16.</p>
+  <p>GQA caches one key and one value per KV head, so its cache grows with the number of KV heads. Multi-head latent attention (MLA), introduced in DeepSeek-V2 and used in DeepSeek-V3, instead caches, per layer and token \(t\), one latent vector \(c_t = W^{\mathrm{DKV}} h_t\) of dimension \(d_c\), shared by all \(n_q\) query heads, where \(h_t\) is the hidden state of token \(t\). Head \(i\) recovers its key and value with the up-projections \(k_{t,i} = W^{\mathrm{UK}}_i c_t\) and \(v_{t,i} = W^{\mathrm{UV}}_i c_t\). RoPE rotates a key according to its position, so it cannot be folded into \(W^{\mathrm{UK}}_i\); MLA therefore also caches one RoPE key \(k^R_t\) of dimension \(d_R\), shared by all heads, and splits each query into \(q_i\) and \(q^R_i\). At decoding time, the up-projections fold into the query and the output:</p>
+  <div class="eq">\[ s_{t,i} = \bigl((W^{\mathrm{UK}}_i)^\top q_i\bigr)^\top c_t + (q^R_i)^\top k^R_t, \qquad o_i = W^{\mathrm{UV}}_i \sum_t p_{t,i}\, c_t , \]</div>
+  <p>where \(p_{t,i}\) is the softmax of the scores \(s_{t,i}\) over \(t\). Hence, every head scores and averages the same cached row \((c_t, k^R_t)\), and the up-projections are applied once per query, not once per cached token (figure below). We take \(d_c = 512\), \(d_R = 64\), a BF16 cache and the H200 in BF16.</p>
+  <div class="bdr-fig pfig" id="fig-mla">
+    <div class="fig-k">Exercise 13</div>
+    <p class="fig-title">Every query head reads the same cached row</p>
+    <svg viewBox="0 0 460 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MLA at decoding time: every query head reads the same cached row per token" class="pfig-svg" style="max-width:460px"><defs><marker id="pa41" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><rect x="194" y="12" width="52" height="26" rx="4" fill="none" stroke="var(--ink)" stroke-width="1.2"/><text x="220" y="30" text-anchor="middle" style="font-size:13px;fill:var(--ink)">h<tspan baseline-shift="sub" font-size="0.75em">t</tspan></text><text x="256" y="30" style="font-size:12px;fill:var(--bdr-muted)">hidden state of the new token</text><line x1="210" y1="38" x2="210" y2="76" stroke="var(--ink)" stroke-width="1.2" marker-end="url(#pa41)"/><text x="203" y="63" text-anchor="end" style="font-size:12px;fill:var(--ink)">W<tspan baseline-shift="super" font-size="0.75em">DKV</tspan></text><line x1="232" y1="38" x2="332.5" y2="76" stroke="var(--ink)" stroke-width="1.2" marker-end="url(#pa41)"/><text x="340.5" y="58" style="font-size:12px;fill:var(--ink)">W<tspan baseline-shift="super" font-size="0.75em">KR</tspan> and RoPE</text><rect x="120" y="80" width="200" height="24" fill="var(--bdr-int-comp)" fill-opacity="0.85"/><rect x="320" y="80" width="25" height="24" fill="var(--bdr-s4)" fill-opacity="0.85"/><text x="112" y="96.0" text-anchor="end" style="font-size:12px;fill:var(--ink)">t</text><rect x="120" y="110" width="200" height="20" fill="var(--bdr-int-comp)" fill-opacity="0.28"/><rect x="320" y="110" width="25" height="20" fill="var(--bdr-s4)" fill-opacity="0.28"/><text x="112" y="124.0" text-anchor="end" style="font-size:12px;fill:var(--bdr-muted)">t − 1</text><rect x="120" y="134" width="200" height="20" fill="var(--bdr-int-comp)" fill-opacity="0.28"/><rect x="320" y="134" width="25" height="20" fill="var(--bdr-s4)" fill-opacity="0.28"/><text x="112" y="148.0" text-anchor="end" style="font-size:12px;fill:var(--bdr-muted)">t − 2</text><rect x="120" y="172" width="200" height="20" fill="var(--bdr-int-comp)" fill-opacity="0.28"/><rect x="320" y="172" width="25" height="20" fill="var(--bdr-s4)" fill-opacity="0.28"/><text x="112" y="186.0" text-anchor="end" style="font-size:12px;fill:var(--bdr-muted)">1</text><text x="220.0" y="97" text-anchor="middle" style="fill:var(--bdr-bg);font-size:12.5px">c<tspan baseline-shift="sub" font-size="0.75em">t</tspan>, d<tspan baseline-shift="sub" font-size="0.75em">c</tspan> = 512 values</text><text x="332.5" y="97" text-anchor="middle" style="fill:var(--bdr-bg);font-size:12px">k<tspan baseline-shift="super" font-size="0.75em">R</tspan></text><text x="232.5" y="164" text-anchor="middle" style="font-size:13px;fill:var(--bdr-muted)">⋮</text><text x="353" y="97" style="font-size:12px;fill:var(--ink)">d<tspan baseline-shift="sub" font-size="0.75em">R</tspan> = 64</text><rect x="117" y="76" width="231" height="120" rx="3" fill="none" stroke="var(--bdr-muted)" stroke-dasharray="3 3"/><text x="353" y="132" style="font-size:12px;fill:var(--bdr-muted)">cache of one</text><text x="353" y="147" style="font-size:12px;fill:var(--bdr-muted)">layer, one row</text><text x="353" y="162" style="font-size:12px;fill:var(--bdr-muted)">per token</text><line x1="144" y1="238" x2="144" y2="200" stroke="var(--ink)" stroke-width="1.2" marker-end="url(#pa41)"/><rect x="112" y="238" width="64" height="26" rx="4" fill="none" stroke="var(--ink)" stroke-width="1.2"/><text x="144" y="256" text-anchor="middle" style="font-size:12px;fill:var(--ink)">head 1</text><line x1="222" y1="238" x2="222" y2="200" stroke="var(--ink)" stroke-width="1.2" marker-end="url(#pa41)"/><rect x="190" y="238" width="64" height="26" rx="4" fill="none" stroke="var(--ink)" stroke-width="1.2"/><text x="222" y="256" text-anchor="middle" style="font-size:12px;fill:var(--ink)">head 2</text><line x1="322" y1="238" x2="322" y2="200" stroke="var(--ink)" stroke-width="1.2" marker-end="url(#pa41)"/><rect x="290" y="238" width="64" height="26" rx="4" fill="none" stroke="var(--ink)" stroke-width="1.2"/><text x="322" y="256" text-anchor="middle" style="font-size:12px;fill:var(--ink)">head n<tspan baseline-shift="sub" font-size="0.75em">q</tspan></text><text x="273" y="256" text-anchor="middle" style="font-size:13px;fill:var(--bdr-muted)">⋯</text><text x="362" y="216" style="font-size:12px;fill:var(--bdr-muted)">scores and</text><text x="362" y="231" style="font-size:12px;fill:var(--bdr-muted)">weighted sum</text><text x="10" y="290" style="font-size:12px;fill:var(--ink)">head <tspan font-style="italic">i</tspan> folds W<tspan baseline-shift="super" font-size="0.75em">UK</tspan><tspan baseline-shift="sub" font-size="0.75em">i</tspan> into its query and W<tspan baseline-shift="super" font-size="0.75em">UV</tspan><tspan baseline-shift="sub" font-size="0.75em">i</tspan> into its output,</text><text x="10" y="307" style="font-size:12px;fill:var(--ink)">so no per-head key or value is formed or cached</text></svg>
+    <p class="fig-cap">MLA at decoding time, for one layer. A new token \(t\) writes one row of \(d_c + d_R = 576\) values: the latent \(c_t = W^{\mathrm{DKV}} h_t\) and the RoPE key \(k^R_t\). All \(n_q\) query heads score and average the same rows, since the up-projections \(W^{\mathrm{UK}}_i\) and \(W^{\mathrm{UV}}_i\) are folded into the query and the output. Widths are to scale.</p>
+  </div>
   <ol class="exercise">
     <li><p><b>The intensity.</b> Per query and cached token, the scores cost \(2n_q(d_c + d_R)\) FLOPs and the values \(2n_qd_c\), for \(s_{\mathrm{kv}}(d_c + d_R)\) bytes. Give \(\mathcal{I}^{\mathrm{MLA}}_{\mathrm{attn}}\) and compare it with \(\mathcal{I}_{\mathrm{attn}} = 4g/(\kappa^c s_{\mathrm{kv}})\) for GQA (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def3">Definition 3</a>).</p>
       <details class="answer"><summary>Solution</summary>
@@ -268,9 +276,6 @@ sitemap: false
           <li>\(n_q = 128\): \(\mathcal{I}^{\mathrm{MLA}}_{\mathrm{attn}} \approx 242 \gt 206\), so both decoders are compute-bound even at batch 1 and, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>, \(\Gamma \to 1/\omega \approx 0.07\).</li>
         </ul>
         <p>Against 1.72 with GQA, MLA removes the bandwidth bound on which TD's long-context gain rests.</p></details></li>
-    <li><p><b>Capacity.</b> Compare the cache bytes per token of a global layer with those of DiffusionGemma's GQA.</p>
-      <details class="answer"><summary>Solution</summary>
-        <p>GQA stores \(\kappa^c n_{\mathrm{kv}} h\,s_{\mathrm{kv}} = 2 \cdot 2 \cdot 512 \cdot 2 = 4{,}096\) bytes, and MLA \(576 \cdot 2 = 1{,}152\), 3.6 times fewer, which multiplies \(B_{\max}\) at long context by about 3.6 (<a class="xref" href="#ex-memory">Exercise 10</a>).</p></details></li>
   </ol>
 
   <h3 id="ex-hydragen">Exercise 14: shared prefixes</h3>

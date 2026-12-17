@@ -653,7 +653,7 @@ In Questions 2–4, we work with DiffusionGemma on an H200 in the FP8-weight, BF
       <details class="answer"><summary>Solution</summary>
         <p>Let \(a_c = F_c/\pi \ge 0\) and \(b_c = Q_c/\beta \ge 0\). Since \(a_c \le \max(a_c, b_c)\) and \(b_c \le \max(a_c, b_c)\) for every \(c\), summing over \(c\) gives \(\sum_c a_c \le \sum_c \max(a_c, b_c)\) and \(\sum_c b_c \le \sum_c \max(a_c, b_c)\), hence \(T_{\mathrm{one}} \le T_{\mathrm{sum}}\). Conversely, \(\max(a_c, b_c) \le a_c + b_c\) for every \(c\), so</p>
         <div class="eq">\[ T_{\mathrm{sum}} = \sum_c \max(a_c, b_c) \le \sum_c a_c + \sum_c b_c \le 2\,\max\Bigl(\sum_c a_c,\ \sum_c b_c\Bigr) = 2\,T_{\mathrm{one}} . \]</div>
-        <p>Equality \(T_{\mathrm{sum}} = T_{\mathrm{one}}\) holds if and only if either \(a_c \le b_c\) for every \(c\) or \(a_c \ge b_c\) for every \(c\), i.e., all components lie on the same side of the ridge. Equality \(T_{\mathrm{sum}} = 2\,T_{\mathrm{one}}\) holds if and only if \(\sum_c a_c = \sum_c b_c\) and \(\max(a_c,b_c) = a_c+b_c\) for every \(c\), or equivalently, \(a_cb_b=0\). Hence, we have equality if the model is split between pure compute bound and pure memory bound components with equal total times (which is a totally fictional scenario contrary to the first case which happens quite often).</p></details></li>
+        <p>Equality \(T_{\mathrm{sum}} = T_{\mathrm{one}}\) holds if and only if either \(a_c \le b_c\) for every \(c\) or \(a_c \ge b_c\) for every \(c\), i.e., all components lie on the same side of the ridge. Equality \(T_{\mathrm{sum}} = 2\,T_{\mathrm{one}}\) holds if and only if \(\sum_c a_c = \sum_c b_c\) and \(\max(a_c,b_c) = a_c+b_c\) for every \(c\), or equivalently, \(a_c b_c = 0\). Hence, we have equality if the model is split between pure compute bound and pure memory bound components with equal total times (which is a totally fictional scenario contrary to the first case which happens quite often).</p></details></li>
     <li><p><b>Dense weights versus routed experts at short context.</b> At a 1k context (linear layers only), split DiffusionGemma's FP8 weights into non-expert weights (\(W_{\mathrm{ne}} = 1.7\,\text{B}\), all active) and routed experts (\(W_{\mathrm{exp}} = 22.8\,\text{B}\) at \(U = 128\), active \(LkW^{\mathrm{e}} = 1.44\,\text{B}\)). Compute the FP8 intensities of both components for TD as a function of \(B\), find the batch at which each crosses \(\mathcal{I}^\star_{\mathrm{fp8}} = 412\), and evaluate \(\class{mj-td}{T^{\mathrm{TD}}_{\mathrm{sum}}} / \class{mj-td}{T^{\mathrm{TD}}_{\mathrm{one}}}\) at \(B = 1\) and \(B = 8\).</p>
       <details class="answer"><summary>Solution</summary>
 Since we consider linear layers only, we only need to focus on the non-expert layers and the routed experts. 
@@ -664,7 +664,7 @@ Since we consider linear layers only, we only need to focus on the non-expert la
 
 <p>Hence, even at \(B=1\) we are in the compute bound regime. Now for the expert layers we have</p>
 
-<p>\[ I_{\mathrm{exp}}(B) = \frac{2 L k W^{\mathrm{e}} Bb}{W_{\mathrm{exp}}} = \frac{256 \times 1.44}{22.8} \approx 2 \times 0.64 \times 256 B \approx 32 B .\]</p>
+<p>\[ I_{\mathrm{exp}}(B) = \frac{2 L k W^{\mathrm{e}} Bb}{W_{\mathrm{exp}}} = \frac{2 \times 1.44 \times 256 B}{22.8} \approx 2 \times 0.063 \times 256 B \approx 32 B .\]</p>
 
 <p>Hence, for experts, the compute-bound regime is reached at around \(B \approx 13\).</p>
 
@@ -680,7 +680,7 @@ Since we consider linear layers only, we only need to focus on the non-expert la
 
 <p>Third, we compute the compute time of the expert layers</p>
 
-<p>\[\tau^{F}_{\mathrm{exp}}(B) = \frac{512 L k W^{\mathrm{e}} B}{\pi_{\mathrm{fp8}}} = \frac{512\times 1.44\times 10^9 B}{1,979\times 10^{12}} \approx 3500 \times 10^{-6}B \approx 0.35B \mathrm{ms}.\]</p>
+<p>\[\tau^{F}_{\mathrm{exp}}(B) = \frac{512 L k W^{\mathrm{e}} B}{\pi_{\mathrm{fp8}}} = \frac{512\times 1.44\times 10^9 B}{1,979\times 10^{12}} \approx 370 \times 10^{-6}B \approx 0.37B\,\mathrm{ms}.\]</p>
 
 <p>Finally, we compute the memory time of the expert layers</p>
 
@@ -694,7 +694,7 @@ Since we consider linear layers only, we only need to focus on the non-expert la
 
 <p>\[ T_{\mathrm{one}}(B) = \max\bigl(\tau_{\mathrm{ne}}^F + \tau_{\mathrm{exp}}^F,\ \tau_{\mathrm{ne}}^Q + \tau_{\mathrm{exp}}^Q\bigr) \approx \max(0.81B,\ 5.1) \mathrm{ms}.\]</p>
 
-<p>Hence, at \(B=1\) we have that \(\frac{T_{\mathrm{sum}}^{\mathrm{TD}}}{T_{\mathrm{one}}^{\mathrm{TD}}} \approx 1.0\). For \(B=8\), we have that \(\frac{T_{\mathrm{sum}}^{\mathrm{TD}}}{T_{\mathrm{one}}^{\mathrm{TD}}} \approx 1.3\).</p>
+<p>Hence, at \(B=1\) we have that \(\frac{\class{mj-td}{T_{\mathrm{sum}}^{\mathrm{TD}}}}{\class{mj-td}{T_{\mathrm{one}}^{\mathrm{TD}}}} \approx 1.0\). For \(B=8\), we have that \(\frac{\class{mj-td}{T_{\mathrm{sum}}^{\mathrm{TD}}}}{\class{mj-td}{T_{\mathrm{one}}^{\mathrm{TD}}}} \approx 1.3\).</p>
 
 <p>Hence, the effect of switching between the sum and the global maximum is largest, about \(1.5\), at \(B \approx 6\), where the summed compute and memory times meet, and it vanishes once the experts are compute-bound (Question 3). Below \(B \approx 6\), \(T_{\mathrm{one}}\) is memory-bound and constant while \(T_{\mathrm{sum}}\) grows with the compute time of the non-expert layers; above it, \(T_{\mathrm{one}}\) grows faster than \(T_{\mathrm{sum}}\), as the figure below shows.</p>
   <div class="bdr-fig pfig" id="fig-sum-one">
@@ -823,11 +823,15 @@ a_\ell^{\mathrm{exp}} &= (1+3k)d + 6kf_{\mathrm{E}} \\
       <div class="eq">\[ \frac{Q_{\mathrm{act}}}{s_wW(N)} \ge \epsilon N, \qquad \epsilon = \frac{q_{\mathrm{act}}}{s_wW_{\mathrm{tot}}}, \]</div>
       <p>and evaluate \(\epsilon\).</p>
       <details class="answer"><summary>Solution</summary>
-<p>We have that \(U_{E,k}(N) \leq E\) and therefore, we get that</p>
+<p>We have that \(U_{E,k}(N) \leq E\) and therefore \(W(N) \le W_\tot\), so</p>
 
-<p>\[ \frac{Q_\act}{s_w W(N)} \geq \frac{q_\act}{s_w W_\tot} N .\]</p>
+<p>\[ \frac{Q_\act}{s_w W(N)} \geq \frac{q_\act}{s_w W_\tot} N = \varepsilon N .\]</p>
 
-<p>In addition, we have that</p>
+<p>In addition, with \(q_\act \approx 11\,\MB\) from Question 1 (or \(12.0\,\MB\) in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#act-bytes">Remark 2</a>) and \(s_w W_\tot = 24.5\,\mathrm{GB}\) in FP8, we have</p>
+
+<p>\[ \varepsilon = \frac{q_\act}{s_w W_\tot} \approx \frac{11\,\MB}{24.5\,\mathrm{GB}} \approx 4.5 \times 10^{-4} \]</p>
+
+<p>(or \(4.9 \times 10^{-4}\) with \(12.0\,\MB\)). Hence, at \(B = 1\) for TD (\(N = 256\)), activations already amount to at least \(\varepsilon N \approx 12\%\) of the full model's FP8 weights, and exceed the weights once \(N \gtrsim 1/\varepsilon \approx 2{,}200\) (\(B \approx 9\) for TD).</p>
 
         </details></li>
     <li><p><b>The time with activations.</b> In <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a>, take the linear layers as one component, add the activation term of \(\bar\tau_{\mathrm{out}}\) and leave out launches. A pass then takes</p>
