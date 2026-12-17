@@ -382,6 +382,8 @@
 
 <p>The target is an AR model with DiffusionGemma's architecture on the H200 in BF16, under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</p>
 
+<p>We would also like to emphasize that there has been tremendous work on SD and that this exercise is merely an introduction to it. Techniques such as tree drafting, architecture improvements, block size balancing, etc., are not covered here.</p>
+
 
   <ol class="exercise">
     <li>
@@ -480,7 +482,7 @@
 <p>Hence, \(B_\times^\SD \approx \frac{1,600}{2} \approx 800\).</p>
   <div class="bdr-fig pfig" id="fig-sd-td">
     <div class="fig-k">Exercise 11, Question 2</div>
-    <p class="fig-title">For DiffusionGemma and DFlash2, TD leads below about 30 sequences and SD above.</p>
+    <p class="fig-title">Comparing DiffusionGemma and DFlash2</p>
     <div class="fig-controls" style="display:grid;grid-template-columns:1fr 1fr">
 <label><span>TD canvas size <i>b</i> <output data-sdtd="b-out">256</output></span><input type="range" min="0" max="6" step="1" value="4" data-sdtd="b" data-values="16,32,64,128,256,512,1024" aria-label="TD canvas size b"></label><label><span>TD denoising steps <i>S</i> <output data-sdtd="S-out">14</output></span><input type="range" min="1" max="64" step="1" value="14" data-sdtd="S" aria-label="TD denoising steps S"></label><label><span>SD block size <i>b</i><sub>SD</sub> <output data-sdtd="bsd-out">8</output></span><input type="range" min="2" max="16" step="1" value="8" data-sdtd="bsd" aria-label="SD block size"></label><label><span>SD acceptance length <i>n</i><sub>SD</sub> <output data-sdtd="nsd-out">4.8</output></span><input type="range" min="1" max="8" step="0.1" value="4.8" data-sdtd="nsd" aria-label="SD acceptance length"></label><div style="grid-column:1/-1"><button type="button" class="fig-btn" data-sdtd="reset">Reset to DiffusionGemma and DFlash2</button></div>
 </div>
@@ -492,9 +494,23 @@
     <li>
 <p><b>Long context and the drafter.</b> Give the long-context limit of \(\Gamma_{\mathrm{SD}}\) for DFlash2. For which \(r\) does SD beat TD at long context? Which \(\omega\) would TD need to win?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>On the global layers, \(b_{\mathrm{SD}}\mathcal{I}_{\mathrm{attn}} = 64 \lt 206\), so a verification stays memory-bound and reads the cache once, as an AR step does, whereas TD is compute-bound (\(b\,\mathcal{I}_{\mathrm{attn}} = 2{,}048\)). Hence, by Question 1 and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>,</p>
-        <div class="eq">\[ \Gamma_{\mathrm{SD}} \to \frac{n_{\mathrm{SD}}}{1 + r} \approx \frac{4.8}{1.3} \approx 3.7, \qquad \class{mj-td}{\Gamma_{\mathrm{TD}}} \to \frac{\mathcal{I}^\star}{\omega\,\mathcal{I}_{\mathrm{attn}}} \approx 1.72 . \]</div>
-        <p>SD beats TD when \(r \lt n_{\mathrm{SD}}/1.72 - 1 \approx 1.8\), that is, even with a drafter that caches as much as the target. TD wins at long context only if \(\omega \lt \mathcal{I}^\star/(3.7\,\mathcal{I}_{\mathrm{attn}}) \approx 7\), i.e., with at most six denoising steps per canvas for DiffusionGemma, whose denoising and commit passes cost the same (\(\omega = S + 1\)).</p></details>
+<p>At long context, we have that the arithmetic intensity can be approximated by the one of the attention as the model can be approximated by its attention component.</p>
+
+<p>Hence, we have that for \(X \in \{\SD, \TD\}\) we have</p>
+
+<p>\[\calI_\attn^X = b_X\calI_\attn^\AR = b_X \frac{4 g }{\kappa^c s_{\mathrm{kv}}} = 8 b_X  .\]</p>
+
+<p>Recall that we have that \(\calI^\star = 206\) and therefore, we have that \(\SD\) is memory bound since \(8b_\SD \leq 206\) while TD is compute bound.</p>
+
+<p>Since, SD is memory bound the throughput gain is given by</p>
+
+<p>\[ \Gamma_\SD = \frac{n_\SD}{1+r} \approx \frac{4.8}{1.3} \approx 3.7 .\]</p>
+
+<p>However, TD is compute bound and we get that</p>
+
+<p>\[ \Gamma_\TD = \frac{\calI^\star}{\omega \calI^\AR} \approx \frac{206}{15 \times 8} \approx 1.7. \]</p>
+
+</details>
 </li>
   </ol>
 
