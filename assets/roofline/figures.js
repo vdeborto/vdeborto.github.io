@@ -1045,6 +1045,22 @@
     });
   }
 
+  // Exercise 12: canvas.js draws the best-gain map from the grid in data-grid; redraw when delta moves.
+  function figCanvasGain(root) {
+    const q = (k) => root.querySelector(`[data-cv="${k}"]`);
+    const svgEl = q('svg'), inD = q('delta'), out = q('delta-out');
+    if (!svgEl || !inD || !window.canvasDraw) return;
+    const g = JSON.parse(svgEl.dataset.grid);
+    function draw() {
+      const d = +inD.value;
+      if (out) out.textContent = d.toFixed(2);
+      svgEl.innerHTML = window.canvasDraw.canvasGainDraw(g, d).body;
+    }
+    inD.addEventListener('input', draw);
+    const reset = q('reset');
+    if (reset) reset.addEventListener('click', () => { inD.value = inD.defaultValue; draw(); });
+  }
+
   // ---------------------------------------------------------------- mount
   const FIGS = {
     reuse: figReuse, roofline: figRoofline, context: figContext, accel: figAccel,
@@ -1057,6 +1073,8 @@
   if (hwb) { try { figHwBound(hwb); } catch (e) { console.error(e); } }
   const sdtd = document.getElementById('fig-sd-td');
   if (sdtd) { try { figSdTd(sdtd); } catch (e) { console.error(e); } }
+  const cvg = document.getElementById('fig-canvas-gain');
+  if (cvg) { try { figCanvasGain(cvg); } catch (e) { console.error(e); } }
   const redraw = () => rerenders.forEach((f) => f());
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
   new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

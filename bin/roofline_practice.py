@@ -1154,6 +1154,60 @@ def fig_sd_td():
                       extra=f' data-sdtd="svg" data-model="{json.dumps(SDTD).replace(chr(34), "&quot;")}"'))
 
 
+
+CANVAS_DELTA0 = 0.5  # the exponent the page opens with
+
+
+def canvas_node(expr):
+    """Evaluate a JS expression under node with the book's cost model (the BDModel part of note.js) and canvas.js
+    loaded; `cv` is canvas.js, `g` the grid. Returns the parsed JSON."""
+    note, cvjs = ROOT / "assets/roofline/note.js", ROOT / "assets/roofline/canvas.js"
+    code = (f"const fs = require('fs'), vm = require('vm'); const src = fs.readFileSync({json.dumps(str(note))}, 'utf8');"
+            "const end = \"})(typeof window !== 'undefined' ? window : globalThis);\";"
+            "vm.runInThisContext(src.slice(0, src.indexOf(end) + end.length));"
+            f"const cv = require({json.dumps(str(cvjs))}); const g = cv.canvasGrid(globalThis.BDModel);"
+            f"process.stdout.write(JSON.stringify({expr}));")
+    return json.loads(subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True).stdout)
+
+
+def canvas_data():
+    """The grid of Exercise 12, both static drawings and the numbers the text quotes, checked."""
+    d = canvas_node("{g, ridge: cv.canvasRidgeDraw(g), gain: cv.canvasGainDraw(g, %s), "
+                    "pts: g.pts.map((p) => [p[0], p[1], p[2], cv.gainOf(p.slice(2), 0), cv.gainOf(p.slice(2), 0.5)]), "
+                    "range: [0, 0.25, 0.5, 0.75].map((x) => cv.canvasGainDraw(g, x).stats)}" % CANVAS_DELTA0)
+    pts = {(B, C): (b, g0, g5) for B, C, b, g0, g5 in d["pts"]}
+    # the values Exercise 12 quotes (full model of Figure 37, H200, BF16)
+    assert 1090 < pts[1, 1024][0] < 1150 and 75 < pts[16, 1024][0] < 80 and 22 < pts[64, 1024][0] < 24.5, pts
+    assert 41 < pts[16, 131072][0] < 43 and 37 < pts[8, 524288][0] < 39 and 130 < pts[1, 524288][0] < 140, pts
+    assert 4.7 < pts[64, 1024][2] < 4.9 and 1.4 < pts[64, 1024][1] < 1.5, pts
+    fits = {(p[0], p[1]): p[6] for p in d["g"]["pts"]}
+    assert fits[16, 131072] and fits[8, 524288], "the long-context dots must lie where TD fits in HBM"
+    # Question 3: where TD fits, the smallest b° is about 31 at 128k and 39 at 1M; the limit I*/I_attn = 26 lies out of HBM
+    cs = d["g"]["cells"]
+    lo = lambda cmin: min(c[0] for j in range(44) for c in cs[j * 40:(j + 1) * 40] if c[4] and 2 ** (9 + 11 * (j + 0.5) / 44) >= cmin)
+    assert 30 < lo(131072) < 35 and 36 < lo(786432) < 41, (lo(131072), lo(786432))
+    assert d["range"][2]["lo"] > 1 and d["range"][1]["lo"] < 1, d["range"]
+    return d
+
+
+def fig_canvas_ridge(d):
+    r = d["ridge"]
+    return svg(r["width"], r["height"], "Heat map of the ridge canvas over batch and context", r["body"])
+
+
+def fig_canvas_gain(d):
+    """Exercise 12: Gamma* at the ridge canvas, with a slider for the exponent delta; canvas.js draws it
+    from the grid embedded in data-grid (figures.js redraws it when the slider moves)."""
+    r = d["gain"]
+    v = CANVAS_DELTA0
+    ctl = ('<div class="fig-controls">'
+           f'<label><span>exponent <i>δ</i> of \\(\\omega(b) = 15\\,(b/256)^\\delta\\) <output data-cv="delta-out">{v:.2f}</output></span>'
+           f'<input type="range" min="0" max="0.9" step="0.05" value="{v}" data-cv="delta" aria-label="exponent delta"></label>'
+           '<button type="button" class="fig-btn" data-cv="reset">Reset to δ = 0.5</button></div>')
+    grid = json.dumps(d["g"], separators=(",", ":")).replace(chr(34), "&quot;")
+    return ctl + svg(r["width"], r["height"], "Heat map of the best gain over batch and context", r["body"],
+                     extra=f' data-cv="svg" data-grid="{grid}"')
+
 def fig_label_shares():
     """Share of kernel time by attribution path, averaged over all full-batch points (campaign 4:
     27 AR points / 81 runs and 25 TD points / 75 runs, H200, vLLM 0.28, FP8)."""
@@ -2319,6 +2373,7 @@ def blocks():
     for k, r in d["gains"].items():
         r.update(comp["gains"].get(k, {}))
     sc_pred = gain_scale(d, ["pred", "measured"])
+    cvd = canvas_data()  # Exercise 12
     sc_ratio = max(abs(math.log(r["pred_ratio"])) for r in d["gains"].values() if "pred_ratio" in r)
     sc_dev = max(abs(math.log(r["measured"] / r["roof"])) for r in d["gains"].values())
     dev = heat(d, lambda r: r["measured"] / r["roof"], "(e) measured / bound (c)", sc_dev,
@@ -2378,6 +2433,10 @@ def blocks():
                        ""),
         "sd_td": fig("fig-sd-td", "Exercise 11, Question 2", "Comparing DiffusionGemma and DFlash2", "", fig_sd_td(),
                      "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint: \\(W(N)\\) for every pass, \\(\\mathcal{I}^{\\mathrm{AR}} \\approx B/8\\) at large batch."),
+        "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch and the context grow", "", fig_canvas_ridge(cvd),
+                            "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). Hatched cells do not fit TD's weights. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas size, see Question 5."),
+        "canvas_gain": fig("fig-canvas-gain", "Exercise 12", "The larger \\(\\delta\\), the larger the gains.", "", fig_canvas_gain(cvd),
+                           "Roofline bound \\(\\Gamma^\\star\\) at the ridge canvas of the previous figure, with \\(\\omega(b^\\circ) = 15\\,(b^\\circ/256)^\\delta\\), at least 1, in the accounting of Figure 37."),
         "act_ratio": fig("fig-act-ratio", "Figure 43", "Activation traffic hurts TD more than AR. Fusion can salvage most of it.", "", fig_act_ratio(),
                          ""),
         "hw_bound": fig("fig-hw-bound", "Figure 44", "Below the break-even ridge, TD loses at every batch.", "", fig_hw_bound(),
