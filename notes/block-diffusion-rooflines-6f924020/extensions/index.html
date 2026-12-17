@@ -25,7 +25,7 @@ sitemap: false
 <section class="bdr-col" id="extensions">
   <p class="chapter-intro">These exercises apply the rooflines of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Parts 1</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">5</a> to serving: memory capacity, other decoders and architectures, shared prefixes and several GPUs. As in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/">Part 8</a>, the numbers come from <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#table-3">Table 3</a>, and the answers aim at the leading order.</p>
   <div class="ex-vet-banner" id="ex-unvetted-ext">
-    <p><b>Draft exercises (<a class="xref" href="#ex-speculative">Exercises 11</a>–<a class="xref" href="#ex-parallelism">15</a>) — to be vetted.</b> <a class="xref" href="#ex-memory">Exercise 10</a> is vetted; the others are draft additions pending review.</p>
+    <p><b>Draft exercises (<a class="xref" href="#ex-speculative">Exercises 11</a>–<a class="xref" href="#ex-parallelism">14</a>) — to be vetted.</b> <a class="xref" href="#ex-memory">Exercise 10</a> is vetted; the others are draft additions pending review.</p>
   </div>
 
   <h3 id="ex-memory">Exercise 10: memory capacity</h3>
@@ -95,7 +95,7 @@ sitemap: false
         <div class="eq">\[ \omega_{\SD} = \frac{(1+r)\,b_{\SD}}{n_{\SD}} . \]</div>
         <p>A round is thus a TD canvas of \(b_{\SD}\) positions with a single denoising pass of relative cost \(r\) (the draft), which commits \(n_{\SD}\) of its \(b_{\SD}\) positions instead of all of them.</p>
 
-<p>Interestingly, the waste factor for TD is given by \(w_\TD = Sr+1\), assume the same ratio for the drafter and the TD head. Hence, the equivalent number of steps for a TD with the same canvas is given by</p>
+<p>Interestingly, the waste factor for TD is given by \(\omega_\TD = Sr+1\), assume the same ratio for the drafter and the TD head. Hence, the equivalent number of steps for a TD with the same canvas is given by</p>
 
 <p>\[ S = \frac{1}{r}\left[ \frac{(1+r)b_\SD}{n_\SD} - 1\right] .\]</p>
 
@@ -115,11 +115,11 @@ sitemap: false
 
 <p>We are at 1k context so we can assume that the memory transfer is mostly through the linear layers and we have</p>
 
-<p>\[ Q^\TD \approx W^{\mathrm{ne}} + LW^\mathrm{e}E . \]</p>
+<p>\[ Q^\TD \approx W_{\mathrm{ne}} + LW^\mathrm{e}E . \]</p>
 
 <p>In addition, we have that</p>
 
-<p>\[ Q^\SD \approx W^{\mathrm{ne}} + LW^\mathrm{e}U_{E,k}(b_\SD) . \]</p>
+<p>\[ Q^\SD \approx W_{\mathrm{ne}} + LW^\mathrm{e}U_{E,k}(b_\SD) . \]</p>
 
 <p>Now, recall that</p>
 
@@ -131,7 +131,7 @@ sitemap: false
 
 <p>Therefore, using that \(0.4 \times 128 \approx 51\), we get that</p>
 
-<p>\[ Q^\SD \approx W^{\mathrm{ne}} + 51 \times LW^\mathrm{e} . \]</p>
+<p>\[ Q^\SD \approx W_{\mathrm{ne}} + 51 \times LW^\mathrm{e} . \]</p>
 
 <p>Hence, we have that</p>
 
@@ -157,15 +157,15 @@ sitemap: false
 
 <p>Denoting \(X \in \{\SD, \TD\}\), we have that to solve for \(B\)</p>
 
-<p>\[ 1 = \frac{\calI^\star}{w_X \calI^\AR} \approx \frac{1,600}{w_X B_\times^X} . \]</p>
+<p>\[ 1 = \frac{\calI^\star}{\omega_X \calI^\AR} \approx \frac{1,600}{\omega_X B_\times^X} . \]</p>
 
 <p>Hence, we have to solve for</p>
 
-<p>\[ B_\times^X = \frac{1,600}{w_X} . \]</p>
+<p>\[ B_\times^X = \frac{1,600}{\omega_X} . \]</p>
 
-<p>For TD, we have \(w_\TD = 15 \) and hence \(B_\times^\TD \approx 110\). For SD, we have</p>
+<p>For TD, we have \(\omega_\TD = 15 \) and hence \(B_\times^\TD \approx 110\). For SD, we have</p>
 
-<p>\[ w_\SD = \frac{(1+r) b_\SD}{n_\SD} = \frac{(1+0.3) \times 8}{4.8} \approx \frac{9}{4.8} \approx 2 . \]</p>
+<p>\[ \omega_\SD = \frac{(1+r) b_\SD}{n_\SD} = \frac{(1+0.3) \times 8}{4.8} \approx \frac{9}{4.8} \approx 2 . \]</p>
 
 <p>Hence, \(B_\times^\SD \approx \frac{1,600}{2} \approx 800\).</p>
   <div class="bdr-fig pfig" id="fig-sd-td">
@@ -175,7 +175,7 @@ sitemap: false
     <p class="fig-cap"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a> at a 1k context on an H200 in BF16, with the weights only, as in the hint: \(W(N)\) for every pass, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx B/8\) at large batch.</p>
   </div>
 </details></li>
-    <li><p><b>Long context and the drafter.</b> Give the long-context limit of \(\Gamma_{\mathrm{SD}}\) for DFlash2. For which \(r\) does SD beat TD at long context? Which \(\omega\) would TD need to win?</p>
+    <li><p><b>Long context and the drafter.</b> Give the long-context limit of \(\Gamma_{\mathrm{SD}}\) for DFlash2. Compare with  (\Gamma_{\mathrm{TD}}\).</p>
       <details class="answer"><summary>Solution</summary>
 <p>At long context, we have that the arithmetic intensity can be approximated by the one of the attention as the model can be approximated by its attention component.</p>
 
@@ -196,24 +196,7 @@ sitemap: false
 </details></li>
   </ol>
 
-  <h3 id="ex-res">Exercise 12: rolling entropy sampling</h3>
-  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a> · Setup and the gain <span class="ex-vet">to be vetted</span></p>
-  <p>Block diffusion denoises a canvas of \(b = 256\) tokens until the whole block has converged, then commits it in a separate pass. The Rolling Entropy Sampler (RES, <a href="https://arxiv.org/abs/2611.29066">Pynadath et al., 2026</a>) commits any converged prefix of \(\ell \ge 32\) tokens, slides the window of 256 tokens forward, and encodes the prefix in the pass that denoises the rest, with a mask causal on the prefix and bidirectional after it. On DiffusionGemma, it raises the TPF averaged over seven benchmarks from 19.3 to 25.5.</p>
-  <ol class="exercise">
-    <li><p><b>A separate commit pass.</b> A sampler commits \(\ell = 32\) tokens at \(\mathrm{TPF}_0 = 25.5\), but encodes them in a pass of their own. What is its TPF? Why does a pass of 32 tokens cost almost as much as a full one at small batch?</p>
-      <details class="answer"><summary>Solution</summary>
-        <p>The \(\ell\) tokens take \(\ell/\mathrm{TPF}_0\) denoising passes and one commit pass, so</p>
-        <div class="eq">\[ \mathrm{TPF}_{\mathrm{sep}} = \frac{\mathrm{TPF}_0}{1 + \mathrm{TPF}_0/\ell} \approx 14.2, \]</div>
-        <p>below the 19.3 of the block sampler. At small batch, a pass of 32 tokens is memory-bound and touches 112 of the 128 experts per layer, i.e., reads 21.6B of the 24.5B weights. Hence, rolling commitment pays only because RES merges the commit into a denoising pass.</p></details></li>
-    <li><p><b>RES in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>.</b> How do \(\Gamma\), the parity batch and the long-context limit change when the TPF goes from 19.3 to 25.5?</p>
-      <details class="answer"><summary>Solution</summary>
-        <p>Every pass keeps its 256 positions, so the FLOPs, the bytes, the intensities and \(\Pi\) do not change, and only \(\omega = b/\mathrm{TPF}\) does. Hence, \(\Gamma\) is multiplied by \(25.5/19.3 \approx 1.32\) in every regime of Corollaries 1 and 3, and so is \(B_\times \approx 8\mathcal{I}^\star/\omega\): the parity batch goes from 124 to 164 and the long-context limit from 1.94 to 2.56. Against \(S = 14\) (TPF 17.1), the factor is 1.49.</p></details></li>
-    <li><p><b>A smaller block instead.</b> Why not commit every 32 tokens with \(b = 32\)?</p>
-      <details class="answer"><summary>Solution</summary>
-        <p>According to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#exercise">Exercise 3</a>, \(b = 32\) divides the TPF by 8 but leaves \(\Pi(1) \approx 8\), so \(\Gamma(1) \approx 0.25\), and TD reaches the ridge at \(B \approx 41\) instead of 6. RES commits as often, while every pass keeps the intensity of a canvas of 256 tokens.</p></details></li>
-  </ol>
-
-  <h3 id="ex-mla">Exercise 13: multi-head latent attention</h3>
+  <h3 id="ex-mla">Exercise 12: multi-head latent attention</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> · Weights and cache <span class="ex-vet">to be vetted</span></p>
   <p>Multi-head latent attention (MLA, in DeepSeek-V2 and DeepSeek-V3) caches, per layer and token, one latent vector of dimension \(d_c\) and one RoPE key of dimension \(d_R\). At decoding time, the key and value up-projections fold into the query and output projections, so that all \(n_q\) query heads read the same cached vector. We take \(d_c = 512\), \(d_R = 64\), a BF16 cache and the H200 in BF16.</p>
   <ol class="exercise">
@@ -234,7 +217,7 @@ sitemap: false
         <p>GQA stores \(\kappa^c n_{\mathrm{kv}} h\,s_{\mathrm{kv}} = 2 \cdot 2 \cdot 512 \cdot 2 = 4{,}096\) bytes, and MLA \(576 \cdot 2 = 1{,}152\), 3.6 times fewer, which multiplies \(B_{\max}\) at long context by about 3.6 (<a class="xref" href="#ex-memory">Exercise 10</a>).</p></details></li>
   </ol>
 
-  <h3 id="ex-hydragen">Exercise 14: shared prefixes</h3>
+  <h3 id="ex-hydragen">Exercise 13: shared prefixes</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> · Weights and cache <span class="ex-vet">to be vetted</span></p>
   <p>In agentic serving, the \(B\) sequences of a batch often share a prefix of \(C_{\mathrm{sys}}\) tokens, followed by private suffixes of \(C_{\mathrm{priv}}\) tokens. <a href="https://arxiv.org/abs/2402.05099">Hydragen</a> (Juravsky et al., 2024) splits exact attention into a prefix and a suffix part, merged through their log-sum-exp, and batches the \(B\) queries over the prefix, whose cache is then read once per batch. We take DiffusionGemma on the H200 in BF16 with \(C_{\mathrm{priv}} = 4\text{k}\), so that \(C = C_{\mathrm{sys}} + C_{\mathrm{priv}} \ge w\) and the window cache of each sequence holds its own tokens. Without sharing, \(\Gamma \to \Gamma_\infty = \mathcal{I}^\star/(\omega\,\mathcal{I}_{\mathrm{attn}}) \approx 1.72\) as \(C \to \infty\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>).</p>
   <ol class="exercise">
@@ -254,7 +237,7 @@ sitemap: false
         <p>An unshared sequence caches \(0.2 + 0.74 = 0.94\,\text{GB}\), so \(B_{\max} = 81\). With sharing, the prefix takes 0.66 GB once and each sequence \(0.2 + 0.08 = 0.28\,\text{GB}\), so \(B_{\max} = \lfloor (77 - 0.66)/0.28 \rfloor = 272\), 3.4 times more. Sharing thus lets AR run 272 sequences, far beyond \(B_\times \approx 80\) (Question 2), so AR wins at full load.</p></details></li>
   </ol>
 
-  <h3 id="ex-parallelism">Exercise 15: serving on several GPUs</h3>
+  <h3 id="ex-parallelism">Exercise 14: serving on several GPUs</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Part 5</a> · The complete roofline <span class="ex-vet">to be vetted</span></p>
   <p>We serve DiffusionGemma in BF16, at short context unless stated otherwise, on \(P \in \{2, 4, 8\}\) H200 GPUs of one node, with a total batch \(B_{\mathrm{tot}}\). NVLink gives each GPU \(\beta_{\mathrm{NV}} = 450\,\text{GB/s}\), with a latency \(t_{\mathrm{NV}} \approx 7\,\mu\text{s}\) per collective; InfiniBand gives about 50 GB/s per GPU between nodes.</p>
   <ol class="exercise">
