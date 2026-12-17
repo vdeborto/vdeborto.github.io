@@ -733,6 +733,77 @@
     });
   }
 
+  function paretoChart(el, series, opts) {
+    if (!el || !el.isConnected) return;
+    const W = 520, H = 280, m = { l: 56, r: 18, t: 24, b: 36 };
+    const niceMax = (v) => {
+      const p = 10 ** Math.floor(Math.log10(Math.max(v, 1)));
+      for (const k of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (k * p >= v * 1.06) return k * p;
+      return 10 * p;
+    };
+    const maxX = niceMax(Math.max(...series.flatMap((se) => se.points.map((p) => p.x))));
+    const maxY = niceMax(Math.max(...series.flatMap((se) => se.points.map((p) => p.y))));
+    const X = (x) => m.l + (x / maxX) * (W - m.l - m.r);
+    const Y = (y) => H - m.b - (y / maxY) * (H - m.t - m.b);
+    const grid = css('--rule'), muted = css('--bdr-muted'), surface = css('--bdr-surface');
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${opts.aria}">`;
+    if (opts.yLabel) s += `<text class="lbl" x="4" y="12">${opts.yLabel}</text>`;
+    for (let i = 0; i <= 4; i++) {
+      const yv = (maxY / 4) * i, y = Y(yv);
+      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${grid}" stroke-width="1"/>`;
+      s += `<text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${opts.yFmt(yv)}</text>`;
+    }
+    for (let i = 0; i <= 4; i++) {
+      const xv = (maxX / 4) * i, x = X(xv);
+      s += `<line x1="${x}" x2="${x}" y1="${H - m.b}" y2="${H - m.b + 4}" stroke="${muted}" stroke-width="1"/>`;
+      s += `<text x="${x}" y="${H - m.b + 16}" text-anchor="middle">${opts.xFmt(xv)}</text>`;
+    }
+    s += `<text class="lbl" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">${opts.xLabel || 'interactivity, tokens per second per user'}</text>`;
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="${muted}" stroke-width="1"/>`;
+    if (opts.refX && opts.refX <= maxX) {
+      const rx = X(opts.refX);
+      s += `<line x1="${rx}" x2="${rx}" y1="${m.t}" y2="${H - m.b}" stroke="${css('--bdr-ar')}" stroke-width="1" stroke-dasharray="4 3" opacity="0.65"/>`;
+    }
+    const hits = [];
+    for (let si = 0; si < series.length; si++) {
+      const se = series[si], col = css(se.color);
+      for (let i = 0; i < se.points.length - 1; i++) {
+        const a = se.points[i], b = se.points[i + 1], oom = a.oom || b.oom;
+        s += `<line x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(b.x)}" y2="${Y(b.y)}" stroke="${col}" stroke-width="2" ${oom ? 'stroke-dasharray="4 3" opacity="0.45"' : ''}/>`;
+      }
+      se.points.forEach((p, i) => {
+        const cx = X(p.x), cy = Y(p.y);
+        s += `<circle cx="${cx}" cy="${cy}" r="4" fill="${p.oom ? surface : col}" stroke="${p.oom ? col : surface}" stroke-width="2"/>`;
+        hits.push({ si, i, cx, cy, col });
+      });
+    }
+    s += `<circle class="hi" cx="0" cy="0" r="6" fill="none" stroke="${muted}" stroke-width="1.5" visibility="hidden"/>`;
+    s += `<rect class="hit" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/>`;
+    s += '</svg><div class="tip" hidden></div>';
+    el.innerHTML = s;
+    const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), hi = el.querySelector('.hi'), hit = el.querySelector('.hit');
+    const show = (ev) => {
+      const box = svg.getBoundingClientRect();
+      const mx = ((ev.clientX - box.left) / box.width) * W;
+      const my = ((ev.clientY - box.top) / box.height) * H;
+      let best = null, bestD = Infinity;
+      for (const h of hits) {
+        const d = (h.cx - mx) ** 2 + (h.cy - my) ** 2;
+        if (d < bestD) { bestD = d; best = h; }
+      }
+      if (!best || bestD > 36 ** 2) { tip.hidden = true; hi.setAttribute('visibility', 'hidden'); return; }
+      hi.setAttribute('cx', best.cx); hi.setAttribute('cy', best.cy); hi.setAttribute('stroke', best.col); hi.setAttribute('visibility', 'visible');
+      tip.innerHTML = opts.tip(best.si, best.i);
+      tip.hidden = false;
+      const ebox = el.getBoundingClientRect(), px = ev.clientX - ebox.left, py = ev.clientY - ebox.top;
+      tip.style.left = `${Math.min(Math.max(4, px + 12), ebox.width - tip.offsetWidth - 4)}px`;
+      tip.style.top = `${Math.max(0, py - tip.offsetHeight - 8)}px`;
+    };
+    hit.addEventListener('pointermove', show);
+    hit.addEventListener('pointerdown', show);
+    hit.addEventListener('mouseleave', () => { tip.hidden = true; hi.setAttribute('visibility', 'hidden'); });
+  }
+
 
   // ---------------------------------------------------------------- helpers for Proposition-1 quantities (no vocabulary)
   function bare(st, m) {
@@ -1066,14 +1137,24 @@
     }
     const pts = Bs.map((B) => {
       const e = M.steady(m, { ...w, B }, o, hw, C);
-      return { B, ar: B / e.ar.t, td: (B * w.b) / e.canvas, gain: e.gain, oomA: needAR(B, C) > hw.mem, oomT: needTD(B, C) > hw.mem };
+      const ar = B / e.ar.t, td = (B * w.b) / e.canvas;
+      return { B, ar, td, arV: ar / B, tdV: td / B, gain: e.gain, oomA: needAR(B, C) > hw.mem, oomT: needTD(B, C) > hw.mem };
     });
-    const thrFmt = (v) => (v >= 1000 ? `${v / 1000}k` : `${v}`);
+    const thrFmt = (v) => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : `${Math.round(v)}`);
     lineChart($('ch-thr'), [
       { color: '--bdr-ar', label: '', points: pts.map((p) => ({ x: p.B, y: p.ar, oom: p.oomA })) },
       { color: '--bdr-td', label: '', points: pts.map((p) => ({ x: p.B, y: p.td, oom: p.oomT })) },
     ], { aria: 'Decode throughput of AR and TD against batch size', yFmt: thrFmt, yLabel: 'decode throughput, tokens per second',
       tip: (i) => `<b>batch ${pts[i].B}</b><br><span class="swatch" style="background:var(--bdr-td)"></span>TD ${comma(pts[i].td)} tok/s${pts[i].oomT ? ' <span class="oom">over memory</span>' : ''}<br><span class="swatch" style="background:var(--bdr-ar)"></span>AR ${comma(pts[i].ar)} tok/s${pts[i].oomA ? ' <span class="oom">over memory</span>' : ''}<br>TD / AR = ${pts[i].gain.toFixed(2)}×` });
+    paretoChart($('ch-pareto'), [
+      { color: '--bdr-ar', points: pts.map((p) => ({ x: p.arV, y: p.ar, oom: p.oomA })) },
+      { color: '--bdr-td', points: pts.map((p) => ({ x: p.tdV, y: p.td, oom: p.oomT })) },
+    ], { aria: 'Throughput versus interactivity Pareto frontier for AR and TD', xFmt: thrFmt, yFmt: thrFmt,
+      xLabel: 'interactivity, tokens per second per user', yLabel: 'decode throughput, tokens per second', refX: pts[0].arV,
+      tip: (si, i) => {
+        const p = pts[i], isTd = si === 1, v = isTd ? p.tdV : p.arV, t = isTd ? p.td : p.ar, oom = isTd ? p.oomT : p.oomA;
+        return `<b>${isTd ? 'TD' : 'AR'} · batch ${p.B}</b>${oom ? ' <span class="oom">over memory</span>' : ''}<br><span class="swatch" style="background:var(${isTd ? '--bdr-td' : '--bdr-ar'})"></span>${comma(v)} tok/s/user · ${comma(t)} tok/s<br>same-batch TD / AR = ${p.gain.toFixed(2)}×`;
+      } });
 
     if (withMaps) {
       regimeMap($('map-calc'), $('map-calc-legend'), { ...st, best: true });
@@ -1258,10 +1339,23 @@
     document.querySelectorAll('#c-mspecs input:not([id^="s-"])').forEach((el) => el.addEventListener('input', () => { $('c-model').value = 'custom'; }));
     for (const id of HW_FIELDS) $(id).addEventListener('input', () => { $('c-hw').value = 'custom'; });
     // The context slider moves in quarter octaves; the hidden c-C holds the token count, for links and the model.
-    const showC = () => { $('c-Cv').textContent = `${comma(+$('c-C').value)} tokens`; };
-    $('c-Cr').value = Math.log2(Math.max(1, +$('c-C').value || 8192));
+    const showC = () => {
+      const txt = `${comma(+$('c-C').value)} tokens`;
+      $('c-Cv').textContent = txt;
+      if ($('c-Cv-p')) $('c-Cv-p').textContent = txt;
+    };
+    const syncSliderC = (val) => {
+      $('c-Cr').value = val;
+      if ($('c-Cr-p')) $('c-Cr-p').value = val;
+      $('c-C').value = Math.round(2 ** +val);
+      showC();
+    };
+    const initLogC = Math.log2(Math.max(1, +$('c-C').value || 8192));
+    $('c-Cr').value = initLogC;
+    if ($('c-Cr-p')) $('c-Cr-p').value = initLogC;
     showC();
-    $('c-Cr').addEventListener('input', () => { $('c-C').value = Math.round(2 ** +$('c-Cr').value); showC(); });
+    $('c-Cr').addEventListener('input', () => syncSliderC($('c-Cr').value));
+    if ($('c-Cr-p')) $('c-Cr-p').addEventListener('input', () => syncSliderC($('c-Cr-p').value));
     document.querySelectorAll('.calc input, .calc select').forEach((el) => { el.addEventListener('input', schedule); el.addEventListener('change', commit); });
     let lastHw = $('c-hw').value !== 'custom' ? $('c-hw').value : 'h200meas';
     let lastModel = M.MODELS[$('c-model').value] ? $('c-model').value : 'dgemma';

@@ -13,7 +13,7 @@ sitemap: false
 <script type="application/json" id="bdr-book">{"title":"Decoding at the Ridge","home":"/notes/block-diffusion-rooflines-6f924020/","chapters":[{"slug":"","num":"0","title":"Introduction","url":"/notes/block-diffusion-rooflines-6f924020/"},{"slug":"summary","num":"","title":"Summary","url":"/notes/block-diffusion-rooflines-6f924020/summary/"},{"slug":"setup","num":"1","title":"Setup and the gain","url":"/notes/block-diffusion-rooflines-6f924020/setup/"},{"slug":"linear","num":"2","title":"Weights and cache","url":"/notes/block-diffusion-rooflines-6f924020/linear/"},{"slug":"stack","num":"3","title":"Measuring a step","url":"/notes/block-diffusion-rooflines-6f924020/stack/"},{"slug":"effective","num":"4","title":"Measured inputs","url":"/notes/block-diffusion-rooflines-6f924020/effective/"},{"slug":"bound","num":"5","title":"The complete roofline","url":"/notes/block-diffusion-rooflines-6f924020/bound/"},{"slug":"kernels","num":"6","title":"Optimised kernels","url":"/notes/block-diffusion-rooflines-6f924020/kernels/"},{"slug":"calculator","num":"7","title":"Throughput calculator","url":"/notes/block-diffusion-rooflines-6f924020/calculator/"},{"slug":"examples","num":"8","title":"Core exercises","url":"/notes/block-diffusion-rooflines-6f924020/examples/"},{"slug":"extensions","num":"9","title":"Further exercises","url":"/notes/block-diffusion-rooflines-6f924020/extensions/"},{"slug":"conclusion","num":"","title":"Conclusion","url":"/notes/block-diffusion-rooflines-6f924020/conclusion/"},{"slug":"related","num":"","title":"Related work","url":"/notes/block-diffusion-rooflines-6f924020/related/"},{"slug":"symbols","num":"A","title":"Symbols","url":"/notes/block-diffusion-rooflines-6f924020/symbols/"},{"slug":"defects","num":"B","title":"Engine defects","url":"/notes/block-diffusion-rooflines-6f924020/defects/"},{"slug":"kernel-design","num":"C","title":"Kernel design","url":"/notes/block-diffusion-rooflines-6f924020/kernel-design/"}],"current":"calculator"}</script>
 
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
-<script defer src="/assets/roofline/note.js?v=8031cdf93e"></script>
+<script defer src="/assets/roofline/note.js?v=99b1f1a950"></script>
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
@@ -29,10 +29,13 @@ sitemap: false
 
 </div>
   <h3 id="calc-head">The calculator</h3>
-  <p>As in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>, every sequence of the batch holds \(C\) tokens in its KV cache, and the context \(C\) stays fixed over a canvas. The gain map gives (at each batch \(B\) and context \(C\)) the complete gain of one canvas over the \(b\) AR steps that produce the same number of tokens.</p>
-  <p>The calculator evaluates the complete roofline of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a> on every pass, with these inputs:</p>
+  <p>As in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>, every sequence of the batch holds \(C\) tokens in its KV cache, and the context \(C\) stays fixed over a canvas. The calculator evaluates the complete roofline of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#def6">Definition 6</a> on every pass, with these inputs:</p>
 
 <ul><li><strong>Ceilings:</strong> the dense datasheet rates of the chosen accelerator, among 29 presets. However, the default setting is an H200 with the sustained ceilings of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>: 690 TFLOP/s in BF16, 1,327 in FP8, 650 for attention and 4.27 TB/s, with FP8 weights and a BF16 KV. It is the only preset with an attention ceiling of its own; the others consider the datasheet BF16 rate unless one is entered manually. The KV cache is in BF16 unless FP8 is chosen.</li><li><strong>Models:</strong> 31 presets of text diffusion, mixture-of-experts and dense models, read from their configuration files. For a text diffusion preset, AR decodes an autoregressive twin of the same backbone; for any other preset, TD decodes a diffusion twin without self-conditioning, unless specified otherwise.</li><li><strong>Routing:</strong> the exponential–effective-canvas law of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a> for DiffusionGemma and its sparse variant, with \(\gamma = 0.060\) and \(\xi = 0.86\), and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>) for every other model, since their routing was not measured. Those parameters can be modified manually, with \(\gamma\) up to \(\gamma_{\max}\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>), to investigate the effect of MoE sparsity on throughput gains. Token selection in sparse attention layers follows (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</li><li><strong>Launches:</strong> the counts of vLLM's DiffusionGemma kernels (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>), applied per layer and per pass to every model, at 3 µs each on every accelerator by default; the launch floor can be changed under the accelerator's Edit specs.</li><li><strong>Activation and logit bytes:</strong> activations, logits and probabilities in BF16, where \(\lambda\) counts the logit-sized reads and writes of HBM per output position: 2 for AR, 5 for TD and \(\class{mj-td}{\lambda^{\mathrm{TD}}} = 2\) for a TD decoder without self-conditioning.</li></ul>
+
+  <p>The calculator displays three views for the chosen settings:</p>
+
+<ul><li><strong>Gain map:</strong> the complete gain \(\bar\Gamma(B, C)\) of one TD canvas over the \(b\) AR steps that produce the same number of tokens, across batch size \(B\) and context \(C\).</li><li><strong>Throughput:</strong> <em>aggregate throughput</em> \(T_{\mathrm{sys}}(B)\) (tokens per second) of AR and TD against the batch size \(B\), at a context \(C\).</li><li><strong>Pareto frontier:</strong> aggregate throughput \(T_{\mathrm{sys}}(B)\) against <em>interactivity</em> \(v(B) = T_{\mathrm{sys}}(B)/B\) (tokens per second per user) as the batch size \(B\) varies at the same context \(C\) (see <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/#ex-pareto">Exercise 16</a>).</li></ul>
 
   <div class="breakout" id="calc">
   <div class="calc">
@@ -120,9 +123,10 @@ sitemap: false
         </div>
       </div>
       <div class="calc-results">
-        <div class="tabs" role="tablist" aria-label="Map and chart for these settings">
+        <div class="tabs" role="tablist" aria-label="Map and charts for these settings">
           <button role="tab" aria-selected="true" data-tab="c-m-gain">Gain map</button>
           <button role="tab" aria-selected="false" data-tab="c-c-thr">Throughput</button>
+          <button role="tab" aria-selected="false" data-tab="c-c-pareto">Pareto frontier</button>
         </div>
         <figure class="mapfig tabpanel" id="c-m-gain">
           <div class="maplegend" id="map-calc-legend"></div>
@@ -133,6 +137,12 @@ sitemap: false
           <div class="ctx-slider"><label for="c-Cr">Context \(C\)</label><input id="c-Cr" type="range" min="9" max="20" step="0.25" value="13" aria-describedby="c-Cv"><output id="c-Cv" for="c-Cr">8,192 tokens</output><input id="c-C" type="hidden" value="8192"></div>
           <div class="legend"><span><span class="swatch" style="background:var(--bdr-ar)"></span>AR</span><span><span class="swatch" style="background:var(--bdr-td)"></span>TD</span></div>
           <div class="chart" id="ch-thr"></div>
+        </figure>
+        <figure class="tabpanel chartpanel" id="c-c-pareto" hidden>
+          <figcaption>Aggregate decode throughput against interactivity (tokens per second per user) as batch \(B\) varies at context \(C\). Hollow points do not fit in memory; dashed vertical line marks AR's batch-1 speed.</figcaption>
+          <div class="ctx-slider"><label for="c-Cr-p">Context \(C\)</label><input id="c-Cr-p" type="range" min="9" max="20" step="0.25" value="13" aria-describedby="c-Cv-p"><output id="c-Cv-p" for="c-Cr-p">8,192 tokens</output></div>
+          <div class="legend"><span><span class="swatch" style="background:var(--bdr-ar)"></span>AR</span><span><span class="swatch" style="background:var(--bdr-td)"></span>TD</span></div>
+          <div class="chart" id="ch-pareto"></div>
         </figure>
         <div class="share"><button type="button" id="c-share">Copy link to these settings</button><span id="c-share-msg" class="muted" aria-live="polite"></span></div>
       </div>
