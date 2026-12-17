@@ -1418,6 +1418,60 @@ def canvas_data():
     return d
 
 
+def fig_fork(threshold=False):
+    """Exercise 14: the two agentic settings on one token axis of length C. Each batch has one shared trunk of
+    C_sys tokens (cache read once per batch) and B = 4 private branches of C_priv tokens (read once per sequence);
+    the fork sits at the shared fraction sigma = C_sys/C, 15% for a shared system prompt, 85% for a fan-out.
+    With threshold=True (Question 4), the dashed line marks sigma = 1 - 1/Gamma_inf = 42% as C -> infinity."""
+    W, H = 600, 392
+    x0, x1 = 20, 580
+    L = x1 - x0
+    SH, PR = GREEN, AMBER
+    sig_star = 1 - 1 / 1.72
+    xs = x0 + sig_star * L
+    rows = ((24, 0.15, "Shared system prompt: B independent trajectories",
+             ("σ ≈ 15%", " &lt; 42%: TD wins at every batch as C → ∞"),
+             f'{sub("C", "sys")}', f'{sub("C", "priv")} per sequence'),
+            (174, 0.85, "Agent fan-out: B branches forked from one trajectory",
+             ("σ ≈ 85%", " &gt; 42%: AR reaches parity at some batch"),
+             f'{sub("C", "sys")}: system prompt and parent history', f'{sub("C", "priv")}'))
+    s = []
+    for oy, sg, title, verdict, lsys, lpriv in rows:
+        xf = x0 + sg * L                       # the fork point, at sigma C
+        te, bs = xf - 10, xf + 10              # trunk end, branch start
+        s.append(f'<text x="{x0}" y="{oy + 12}" font-size="13" font-weight="600" fill="{INK}">{title}</text>')
+        s.append(f'<text x="{x0}" y="{oy + 30}" font-size="12" fill="{MUT}">'
+                 f'{verdict[0]}{verdict[1] if threshold else ""}</text>')
+        ct = oy + 74                           # centre line of the trunk
+        s.append(f'<rect x="{x0}" y="{ct - 6}" width="{te - x0:.1f}" height="12" rx="3" fill="{SH}" fill-opacity="0.85"/>')
+        for i in range(4):
+            cb = oy + 44 + 20 * i
+            s.append(f'<path d="M{te:.1f} {ct} L{bs:.1f} {cb}" fill="none" stroke="{MUT}" stroke-width="1"/>'
+                     f'<rect x="{bs:.1f}" y="{cb - 6}" width="{x1 - bs:.1f}" height="12" rx="3" fill="{PR}" fill-opacity="0.85"/>')
+        if threshold:
+            s.append(f'<line x1="{xs:.1f}" y1="{oy + 38}" x2="{xs:.1f}" y2="{oy + 110}" stroke="{INK}" stroke-width="1.2" stroke-dasharray="4 3"/>')
+        s.append(f'<text x="{(x0 + te) / 2:.1f}" y="{oy + 128}" text-anchor="middle" font-size="12" fill="{INK2}">{lsys}</text>'
+                 f'<text x="{(bs + x1) / 2:.1f}" y="{oy + 128}" text-anchor="middle" font-size="12" fill="{INK2}">{lpriv}</text>')
+    ya = 318
+    s.append(f'<line x1="{x0}" y1="{ya}" x2="{x1}" y2="{ya}" stroke="{MUT}" stroke-width="1"/>')
+    for x, lab in ((x0, "0"), (x1, "C")):
+        s.append(f'<line x1="{x}" y1="{ya - 4}" x2="{x}" y2="{ya + 4}" stroke="{MUT}" stroke-width="1"/>'
+                 f'<text x="{x}" y="{ya + 18}" text-anchor="middle" font-size="12" fill="{MUT}">{lab}</text>')
+    s.append(f'<text x="440" y="{ya + 18}" text-anchor="middle" font-size="12" fill="{MUT}">token position</text>')
+    if threshold:
+        s.append(f'<line x1="{xs:.1f}" y1="{ya - 6}" x2="{xs:.1f}" y2="{ya + 4}" stroke="{INK}" stroke-width="1.2"/>'
+                 f'<text x="{xs:.1f}" y="{ya + 18}" text-anchor="middle" font-size="12" fill="{INK}">'
+                 f'1 − 1/{sub("Γ", "∞")} ≈ 42%</text>')
+    yl = 352
+    s.append(f'<rect x="{x0}" y="{yl}" width="24" height="12" rx="3" fill="{SH}" fill-opacity="0.85"/>'
+             f'<text x="{x0 + 32}" y="{yl + 10}" font-size="12" fill="{INK2}">shared prefix: cache read once per batch</text>'
+             f'<rect x="{x0}" y="{yl + 22}" width="24" height="12" rx="3" fill="{PR}" fill-opacity="0.85"/>'
+             f'<text x="{x0 + 32}" y="{yl + 32}" font-size="12" fill="{INK2}">private suffix: cache read once per sequence</text>')
+    lab = ("Shared system prompt and agent fan-out on one token axis" +
+           (", with the shared-fraction threshold of 42%" if threshold else ""))
+    return svg(W, H, lab, "".join(s))
+
+
 def fig_mla():
     """Exercise 13: MLA at decoding time. A new token writes one cache row (c_t, k^R_t) of d_c + d_R values;
     all n_q query heads read the same rows (the up-projections are folded into the query and the output)."""
@@ -2708,6 +2762,10 @@ def blocks():
                            "Roofline bound \\(\\Gamma^\\star\\) at the ridge canvas of the previous figure, with \\(\\omega(b^\\circ) = 15\\,(b^\\circ/256)^\\delta\\), at least 1, in the accounting of Figure 37."),
         "mla": fig("fig-mla", "Exercise 13", "Every query head reads the same cached row", "", fig_mla(),
                    ""),
+        "fork": fig("fig-fork", "Exercise 14", "A shared system prompt forks early, a fan-out late.", "", fig_fork(),
+                    "The \\(B\\) sequences of a batch share a trunk of \\(C_{\\mathrm{sys}}\\) tokens, whose cache is read once per batch, and carry private suffixes of \\(C_{\\mathrm{priv}}\\) tokens, read once per sequence. The fork sits at the shared fraction \\(\\sigma = C_{\\mathrm{sys}}/C\\): early behind a shared system prompt, late when an agent fans out from one trajectory. The two values of \\(\\sigma\\) are illustrative."),
+        "fork_threshold": fig("fig-fork-threshold", "Exercise 14, Question 4", "Fan-out lies above the threshold, a shared system prompt below it.", "", fig_fork(threshold=True),
+                              "The settings of the figure at the start of the exercise, with the threshold \\(\\sigma = 1 - 1/\\Gamma_\\infty \\approx 42\\%\\) as \\(C \\to \\infty\\). A fan-out lies above it, so AR reaches parity at some batch; a long trajectory behind a shared system prompt lies below it, so TD wins at every batch."),
         "hydragen": fig("fig-hydragen", "Exercise 14, Question 3", "Prefix sharing lowers parity while keeping HBM capacity high.", "", fig_hydragen(),
                         "Parity batch \\(B_\\times\\) and HBM capacity \\(B_{\\max}\\) on one H200 (77 GB cache) against shared prefix length \\(C_{\\mathrm{sys}}\\), with \\(4\\text{k}\\) private suffixes (Table 3). Without sharing, TD wins at every batch past \\(\\sim 32\\text{k}\\); with sharing, \\(B_\\times\\) drops from 80 to 3 while \\(B_{\\max}\\) stays above 200."),
         "tp_gain": fig("fig-tp-gain", "Exercise 15, Question 3", "TP communication helps TD at small batch and hurts it at large batch.", "", fig_tp_gain(),
