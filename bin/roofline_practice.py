@@ -2376,7 +2376,7 @@ def blocks():
                    ""),
         "sum_one": fig("fig-sum-one", "Exercise 8, Question 2", "Single versus sum rooflines ratio.", "", fig_sum_one(),
                        ""),
-        "sd_td": fig("fig-sd-td", "Exercise 11, Question 2", "For DiffusionGemma and DFlash2, TD leads below about 30 sequences and SD above.", "", fig_sd_td(),
+        "sd_td": fig("fig-sd-td", "Exercise 11, Question 2", "Comparing DiffusionGemma and DFlash2", "", fig_sd_td(),
                      "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint: \\(W(N)\\) for every pass, \\(\\mathcal{I}^{\\mathrm{AR}} \\approx B/8\\) at large batch."),
         "act_ratio": fig("fig-act-ratio", "Figure 43", "Activation traffic hurts TD more than AR. Fusion can salvage most of it.", "", fig_act_ratio(),
                          ""),
