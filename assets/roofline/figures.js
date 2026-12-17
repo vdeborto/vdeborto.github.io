@@ -1020,6 +1020,31 @@
     draw();
   }
 
+  // Exercise 11, Question 2: sdtd.js draws the figure (the static page holds the defaults); redraw when a slider moves.
+  function figSdTd(root) {
+    const q = (k) => root.querySelector(`[data-sdtd="${k}"]`);
+    const svgEl = q('svg'), inB = q('b'), inS = q('S'), inBsd = q('bsd'), inNsd = q('nsd');
+    if (!svgEl || !inB || !inS || !inBsd || !inNsd || !window.sdtdDraw) return;
+    const m = JSON.parse(svgEl.dataset.model), bs = inB.dataset.values.split(',').map(Number);
+    const set = (k, t) => { const o = q(`${k}-out`); if (o) o.textContent = t; };
+    function draw() {
+      const bsd = +inBsd.value;
+      inNsd.max = String(bsd);  // the acceptance length is at most the block size
+      if (+inNsd.value > bsd) inNsd.value = String(bsd);
+      const p = { b: bs[+inB.value], S: +inS.value, bsd, nsd: +inNsd.value };
+      set('b', p.b); set('S', p.S); set('bsd', p.bsd); set('nsd', p.nsd.toFixed(1));
+      const d = window.sdtdDraw(p, m);
+      svgEl.innerHTML = d.body;
+    }
+    [inB, inS, inBsd, inNsd].forEach((el) => el.addEventListener('input', draw));
+    const reset = q('reset');  // back to the values the page was built with (each input's value attribute)
+    if (reset) reset.addEventListener('click', () => {
+      inNsd.max = inBsd.defaultValue;
+      [inB, inS, inBsd, inNsd].forEach((el) => { el.value = el.defaultValue; });
+      draw();
+    });
+  }
+
   // ---------------------------------------------------------------- mount
   const FIGS = {
     reuse: figReuse, roofline: figRoofline, context: figContext, accel: figAccel,
@@ -1030,6 +1055,8 @@
   });
   const hwb = document.getElementById('fig-hw-bound');
   if (hwb) { try { figHwBound(hwb); } catch (e) { console.error(e); } }
+  const sdtd = document.getElementById('fig-sd-td');
+  if (sdtd) { try { figSdTd(sdtd); } catch (e) { console.error(e); } }
   const redraw = () => rerenders.forEach((f) => f());
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
   new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

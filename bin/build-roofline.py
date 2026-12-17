@@ -860,6 +860,7 @@ sitemap: false
 {practice_tags(slug)}
 <script defer src="/assets/roofline/mathjax.js"></script>
 <script defer src="/assets/roofline/note.js"></script>
+<script defer src="/assets/roofline/sdtd.js"></script>
 <script defer src="/assets/roofline/figures.js"></script>
 <script defer src="/assets/roofline/symbols.js"></script>
 <script defer src="/assets/roofline/reading.js"></script>

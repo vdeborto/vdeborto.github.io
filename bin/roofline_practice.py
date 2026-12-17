@@ -9,6 +9,7 @@ quantities magenta (--bdr-meas), neutral highlights --bdr-hi; bounds are drawn i
 import json
 import math
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1068,6 +1069,89 @@ def fig_sum_one():
                  f'T_one = {T_one(B):.2f} ms, ratio {r:.2f}</title></circle>'
                  f'<text x="{X(B) + dx:.1f}" y="{Y(r) + dy:.1f}" text-anchor="{anchor}" font-size="11.5" font-weight="600" fill="{TD}">{name}: {r:.1f}</text>')
     return svg(Wd, H, "Ratio of the summed per-component roofline times to the single roofline time against the batch, for TD's linear layers", "".join(s))
+
+
+SDTD = dict(E=128, k=8, Wne=1.7, LWe=0.18, Nact=3.1, Istar=989 / 4.8, r=0.3, Bmax=1000)  # fixed: model, chip, drafter cost
+SDTD_P0 = dict(S=14, b=256, bsd=8, nsd=4.8)  # the sliders' defaults: DiffusionGemma and DFlash2
+SDTD_B = [16, 32, 64, 128, 256, 512, 1024]  # the canvas sizes of the TD slider
+
+
+def sdtd_model(p, m=SDTD):
+    """Corollary 1's gains over AR at a 1k context on an H200 in BF16, weights only (the hint of Exercise 11, Question 2):
+    TD has a canvas of p["b"] tokens and p["S"] denoising passes (omega = S + 1), SD a block of p["bsd"] tokens with
+    acceptance length p["nsd"] (omega_SD = (1 + r) b_SD / n_SD). assets/roofline/sdtd.js draws the figure from the same
+    model; fig_sd_td checks that the two agree."""
+    W = lambda N: m["Wne"] + m["LWe"] * m["E"] * (1 - (1 - m["k"] / m["E"]) ** N)
+    I_ar = lambda B: m["Nact"] * B / W(B)
+    I_x = lambda B, b: b * m["Nact"] * B / W(b * B)
+    gain = lambda B, b, om: min(I_x(B, b), m["Istar"]) / (om * min(I_ar(B), m["Istar"]))
+    om_sd = (1 + m["r"]) * p["bsd"] / p["nsd"]
+    td, sd = (lambda B: gain(B, p["b"], p["S"] + 1)), (lambda B: gain(B, p["bsd"], om_sd))
+    Bmax = m["Bmax"]
+
+    def root(fn, lo, hi):  # fn(lo) > 0 >= fn(hi)
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if fn(mid) > 0 else (lo, mid)
+        return (lo + hi) / 2
+
+    def ridge(b):  # the batch from which a pass over b tokens per sequence is compute-bound
+        if I_x(1, b) >= m["Istar"]:
+            return 1
+        return root(lambda B: m["Istar"] - I_x(B, b), 1, Bmax) if I_x(Bmax, b) > m["Istar"] else None
+    Bs = [1 + (Bmax - 1) * (i / 800) ** 2 for i in range(801)]
+    r_td, r_sd = ridge(p["b"]), ridge(p["bsd"])
+    # SD overtakes TD: the batches where TD - SD changes sign from + to -
+    cross = []
+    for B0, B1 in zip(Bs, Bs[1:]):
+        if td(B0) - sd(B0) > 0 >= td(B1) - sd(B1):
+            cross.append(root(lambda B: td(B) - sd(B), B0, B1))
+    par = lambda fn, lo: root(lambda B: fn(B) - 1, lo, Bmax) if fn(lo) > 1 >= fn(Bmax) else None
+    return dict(td=td, sd=sd, Bs=Bs, om=p["S"] + 1, om_sd=om_sd, r_td=r_td, r_sd=r_sd, cross=cross,
+                par_td=par(td, r_td or 1), par_sd=par(sd, r_sd or 1))
+
+
+def sdtd_draw(ps):
+    """sdtd.js run under node on each slider setting of ps: the SVG body and numbers of fig_sd_td."""
+    js = ROOT / "assets/roofline/sdtd.js"
+    code = (f"const {{sdtdDraw}} = require({json.dumps(str(js))}); const m = {json.dumps(SDTD)};"
+            f"process.stdout.write(JSON.stringify({json.dumps(ps)}.map((p) => sdtdDraw(p, m))));")
+    return json.loads(subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True).stdout)
+
+
+def fig_sd_td():
+    """Exercise 11, Question 2: the gains of TD and SD over AR against the batch at a 1k context, with sliders for TD's
+    canvas size and denoising passes and SD's block size and acceptance length. sdtd.js draws it; sdtd_model checks
+    its numbers on a grid of settings."""
+    grid = [dict(S=S, b=b, bsd=bsd, nsd=nsd) for S in (1, 4, 14, 40, 64) for b in (16, 64, 256, 1024)
+            for bsd, nsd in ((2, 1), (4, 2.5), (8, 4.8), (8, 8), (16, 6), (16, 16))]
+    close = lambda a, b: (a is None and b is None) or (a is not None and b is not None and abs(a - b) < 1e-6 * max(1, abs(a)))
+    for p, d in zip(grid, sdtd_draw(grid)):
+        M, st = sdtd_model(p), d["stats"]
+        assert close(M["td"](1), st["td1"]) and close(M["sd"](1), st["sd1"]), p
+        for k, kj in (("r_td", "rTd"), ("r_sd", "rSd"), ("par_td", "parTd"), ("par_sd", "parSd")):
+            assert close(M[k], st[kj]), (p, k, M[k], st[kj])
+        assert len(M["cross"]) == len(st["cross"]) and all(close(a, b) for a, b in zip(M["cross"], st["cross"])), p
+    p0 = SDTD_P0
+    M = sdtd_model(p0)
+    assert abs(M["td"](1) - 2.17) < 0.01 and abs(M["sd"](1) - 1.05) < 0.01
+    assert len(M["cross"]) == 1 and 29 < M["cross"][0] < 31 and 6 < M["r_td"] < 7
+    assert 105 < M["par_td"] < 115 and 740 < M["par_sd"] < 780 and 200 < M["r_sd"] < 210, M
+    d = sdtd_draw([p0])[0]
+
+    def rng(key, label, out, lo, hi, step, val, extra=""):
+        return (f'<label><span>{label} <output data-sdtd="{key}-out">{out}</output></span>'
+                f'<input type="range" min="{lo}" max="{hi}" step="{step}" value="{val}" data-sdtd="{key}"{extra}></label>')
+    ctl = ('<div class="fig-controls" style="display:grid;grid-template-columns:1fr 1fr">'
+           + rng("b", "TD canvas size <i>b</i>", p0["b"], 0, len(SDTD_B) - 1, 1, SDTD_B.index(p0["b"]),
+                 f' data-values="{",".join(map(str, SDTD_B))}" aria-label="TD canvas size b"')
+           + rng("S", "TD denoising steps <i>S</i>", p0["S"], 1, 64, 1, p0["S"], ' aria-label="TD denoising steps S"')
+           + rng("bsd", "SD block size <i>b</i><sub>SD</sub>", p0["bsd"], 2, 16, 1, p0["bsd"], ' aria-label="SD block size"')
+           + rng("nsd", "SD acceptance length <i>n</i><sub>SD</sub>", p0["nsd"], 1, p0["bsd"], 0.1, p0["nsd"], ' aria-label="SD acceptance length"')
+           + '<div style="grid-column:1/-1"><button type="button" class="fig-btn" data-sdtd="reset">Reset to DiffusionGemma and DFlash2</button></div>'
+           + '</div>')
+    return (ctl + svg(d["width"], d["height"], "Throughput gains of TD and SD over AR against the batch at a 1k context", d["body"],
+                      extra=f' data-sdtd="svg" data-model="{json.dumps(SDTD).replace(chr(34), "&quot;")}"'))
 
 
 def fig_label_shares():
@@ -2292,6 +2376,8 @@ def blocks():
                    ""),
         "sum_one": fig("fig-sum-one", "Exercise 8, Question 2", "Single versus sum rooflines ratio.", "", fig_sum_one(),
                        ""),
+        "sd_td": fig("fig-sd-td", "Exercise 11, Question 2", "For DiffusionGemma and DFlash2, TD leads below about 30 sequences and SD above.", "", fig_sd_td(),
+                     "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint: \\(W(N)\\) for every pass, \\(\\mathcal{I}^{\\mathrm{AR}} \\approx B/8\\) at large batch."),
         "act_ratio": fig("fig-act-ratio", "Figure 43", "Activation traffic hurts TD more than AR. Fusion can salvage most of it.", "", fig_act_ratio(),
                          ""),
         "hw_bound": fig("fig-hw-bound", "Figure 44", "Below the break-even ridge, TD loses at every batch.", "", fig_hw_bound(),
