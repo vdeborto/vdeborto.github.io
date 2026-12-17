@@ -1,7 +1,7 @@
 ---
 layout: page
 title: "Extensions and serving"
-description: "Part 9 of Decoding at the Ridge: six exercises (Exercise 10 vetted, Exercises 11–15 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, rolling sampling, MLA, shared prefixes and multi-GPU parallelism."
+description: "Part 9 of Decoding at the Ridge: five exercises (Exercise 10 vetted, Exercises 11–14 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, MLA, shared prefixes and multi-GPU parallelism."
 _styles: ".post-header .post-description { display: none; }"
 permalink: /notes/block-diffusion-rooflines-6f924020/extensions/
 robots: noindex, nofollow
@@ -175,7 +175,7 @@ sitemap: false
     <p class="fig-cap"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a> at a 1k context on an H200 in BF16, with the weights only, as in the hint: \(W(N)\) for every pass, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx B/8\) at large batch.</p>
   </div>
 </details></li>
-    <li><p><b>Long context and the drafter.</b> Give the long-context limit of \(\Gamma_{\mathrm{SD}}\) for DFlash2. Compare with  (\Gamma_{\mathrm{TD}}\).</p>
+    <li><p><b>Long context and the drafter.</b> Give the long-context limit of \(\Gamma_{\mathrm{SD}}\) for DFlash2. Compare with  \(\class{mj-td}{\Gamma_{\mathrm{TD}}}\).</p>
       <details class="answer"><summary>Solution</summary>
 <p>At long context, we have that the arithmetic intensity can be approximated by the one of the attention as the model can be approximated by its attention component.</p>
 
