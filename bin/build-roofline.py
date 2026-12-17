@@ -73,7 +73,7 @@ CHAPTERS = [
     ("kernels", "6", "Optimised kernels", "kernelwork", "two kernel rewrites for TD, chosen and assessed against the rooflines."),
     ("calculator", "7", "Throughput calculator", "whole", "a calculator of the complete roofline for any accelerator, model and generation."),
     ("examples", "8", "Core exercises", "examples", "nine core exercises with folded solutions covering Parts 1–5."),
-    ("extensions", "9", "Extensions and serving", "extensions", "six exercises (Exercises 10–12 vetted, Exercises 13–15 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes and multi-GPU parallelism."),
+    ("extensions", "9", "Further exercises", "extensions", "six exercises (Exercises 10–12 vetted, Exercises 13–15 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes and multi-GPU parallelism."),
     ("conclusion", "", "Conclusion", "conclusion", "where TD wins, how sparsity and serving engineering qualify the bound, and what inference hardware changes."),
     ("related", "", "Related work", "related", "prior work in eleven topics, from block diffusion models to kernels, and what this blogpost adds."),
     ("symbols", "A", "Symbols", "symbols", "every symbol, its meaning and where it is defined."),  # made by add_symbols
