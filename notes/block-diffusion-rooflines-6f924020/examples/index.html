@@ -92,7 +92,7 @@
 
 
 <!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
-<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=8dda4ab87530ff7b6bd408fe1dae33a4"></script>
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=5c22ca0647a85e09890bf352ca69c6e8"></script>
 
 
   <!-- Dark Mode -->
@@ -358,6 +358,10 @@ Here, the idea is to perform some napkin math so the answers to those exercises 
       <tr>
 <td class="l">all parameters \(W_{\mathrm{tot}} = W_{\mathrm{ne}} + LEW^{\mathrm{e}}\)</td>
 <td class="l">24.5B (49 GB; 50 GB in memory with the vocabulary)</td>
+</tr>
+      <tr>
+<td class="l">weights read by a pass that routes \(N\) positions, \(W(N) = W_{\mathrm{ne}} + L\,U_{E,k}(N)\,W^{\mathrm{e}}\) with \(U_{E,k}(N) = E\bigl[1 - (1 - k/E)^N\bigr]\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>)</td>
+<td class="l">from \(W(1) \approx N_{\mathrm{act}}\) to \(W_{\mathrm{tot}}\)</td>
 </tr>
       <tr>
 <td class="l">vocabulary \(V\), and the tied matrix \(Vd\)</td>
@@ -1352,7 +1356,7 @@ a_\ell^{\mathrm{exp}} &amp;= (1+3k)d + 6kf_{\mathrm{E}} \\
 
   
   
-    Last updated: December 17, 2026.
+    Last updated: December 18, 2026.
   
 
     </div>

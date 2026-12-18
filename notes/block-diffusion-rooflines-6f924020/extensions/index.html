@@ -22,7 +22,7 @@
   
 </title>
 <meta name="author" content="Valentin De Bortoli">
-<meta name="description" content="Part 9 of Decoding at the Ridge: seven exercises (Exercises 10–13 vetted, Exercises 14–16 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes, multi-GPU parallelism and the Pareto frontier.">
+<meta name="description" content="Part 9 of Decoding at the Ridge: seven exercises (Exercises 10–14 vetted, Exercises 15–16 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes, multi-GPU parallelism and the Pareto frontier.">
 
   <meta name="keywords" content="diffusion models, generative modelling, optimal transport, Schrodinger bridge, sampling, Markov chain Monte Carlo, machine learning">
 
@@ -92,7 +92,7 @@
 
 
 <!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
-<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=8dda4ab87530ff7b6bd408fe1dae33a4"></script>
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=5c22ca0647a85e09890bf352ca69c6e8"></script>
 
 
   <!-- Dark Mode -->
@@ -303,7 +303,7 @@
 <div class="post">
   <header class="post-header">
     <h1 class="post-title">Further exercises</h1>
-    <p class="post-description">Part 9 of Decoding at the Ridge: seven exercises (Exercises 10–13 vetted, Exercises 14–16 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes, multi-GPU parallelism and the Pareto frontier.</p>
+    <p class="post-description">Part 9 of Decoding at the Ridge: seven exercises (Exercises 10–14 vetted, Exercises 15–16 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes, multi-GPU parallelism and the Pareto frontier.</p>
   </header>
 
   <article>
@@ -324,10 +324,95 @@
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
 <p class="book-part">Part 9 of <a href="/notes/block-diffusion-rooflines-6f924020/">Decoding at the Ridge</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/examples/" rel="prev">8 · Core exercises</a></span><span class="bl-row">Next: <a href="/notes/block-diffusion-rooflines-6f924020/conclusion/" rel="next">Conclusion</a></span></span></p>
 <section class="bdr-col" id="extensions">
-  <p class="chapter-intro">These exercises extend the rooflines of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Parts 1</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">5</a> to memory capacity, other decoders, the choice of the canvas, other architectures, shared prefixes, several GPUs and the Pareto frontier. As in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/">Part 8</a>, the numbers come from <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#table-3">Table 3</a>, and the answers aim at the leading order.</p>
+  <p class="chapter-intro">These exercises extend the rooflines of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Parts 1</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">5</a> to memory capacity, other decoders, the choice of the canvas, other architectures, shared prefixes, several GPUs and the Pareto frontier. As in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/">Part 8</a>, the numbers come from <a class="xref" href="#ex-data-ext">Table 3</a>, repeated below, and the answers aim at the leading order.</p>
   <div class="ex-vet-banner" id="ex-unvetted-ext">
-    <p><b>Draft exercises (<a class="xref" href="#ex-hydragen">Exercises 14</a>–<a class="xref" href="#ex-pareto">16</a>) — to be vetted.</b> <a class="xref" href="#ex-memory">Exercises 10</a>–<a class="xref" href="#ex-mla">13</a> are vetted; the others are draft additions pending review.</p>
+    <p><b>Draft exercises (<a class="xref" href="#ex-parallelism">Exercises 15</a>–<a class="xref" href="#ex-pareto">16</a>) — to be vetted.</b> <a class="xref" href="#ex-memory">Exercises 10</a>–<a class="xref" href="#ex-hydragen">14</a> are vetted; the others are draft additions pending review.</p>
   </div>
+
+  <h3 id="ex-data-ext">Numbers and rules</h3>
+  <div class="table-wrap"><table>
+    <caption>
+<a class="xref" href="#ex-data-ext">Table 3</a> (from <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/">Part 8</a>). Rounded numbers for the exercises. Weights are in BF16, 2 bytes per parameter; unless stated otherwise, \(b = 256\), \(S = 14\) and \(r = 1\), so that \(\omega = 15\).</caption>
+    <thead><tr>
+<th class="l">Quantity</th>
+<th class="l">Value</th>
+</tr></thead>
+    <tbody>
+      <tr><td class="l" colspan="2"><b>DiffusionGemma</b></td></tr>
+      <tr>
+<td class="l">layers \(L\), width \(d\)</td>
+<td class="l">30, 2,816</td>
+</tr>
+      <tr>
+<td class="l">experts per MoE layer \(E\), active per token \(k\)</td>
+<td class="l">128, 8</td>
+</tr>
+      <tr>
+<td class="l">one expert, \(W^{\mathrm{e}} = 3df_{\mathrm{E}}\) with \(f_{\mathrm{E}} = 704\)</td>
+<td class="l">6M parameters</td>
+</tr>
+      <tr>
+<td class="l">weights outside the experts \(W_{\mathrm{ne}}\) (attention, dense FFN with \(f_{\mathrm{D}} = 2{,}112\))</td>
+<td class="l">1.7B</td>
+</tr>
+      <tr>
+<td class="l">active parameters \(N_{\mathrm{act}} = W_{\mathrm{ne}} + LkW^{\mathrm{e}}\)</td>
+<td class="l">3.1B (6.2 GB)</td>
+</tr>
+      <tr>
+<td class="l">all parameters \(W_{\mathrm{tot}} = W_{\mathrm{ne}} + LEW^{\mathrm{e}}\)</td>
+<td class="l">24.5B (49 GB; 50 GB in memory with the vocabulary)</td>
+</tr>
+      <tr>
+<td class="l">weights read by a pass that routes \(N\) positions, \(W(N) = W_{\mathrm{ne}} + L\,U_{E,k}(N)\,W^{\mathrm{e}}\) with \(U_{E,k}(N) = E\bigl[1 - (1 - k/E)^N\bigr]\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>)</td>
+<td class="l">from \(W(1) \approx N_{\mathrm{act}}\) to \(W_{\mathrm{tot}}\)</td>
+</tr>
+      <tr>
+<td class="l">vocabulary \(V\), and the tied matrix \(Vd\)</td>
+<td class="l">262k, 0.74B parameters</td>
+</tr>
+      <tr>
+<td class="l">global attention: 5 layers, 16 query heads, 2 KV heads of dimension 512</td>
+<td class="l">\(\mathcal{I}_{\mathrm{attn}} = 8\), cache 20 kB per token</td>
+</tr>
+      <tr>
+<td class="l">sliding-window attention: 25 layers, 16 query heads, 8 KV heads of dimension 256, window \(w = 1{,}024\)</td>
+<td class="l">\(\mathcal{I}_{\mathrm{win}} = 2\), cache 200 kB per token, 0.2 GB per sequence once \(C \ge w\)</td>
+</tr>
+      <tr>
+<td class="l">sparse variant (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-sparse">Exercise 5</a>): each global layer selects \(m = 2{,}048\) tokens, found by an indexer that scans the whole cache</td>
+<td class="l">\(\mathcal{I}_{\mathrm{idx}} = 16\), index cache 640 B per token</td>
+</tr>
+      <tr><td class="l" colspan="2"><b>Llama 3.1 8B</b></td></tr>
+      <tr>
+<td class="l">active parameters without the vocabulary; all weights</td>
+<td class="l">7.0B (14 GB); 16 GB</td>
+</tr>
+      <tr>
+<td class="l">cache: 32 layers, 8 KV heads of dimension 128, 32 query heads</td>
+<td class="l">\(\mathcal{I}_{\mathrm{attn}} = 4\), 131 kB per token</td>
+</tr>
+      <tr><td class="l" colspan="2"><b>Accelerators</b></td></tr>
+      <tr>
+<td class="l">H200: 989 TFLOP/s in BF16, 1,979 in FP8, 4.8 TB/s, 141 GB</td>
+<td class="l">\(\mathcal{I}^\star = 206\) in BF16, 412 in FP8</td>
+</tr>
+      <tr>
+<td class="l">B200: 2,250 TFLOP/s in BF16, 4,500 in FP8, 9,000 in FP4, 8 TB/s, 180 GB</td>
+<td class="l">\(\mathcal{I}^\star = 281\), 562, 1,125</td>
+</tr>
+      <tr><td class="l" colspan="2">
+<b>Number formats</b> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-precision">Exercise 2</a>)</td></tr>
+      <tr>
+<td class="l">BF16, FP8</td>
+<td class="l">2 bytes, 1 byte per value</td>
+</tr>
+      <tr>
+<td class="l">NVFP4: 4-bit values, one FP8 scale per block of 16; FP4 multiplications on Blackwell GPUs (B200) only</td>
+<td class="l">4.5 bits, 0.56 bytes per value</td>
+</tr>
+    </tbody>
+  </table></div>
 
   <h3 id="ex-memory">Exercise 10: memory capacity</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> · Weights and cache</p>
@@ -415,7 +500,7 @@
     <li>
 <p><b>Batch 1 and parity.</b> DFlash2 reports \(n_{\mathrm{SD}} = 4.8\) on average with \(b_{\mathrm{SD}} = 8\) for Qwen3.8-27B. Its drafter has 5 layers and multiplies by the target's LM head; we take \(r = 0.3\). At a 1k context, compare \(\Gamma_{\mathrm{SD}}\) and \(\class{mj-td}{\Gamma_{\mathrm{TD}}}\) at batch 1, then give the batch at which AR catches up with each.<br><em>Hints:</em> under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), a pass over \(N\) tokens reads</p>
       <div class="eq">\[ W(N) = W_{\mathrm{ne}} + L\,W^{\mathrm{e}}\,U_{E,k}(N), \qquad U_{E,k}(N) = E\Bigl(1 - \bigl(1 - \tfrac{k}{E}\bigr)^{N}\Bigr), \]</div>
-      <p>with \(W_{\mathrm{ne}} = 1.7\,\text{B}\) and \(LW^{\mathrm{e}} = 0.18\,\text{B}\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#table-3">Table 3</a>), and an AR step reads \(W(1) \approx N_{\mathrm{act}} = 3.1\,\text{B}\). For parity, use \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx B/8\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#exercise">Exercise 3</a>, Question 4).</p>
+      <p>with \(W_{\mathrm{ne}} = 1.7\,\text{B}\) and \(LW^{\mathrm{e}} = 0.18\,\text{B}\) (<a class="xref" href="#ex-data-ext">Table 3</a>), and an AR step reads \(W(1) \approx N_{\mathrm{act}} = 3.1\,\text{B}\). For parity, use \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \approx B/8\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#exercise">Exercise 3</a>, Question 4).</p>
       <details class="answer"><summary>Solution</summary>
 
       <p>At batch size \(1\) both TD and SD are memory bound. Hence, the throughput gain is given by</p>
@@ -634,13 +719,18 @@
   </ol>
 
   <h3 id="ex-hydragen">Exercise 14: shared prefixes</h3>
-  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> · Weights and cache <span class="ex-vet">to be vetted</span></p>
-  <p>In agentic serving, the \(B\) sequences of a batch often share a prefix of \(C_{\mathrm{sys}}\) tokens followed by private suffixes of \(C_{\mathrm{priv}}\) tokens. <a href="https://arxiv.org/abs/2402.05099" rel="external nofollow noopener" target="_blank">Hydragen</a> (Juravsky et al., 2024) splits exact attention into a prefix and a suffix part, merged via log-sum-exp, so the prefix KV cache is read once per batch rather than once per sequence. We take DiffusionGemma on one H200 in BF16 (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#table-3">Table 3</a>: \(\nu_{\mathrm{G}} = 20\,\text{kB/tok}\), \(\mathcal{I}_{\mathrm{attn}} = 8\), \(\nu_{\mathrm{W}} w = 0.2\,\text{GB}\), \(\mathcal{I}_{\mathrm{win}} = 2\)) with \(C_{\mathrm{priv}} = 4\text{k}\) (so \(C = C_{\mathrm{sys}} + C_{\mathrm{priv}} \ge w\)). Without sharing, \(\Gamma \to \Gamma_\infty = \mathcal{I}^\star/(\omega\,\mathcal{I}_{\mathrm{attn}}) \approx 1.7\) as \(C \to \infty\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>).</p>
+  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> · Weights and cache</p>
+  <p>In agentic serving, the \(B\) sequences of a batch often share a prefix of \(C_{\mathrm{sys}}\) tokens followed by private suffixes of \(C_{\mathrm{priv}}\) tokens. <a href="https://arxiv.org/abs/2402.05099" rel="external nofollow noopener" target="_blank">Hydragen</a> (Juravsky et al., 2024) splits exact attention into a prefix and a suffix part, merged via log-sum-exp, so the prefix KV cache is read once per batch rather than once per sequence. 
+
+</p>
+<p>The goal of this exercise is to investigate how this shared prefix setting impacts serving down the line, especially the relationship between TD and AR.</p>
+
+
+<p>We take DiffusionGemma on one H200 in BF16 with the numbers of <a class="xref" href="#ex-data-ext">Table 3</a>, write \(\nu_{\mathrm{G}} = 20\,\text{kB/tok}\) for its global cache per token and \(\nu_{\mathrm{W}} w = 0.2\,\text{GB}\) for its window cache per sequence, and take \(C_{\mathrm{priv}} = 4\text{k}\) (so \(C_{\mathrm{priv}} \ge w\)). Without sharing, \(\Gamma \to \Gamma_\infty = \mathcal{I}^\star/(\omega\,\mathcal{I}_{\mathrm{attn}}) \approx 1.7\) as \(C \to \infty\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>).</p>
   <div class="bdr-fig pfig" id="fig-fork">
     <div class="fig-k">Exercise 14</div>
-    <p class="fig-title">A shared system prompt forks early, a fan-out late.</p>
+    <p class="fig-title">A shared system prompt forks early, spawning sub-agents can fork late.</p>
     <div class="pfig-scroll"><svg viewbox="0 0 600 392" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Shared system prompt and agent fan-out on one token axis" class="pfig-svg pfig-wide" style="max-width:600px"><text x="20" y="36" style="font-size:13px;font-weight:600;fill:var(--ink)">Shared system prompt: B independent trajectories</text><text x="20" y="54" style="font-size:12px;fill:var(--bdr-muted)">σ ≈ 15%</text><rect x="20" y="92" width="74.0" height="12" rx="3" fill="var(--bdr-s3)" fill-opacity="0.85"></rect><path d="M94.0 98 L114.0 68" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="114.0" y="62" width="466.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><path d="M94.0 98 L114.0 88" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="114.0" y="82" width="466.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><path d="M94.0 98 L114.0 108" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="114.0" y="102" width="466.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><path d="M94.0 98 L114.0 128" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="114.0" y="122" width="466.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><text x="57.0" y="152" text-anchor="middle" style="font-size:12px;fill:var(--bdr-ink-2)">C<tspan baseline-shift="sub" font-size="0.75em">sys</tspan></text><text x="347.0" y="152" text-anchor="middle" style="font-size:12px;fill:var(--bdr-ink-2)">C<tspan baseline-shift="sub" font-size="0.75em">priv</tspan> per sequence</text><text x="20" y="186" style="font-size:13px;font-weight:600;fill:var(--ink)">Agent fan-out: B branches forked from one trajectory</text><text x="20" y="204" style="font-size:12px;fill:var(--bdr-muted)">σ ≈ 85%</text><rect x="20" y="242" width="466.0" height="12" rx="3" fill="var(--bdr-s3)" fill-opacity="0.85"></rect><path d="M486.0 248 L506.0 218" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="506.0" y="212" width="74.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><path d="M486.0 248 L506.0 238" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="506.0" y="232" width="74.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><path d="M486.0 248 L506.0 258" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="506.0" y="252" width="74.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><path d="M486.0 248 L506.0 278" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="506.0" y="272" width="74.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><text x="253.0" y="302" text-anchor="middle" style="font-size:12px;fill:var(--bdr-ink-2)">C<tspan baseline-shift="sub" font-size="0.75em">sys</tspan>: system prompt and parent history</text><text x="543.0" y="302" text-anchor="middle" style="font-size:12px;fill:var(--bdr-ink-2)">C<tspan baseline-shift="sub" font-size="0.75em">priv</tspan></text><line x1="20" y1="318" x2="580" y2="318" stroke="var(--bdr-muted)" stroke-width="1"></line><line x1="20" y1="314" x2="20" y2="322" stroke="var(--bdr-muted)" stroke-width="1"></line><text x="20" y="336" text-anchor="middle" style="font-size:12px;fill:var(--bdr-muted)">0</text><line x1="580" y1="314" x2="580" y2="322" stroke="var(--bdr-muted)" stroke-width="1"></line><text x="580" y="336" text-anchor="middle" style="font-size:12px;fill:var(--bdr-muted)">C</text><text x="440" y="336" text-anchor="middle" style="font-size:12px;fill:var(--bdr-muted)">token position</text><rect x="20" y="352" width="24" height="12" rx="3" fill="var(--bdr-s3)" fill-opacity="0.85"></rect><text x="52" y="362" style="font-size:12px;fill:var(--bdr-ink-2)">shared prefix: cache read once per batch</text><rect x="20" y="374" width="24" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><text x="52" y="384" style="font-size:12px;fill:var(--bdr-ink-2)">private suffix: cache read once per sequence</text></svg></div>
-    <p class="fig-cap">The \(B\) sequences of a batch share a trunk of \(C_{\mathrm{sys}}\) tokens, whose cache is read once per batch, and carry private suffixes of \(C_{\mathrm{priv}}\) tokens, read once per sequence. The fork sits at the shared fraction \(\sigma = C_{\mathrm{sys}}/C\): early behind a shared system prompt, late when an agent fans out from one trajectory. The two values of \(\sigma\) are illustrative.</p>
   </div>
   <ol class="exercise">
     <li>
@@ -648,49 +738,83 @@
       <div class="eq">\[ \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B) = \frac{f}{2W(B)/B + \nu_{\mathrm{G}}\,(C_{\mathrm{priv}} + C_{\mathrm{sys}}/B) + \nu_{\mathrm{W}}w}. \]</div>
       <p>If one neglects the weights and window layers, from which batch does AR win when the whole context is shared? Why is this misleading at \(C_{\mathrm{sys}} = 32\text{k}\)?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>Over the batch, AR performs \(Bf\) FLOPs and reads the weights once (\(2W(B)\) bytes), the prefix cache once (\(\nu_{\mathrm{G}}C_{\mathrm{sys}}\)), and each sequence's private global and window cache (\(B(\nu_{\mathrm{G}}C_{\mathrm{priv}} + \nu_{\mathrm{W}}w)\)). Dividing by \(B\) gives \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B)\).</p>
-        <p>Neglecting weights and window layers for a fully shared context leaves \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B) = B\,\alpha_{\mathrm{G}}/\nu_{\mathrm{G}} = B\,\mathcal{I}_{\mathrm{attn}}\), giving \(\Gamma = 1.7/B\) so AR would win from \(B = 2\). However, a \(32\text{k}\) prefix cache is only \(32\text{k} \cdot 20\,\text{kB} = 0.64\,\text{GB}\), against \(6.2\,\text{GB}\) of weights at \(B = 1\) and \(49\,\text{GB}\) once all experts load: sharing removes a small fraction of AR's bytes until the weights are amortised.</p></details>
+<p>The linear layers contribute \(2BN_\act\) FLOPs and, since \(C-w \geq 0\), we have \(B\alpha_W w\) FLOPs for the window attention and \(B\alpha_GC\) for the global attention.</p>
+
+<p>In terms of bytes, we have \(2W(B)\) weight bytes to move (in BF16 precision) and \(\nu_G (BC_\priv + C_\sys)\) bytes for the global cache and \(\nu_W B w \) for the window cache (this is because \(w \leq C_\priv\): each sequence's window lies in its private suffix).</p>
+
+<p>Hence, we obtain that</p>
+
+<p>\[ \class{mj-ar}{\calI^\AR}(B) = \frac{f}{2W(B)/B + \nu_G(C_\priv + C_\sys/B) + \nu_W w}  .\]</p>
+
+<p>If we neglect the weights and window layers and the whole context is shared (\(C_\priv = 0\)), we have \(\class{mj-ar}{\calI^\AR}(B) = \calI_\attn B \) (note that now since the prefix is shared the arithmetic intensity of the attention scales with the batch size). Hence, we get that the gain is now \(\Gamma_\infty / B\), and therefore we get that starting from \(B=2\) we are in a regime favourable to AR.</p>
+
+<p>However, this is not a realistic regime since \(32,000 \times 20\,\text{kB} \approx 640\MB \). This is much less than the bytes that are needed for \(2W(B) \geq 2N_\act \approx 6.2\GB\). Hence, we cannot neglect the linear layer effect.</p>
+
+
+        </details>
 </li>
     <li>
 <p><b>TD at parity.</b> Let \(B_\times\) be the parity batch, \(\Gamma(B_\times) = 1\). Show that TD is compute-bound at \(B_\times\), so that parity is reached when \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B_\times) = \mathcal{I}^\star/\omega\).<br><em>Hint:</em> compare \(\Pi\) with \(\mathrm{TPF}\).</p>
       <details class="answer"><summary>Solution</summary>
-        <p>TD performs \(b\) times the FLOPs of AR (Question 1) and reads \(2W(Bb)\) plus the same cache bytes \(Q_{\mathrm{cache}}\); since \((a + q)/(c + q) \le a/c\) for \(a \ge c \gt 0\) and \(q \ge 0\),</p>
-        <div class="eq">\[ \Pi(B) = \frac{2W(Bb) + Q_{\mathrm{cache}}}{2W(B) + Q_{\mathrm{cache}}} \le \frac{W(Bb)}{W(B)} \le \frac{W_{\mathrm{tot}}}{N_{\mathrm{act}}} \approx 8 \lt \mathrm{TPF} \approx 17 . \]</div>
-        <p>Hence, whenever TD is memory-bound, \(\Gamma(B) = \mathrm{TPF}/\Pi(B) \gt 1\), so parity cannot occur there; at \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B) = \mathcal{I}^\star/\omega\), \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}}(B) = (\mathrm{TPF}/\Pi(B))\,\mathcal{I}^\star \gt \mathcal{I}^\star\), confirming that TD is compute-bound at parity and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a> gives \(\Gamma(B) = \mathcal{I}^\star/(\omega\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B))\).</p></details>
+<p>We know that when TD and AR are compute bound, \(\Gamma = 1/\omega \lt 1\), so parity cannot occur there, and that the arithmetic intensity of TD is greater than the one of AR. While TD is memory bound, the throughput gain is \(\Gamma = \TPF / \Pi\). Since we have that \((a + q)/(c + q) \le a/c\) for \(a \ge c \gt 0\) and \(q \ge 0\),</p>
+
+        <div class="eq">\[ \Pi(B) = \frac{2W(Bb) + Q_{\mathrm{cache}}}{2W(B) + Q_{\mathrm{cache}}} \le \frac{W(Bb)}{W(B)} \le \frac{W_{\mathrm{tot}}}{N_{\mathrm{act}}} \approx 8 \lt \mathrm{TPF} \approx 17 , \]</div>
+
+<p>we obtain that \(\Gamma &gt; 1\).</p>
+
+ <p>Hence, the only possibility to attain the parity is under the regime where TD is compute bound and AR is memory bound. In that case we have that the throughput gain is given by \(\Gamma = \calI^\star / (\omega \class{mj-ar}{\calI^\AR})\). Hence, the parity batch must solve</p>
+
+<p>\[\class{mj-ar}{\calI^\AR}(B_\times) = \calI^\star / \omega . \]</p>
+</details>
 </li>
     <li>
-<p><b>Parity.</b> Replacing \(W(B)\) by \(W_{\mathrm{tot}} = 24.5\,\text{B}\), derive a closed-form upper bound on the parity batch \(B_\times\), evaluate it for \(C_{\mathrm{sys}} = 32\text{k}\), \(128\text{k}\) and \(1\text{M}\), and compare with unshared sequences.</p>
+<p><b>Parity.</b> Replacing \(W(B)\) by \(W_{\mathrm{tot}}\), derive a closed-form upper bound on the parity batch \(B_\times\), evaluate it for \(C_{\mathrm{sys}} = 32\text{k}\), \(128\text{k}\) and \(1\text{M}\), and compare with unshared sequences.</p>
       <details class="answer"><summary>Solution</summary>
-        <p>By Question 2, setting \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B) = \mathcal{I}^\star/\omega \approx 13.7\) with \(W(B) \le W_{\mathrm{tot}}\) gives, whenever the denominator is positive,</p>
+        <p>By Question 2, setting \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B) = \mathcal{I}^\star/\omega \) with \(W(B) \le W_{\mathrm{tot}}\) gives, whenever the denominator is positive,</p>
         <div class="eq">\[ B_\times \le \frac{(\mathcal{I}^\star/\omega)\,(2W_{\mathrm{tot}} + \nu_{\mathrm{G}}C_{\mathrm{sys}})}{f - (\mathcal{I}^\star/\omega)\,(\nu_{\mathrm{G}}C_{\mathrm{priv}} + \nu_{\mathrm{W}}w)} . \]</div>
-        <p>Each sequence carries \(q_{\mathrm{seq}} = \nu_{\mathrm{W}} w + \nu_{\mathrm{G}} C_{\mathrm{priv}} = 0.20 + 0.08 = 0.28\,\text{GB}\), so \((\mathcal{I}^\star/\omega)\,q_{\mathrm{seq}} \approx 13.7 \cdot 0.28 \approx 3.8\,\text{GFLOP}\). Writing \(\alpha_{\mathrm{G}} C = \mathcal{I}_{\mathrm{attn}}\,\nu_{\mathrm{G}} C = 8\,\nu_{\mathrm{G}} C\) and \(2N_{\mathrm{act}} + \alpha_{\mathrm{W}} w = 6.2 + 0.4 = 6.6\,\text{GFLOP}\):</p>
+        <p>The three ingredients of this bound are the following.</p>
         <ul>
-          <li>\(C_{\mathrm{sys}} = 32\text{k}\) (\(\nu_{\mathrm{G}} C_{\mathrm{sys}} = 0.64\,\text{GB}\), \(2W_{\mathrm{tot}} + 0.64 \approx 50\,\text{GB}\)): \(f \approx 6.6 + 8 \cdot 0.72 \approx 12.4\,\text{GFLOP}\), so \(B_\times \le 13.7 \cdot 50 / (12.4 - 3.8) \approx 80\).</li>
-          <li>\(C_{\mathrm{sys}} = 128\text{k}\) (\(2.56\,\text{GB}\), numerator bytes \(\approx 52\,\text{GB}\)): \(f \approx 6.6 + 8 \cdot 2.64 \approx 27.7\,\text{GFLOP}\), so \(B_\times \le 13.7 \cdot 52 / 24 \approx 30\) (with \(W(B)\), \(B_\times \approx 24\)).</li>
-          <li>\(C_{\mathrm{sys}} = 1\text{M}\) (\(20\,\text{GB}\), numerator bytes \(69\,\text{GB}\)): \(f \approx 6.6 + 8 \cdot 20.1 \approx 167\,\text{GFLOP}\), so \(B_\times \le 13.7 \cdot 69 / 163 \approx 6\) (since \(W(B) \ll W_{\mathrm{tot}}\) at small batch, \(B_\times \approx 3\)).</li>
+          <li>Ridge over waste: \(\mathcal{I}^\star/\omega = 206/15 \approx 13.7\).</li>
+          <li>Private bytes per sequence: \(q_{\mathrm{seq}} = \nu_{\mathrm{W}} w + \nu_{\mathrm{G}} C_{\mathrm{priv}} = 0.20 + 0.08 = 0.28\,\text{GB}\), so that \((\mathcal{I}^\star/\omega)\,q_{\mathrm{seq}} \approx 3.8\,\text{GFLOP}\).</li>
+          <li>FLOPs per token: \(f = (2N_{\mathrm{act}} + \alpha_{\mathrm{W}} w) + \mathcal{I}_{\mathrm{attn}}\,\nu_{\mathrm{G}} C = 6.6 + 8\,\nu_{\mathrm{G}} C\) GFLOP, with \(\nu_{\mathrm{G}} C\) in GB.</li>
         </ul>
-        <p>Without sharing, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(\infty) = f/(\nu_{\mathrm{G}}C + \nu_{\mathrm{W}}w) \lt 13.7\) at all three lengths, so TD wins at every batch (\(\Gamma \to 1.02\), \(1.41\) and \(1.67\)). With sharing, the prefix acts like weights: read once per batch, it raises \(f\) without adding per-sequence bytes, pulling \(B_\times\) down as \(C_{\mathrm{sys}}\) grows.</p>
-  <div class="bdr-fig pfig" id="fig-hydragen">
-    <div class="fig-k">Exercise 14, Question 3</div>
-    <p class="fig-title">Prefix sharing lowers parity while keeping HBM capacity high.</p>
-    <div class="pfig-scroll"><svg viewbox="0 0 640 336" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Parity batch B_x and HBM capacity B_max against shared prefix length C_sys for DiffusionGemma with 4k private suffixes" class="pfig-svg pfig-wide" style="max-width:640px"><line x1="54" y1="276.0" x2="616" y2="276.0" stroke="var(--rule)" stroke-width="1"></line><text x="47" y="280.0" text-anchor="end" style="font-size:11px;fill:var(--bdr-muted)">0</text><line x1="54" y1="234.3" x2="616" y2="234.3" stroke="var(--rule)" stroke-width="0.6"></line><text x="47" y="238.3" text-anchor="end" style="font-size:11px;fill:var(--bdr-muted)">50</text><line x1="54" y1="192.7" x2="616" y2="192.7" stroke="var(--rule)" stroke-width="0.6"></line><text x="47" y="196.7" text-anchor="end" style="font-size:11px;fill:var(--bdr-muted)">100</text><line x1="54" y1="151.0" x2="616" y2="151.0" stroke="var(--rule)" stroke-width="0.6"></line><text x="47" y="155.0" text-anchor="end" style="font-size:11px;fill:var(--bdr-muted)">150</text><line x1="54" y1="109.3" x2="616" y2="109.3" stroke="var(--rule)" stroke-width="0.6"></line><text x="47" y="113.3" text-anchor="end" style="font-size:11px;fill:var(--bdr-muted)">200</text><line x1="54" y1="67.7" x2="616" y2="67.7" stroke="var(--rule)" stroke-width="0.6"></line><text x="47" y="71.7" text-anchor="end" style="font-size:11px;fill:var(--bdr-muted)">250</text><line x1="54" y1="26.0" x2="616" y2="26.0" stroke="var(--rule)" stroke-width="0.6"></line><text x="47" y="30.0" text-anchor="end" style="font-size:11px;fill:var(--bdr-muted)">300</text><line x1="54.0" y1="276" x2="54.0" y2="280" stroke="var(--bdr-muted)"></line><text x="54.0" y="293" text-anchor="middle" style="font-size:11px;fill:var(--bdr-muted)">8k</text><line x1="134.7" y1="276" x2="134.7" y2="280" stroke="var(--bdr-muted)"></line><text x="134.7" y="293" text-anchor="middle" style="font-size:11px;fill:var(--bdr-muted)">16k</text><line x1="215.4" y1="276" x2="215.4" y2="280" stroke="var(--bdr-muted)"></line><text x="215.4" y="293" text-anchor="middle" style="font-size:11px;fill:var(--bdr-muted)">32k</text><line x1="296.0" y1="276" x2="296.0" y2="280" stroke="var(--bdr-muted)"></line><text x="296.0" y="293" text-anchor="middle" style="font-size:11px;fill:var(--bdr-muted)">64k</text><line x1="376.7" y1="276" x2="376.7" y2="280" stroke="var(--bdr-muted)"></line><text x="376.7" y="293" text-anchor="middle" style="font-size:11px;fill:var(--bdr-muted)">128k</text><line x1="457.4" y1="276" x2="457.4" y2="280" stroke="var(--bdr-muted)"></line><text x="457.4" y="293" text-anchor="middle" style="font-size:11px;fill:var(--bdr-muted)">256k</text><line x1="538.1" y1="276" x2="538.1" y2="280" stroke="var(--bdr-muted)"></line><text x="538.1" y="293" text-anchor="middle" style="font-size:11px;fill:var(--bdr-muted)">512k</text><line x1="616.0" y1="276" x2="616.0" y2="280" stroke="var(--bdr-muted)"></line><text x="616.0" y="293" text-anchor="middle" style="font-size:11px;fill:var(--bdr-muted)">1M</text><text x="335.0" y="314" text-anchor="middle" style="font-size:12px;fill:var(--bdr-ink-2)">shared prefix length C<tspan baseline-shift="sub" font-size="0.75em">sys</tspan> (tokens, log scale)</text><text transform="translate(15 151.0) rotate(-90)" text-anchor="middle" style="font-size:12px;fill:var(--bdr-ink-2)">batch size B (sequences)</text><rect x="54" y="26" width="562" height="250" fill="none" stroke="var(--rule)" stroke-width="1"></rect><polygon points="54.0,47.3 57.1,47.3 60.2,47.3 63.4,47.3 66.5,47.4 69.6,47.4 72.7,47.4 75.9,47.4 79.0,47.4 82.1,47.4 85.2,47.5 88.3,47.5 91.5,47.5 94.6,47.5 97.7,47.5 100.8,47.5 104.0,47.6 107.1,47.6 110.2,47.6 113.3,47.6 116.4,47.6 119.6,47.7 122.7,47.7 125.8,47.7 128.9,47.7 132.1,47.8 135.2,47.8 138.3,47.8 141.4,47.8 144.5,47.9 147.7,47.9 150.8,47.9 153.9,48.0 157.0,48.0 160.2,48.0 163.3,48.1 166.4,48.1 169.5,48.1 172.6,48.2 175.8,48.2 178.9,48.2 182.0,48.3 185.1,48.3 188.3,48.3 191.4,48.4 194.5,48.4 197.6,48.5 200.7,48.5 203.9,48.6 207.0,48.6 210.1,48.7 213.2,48.7 216.4,48.8 219.5,48.8 222.6,48.9 225.7,48.9 228.8,49.0 232.0,49.0 235.1,49.1 238.2,49.2 241.3,49.2 244.5,49.3 247.6,49.3 250.7,49.4 253.8,49.5 256.9,49.6 260.1,49.6 263.2,49.7 266.3,49.8 269.4,49.9 272.6,49.9 275.7,50.0 278.8,50.1 281.9,50.2 285.0,50.3 288.2,50.4 291.3,50.5 294.4,50.6 297.5,50.7 300.7,50.8 303.8,50.9 306.9,51.0 310.0,51.1 313.1,51.2 316.3,51.4 319.4,51.5 322.5,51.6 325.6,51.7 328.8,51.9 331.9,52.0 335.0,52.2 338.1,52.3 341.2,52.5 344.4,52.6 347.5,52.8 350.6,52.9 353.7,53.1 356.9,53.3 360.0,53.4 363.1,53.6 366.2,53.8 369.3,54.0 372.5,54.2 375.6,54.4 378.7,54.6 381.8,54.8 385.0,55.0 388.1,55.2 391.2,55.5 394.3,55.7 397.4,55.9 400.6,56.2 403.7,56.4 406.8,56.7 409.9,57.0 413.1,57.2 416.2,57.5 419.3,57.8 422.4,58.1 425.5,58.4 428.7,58.7 431.8,59.1 434.9,59.4 438.0,59.7 441.2,60.1 444.3,60.4 447.4,60.8 450.5,61.2 453.6,61.6 456.8,62.0 459.9,62.4 463.0,62.8 466.1,63.3 469.3,63.7 472.4,64.2 475.5,64.6 478.6,65.1 481.7,65.6 484.9,66.1 488.0,66.7 491.1,67.2 494.2,67.7 497.4,68.3 500.5,68.9 503.6,69.5 506.7,70.1 509.8,70.7 513.0,71.4 516.1,72.1 519.2,72.7 522.3,73.5 525.5,74.2 528.6,74.9 531.7,75.7 534.8,76.5 537.9,77.3 541.1,78.1 544.2,79.0 547.3,79.8 550.4,80.7 553.6,81.6 556.7,82.6 559.8,83.6 562.9,84.6 566.0,85.6 569.2,86.6 572.3,87.7 575.4,88.8 578.5,90.0 581.7,91.1 584.8,92.4 587.9,93.6 591.0,94.9 594.1,96.2 597.3,97.5 600.4,98.9 603.5,100.3 606.6,101.8 609.8,103.2 612.9,104.8 616.0,106.4 616.0,273.9 612.9,273.8 609.8,273.8 606.6,273.8 603.5,273.8 600.4,273.7 597.3,273.7 594.1,273.7 591.0,273.7 587.9,273.6 584.8,273.6 581.7,273.5 578.5,273.5 575.4,273.5 572.3,273.4 569.2,273.4 566.0,273.3 562.9,273.3 559.8,273.2 556.7,273.2 553.6,273.1 550.4,273.1 547.3,273.0 544.2,273.0 541.1,272.9 537.9,272.8 534.8,272.7 531.7,272.7 528.6,272.6 525.5,272.5 522.3,272.4 519.2,272.3 516.1,272.2 513.0,272.1 509.8,272.0 506.7,271.9 503.6,271.7 500.5,271.6 497.4,271.5 494.2,271.3 491.1,271.1 488.0,271.0 484.9,270.8 481.7,270.6 478.6,270.4 475.5,270.2 472.4,269.9 469.3,269.7 466.1,269.4 463.0,269.2 459.9,268.9 456.8,268.6 453.6,268.3 450.5,267.9 447.4,267.6 444.3,267.2 441.2,266.9 438.0,266.5 434.9,266.0 431.8,265.6 428.7,265.2 425.5,264.7 422.4,264.2 419.3,263.7 416.2,263.2 413.1,262.7 409.9,262.2 406.8,261.6 403.7,261.1 400.6,260.5 397.4,259.9 394.3,259.3 391.2,258.7 388.1,258.1 385.0,257.4 381.8,256.8 378.7,256.1 375.6,255.5 372.5,254.8 369.3,254.1 366.2,253.4 363.1,252.7 360.0,252.0 356.9,251.2 353.7,250.5 350.6,249.8 347.5,249.0 344.4,248.2 341.2,247.5 338.1,246.7 335.0,245.9 331.9,245.1 328.8,244.3 325.6,243.4 322.5,242.6 319.4,241.8 316.3,240.9 313.1,240.1 310.0,239.2 306.9,238.4 303.8,237.5 300.7,236.6 297.5,235.7 294.4,234.8 291.3,233.9 288.2,233.0 285.0,232.0 281.9,231.1 278.8,230.2 275.7,229.2 272.6,228.3 269.4,227.3 266.3,226.3 263.2,225.4 260.1,224.4 256.9,223.4 253.8,222.4 250.7,221.4 247.6,220.4 244.5,219.3 241.3,218.3 238.2,217.3 235.1,216.3 232.0,215.2 228.8,214.2 225.7,213.1 222.6,212.1 219.5,211.0 216.4,209.9 213.2,208.9 210.1,207.8 207.0,206.7 203.9,205.6 200.7,204.6 197.6,203.5 194.5,202.4 191.4,201.3 188.3,200.2 185.1,199.1 182.0,198.0 178.9,196.9 175.8,195.8 172.6,194.7 169.5,193.7 166.4,192.6 163.3,191.5 160.2,190.4 157.0,189.3 153.9,188.2 150.8,187.1 147.7,186.0 144.5,185.0 141.4,183.9 138.3,182.8 135.2,181.8 132.1,180.7 128.9,179.6 125.8,178.6 122.7,177.5 119.6,176.5 116.4,175.5 113.3,174.4 110.2,173.4 107.1,172.4 104.0,171.4 100.8,170.4 97.7,169.4 94.6,168.4 91.5,167.5 88.3,166.5 85.2,165.5 82.1,164.6 79.0,163.6 75.9,162.7 72.7,161.8 69.6,160.9 66.5,160.0 63.4,159.1 60.2,158.2 57.1,157.3 54.0,156.5" fill="var(--bdr-ar)" fill-opacity="0.08"></polygon><text x="402.7" y="155.2" text-anchor="middle" style="font-size:12px;font-weight:600;fill:var(--bdr-ar)">AR wins and fits (with sharing)</text><polyline points="54.0,130.2 57.1,131.6 60.2,133.0 63.4,134.5 66.5,135.9 69.6,137.4 72.7,138.9 75.9,140.4 79.0,141.8 82.1,143.3 85.2,144.8 88.3,146.3 91.5,147.9 94.6,149.4 97.7,150.9 100.8,152.4 104.0,154.0 107.1,155.5 110.2,157.0 113.3,158.6 116.4,160.1 119.6,161.6 122.7,163.2 125.8,164.7 128.9,166.2 132.1,167.8 135.2,169.3 138.3,170.8 141.4,172.4 144.5,173.9 147.7,175.4 150.8,176.9 153.9,178.4 157.0,179.9 160.2,181.4 163.3,182.9 166.4,184.4 169.5,185.8 172.6,187.3 175.8,188.8 178.9,190.2 182.0,191.6 185.1,193.1 188.3,194.5 191.4,195.9 194.5,197.3 197.6,198.6 200.7,200.0 203.9,201.4 207.0,202.7 210.1,204.0 213.2,205.4 216.4,206.7 219.5,208.0 222.6,209.2 225.7,210.5 228.8,211.7 232.0,213.0 235.1,214.2 238.2,215.4 241.3,216.6 244.5,217.8 247.6,218.9 250.7,220.1 253.8,221.2 256.9,222.3 260.1,223.4 263.2,224.5 266.3,225.5 269.4,226.6 272.6,227.6 275.7,228.6 278.8,229.6 281.9,230.6 285.0,231.6 288.2,232.5 291.3,233.5 294.4,234.4 297.5,235.3 300.7,236.2 303.8,237.1 306.9,237.9 310.0,238.8 313.1,239.6 316.3,240.4 319.4,241.2 322.5,242.0 325.6,242.8 328.8,243.5 331.9,244.3 335.0,245.0 338.1,245.7 341.2,246.4 344.4,247.1 347.5,247.8 350.6,248.4 353.7,249.1 356.9,249.7 360.0,250.3 363.1,250.9 366.2,251.5 369.3,252.1 372.5,252.7 375.6,253.2 378.7,253.8 381.8,254.3 385.0,254.8 388.1,255.3 391.2,255.8 394.3,256.3 397.4,256.8 400.6,257.2 403.7,257.7 406.8,258.2 409.9,258.6 413.1,259.0 416.2,259.4 419.3,259.8 422.4,260.2 425.5,260.6 428.7,261.0 431.8,261.4 434.9,261.7 438.0,262.1 441.2,262.4 444.3,262.8 447.4,263.1 450.5,263.4 453.6,263.7 456.8,264.1 459.9,264.4 463.0,264.6 466.1,264.9 469.3,265.2 472.4,265.5 475.5,265.8 478.6,266.0 481.7,266.3 484.9,266.5 488.0,266.8 491.1,267.0 494.2,267.2 497.4,267.4 500.5,267.7 503.6,267.9 506.7,268.1 509.8,268.3 513.0,268.5 516.1,268.7 519.2,268.9 522.3,269.0 525.5,269.2 528.6,269.4 531.7,269.6 534.8,269.7 537.9,269.9 541.1,270.1 544.2,270.2 547.3,270.4 550.4,270.5 553.6,270.6 556.7,270.8 559.8,270.9 562.9,271.0 566.0,271.2 569.2,271.3 572.3,271.4 575.4,271.5 578.5,271.7 581.7,271.8 584.8,271.9 587.9,272.0 591.0,272.1 594.1,272.2 597.3,272.3 600.4,272.4 603.5,272.5 606.6,272.6 609.8,272.7 612.9,272.8 616.0,272.8" fill="none" stroke="var(--bdr-muted)" stroke-width="1.5" stroke-dasharray="4 3"></polyline><polyline points="54.0,47.3 57.1,47.3 60.2,47.3 63.4,47.3 66.5,47.4 69.6,47.4 72.7,47.4 75.9,47.4 79.0,47.4 82.1,47.4 85.2,47.5 88.3,47.5 91.5,47.5 94.6,47.5 97.7,47.5 100.8,47.5 104.0,47.6 107.1,47.6 110.2,47.6 113.3,47.6 116.4,47.6 119.6,47.7 122.7,47.7 125.8,47.7 128.9,47.7 132.1,47.8 135.2,47.8 138.3,47.8 141.4,47.8 144.5,47.9 147.7,47.9 150.8,47.9 153.9,48.0 157.0,48.0 160.2,48.0 163.3,48.1 166.4,48.1 169.5,48.1 172.6,48.2 175.8,48.2 178.9,48.2 182.0,48.3 185.1,48.3 188.3,48.3 191.4,48.4 194.5,48.4 197.6,48.5 200.7,48.5 203.9,48.6 207.0,48.6 210.1,48.7 213.2,48.7 216.4,48.8 219.5,48.8 222.6,48.9 225.7,48.9 228.8,49.0 232.0,49.0 235.1,49.1 238.2,49.2 241.3,49.2 244.5,49.3 247.6,49.3 250.7,49.4 253.8,49.5 256.9,49.6 260.1,49.6 263.2,49.7 266.3,49.8 269.4,49.9 272.6,49.9 275.7,50.0 278.8,50.1 281.9,50.2 285.0,50.3 288.2,50.4 291.3,50.5 294.4,50.6 297.5,50.7 300.7,50.8 303.8,50.9 306.9,51.0 310.0,51.1 313.1,51.2 316.3,51.4 319.4,51.5 322.5,51.6 325.6,51.7 328.8,51.9 331.9,52.0 335.0,52.2 338.1,52.3 341.2,52.5 344.4,52.6 347.5,52.8 350.6,52.9 353.7,53.1 356.9,53.3 360.0,53.4 363.1,53.6 366.2,53.8 369.3,54.0 372.5,54.2 375.6,54.4 378.7,54.6 381.8,54.8 385.0,55.0 388.1,55.2 391.2,55.5 394.3,55.7 397.4,55.9 400.6,56.2 403.7,56.4 406.8,56.7 409.9,57.0 413.1,57.2 416.2,57.5 419.3,57.8 422.4,58.1 425.5,58.4 428.7,58.7 431.8,59.1 434.9,59.4 438.0,59.7 441.2,60.1 444.3,60.4 447.4,60.8 450.5,61.2 453.6,61.6 456.8,62.0 459.9,62.4 463.0,62.8 466.1,63.3 469.3,63.7 472.4,64.2 475.5,64.6 478.6,65.1 481.7,65.6 484.9,66.1 488.0,66.7 491.1,67.2 494.2,67.7 497.4,68.3 500.5,68.9 503.6,69.5 506.7,70.1 509.8,70.7 513.0,71.4 516.1,72.1 519.2,72.7 522.3,73.5 525.5,74.2 528.6,74.9 531.7,75.7 534.8,76.5 537.9,77.3 541.1,78.1 544.2,79.0 547.3,79.8 550.4,80.7 553.6,81.6 556.7,82.6 559.8,83.6 562.9,84.6 566.0,85.6 569.2,86.6 572.3,87.7 575.4,88.8 578.5,90.0 581.7,91.1 584.8,92.4 587.9,93.6 591.0,94.9 594.1,96.2 597.3,97.5 600.4,98.9 603.5,100.3 606.6,101.8 609.8,103.2 612.9,104.8 616.0,106.4" fill="none" stroke="var(--bdr-ar)" stroke-width="2" stroke-dasharray="6 4"></polyline><polyline points="54.0,156.5 57.1,157.3 60.2,158.2 63.4,159.1 66.5,160.0 69.6,160.9 72.7,161.8 75.9,162.7 79.0,163.6 82.1,164.6 85.2,165.5 88.3,166.5 91.5,167.5 94.6,168.4 97.7,169.4 100.8,170.4 104.0,171.4 107.1,172.4 110.2,173.4 113.3,174.4 116.4,175.5 119.6,176.5 122.7,177.5 125.8,178.6 128.9,179.6 132.1,180.7 135.2,181.8 138.3,182.8 141.4,183.9 144.5,185.0 147.7,186.0 150.8,187.1 153.9,188.2 157.0,189.3 160.2,190.4 163.3,191.5 166.4,192.6 169.5,193.7 172.6,194.7 175.8,195.8 178.9,196.9 182.0,198.0 185.1,199.1 188.3,200.2 191.4,201.3 194.5,202.4 197.6,203.5 200.7,204.6 203.9,205.6 207.0,206.7 210.1,207.8 213.2,208.9 216.4,209.9 219.5,211.0 222.6,212.1 225.7,213.1 228.8,214.2 232.0,215.2 235.1,216.3 238.2,217.3 241.3,218.3 244.5,219.3 247.6,220.4 250.7,221.4 253.8,222.4 256.9,223.4 260.1,224.4 263.2,225.4 266.3,226.3 269.4,227.3 272.6,228.3 275.7,229.2 278.8,230.2 281.9,231.1 285.0,232.0 288.2,233.0 291.3,233.9 294.4,234.8 297.5,235.7 300.7,236.6 303.8,237.5 306.9,238.4 310.0,239.2 313.1,240.1 316.3,240.9 319.4,241.8 322.5,242.6 325.6,243.4 328.8,244.3 331.9,245.1 335.0,245.9 338.1,246.7 341.2,247.5 344.4,248.2 347.5,249.0 350.6,249.8 353.7,250.5 356.9,251.2 360.0,252.0 363.1,252.7 366.2,253.4 369.3,254.1 372.5,254.8 375.6,255.5 378.7,256.1 381.8,256.8 385.0,257.4 388.1,258.1 391.2,258.7 394.3,259.3 397.4,259.9 400.6,260.5 403.7,261.1 406.8,261.6 409.9,262.2 413.1,262.7 416.2,263.2 419.3,263.7 422.4,264.2 425.5,264.7 428.7,265.2 431.8,265.6 434.9,266.0 438.0,266.5 441.2,266.9 444.3,267.2 447.4,267.6 450.5,267.9 453.6,268.3 456.8,268.6 459.9,268.9 463.0,269.2 466.1,269.4 469.3,269.7 472.4,269.9 475.5,270.2 478.6,270.4 481.7,270.6 484.9,270.8 488.0,271.0 491.1,271.1 494.2,271.3 497.4,271.5 500.5,271.6 503.6,271.7 506.7,271.9 509.8,272.0 513.0,272.1 516.1,272.2 519.2,272.3 522.3,272.4 525.5,272.5 528.6,272.6 531.7,272.7 534.8,272.7 537.9,272.8 541.1,272.9 544.2,273.0 547.3,273.0 550.4,273.1 553.6,273.1 556.7,273.2 559.8,273.2 562.9,273.3 566.0,273.3 569.2,273.4 572.3,273.4 575.4,273.5 578.5,273.5 581.7,273.5 584.8,273.6 587.9,273.6 591.0,273.7 594.1,273.7 597.3,273.7 600.4,273.7 603.5,273.8 606.6,273.8 609.8,273.8 612.9,273.8 616.0,273.9" fill="none" stroke="var(--bdr-td)" stroke-width="2.4"></polyline><circle cx="215.4" cy="209.6" r="3.6" fill="var(--bdr-td)"></circle><text x="222.4" y="203.6" text-anchor="start" style="font-size:11px;font-weight:600;fill:var(--bdr-td)">80</text><circle cx="376.7" cy="255.7" r="3.6" fill="var(--bdr-td)"></circle><text x="383.7" y="249.7" text-anchor="start" style="font-size:11px;font-weight:600;fill:var(--bdr-td)">24</text><circle cx="616.0" cy="273.9" r="3.6" fill="var(--bdr-td)"></circle><text x="608.0" y="265.9" text-anchor="end" style="font-size:11px;font-weight:600;fill:var(--bdr-td)">3</text><circle cx="215.4" cy="48.7" r="3.6" fill="var(--bdr-ar)"></circle><text x="221.4" y="41.7" style="font-size:11px;font-weight:600;fill:var(--bdr-ar)">B<tspan baseline-shift="sub" font-size="0.75em">max</tspan> = 272 (shared)</text><text x="221.4" y="184.3" style="font-size:11px;fill:var(--bdr-muted)">unshared B<tspan baseline-shift="sub" font-size="0.75em">max</tspan></text><text x="134.7" y="237.7" text-anchor="middle" style="font-size:11.5px;font-weight:600;fill:var(--bdr-td)">TD wins</text><text x="134.7" y="254.3" text-anchor="middle" style="font-size:11px;fill:var(--bdr-muted)">(B &lt; B<tspan baseline-shift="sub" font-size="0.75em">×</tspan>)</text></svg></div>
-    <p class="fig-cap">Parity batch \(B_\times\) and HBM capacity \(B_{\max}\) on one H200 (77 GB cache) against shared prefix length \(C_{\mathrm{sys}}\), with \(4\text{k}\) private suffixes (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#table-3">Table 3</a>). Without sharing, TD wins at every batch past \(\sim 32\text{k}\); with sharing, \(B_\times\) drops from 80 to 3 while \(B_{\max}\) stays above 200.</p>
-  </div>
-</details>
+        <p>Hence \(B_\times \le 13.7\,(2W_{\mathrm{tot}} + \nu_{\mathrm{G}} C_{\mathrm{sys}})/(f - 3.8)\), with bytes in GB and FLOPs in GFLOP:</p>
+        <div class="table-wrap nofold"><table>
+          <thead><tr>
+<th>\(C_{\mathrm{sys}}\)</th>
+<th>\(2W_{\mathrm{tot}} + \nu_{\mathrm{G}} C_{\mathrm{sys}}\)</th>
+<th>\(f\)</th>
+<th>bound on \(B_\times\)</th>
+</tr></thead>
+          <tbody>
+            <tr>
+<td>32k</td>
+<td>\(49 + 0.64 \approx 50\)</td>
+<td>\(6.6 + 8 \cdot 0.72 \approx 12.4\)</td>
+<td>\(13.7 \cdot 50/8.6 \approx 80\)</td>
+</tr>
+            <tr>
+<td>128k</td>
+<td>\(49 + 2.56 \approx 52\)</td>
+<td>\(6.6 + 8 \cdot 2.64 \approx 27.7\)</td>
+<td>\(13.7 \cdot 52/23.9 \approx 30\)</td>
+</tr>
+            <tr>
+<td>1M</td>
+<td>\(49 + 20 = 69\)</td>
+<td>\(6.6 + 8 \cdot 20.1 \approx 167\)</td>
+<td>\(13.7 \cdot 69/163 \approx 6\)</td>
+</tr>
+          </tbody>
+        </table></div>
+        <p>Without sharing, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(\infty) = f/(\nu_{\mathrm{G}}C + \nu_{\mathrm{W}}w) \lt 13.7\) at all three lengths, so TD wins at every batch. With sharing, the prefix acts like weights.</p></details>
 </li>
     <li>
 <p><b>Shared fraction at long context.</b> Write \(C_{\mathrm{sys}} = \sigma C\) and \(C_{\mathrm{priv}} = (1 - \sigma)C\). As \(C \to \infty\), above which shared fraction \(\sigma\) can AR reach parity at some batch?<br><em>Hint:</em> the bound of Question 3 is finite if and only if its denominator is positive.</p>
       <details class="answer"><summary>Solution</summary>
-        <p>As \(C \to \infty\), the global-attention terms dominate: \(f \sim \alpha_{\mathrm{G}} C = \mathcal{I}_{\mathrm{attn}}\,\nu_{\mathrm{G}} C\) and the per-sequence bytes are \(\nu_{\mathrm{G}} C_{\mathrm{priv}} \sim (1 - \sigma)\nu_{\mathrm{G}} C\). The denominator of Question 3 is therefore positive if and only if</p>
+        <p>As \(C \to \infty\), we have \(f \sim \alpha_{\mathrm{G}} C = \mathcal{I}_{\mathrm{attn}}\,\nu_{\mathrm{G}} C\) and the per-sequence bytes are \(\nu_{\mathrm{G}} C_{\mathrm{priv}} \sim (1 - \sigma)\nu_{\mathrm{G}} C\). The denominator of Question 3 is therefore positive (and there exists a batch size, maybe OOM, such that AR overcomes TD) if and only if</p>
         <div class="eq">\[ \mathcal{I}_{\mathrm{attn}} \gt \frac{\mathcal{I}^\star}{\omega}\,(1 - \sigma) \iff \sigma \gt 1 - \frac{\omega\,\mathcal{I}_{\mathrm{attn}}}{\mathcal{I}^\star} = 1 - \frac{1}{\Gamma_\infty} \approx 1 - \frac{1}{1.72} \approx 42\% . \]</div>
-        <p>Below this fraction, TD wins at every batch however long the context.</p>
-  <div class="bdr-fig pfig" id="fig-fork-threshold">
-    <div class="fig-k">Exercise 14, Question 4</div>
-    <p class="fig-title">Fan-out lies above the threshold, a shared system prompt below it.</p>
-    <div class="pfig-scroll"><svg viewbox="0 0 600 392" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Shared system prompt and agent fan-out on one token axis, with the shared-fraction threshold of 42%" class="pfig-svg pfig-wide" style="max-width:600px"><text x="20" y="36" style="font-size:13px;font-weight:600;fill:var(--ink)">Shared system prompt: B independent trajectories</text><text x="20" y="54" style="font-size:12px;fill:var(--bdr-muted)">σ ≈ 15% &lt; 42%: TD wins at every batch as C → ∞</text><rect x="20" y="92" width="74.0" height="12" rx="3" fill="var(--bdr-s3)" fill-opacity="0.85"></rect><path d="M94.0 98 L114.0 68" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="114.0" y="62" width="466.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><path d="M94.0 98 L114.0 88" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="114.0" y="82" width="466.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><path d="M94.0 98 L114.0 108" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="114.0" y="102" width="466.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><path d="M94.0 98 L114.0 128" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="114.0" y="122" width="466.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><line x1="254.4" y1="62" x2="254.4" y2="134" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="4 3"></line><text x="57.0" y="152" text-anchor="middle" style="font-size:12px;fill:var(--bdr-ink-2)">C<tspan baseline-shift="sub" font-size="0.75em">sys</tspan></text><text x="347.0" y="152" text-anchor="middle" style="font-size:12px;fill:var(--bdr-ink-2)">C<tspan baseline-shift="sub" font-size="0.75em">priv</tspan> per sequence</text><text x="20" y="186" style="font-size:13px;font-weight:600;fill:var(--ink)">Agent fan-out: B branches forked from one trajectory</text><text x="20" y="204" style="font-size:12px;fill:var(--bdr-muted)">σ ≈ 85% &gt; 42%: AR reaches parity at some batch</text><rect x="20" y="242" width="466.0" height="12" rx="3" fill="var(--bdr-s3)" fill-opacity="0.85"></rect><path d="M486.0 248 L506.0 218" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="506.0" y="212" width="74.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><path d="M486.0 248 L506.0 238" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="506.0" y="232" width="74.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><path d="M486.0 248 L506.0 258" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="506.0" y="252" width="74.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><path d="M486.0 248 L506.0 278" fill="none" stroke="var(--bdr-muted)" stroke-width="1"></path><rect x="506.0" y="272" width="74.0" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><line x1="254.4" y1="212" x2="254.4" y2="284" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="4 3"></line><text x="253.0" y="302" text-anchor="middle" style="font-size:12px;fill:var(--bdr-ink-2)">C<tspan baseline-shift="sub" font-size="0.75em">sys</tspan>: system prompt and parent history</text><text x="543.0" y="302" text-anchor="middle" style="font-size:12px;fill:var(--bdr-ink-2)">C<tspan baseline-shift="sub" font-size="0.75em">priv</tspan></text><line x1="20" y1="318" x2="580" y2="318" stroke="var(--bdr-muted)" stroke-width="1"></line><line x1="20" y1="314" x2="20" y2="322" stroke="var(--bdr-muted)" stroke-width="1"></line><text x="20" y="336" text-anchor="middle" style="font-size:12px;fill:var(--bdr-muted)">0</text><line x1="580" y1="314" x2="580" y2="322" stroke="var(--bdr-muted)" stroke-width="1"></line><text x="580" y="336" text-anchor="middle" style="font-size:12px;fill:var(--bdr-muted)">C</text><text x="440" y="336" text-anchor="middle" style="font-size:12px;fill:var(--bdr-muted)">token position</text><line x1="254.4" y1="312" x2="254.4" y2="322" stroke="var(--ink)" stroke-width="1.2"></line><text x="254.4" y="336" text-anchor="middle" style="font-size:12px;fill:var(--ink)">1 − 1/Γ<tspan baseline-shift="sub" font-size="0.75em">∞</tspan> ≈ 42%</text><rect x="20" y="352" width="24" height="12" rx="3" fill="var(--bdr-s3)" fill-opacity="0.85"></rect><text x="52" y="362" style="font-size:12px;fill:var(--bdr-ink-2)">shared prefix: cache read once per batch</text><rect x="20" y="374" width="24" height="12" rx="3" fill="var(--bdr-s4)" fill-opacity="0.85"></rect><text x="52" y="384" style="font-size:12px;fill:var(--bdr-ink-2)">private suffix: cache read once per sequence</text></svg></div>
-    <p class="fig-cap">The settings of the figure at the start of the exercise, with the threshold \(\sigma = 1 - 1/\Gamma_\infty \approx 42\%\) as \(C \to \infty\). A fan-out lies above it, so AR reaches parity at some batch; a long trajectory behind a shared system prompt lies below it, so TD wins at every batch.</p>
-  </div>
-</details>
+        <p>Below this fraction, TD wins at every batch however long the context.</p></details>
 </li>
   </ol>
 
@@ -820,7 +944,7 @@
 
   
   
-    Last updated: December 17, 2026.
+    Last updated: December 18, 2026.
   
 
     </div>
