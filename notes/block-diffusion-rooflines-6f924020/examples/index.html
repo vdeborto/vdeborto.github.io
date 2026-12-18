@@ -38,6 +38,7 @@ Here, the idea is to perform some napkin math so the answers to those exercises 
       <tr><td class="l">weights outside the experts \(W_{\mathrm{ne}}\) (attention, dense FFN with \(f_{\mathrm{D}} = 2{,}112\))</td><td class="l">1.7B</td></tr>
       <tr><td class="l">active parameters \(N_{\mathrm{act}} = W_{\mathrm{ne}} + LkW^{\mathrm{e}}\)</td><td class="l">3.1B (6.2 GB)</td></tr>
       <tr><td class="l">all parameters \(W_{\mathrm{tot}} = W_{\mathrm{ne}} + LEW^{\mathrm{e}}\)</td><td class="l">24.5B (49 GB; 50 GB in memory with the vocabulary)</td></tr>
+      <tr><td class="l">weights read by a pass that routes \(N\) positions, \(W(N) = W_{\mathrm{ne}} + L\,U_{E,k}(N)\,W^{\mathrm{e}}\) with \(U_{E,k}(N) = E\bigl[1 - (1 - k/E)^N\bigr]\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>)</td><td class="l">from \(W(1) \approx N_{\mathrm{act}}\) to \(W_{\mathrm{tot}}\)</td></tr>
       <tr><td class="l">vocabulary \(V\), and the tied matrix \(Vd\)</td><td class="l">262k, 0.74B parameters</td></tr>
       <tr><td class="l">global attention: 5 layers, 16 query heads, 2 KV heads of dimension 512</td><td class="l">\(\mathcal{I}_{\mathrm{attn}} = 8\), cache 20 kB per token</td></tr>
       <tr><td class="l">sliding-window attention: 25 layers, 16 query heads, 8 KV heads of dimension 256, window \(w = 1{,}024\)</td><td class="l">\(\mathcal{I}_{\mathrm{win}} = 2\), cache 200 kB per token, 0.2 GB per sequence once \(C \ge w\)</td></tr>

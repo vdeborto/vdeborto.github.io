@@ -73,7 +73,7 @@ CHAPTERS = [
     ("kernels", "6", "Optimised kernels", "kernelwork", "two kernel rewrites for TD, chosen and assessed against the rooflines."),
     ("calculator", "7", "Throughput calculator", "whole", "a calculator of the complete roofline for any accelerator, model and generation."),
     ("examples", "8", "Core exercises", "examples", "nine core exercises with folded solutions covering Parts 1–5."),
-    ("extensions", "9", "Further exercises", "extensions", "seven exercises (Exercises 10–13 vetted, Exercises 14–16 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes, multi-GPU parallelism and the Pareto frontier."),
+    ("extensions", "9", "Further exercises", "extensions", "seven exercises (Exercises 10–14 vetted, Exercises 15–16 drafts to be vetted) extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes, multi-GPU parallelism and the Pareto frontier."),
     ("conclusion", "", "Conclusion", "conclusion", "where TD wins, how sparsity and serving engineering qualify the bound, and what inference hardware changes."),
     ("related", "", "Related work", "related", "prior work in eleven topics, from block diffusion models to kernels, and what this blogpost adds."),
     ("symbols", "A", "Symbols", "symbols", "every symbol, its meaning and where it is defined."),  # made by add_symbols
@@ -235,6 +235,24 @@ def link_takeaways(body):
         return body
     blk = re.sub(r'<a href="(#fig-[\w-]+)">(Try it in )', r'<a class="tk-fig" href="\1">\2', m.group(0))
     return body.replace(m.group(0), blk)
+
+
+def repeat_data_table(body):
+    """Part 9 repeats Part 8's "Numbers and rules" table where the note writes <!-- table:ex-data -->. The copy is
+    generated from the one source table, keeps no ids and is captioned "Table 3 (from Part 8)", so the numbering check
+    and the figure and table anchors only see the original."""
+    m = re.search(r'<h3 id="ex-data">Numbers and rules</h3>\s*(<div class="table-wrap"><table>.*?</table></div>)', body, re.S)
+    if not m:
+        if "<!-- table:ex-data -->" in body:
+            problems.append("table:ex-data placeholder without the Part 8 table")
+        return body
+    table = re.sub(r'\s+id="[^"]*"', "", m.group(1))
+    table, k = re.subn(r"<caption>Table (\d+)\.", r"<caption>Table \1 (from Part 8).", table, count=1)
+    if not k:
+        problems.append("Part 8 table has no 'Table N.' caption")
+        return body
+    return re.sub(r"[ \t]*<!-- table:ex-data -->\n?",
+                  lambda _: '  <h3 id="ex-data-ext">Numbers and rules</h3>\n  ' + table + "\n", body)
 
 
 def add_practice(body):
@@ -399,6 +417,7 @@ def main():
     body = link_takeaways(body)
     body = sub_once(body, "<figcaption>Figure 3.", "<figcaption>Figure 13.", "Figure 13 caption")
     body = card_legacy_figures(body)
+    body = repeat_data_table(body)
     body = add_practice(body)
     body = add_code(body)
     body = add_cards(body)
@@ -471,6 +490,9 @@ def main():
     pages = {k: name_headings(v) for k, v in pages.items()}
     pages = link_references(pages)
     pages = link_appendices(pages)
+    # Part 9 carries its own copy of Table 3 (repeat_data_table): its "Table 3" links go to that copy, not to Part 8.
+    if 'id="ex-data-ext"' in pages.get("extensions", ""):
+        pages["extensions"] = pages["extensions"].replace(f'href="{BASE}examples/#table-3"', 'href="#ex-data-ext"')
     import roofline_code
     pages = {k: roofline_code.mark_mentions(v, k or 'intro') for k, v in pages.items()}
     if problems:
