@@ -92,7 +92,7 @@
 
 
 <!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
-<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=f65e1b666ce184dd38411b442558a878"></script>
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=dc87c99c4c9d8a32de596332a6a545a3"></script>
 
 
   <!-- Dark Mode -->
@@ -317,7 +317,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=925398deb8"></script>
+<script defer src="/assets/roofline/symbols.js?v=7abac393da"></script>
 <script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -735,6 +735,11 @@
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a></td>
 </tr>
         <tr>
+<td>\(\tau^F_c\)</td>
+<td class="l">compute time of component <span class="nobr">\(c\)</span> under its roofline, <span class="nobr">\(F_c/\pi_c\)</span> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-components">Exercise 8</a>)</td>
+<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/">Part 8</a></td>
+</tr>
+        <tr>
 <td>\(T_\mathrm{pass},\ T_\mathrm{one},\ T_\mathrm{sum}\)</td>
 <td class="l">time of a pass under one roofline, <span class="nobr">\(\max(F/\pi,\ Q/\beta)\)</span> <span class="nobr">(\(T_\mathrm{pass}\),</span> <span class="nobr">\(T_\mathrm{one}\)</span> when <span class="nobr">\(F, Q\)</span> are sums over components), and under one roofline per component, <span class="nobr">\(\sum_c \max(F_c/\pi_c,\ Q_c/\beta)\)</span> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-roofline">Exercises 1</a>, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-vocab">7</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-components">8</a>)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/">Part 8</a></td>
@@ -1052,8 +1057,8 @@
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/">Part 8</a></td>
 </tr>
         <tr>
-<td>\(a^X_\act\)</td>
-<td class="l">activation elements per token summed over the layers, for one block or in total (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-activations">Exercise 9</a>)</td>
+<td>\(a^c_\act\)</td>
+<td class="l">activation elements per token summed over the layers of block <span class="nobr">\(c \in \{\attn, \rmne, \rmE\}\),</span> or over all blocks for <span class="nobr">\(c = \tot\)</span> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-activations">Exercise 9</a>)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/">Part 8</a></td>
 </tr>
         <tr>
@@ -1210,8 +1215,8 @@
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
 </tr>
         <tr>
-<td>\(Q_\comm,\ q_\comm,\ q_{\mathrm{EP}}\)</td>
-<td class="l">bytes that a GPU sends per pass, and per token; <span class="nobr">\(q_{\mathrm{EP}}\):</span> bytes sent per local token under expert parallelism</td>
+<td>\(Q_\comm,\ q_\comm,\ q_\EP\)</td>
+<td class="l">bytes that a GPU sends per pass, and per token; <span class="nobr">\(q_\EP\):</span> bytes sent per local token under expert parallelism</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
 </tr>
         <tr>
@@ -1221,8 +1226,18 @@
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
 </tr>
         <tr>
-<td>\(\calI_\comm\)</td>
-<td class="l">FLOPs per communicated byte</td>
+<td>\(\calI_\TP\)</td>
+<td class="l">FLOPs per byte sent between GPUs under tensor parallelism</td>
+<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
+</tr>
+        <tr>
+<td>\(\calI_\EP\)</td>
+<td class="l">expert FLOPs per byte sent between GPUs under expert parallelism</td>
+<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
+</tr>
+        <tr>
+<td>\(\calI^X_\chip\)</td>
+<td class="l">arithmetic intensity of each GPU for decoder <span class="nobr">\(X\)</span> under data or tensor parallelism</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
 </tr>
         <tr>

@@ -92,7 +92,7 @@
 
 
 <!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
-<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=f65e1b666ce184dd38411b442558a878"></script>
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=dc87c99c4c9d8a32de596332a6a545a3"></script>
 
 
   <!-- Dark Mode -->
@@ -317,7 +317,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=925398deb8"></script>
+<script defer src="/assets/roofline/symbols.js?v=7abac393da"></script>
 <script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -820,16 +820,16 @@
 
   <h3 id="ex-parallelism">Exercise 15: serving on several GPUs</h3>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Part 5</a> <span class="ex-vet">to be vetted</span></p>
-  <p>So far we have served one copy of the model on a single GPU. In practice, large models or tight latency budgets require spreading a total batch of \(B_\tot\) sequences across \(P\) GPUs. Three standard schemes trade weight sharding against inter-GPU communication during a decode step:</p>
+  <p>So far we have served one copy of the model on a single GPU. In practice, large models require spreading the workload across \(P\) GPUs. We (very briefly) introduce three possible parallelisms during a decode step:</p>
   <ul>
     <li>
 <b>Data parallelism (DP):</b> each GPU holds a full copy of the model and serves \(B_\tot/P\) sequences independently, with no communication during a pass.</li>
     <li>
-<b>Tensor parallelism (TP):</b> each GPU holds \(1/P\) of every weight matrix (including \(1/P\) of each expert) and processes all \(B_\tot\) sequences in lockstep, summing partial results across GPUs via an <em>all-reduce</em> (which sums every GPU's partial output vector and distributes the total back to all \(P\) GPUs) after attention and after the FFN (two all-reduces per layer).</li>
+<b>Tensor parallelism (TP):</b> each GPU holds \(1/P\) of every weight matrix (including \(1/P\) of each expert) and sum partial results across GPUs via an <em>all-reduce</em> (which sums every GPU's partial output vector and distributes the total back to all \(P\) GPUs) after attention and after the FFN (two all-reduces per layer).</li>
     <li>
 <b>Expert parallelism (EP):</b> each GPU holds the non-expert weights and \(E/P\) of the \(E\) experts per layer, runs attention locally on its \(B_\tot/P\) sequences, and sends each token's hidden state to the GPUs holding its \(k\) selected experts and back (<em>all-to-all</em> dispatch and combine).</li>
   </ul>
-  <p>The goal of this exercise is to investigate how spreading a serving workload across several GPUs affects the roofline comparison between TD and AR. We take DiffusionGemma in BF16 on \(P \in \{2, 4, 8\}\) H200 GPUs of one node with the numbers of <a class="xref" href="#ex-data-ext">Table 3</a>, at short context unless stated otherwise. Inside the node, NVLink gives each GPU \(\beta_\NV = 450\,\GB/\text{s}\) per direction with collective latency \(t_\NV \approx 7\,\mu\text{s}\); across nodes, InfiniBand gives \(\beta_{\mathrm{IB}} \approx 50\,\GB/\text{s}\) per GPU.</p>
+  <p>The goal of this exercise is to investigate how spreading a serving workload across several GPUs affects the roofline comparison between TD and AR. We take DiffusionGemma in BF16 on \(P \in \{2, 4, 8\}\) H200 GPUs of one node with the numbers of <a class="xref" href="#ex-data-ext">Table 3</a>, at short context unless stated otherwise. Inside the node, NVLink gives each GPU \(\beta_\NV = 450\,\GB/\text{s}\) and we consider a collective latency \(t_\NV \approx 7\,\mu\text{s}\); across nodes, InfiniBand gives \(\beta_{\mathrm{IB}} \approx 50\,\GB/\text{s}\) per GPU.</p>
   <div class="bdr-fig pfig" id="fig-parallelism">
     <div class="fig-k">Exercise 15</div>
     <p class="fig-title">DP, TP and EP trade weight sharding against what crosses NVLink.</p>
@@ -839,12 +839,12 @@
     <li>
 <p><b>Ideal data and tensor parallelism.</b> Compare DP and ideal TP (ignoring communication) at short context for a total batch \(B_\tot\): how does each affect the step time, the arithmetic intensity \(\calI^X\), the gain \(\Gamma\), and the total parity batch \(B_\times\) at \(P = 8\)?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>First, under DP (with \(B_\tot \ge P\)), each GPU runs an independent copy of the model at batch \(B_\tot/P\). Hence, the step time and arithmetic intensity of each GPU are those of a single GPU at batch \(B_\tot/P\):</p>
-        <div class="eq">\[ \calI^X_{\mathrm{DP}}(B_\tot) = \calI^X(B_\tot/P), \qquad \Gamma_{\mathrm{DP}}(B_\tot) = \Gamma(B_\tot/P). \]</div>
+        <p>First, under DP (with \(B_\tot \ge P\)), each GPU runs an independent copy of the model at batch \(B_\tot/P\). Hence, the step time and the arithmetic intensity \(\calI^X_\chip\) of each GPU are those of a single GPU at batch \(B_\tot/P\):</p>
+        <div class="eq">\[ \calI^X_\chip = \calI^X(B_\tot/P), \qquad \Gamma_\DP(B_\tot) = \Gamma(B_\tot/P). \]</div>
         <p>In particular, DP cannot split a single request (\(B_\tot = 1\) leaves \(P - 1\) GPUs idle, so step time cannot drop below the single-GPU floor \(t^X(1)\)), and parity is reached when \(B_\tot/P = B_\times\), multiplying the total parity batch by \(P\) (for DiffusionGemma at short context, from \(110\) to \(880\) at \(P = 8\)).</p>
         <p>Under ideal TP, every GPU processes the same \(B_\tot\) sequences and holds \(1/P\) of every weight matrix, so both the linear FLOPs and the weight bytes per GPU divide by \(P\):</p>
         <div class="eq">\[ F^X_\chip = \frac{B_\tot F^X}{P}, \qquad Q^X_\chip = \frac{B_\tot Q^X(B_\tot)}{P}. \]</div>
-        <p>Hence, the arithmetic intensity \(\calI^X_\TP(B_\tot) = \calI^X(B_\tot)\) is unchanged: ideal TP preserves \(\Gamma(B_\tot)\) and keeps parity at \(B_\times \approx 110\), while cutting the step time by a factor \(P\) (to \(t^X(B_\tot)/P\), including at \(B_\tot = 1\)).</p></details>
+        <p>Hence, the arithmetic intensity of each GPU, \(\calI^X_\chip = F^X_\chip/Q^X_\chip = \calI^X(B_\tot)\), is unchanged: ideal TP preserves \(\Gamma(B_\tot)\) and keeps parity at \(B_\times \approx 110\), while cutting the step time by a factor \(P\) (to \(t^X(B_\tot)/P\), including at \(B_\tot = 1\)).</p></details>
 </li>
     <li>
 <p><b>KV-head replication at long context.</b> Under ideal TP at long context, the \(n_q = 16\) global query heads split evenly across \(P\) GPUs, but the \(n_\kv = 2\) global KV heads can be split across at most \(\min(P, n_\kv)\) GPUs and must be replicated on the rest. Give the per-chip attention intensity \(\calI_{\attn,\chip}\) and the long-context limit of \(\Gamma\) at \(P = 8\). What happens for an MLA model (<a class="xref" href="#ex-mla">Exercise 13</a>)?</p>
@@ -857,25 +857,25 @@
         <p>For an MLA model (<a class="xref" href="#ex-mla">Exercise 13</a>), all query heads read a single shared latent cache (\(n_\kv = 1\)), so TP cannot split the KV cache at all and \(\calI^\MLA_{\attn,\chip} = \calI^\MLA_\attn/P\). At \(\TP = 8\), DiffusionGemma with MLA (\(n_q = 16\), \(\calI^\MLA_\attn \approx 30\)) drops to \(\calI^\MLA_{\attn,\chip} \approx 3.8\), flipping \(\Gamma\) from \(0.46\) to \(206/(15 \cdot 3.8) \approx 3.6\). For DeepSeek-V3 (\(n_q = 128\), \(\calI^\MLA_\attn \approx 242\)), \(\TP = 8\) drops the attention intensity to \(242/8 \approx 30\), turning AR memory-bound and wasting \(7/8\) of its KV bandwidth; this is why DeepSeek serves attention data-parallel.</p></details>
 </li>
     <li>
-<p><b>The communication ridge of TP.</b> In a pass over \(N\) tokens (\(N = B_\tot\) for AR and \(N = bB_\tot\) for TD), each all-reduce operates on the \(2Nd\) bytes of the BF16 hidden states, and a ring all-reduce sends \(2(P - 1)/P\) times this message per GPU (reduce-scatter then all-gather). Derive the bytes sent per token per GPU \(q_\comm\) and the FLOPs per communicated byte \(\calI_\comm\). Compare \(\calI_\comm\) with the NVLink ridge \(\calI^\star_\NV = \pi/\beta_\NV\) (in BF16 and in FP8 with BF16 activations) and the InfiniBand ridge \(\pi/\beta_{\mathrm{IB}}\).</p>
+<p><b>The communication ridge of TP.</b> In a pass over \(N\) tokens (\(N = B_\tot\) for AR and \(N = bB_\tot\) for TD), each all-reduce operates on the \(2Nd\) bytes of the BF16 hidden states, and a ring all-reduce sends \(2(P - 1)/P\) times this message per GPU (reduce-scatter then all-gather). Derive the bytes sent per token per GPU \(q_\comm\) and the FLOPs per communicated byte \(\calI_\TP\). Compare \(\calI_\TP\) with the NVLink ridge \(\calI^\star_\NV = \pi/\beta_\NV\) (in BF16 and in FP8 with BF16 activations) and the InfiniBand ridge \(\pi/\beta_{\mathrm{IB}}\).</p>
       <details class="answer"><summary>Solution</summary>
         <p>First, let us count the bytes sent per GPU across \(L\) layers, with two all-reduces per layer:</p>
         <div class="eq">\[ Q_\comm = 2L \cdot 2\frac{P - 1}{P} \cdot 2Nd = 8\,\frac{P - 1}{P}\,LNd, \qquad q_\comm = 8\,\frac{P - 1}{P}\,Ld. \]</div>
         <p>Meanwhile, each GPU performs \(F_\chip = 2NN_\act/P\) linear FLOPs. Dividing \(F_\chip\) by \(Q_\comm\), both \(N\) and \(1/P\) cancel, leaving</p>
-        <div class="eq">\[ \calI_\comm = \frac{F_\chip}{Q_\comm} = \frac{N_\act}{4Ld(P - 1)}. \]</div>
-        <p>In particular, \(\calI_\comm\) does not depend on the batch or the canvas size (for a dense model with \(N_\act = 12Ld^2\), it reduces to \(3d/(P - 1)\)). From <a class="xref" href="#ex-data-ext">Table 3</a>, \(4Ld = 4 \cdot 30 \cdot 2{,}816 \approx 3.38 \times 10^5\) and \(N_\act = 3.1\,\text{B}\), so \(\calI_\comm \approx 9{,}200/(P - 1)\).</p>
+        <div class="eq">\[ \calI_\TP = \frac{F_\chip}{Q_\comm} = \frac{N_\act}{4Ld(P - 1)}. \]</div>
+        <p>In particular, \(\calI_\TP\) does not depend on the batch or the canvas size (for a dense model with \(N_\act = 12Ld^2\), it reduces to \(3d/(P - 1)\)). From <a class="xref" href="#ex-data-ext">Table 3</a>, \(4Ld = 4 \cdot 30 \cdot 2{,}816 \approx 3.38 \times 10^5\) and \(N_\act = 3.1\,\text{B}\), so \(\calI_\TP \approx 9{,}200/(P - 1)\).</p>
         <p>With \(\beta_\NV = 0.45\,\text{TB/s}\) and \(\beta_{\mathrm{IB}} = 0.05\,\text{TB/s}\), the H200's communication ridges are the following (in FP8, compute doubles to \(1{,}979\,\text{TFLOP/s}\) while the all-reduced hidden states stay in BF16):</p>
         <ul>
           <li>NVLink in BF16: \(\calI^\star_\NV = 989 / 0.45 \approx 2{,}200\);</li>
           <li>NVLink in FP8 (BF16 activations): \(\calI^\star_{\mathrm{NV,fp8}} = 1{,}979 / 0.45 \approx 4{,}400\);</li>
           <li>InfiniBand in BF16: \(\calI^\star_{\mathrm{IB}} = 989 / 0.05 \approx 20{,}000\).</li>
         </ul>
-        <p>For a compute-bound pass, NVLink bandwidth exceeds compute time whenever \(\calI_\comm \lt \calI^\star_\NV\):</p>
+        <p>For a compute-bound pass, NVLink bandwidth exceeds compute time whenever \(\calI_\TP \lt \calI^\star_\NV\):</p>
         <div class="table-wrap nofold"><table>
           <thead><tr>
 <th>\(P\)</th>
 <th>\(q_\comm\)</th>
-<th>\(\calI_\comm\)</th>
+<th>\(\calI_\TP\)</th>
 <th>NVLink BF16 (\(2{,}200\))</th>
 <th>NVLink FP8 (\(4{,}400\))</th>
 </tr></thead>
@@ -903,7 +903,7 @@
 </tr>
           </tbody>
         </table></div>
-        <p>Hence, a compute-bound pass (such as TD at moderate or large batch) becomes NVLink-bound at \(\TP = 8\) in BF16 and already at \(\TP = 4\) in FP8. Across nodes, \(\calI_\comm \lt 20{,}000\) for every \(P \ge 2\), keeping TP intra-node.</p></details>
+        <p>Hence, a compute-bound pass (such as TD at moderate or large batch) becomes NVLink-bound at \(\TP = 8\) in BF16 and already at \(\TP = 4\) in FP8. Across nodes, \(\calI_\TP \lt 20{,}000\) for every \(P \ge 2\), keeping TP intra-node.</p></details>
 </li>
     <li>
 <p><b>Opposite signs at small and large batch.</b> At \(\TP = 8\) without compute–communication overlap, each pass adds fixed collective latency \(2Lt_\NV\) plus bandwidth time \(Nq_\comm/\beta_\NV\) from Question 3. Compare the ideal and communicated per-GPU step times at \(B_\tot = 1\) and \(B_\tot = 64\): does TP communication raise or lower \(\Gamma\)?</p>
@@ -963,7 +963,7 @@
           </tbody>
         </table></div>
         <p>Hence, TP communication raises \(\Gamma\) at \(B_\tot = 1\) and lowers it at \(B_\tot = 64\). At \(B_\tot = 1\), both decoders are memory-bound and the fixed latency dominates \(t_\comm\); since \(\class{mj-ar}{t^\AR_{\mathrm{ideal}}} \lt \class{mj-td}{t^\TD_{\mathrm{ideal}}}\), the same \(0.42\,\text{ms}\) slows AR more, as the launch floor of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Part 5</a> does. At \(B_\tot = 64\), TD is compute-bound and its bandwidth term is proportional to its FLOPs, so that, by Question 3,</p>
-        <div class="eq">\[ \frac{\class{mj-td}{t^\TD_\comm}}{\class{mj-td}{t^\TD_{\mathrm{ideal}}}} \approx \frac{Nq_\comm/\beta_\NV}{2NN_\act/(P\pi)} = \frac{\calI^\star_\NV}{\calI_\comm} \approx \frac{2{,}200}{1{,}310} \approx 1.7 \]</div>
+        <div class="eq">\[ \frac{\class{mj-td}{t^\TD_\comm}}{\class{mj-td}{t^\TD_{\mathrm{ideal}}}} \approx \frac{Nq_\comm/\beta_\NV}{2NN_\act/(P\pi)} = \frac{\calI^\star_\NV}{\calI_\TP} \approx \frac{2{,}200}{1{,}310} \approx 1.7 \]</div>
         <p>at any large batch, whereas AR moves only \(64\) tokens' worth of hidden states and pays mostly the latency, \(0.50/1.26 \approx 0.4\). As the activation traffic of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-activations">Exercise 9</a>, this per-token cost is paid \(\omega\) times per committed token by TD.</p>
   <div class="bdr-fig pfig" id="fig-tp-gain">
     <div class="fig-k">Exercise 15, Question 4</div>
@@ -974,19 +974,21 @@
 </details>
 </li>
     <li>
-<p><b>Expert parallelism.</b> Serve DiffusionGemma with EP across \(P = 8\) GPUs under uniform routing (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), without deduplicating dispatches to the same GPU. Give the BF16 weights per GPU, the bytes \(q_{\mathrm{EP}}\) sent across NVLink per local token, and compare the resulting transfer time against per-GPU expert compute. Does EP communication favour AR or TD?</p>
+<p><b>Expert parallelism.</b> Serve DiffusionGemma with EP across \(P = 8\) GPUs under uniform routing (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), without deduplicating dispatches to the same GPU. Give the BF16 weights per GPU, the bytes \(q_\EP\) sent across NVLink per local token and the expert FLOPs per communicated byte \(\calI_\EP\), and compare the resulting transfer time against per-GPU expert compute. Does EP communication favour AR or TD?</p>
       <details class="answer"><summary>Solution</summary>
         <p>First, each GPU holds all non-expert weights \(W_\rmne = 1.7\,\text{B}\) and \(E/P = 16\) of the \(128\) experts per layer (\(30 \cdot 16 \cdot 6\,\text{M} \approx 2.9\,\text{B}\)). In BF16, this gives</p>
         <div class="eq">\[ 2\bigl(W_\rmne + LEW^\expert/P\bigr) \approx 2(1.7 + 2.9) = 9.2\,\GB \quad \text{per GPU}, \]</div>
         <p>against \(49\,\GB\) on one GPU (and \(6.1\,\GB\) under TP), while keeping attention data-parallel with no KV-head replication.</p>
         <p>Next, under uniform routing, a fraction \((P - 1)/P = 7/8\) of each local token's \(k = 8\) expert dispatches targets another GPU, sending one BF16 hidden state (\(2d \approx 5.6\,\kB\)) out and one back in each of \(L = 30\) layers:</p>
-        <div class="eq">\[ q_{\mathrm{EP}} = L \cdot 2 \cdot \frac{P - 1}{P} \cdot k \cdot 2d = 30 \cdot 2 \cdot 7 \cdot 5.6\,\kB \approx 2.4\,\MB/\text{tok}. \]</div>
-        <p>Under balanced routing, each GPU executes \(k\) experts per local token across all \(L\) layers, i.e., \(2LkW^\expert = 2 \cdot 30 \cdot 8 \cdot 6\,\text{M} \approx 2.9\,\text{GFLOP}\). Comparing NVLink transfer time with per-GPU expert compute gives</p>
+        <div class="eq">\[ q_\EP = L \cdot 2 \cdot \frac{P - 1}{P} \cdot k \cdot 2d = 30 \cdot 2 \cdot 7 \cdot 5.6\,\kB \approx 2.4\,\MB/\text{tok}. \]</div>
+        <p>Under balanced routing, each GPU executes \(k\) experts per local token across all \(L\) layers, i.e., \(2LkW^\expert = 2 \cdot 30 \cdot 8 \cdot 6\,\text{M} \approx 2.9\,\text{GFLOP}\). Dividing by \(q_\EP\), the expert FLOPs per communicated byte are</p>
+        <div class="eq">\[ \calI_\EP = \frac{2LkW^\expert}{q_\EP} = \frac{P\,W^\expert}{2d(P - 1)} \approx \frac{8 \cdot 6\,\text{M}}{2 \cdot 2{,}816 \cdot 7} \approx 1{,}220 \lt \calI^\star_\NV \approx 2{,}200, \]</div>
+        <p>so that, as for TP in Question 3, transfer takes longer than expert compute, by \(\calI^\star_\NV/\calI_\EP \approx 1.8\). In time per token,</p>
         <div class="eq">\[ \begin{aligned}
-          \frac{q_{\mathrm{EP}}}{\beta_\NV} &amp;= \frac{2.4\,\MB}{450\,\GB/\text{s}} \approx 5.3\,\mu\text{s/tok}, \\[4pt]
+          \frac{q_\EP}{\beta_\NV} &amp;= \frac{2.4\,\MB}{450\,\GB/\text{s}} \approx 5.3\,\mu\text{s/tok}, \\[4pt]
           \frac{2LkW^\expert}{\pi} &amp;\approx \frac{2.9\,\text{GFLOP}}{989\,\text{TFLOP/s}} \approx 2.9\,\mu\text{s/tok}.
         \end{aligned} \]</div>
-        <p>Transfer time is nearly twice expert compute (and four times TP's per-token traffic of Question 4). Because this traffic scales linearly with the number of tokens in a pass, TD pays it \(\omega\) times per committed token, so EP communication favours AR unless dispatch is compressed (e.g., quantised to FP8, halving the transfer time to \(2.7\,\mu\text{s/tok}\)) and overlapped with compute.</p></details>
+        <p>Moreover, \(q_\EP\) is four times the \(q_\comm\) of TP (Question 3). Because this traffic scales linearly with the number of tokens in a pass, TD pays it \(\omega\) times per committed token, so EP communication favours AR unless dispatch is compressed (e.g., quantised to FP8, halving the transfer time to \(2.7\,\mu\text{s/tok}\)) and overlapped with compute.</p></details>
 </li>
   </ol>
 

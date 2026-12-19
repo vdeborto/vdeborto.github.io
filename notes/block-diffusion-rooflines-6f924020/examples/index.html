@@ -92,7 +92,7 @@
 
 
 <!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
-<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=f65e1b666ce184dd38411b442558a878"></script>
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=dc87c99c4c9d8a32de596332a6a545a3"></script>
 
 
   <!-- Dark Mode -->
@@ -317,7 +317,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=925398deb8"></script>
+<script defer src="/assets/roofline/symbols.js?v=7abac393da"></script>
 <script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -1109,7 +1109,7 @@ Since we consider linear layers only, we only need to focus on the non-expert la
 
 <p>Let us compute the compute time of the dense layers first</p>
 
-<p>\[\tau^{F}_\rmne(B) = \frac{512 W_\rmne B}{\pi_{\mathrm{fp8}}} = \frac{512\times 1.7\times 10^9 B}{1{,}979\times 10^{12}} \approx 512 \times 10^{-6}B \approx 0.5B \mathrm{ms}.\]</p>
+<p>\[\tau^{F}_\rmne(B) = \frac{512 W_\rmne B}{\pi_{\mathrm{fp8}}} = \frac{512\times 1.7\times 10^9 B}{1{,}979\times 10^{12}} \approx 512 \times 10^{-6}B \approx 0.5B\,\text{ms}.\]</p>
 
 <p>Second, we compute the memory time of the dense layers</p>
 
@@ -1117,7 +1117,7 @@ Since we consider linear layers only, we only need to focus on the non-expert la
 
 <p>Third, we compute the compute time of the expert layers</p>
 
-<p>\[\tau^{F}_\rmE(B) = \frac{512 L k W^\expert B}{\pi_{\mathrm{fp8}}} = \frac{512\times 1.44\times 10^9 B}{1{,}979\times 10^{12}} \approx 370 \times 10^{-6}B \approx 0.37B\,\mathrm{ms}.\]</p>
+<p>\[\tau^{F}_\rmE(B) = \frac{512 L k W^\expert B}{\pi_{\mathrm{fp8}}} = \frac{512\times 1.44\times 10^9 B}{1{,}979\times 10^{12}} \approx 370 \times 10^{-6}B \approx 0.37B\,\text{ms}.\]</p>
 
 <p>Finally, we compute the memory time of the expert layers</p>
 
@@ -1200,7 +1200,7 @@ Since we consider linear layers only, we only need to focus on the non-expert la
 
 <p>\[
 \begin{aligned}
-a_\ell^{\attn, \mathrm{glob}} &amp;= 4 d + h_\ell (6 n_q + 2 \kappa_\ell^p n_{\kv, \ell} + 2\kappa_\ell^c n_{\kv, \ell}) \\
+a_\ell^{\attn,\rmG} &amp;= 4 d + h_\ell (6 n_q + 2 \kappa^{\mathrm{p}}_\ell n_{\kv, \ell} + 2\kappa^{\mathrm{c}}_\ell n_{\kv, \ell}) \\
 &amp;=4 \times 2{,}816 + 512 \times (6 \times 16 + 2 \times 1 \times 2 + 2 \times 2 \times 2) \\
 &amp;\approx 12{,}000 + 512(6\times 16 + 4 + 8) \approx 63{,}000 . 
 \end{aligned}
@@ -1210,7 +1210,7 @@ a_\ell^{\attn, \mathrm{glob}} &amp;= 4 d + h_\ell (6 n_q + 2 \kappa_\ell^p n_{\k
 
 <p>\[
 \begin{aligned}
-a_\ell^{\attn, \win} &amp;= 4 d + h_\ell (6 n_q + 2 \kappa_\ell^p n_{\kv, \ell} + 2\kappa_\ell^c n_{\kv, \ell}) \\
+a_\ell^{\attn,\rmW} &amp;= 4 d + h_\ell (6 n_q + 2 \kappa^{\mathrm{p}}_\ell n_{\kv, \ell} + 2\kappa^{\mathrm{c}}_\ell n_{\kv, \ell}) \\
 &amp;=4 \times 2{,}816 + 256 \times (6 \times 16 + 2 \times 2 \times 8 + 2 \times 2 \times 8) \\
 &amp;\approx 12{,}000 + 256(6\times 16 + 32 + 32) \approx 53{,}000 . 
 \end{aligned}
