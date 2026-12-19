@@ -92,7 +92,7 @@
 
 
 <!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
-<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=5c22ca0647a85e09890bf352ca69c6e8"></script>
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=f65e1b666ce184dd38411b442558a878"></script>
 
 
   <!-- Dark Mode -->
@@ -318,8 +318,8 @@
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=3602094dad"></script>
-<script defer src="/assets/roofline/reading.js?v=94e7a84d70"></script>
+<script defer src="/assets/roofline/symbols.js?v=925398deb8"></script>
+<script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 
 <div class="bdr book-chapter" id="top">
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
@@ -327,10 +327,10 @@
 <section class="bdr-col" id="conclusion">
   <p class="chapter-intro">A synthesis of where TD wins, how sparsity and serving engineering qualify that picture, and what inference-specific hardware changes.</p>
   <h3 id="conc-found">Throughput gains are real</h3>
-  <p>Both theoretically and practically, the throughput gains we have identified hold. In a first approximation, the throughput gain is roughly proportional to the number of tokens decoded per forward pass of TD. This holds when both TD and AR are memory-bound. When TD is compute-bound and AR is memory-bound, the throughput gain is governed by the arithmetic intensity of AR; more precisely, it is given by \(\mathcal{I}^\star / (\omega \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}})\). As the number of concurrent requests (batch size) increases, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\) increases until AR becomes compute-bound. If AR is compute-bound, so is TD, and in that case TD has no throughput advantage (\(\Gamma = 1/\omega \lt 1\)). These observations motivate the usual conclusion that TD is beneficial at low batch sizes. A last case of interest is long context, where AR remains memory-bound regardless of batch size because its pass is dominated by attention. In that regime, the throughput gain is approximated by \(\mathcal{I}^\star / (\omega \mathcal{I}_{\mathrm{attn}})\), where \(\mathcal{I}_{\mathrm{attn}}\) is the arithmetic intensity of attention. Depending on \(\mathcal{I}_{\mathrm{attn}}\), TD can remain beneficial regardless of batch size at very long contexts. This justifies our two main (idealised) conclusions:</p>
+  <p>Both theoretically and practically, the throughput gains we have identified hold. In a first approximation, the throughput gain is roughly proportional to the number of tokens decoded per forward pass of TD. This holds when both TD and AR are memory-bound. When TD is compute-bound and AR is memory-bound, the throughput gain is governed by the arithmetic intensity of AR; more precisely, it is given by \(\calI^\star / (\omega \class{mj-ar}{\calI^\AR})\). As the number of concurrent requests (batch size) increases, \(\class{mj-ar}{\calI^\AR}\) increases until AR becomes compute-bound. If AR is compute-bound, so is TD, and in that case TD has no throughput advantage (\(\Gamma = 1/\omega \lt 1\)). These observations motivate the usual conclusion that TD is beneficial at low batch sizes. A last case of interest is long context, where AR remains memory-bound regardless of batch size because its pass is dominated by attention. In that regime, the throughput gain is approximated by \(\calI^\star / (\omega \calI_\attn)\), where \(\calI_\attn\) is the arithmetic intensity of attention. Depending on \(\calI_\attn\), TD can remain beneficial regardless of batch size at very long contexts. This justifies our two main (idealised) conclusions:</p>
   <ul>
     <li>At low batch size, TD wins regardless of context.</li>
-    <li>At large context, TD wins regardless of batch size (provided \(\mathcal{I}^\star / (\omega \mathcal{I}_{\mathrm{attn}}) \gt 1\)).</li>
+    <li>At large context, TD wins regardless of batch size (provided \(\calI^\star / (\omega \calI_\attn) \gt 1\)).</li>
   </ul>
 
   <h3 id="conc-limits">Limitations</h3>
@@ -351,9 +351,9 @@
     <li>
 <b>Weights in the silicon.</b> Taalas's HC1 hardwires Llama 3.1 8B, so decoding reads no weights from memory.</li>
   </ul>
-  <p><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> bounds the gain on any chip described by one peak rate and one bandwidth. Since \(\min(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}}, \mathcal{I}^\star) \le \mathcal{I}^\star\) and \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\) is non-decreasing in \(B\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#lemma1">Lemma 1</a>),</p>
-  <div class="eq">\[ \Gamma \;\le\; \frac{1}{\omega}\,\max\Bigl(1,\ \frac{\mathcal{I}^\star}{\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(1)}\Bigr). \]</div>
-  <p>At short context, an AR step at batch 1 reads each active parameter once, at \(s_w\) bytes, and does 2 FLOPs with it, so \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(1) = 2/s_w\). Hence TD can beat AR only if \(\mathcal{I}^\star &gt; 2\omega/s_w\), i.e., 30 FLOP/byte in FP8 with \(\omega = 15\). The three SRAM chips lie below this break-even ridge, and the H200 and B200 more than a decade above it (<a class="xref" href="#figure-44">Figure 44</a>): on those devices, TD loses its throughput advantage unless it needs fewer passes per canvas.</p>
+  <p><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> bounds the gain on any chip described by one peak rate and one bandwidth. Since \(\min(\class{mj-td}{\calI^\TD}, \calI^\star) \le \calI^\star\) and \(\class{mj-ar}{\calI^\AR}\) is non-decreasing in \(B\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#lemma1">Lemma 1</a>),</p>
+  <div class="eq">\[ \Gamma \;\le\; \frac{1}{\omega}\,\max\Bigl(1,\ \frac{\calI^\star}{\class{mj-ar}{\calI^\AR}(1)}\Bigr). \]</div>
+  <p>At short context, an AR step at batch 1 reads each active parameter once, at \(s_w\) bytes, and does 2 FLOPs with it, so \(\class{mj-ar}{\calI^\AR}(1) = 2/s_w\). Hence TD can beat AR only if \(\calI^\star \gt 2\omega/s_w\), i.e., 30 FLOP/byte in FP8 with \(\omega = 15\). The three SRAM chips lie below this break-even ridge, and the H200 and B200 more than a decade above it (<a class="xref" href="#figure-44">Figure 44</a>): on those devices, TD loses its throughput advantage unless it needs fewer passes per canvas.</p>
   <div class="bdr-fig pfig" id="fig-hw-bound">
     <div class="fig-k" id="figure-44">Figure 44</div>
     <p class="fig-title">Below the break-even ridge, TD loses at every batch.</p>
@@ -406,7 +406,7 @@
 
   
   
-    Last updated: December 18, 2026.
+    Last updated: December 19, 2026.
   
 
     </div>

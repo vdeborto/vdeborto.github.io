@@ -92,7 +92,7 @@
 
 
 <!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
-<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=5c22ca0647a85e09890bf352ca69c6e8"></script>
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=f65e1b666ce184dd38411b442558a878"></script>
 
 
   <!-- Dark Mode -->
@@ -318,8 +318,8 @@
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=3602094dad"></script>
-<script defer src="/assets/roofline/reading.js?v=94e7a84d70"></script>
+<script defer src="/assets/roofline/symbols.js?v=925398deb8"></script>
+<script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 
 <div class="bdr book-chapter" id="top">
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
@@ -400,12 +400,18 @@
 
 
 
+  <p id="meas-loops">We fix \(S = 14\) by design and disable the adaptive stopping of DiffusionGemma's sampler, so that every canvas costs \(\omega = 15\) passes<sup class="fn-ref" id="fnref-adaptive"><a href="#fn-adaptive">2</a></sup>. As a consequence, part of TD's canvases loop. In the timed window, 74%, 55%, 43% and 10% of TD's canvases are text-like (at least 40 distinct tokens of 256) at contexts 1k, 4k, 16k and 64k, against 99–100% for AR. A looping canvas touches fewer experts, hence a shorter step. Correcting for it lowers the measured gain by 4%, 3% and 9% at \((B, C)\) = (1, 1k), (2, 64k) and (1, 64k), and by less than 2% elsewhere; we report the measured values.</p>
+
+
+
+
+
   <h4 id="stack-labels">Labelling kernels</h4>
   <p>In eager mode, <a class="rs-mention" href="https://github.com/vdeborto/roofscope" rel="external nofollow noopener" target="_blank"><svg class="rs-logo" width="16" height="16" viewbox="0 0 64 64" aria-hidden="true"><path d="M10 8V54H58" fill="none" stroke="var(--bdr-muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M10 50L30 22H58" fill="none" stroke="var(--bdr-td)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="18.5" cy="47" r="3" fill="var(--bdr-ar)"></circle><circle cx="41" cy="44" r="3" fill="var(--bdr-ar)"></circle><circle cx="53" cy="30.5" r="3" fill="var(--bdr-ar)"></circle><circle cx="30" cy="22" r="10" fill="var(--bdr-surface)"></circle><path d="M16 50L30 22H44" fill="none" stroke="var(--bdr-td)" stroke-width="5" stroke-linejoin="round"></path><circle cx="30" cy="22" r="10" fill="none" stroke="var(--bdr-ink-2)" stroke-width="3"></circle><path d="M37 29L43 35" stroke="var(--bdr-ink-2)" stroke-width="4.5" stroke-linecap="round"></path></svg>roofscope</a> wraps each module in a <code>torch.profiler</code> range (for instance, <code>rs:qkv_proj@3</code> or <code>rs:moe@3</code>). Under a CUDA graph, the Python code of the model does not run during replay: the profiler still records every kernel's symbol name, launch geometry and duration, but all kernels inside the compiled model collapse into the single range of the pass (<code>rs:step</code>) and we have lost the name of the module. Only the vocabulary head (<code>lm_head</code>) and the sampler execute outside the graph and keep their module ranges.</p>
 
   <p>To solve this issue and attribute each kernel run in CUDA graph replay to its module, we rerun each \((B, C)\) point once in eager mode solely to recover module labels.</p>
 
-  <p>To transfer labels from the eager run to a graph-mode step, <a class="rs-mention" href="https://github.com/vdeborto/roofscope" rel="external nofollow noopener" target="_blank"><svg class="rs-logo" width="16" height="16" viewbox="0 0 64 64" aria-hidden="true"><path d="M10 8V54H58" fill="none" stroke="var(--bdr-muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M10 50L30 22H58" fill="none" stroke="var(--bdr-td)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="18.5" cy="47" r="3" fill="var(--bdr-ar)"></circle><circle cx="41" cy="44" r="3" fill="var(--bdr-ar)"></circle><circle cx="53" cy="30.5" r="3" fill="var(--bdr-ar)"></circle><circle cx="30" cy="22" r="10" fill="var(--bdr-surface)"></circle><path d="M16 50L30 22H44" fill="none" stroke="var(--bdr-td)" stroke-width="5" stroke-linejoin="round"></path><circle cx="30" cy="22" r="10" fill="none" stroke="var(--bdr-ink-2)" stroke-width="3"></circle><path d="M37 29L43 35" stroke="var(--bdr-ink-2)" stroke-width="4.5" stroke-linecap="round"></path></svg>roofscope</a> identifies each kernel launch by a four-part matching key: its CUDA symbol name, its grid and block<sup class="fn-ref" id="fnref-grid-block"><a href="#fn-grid-block" title="A kernel runs as a grid of thread blocks: the grid is the number of blocks and the block the number of threads in each of them. Both are set at launch from the shapes of the inputs, so two launches of one kernel on different shapes usually differ in their grid.">2</a></sup>, and its order of occurrence within the step (<a class="xref" href="#figure-17">Figure 17</a>).</p>
+  <p>To transfer labels from the eager run to a graph-mode step, <a class="rs-mention" href="https://github.com/vdeborto/roofscope" rel="external nofollow noopener" target="_blank"><svg class="rs-logo" width="16" height="16" viewbox="0 0 64 64" aria-hidden="true"><path d="M10 8V54H58" fill="none" stroke="var(--bdr-muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M10 50L30 22H58" fill="none" stroke="var(--bdr-td)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="18.5" cy="47" r="3" fill="var(--bdr-ar)"></circle><circle cx="41" cy="44" r="3" fill="var(--bdr-ar)"></circle><circle cx="53" cy="30.5" r="3" fill="var(--bdr-ar)"></circle><circle cx="30" cy="22" r="10" fill="var(--bdr-surface)"></circle><path d="M16 50L30 22H44" fill="none" stroke="var(--bdr-td)" stroke-width="5" stroke-linejoin="round"></path><circle cx="30" cy="22" r="10" fill="none" stroke="var(--bdr-ink-2)" stroke-width="3"></circle><path d="M37 29L43 35" stroke="var(--bdr-ink-2)" stroke-width="4.5" stroke-linecap="round"></path></svg>roofscope</a> identifies each kernel launch by a four-part matching key: its CUDA symbol name, its grid and block<sup class="fn-ref" id="fnref-grid-block"><a href="#fn-grid-block" title="A kernel runs as a grid of thread blocks: the grid is the number of blocks and the block the number of threads in each of them. Both are set at launch from the shapes of the inputs, so two launches of one kernel on different shapes usually differ in their grid.">3</a></sup>, and its order of occurrence within the step (<a class="xref" href="#figure-17">Figure 17</a>).</p>
 
 
 
@@ -454,7 +460,7 @@
 </tr>
         <tr>
 <td class="l">Duration</td>
-<td class="num discarded">125.3 µs<sup class="fn-ref" id="fnref-eager-clock"><a href="#fn-eager-clock" title="The eager run is faster for the same reason as the burst runs of Part 4: the CPU launches its kernels one by one, so the GPU idles between them, draws less power and keeps a higher clock. In TD's runs, the median SM clock is 1,965–1,973 MHz in eager mode and 1,845–1,868 MHz in graph mode.">3</a></sup><span class="sub">discarded</span>
+<td class="num discarded">125.3 µs<sup class="fn-ref" id="fnref-eager-clock"><a href="#fn-eager-clock" title="The eager run is faster for the same reason as the burst runs of Part 4: the CPU launches its kernels one by one, so the GPU idles between them, draws less power and keeps a higher clock. In TD's runs, the median SM clock is 1,965–1,973 MHz in eager mode and 1,845–1,868 MHz in graph mode.">4</a></sup><span class="sub">discarded</span>
 </td>
 <td class="num kept">142.5 µs<span class="sub">kept</span>
 </td>
@@ -503,10 +509,10 @@
 <li>the vocabulary head, with the sampler and self-conditioning.</li>
 </ul>
 
-  <p>A kernel launched inside a module goes to that module's component. The remaining kernels, which we call the <em>other kernels</em>, lie outside the five components: norms, rotary embeddings, residual additions, the kernels that <code>torch.compile</code> fuses under the CUDA graph, and unmatched kernels. Their time per step is \(t_{\mathrm{out}}\)<sup class="fn-ref" id="fnref-overlap"><a href="#fn-overlap" title="Kernels on concurrent CUDA streams can run at the same time, so their durations can add up to more than the busy time, the time during which at least one kernel runs. roofscope scales every component time by the busy time over the sum of the durations, so that they add up to the busy time. In the full-batch runs, the overlap is less than 1% of the kernel time.">4</a></sup>. The idle time, during which the GPU waits, is</p>
-    <div class="eq">\[ t_{\mathrm{idle}} = \max\Bigl(0,\ t - \sum_{c} t_c - t_{\mathrm{out}}\Bigr). \]</div>
+  <p>A kernel launched inside a module goes to that module's component. The remaining kernels, which we call the <em>other kernels</em>, lie outside the five components: norms, rotary embeddings, residual additions, the kernels that <code>torch.compile</code> fuses under the CUDA graph, and unmatched kernels. Their time per step is \(t_\out\)<sup class="fn-ref" id="fnref-overlap"><a href="#fn-overlap" title="Kernels on concurrent CUDA streams can run at the same time, so their durations can add up to more than the busy time, the time during which at least one kernel runs. roofscope scales every component time by the busy time over the sum of the durations, so that they add up to the busy time. In the full-batch runs, the overlap is less than 1% of the kernel time.">5</a></sup>. The idle time, during which the GPU waits, is</p>
+    <div class="eq">\[ t_\idle = \max\Bigl(0,\ t - \sum_{c} t_c - t_\out\Bigr). \]</div>
   <p>The step time comes from the timed window and the component times from the profiled window, and the two windows can route tokens to different experts. In 8 of the 183 full-batch runs, all of TD at batch 1 to 8 and context 16k or 64k, the components then add up to more than \(t\): by 9.5% at batch 1 and context 16k, and by at most 2% in the others. In every other run,</p>
-    <div class="eq">\[ t = \sum_{c} t_c + t_{\mathrm{out}} + t_{\mathrm{idle}}. \]</div>
+    <div class="eq">\[ t = \sum_{c} t_c + t_\out + t_\idle. \]</div>
 
 
 
@@ -515,6 +521,8 @@
 <section class="footnotes" aria-label="Notes"><h3 id="s-notes">Notes</h3>
 <ol>
 <li id="fn-ahead">At batch 64 and context 4k, 63 of the 64 requests are on average 3.4 canvases ahead. <a href="#fnref-ahead" class="fn-back" aria-label="Back to the text">↩</a>
+</li>
+<li id="fn-adaptive">With adaptive stopping, DiffusionGemma's sampler runs up to 48 denoising passes and stops a canvas once its mean entropy falls below 0.005. It then removes the loops, at the price of 10–15 passes per canvas at 1k and 21–30 at 64k (batches 1 and 8, one repeat), so \(\omega\) grows with the context. <a href="#fnref-adaptive" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
 <li id="fn-grid-block">A kernel runs as a grid of thread blocks: the grid is the number of blocks and the block the number of threads in each of them. Both are set at launch from the shapes of the inputs, so two launches of one kernel on different shapes usually differ in their grid. <a href="#fnref-grid-block" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
@@ -563,7 +571,7 @@
 
   
   
-    Last updated: December 18, 2026.
+    Last updated: December 19, 2026.
   
 
     </div>
