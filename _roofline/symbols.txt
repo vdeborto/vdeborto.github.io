@@ -479,6 +479,12 @@ T^\AR,\ T^\TD,\ T^\SD
   match: (^|[^\\A-Za-z_])T\^\{\\mathrm\{(AR|TD|SD)\}\}(?![_A-Za-z])
   rank: 244
 
+\tau^F_c
+  what: compute time of component \(c\) under its roofline, \(F_c/\pi_c\) (Exercise 8)
+  in: Part 8
+  match: \\tau\^(\{F\}|F)_
+  rank: 241
+
 T_\mathrm{pass},\ T_\mathrm{one},\ T_\mathrm{sum}
   what: time of a pass under one roofline, \(\max(F/\pi,\ Q/\beta)\) (\(T_\mathrm{pass}\), \(T_\mathrm{one}\) when \(F, Q\) are sums over components), and under one roofline per component, \(\sum_c \max(F_c/\pi_c,\ Q_c/\beta)\) (Exercises 1, 7 and 8)
   in: Part 8
@@ -846,8 +852,8 @@ C^\star
   rank: 481
   scope: T
 
-a^X_\act
-  what: activation elements per token summed over the layers, for one block or in total (Exercise 9)
+a^c_\act
+  what: activation elements per token summed over the layers of block \(c \in \{\attn, \rmne, \rmE\}\), or over all blocks for \(c = \tot\) (Exercise 9)
   in: Part 8
   match: (^|[^\\A-Za-z_])a(\^\{\\mathrm\{\w+\}\})?_\{\\mathrm\{act\}\}
   rank: 627
@@ -1024,8 +1030,8 @@ B_\tot
   match: B_\{\\mathrm\{tot\}\}
   rank: 475
 
-Q_\comm,\ q_\comm,\ q_{\mathrm{EP}}
-  what: bytes that a GPU sends per pass, and per token; \(q_{\mathrm{EP}}\): bytes sent per local token under expert parallelism
+Q_\comm,\ q_\comm,\ q_\EP
+  what: bytes that a GPU sends per pass, and per token; \(q_\EP\): bytes sent per local token under expert parallelism
   in: Part 9
   match: [Qq]_\{\\mathrm\{(comm|EP)\}\}
   rank: 265
@@ -1033,15 +1039,27 @@ Q_\comm,\ q_\comm,\ q_{\mathrm{EP}}
 t_\NV,\ t_\comm
   what: latency of one NVLink all-reduce (about 7 µs), and the communication time a pass adds under TP; \(t_{\mathrm{ideal}}\) is the step time without communication and \(t_{\mathrm{total}} = t_{\mathrm{ideal}} + t_\comm\)
   in: Part 9
-  match: (^|[^\\A-Za-z_])t_\{\\mathrm\{(NV|comm|ideal|total)\}\}
+  match: (^|[^\\A-Za-z_])t(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{(NV|comm|ideal|total)\}\}
   rank: 247
   scope: T
 
-\calI_\comm
-  what: FLOPs per communicated byte
+\calI_\TP
+  what: FLOPs per byte sent between GPUs under tensor parallelism
   in: Part 9
-  match: \\mathcal\{I\}_\{\\mathrm\{comm\}\}
+  match: \\mathcal\{I\}_\{\\mathrm\{TP\}\}
   rank: 95
+
+\calI_\EP
+  what: expert FLOPs per byte sent between GPUs under expert parallelism
+  in: Part 9
+  match: \\mathcal\{I\}_\{\\mathrm\{EP\}\}
+  rank: 96
+
+\calI^X_\chip
+  what: arithmetic intensity of each GPU for decoder \(X\) under data or tensor parallelism
+  in: Part 9
+  match: \\mathcal\{I\}\^(\{X\}|X)_\{\\mathrm\{chip\}\}
+  rank: 89
 
 \calI_{\attn,\chip}
   what: attention intensity per GPU under tensor parallelism
@@ -1052,7 +1070,7 @@ t_\NV,\ t_\comm
 t^X(B)
   what: time of one AR step or TD commit pass over \(B\) sequences, under the roofline
   in: Part 9
-  match: (^|[^\\A-Za-z_])t\^
+  match: (^|[^\\A-Za-z_])t\^(?!\{\\mathrm\{(AR|TD)\}\}_\{\\mathrm\{(NV|comm|ideal|total)\}\})
   rank: 245
   scope: T
 
