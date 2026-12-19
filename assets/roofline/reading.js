@@ -133,10 +133,10 @@
   // ---------------------------------------------------------------- symbol key
   // [pattern on a formula's TeX, symbol in TeX, meaning, scope]: assets/roofline/symbols.js, which the
   // build makes from _roofline/symbols.txt, the file behind the Symbols page as well.
-  // A scope keeps a letter that means two things to its chapters: T is Parts 1, 2, 7 and 8, P is Parts 3-6 and the appendices.
+  // A scope keeps a letter that means two things to its chapters: P is Parts 3-6, the Conclusion and Appendices B-C, T the others.
   const SYMBOLS = (window.BDR_SYMBOLS || []).map(([re, sym, what, scope]) => [new RegExp(re), sym, what, scope]);
   const sheet = chapters.find((c) => c.slug === 'symbols');
-  const PRACTICE = new Set(['effective', 'stack', 'gainbound', 'kernelwork', 'conclusion', 'kerneldesign']);
+  const PRACTICE = new Set(['effective', 'stack', 'gainbound', 'kernelwork', 'conclusion', 'kerneldesign', 'defects']);
   const key = el('<div class="sym-key" role="dialog" aria-label="Symbols in this formula" hidden></div>');
   document.body.appendChild(key);
   let keyTurn = 0; // a key that is still being typeset is dropped when another click comes first
@@ -158,12 +158,70 @@
     } catch (e) { /* MathJax not ready */ }
     return null;
   }
+  // A formula's TeX in one canonical form before the patterns of SYMBOLS are tried, so that the key
+  // does not depend on how the formula is written: the macros of assets/tex/macros.tex are expanded
+  // (\calI^\AR is \mathcal{I}^{\mathrm{AR}}), a script that is one \mathrm{..} or \mathcal{..} group is
+  // braced (^\mathrm{AR} is ^{\mathrm{AR}}), a script that is one command is not (^{\star} is ^\star),
+  // \mathcal I is \mathcal{I}, and adjacent letters are split (LkW is L k W). bin/roofline_symbols.py's
+  // normalize() does the same for the build.
+  let macroDefs = null;
+  function macros() {
+    if (macroDefs) return macroDefs;
+    const src = window.texMacros && window.texMacros.source;
+    if (src == null) return [];
+    macroDefs = [];
+    for (const line of src.split('\n')) {
+      const l = line.replace(/(^|[^\\])%.*$/, '$1').trim();
+      const m = l.match(/^\\(?:re)?newcommand\*?\{(\\[A-Za-z]+)\}(?:\[(\d)\])?\{([\s\S]*)\}$/);
+      if (m) macroDefs.push([m[1], +(m[2] || 0), m[3]]);
+    }
+    return macroDefs;
+  }
+  function argAt(t, i) { // [argument, index after it] for a TeX argument starting at i
+    while (t[i] === ' ') i++;
+    if (t[i] !== '{') { const m = t.slice(i).match(/^\\[A-Za-z]+|^./); return m ? [m[0], i + m[0].length] : ['', i]; }
+    let d = 0;
+    for (let j = i; j < t.length; j++) {
+      if (t[j] === '\\') { j++; continue; }
+      if (t[j] === '{') d++;
+      else if (t[j] === '}' && --d === 0) return [t.slice(i + 1, j), j + 1];
+    }
+    return [t.slice(i + 1), t.length];
+  }
+  function normalize(tex) {
+    const defs = macros();
+    for (let pass = 0; pass < 6; pass++) {
+      let changed = false;
+      for (const [name, n, body] of defs) {
+        const rx = new RegExp(name.replace(/\\/g, '\\\\') + '(?![A-Za-z])', 'g');
+        let out = '', last = 0, m;
+        while ((m = rx.exec(tex))) {
+          let j = m.index + m[0].length, b = body;
+          for (let a = 1; a <= n; a++) { const [arg, k] = argAt(tex, j); b = b.split('#' + a).join(arg); j = k; }
+          out += tex.slice(last, m.index) + b; last = j; rx.lastIndex = j; changed = true;
+        }
+        tex = out + tex.slice(last);
+      }
+      if (!changed) break;
+    }
+    return tex
+      .replace(/\\(mathcal|mathrm|mathbf)\s+([A-Za-z])/g, '\\$1{$2}')
+      .replace(/([_^])\s*(\\(?:mathrm|mathcal|mathbf|bar|hat)\{[^{}]*\})/g, '$1{$2}')
+      .replace(/([_^])\{\s*(\\(?:star|times|ell|circ|top|prime))\s*\}/g, '$1$2')
+      // a product written without spaces is its factors (LkW is L k W, Bb is B b), so that each
+      // letter's pattern sees it; command names, their text-like arguments, multi-letter scripts
+      // (n_{kv}) and dimensions (\\[4pt]) are left whole
+      .replace(LETTERS, (m, c) => (c ? c + ' ' : m));
+  }
+  const LETTERS = /\\\\\[[^\]]*\]|[_^]\{[a-z]{2,}\}|\\(?:mathrm|mathcal|mathbf|mathbb|mathit|mathsf|operatorname|class|begin|end|text|hspace|vspace)\{[^{}]*\}|\\[A-Za-z]+|\d+(?:pt|em|ex|mu)\b|([A-Za-z])(?=[A-Za-z])/g;
+  // the chapter of the page: its formulas take its scope, those of its notes included
+  const chapterId = (page.querySelector('section.bdr-col') || {}).id || '';
   // the symbols of a formula that the key knows, in the order of SYMBOLS
   function symbolsOf(mj, max = 14) {
     const src = texOf(mj);
     if (!src) return [];
-    const tex = src.replace(/\\text\{[^}]*\}/g, ''); // \text{B} is "billion", not the batch
-    const sec = mj.closest('section'), scope = sec && PRACTICE.has(sec.id) ? 'P' : 'T';
+    const tex = normalize(src.replace(/\\text\{[^}]*\}/g, '')); // \text{B} is "billion", not the batch
+    const scope = PRACTICE.has(chapterId) ? 'P' : 'T';
     const plain = tex.replace(/\\hat\{?\\(pi|beta)\}?/g, 'HAT');
     return SYMBOLS.filter(([re, , , sc]) => (!sc || sc === scope) && re.test(re.source.includes('hat') ? tex : plain)).slice(0, max);
   }
@@ -172,7 +230,7 @@
     const mj = ev.target.closest('mjx-container');
     if (!mj) return;
     const card = mj.closest('.bdr-card');
-    if (mj.closest('summary, button, a, .sym-sheet') || (card && !mj.closest('.card-more'))) return;
+    if (mj.closest('summary, button, a, .sym-defs') || (card && !mj.closest('.card-more'))) return;
     const hits = symbolsOf(mj);
     if (!hits.length) return;
     ev.stopPropagation();
@@ -269,7 +327,7 @@
   function placeSym() {
     if (!marginOn) { symNote.hidden = true; return; }
     const mj = currentFormula();
-    const hits = mj ? symbolsOf(mj, 10) : [];
+    const hits = mj ? symbolsOf(mj, 12) : [];
     if (!hits.length) { symNote.hidden = true; symFor = null; return; }
     if (mj !== symFor) { // typeset the new list, then place the note at its final height
       symFor = mj;

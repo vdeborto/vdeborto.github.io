@@ -18,8 +18,8 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=3602094dad"></script>
-<script defer src="/assets/roofline/reading.js?v=94e7a84d70"></script>
+<script defer src="/assets/roofline/symbols.js?v=925398deb8"></script>
+<script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
@@ -39,7 +39,7 @@ sitemap: false
   </div>
 
   <h3 id="kern-experts">The experts</h3>
-  <p>An MoE layer of DiffusionGemma has hidden size \(d = 2{,}816\) and experts of width \(f_{\mathrm{E}} = 704\). A token \(x_i\) routed to expert \(e\) with weight \(p_{i,e}\) has intermediate activation \(a_{i,e}\) and layer output \(y_i\) given by</p>
+  <p>An MoE layer of DiffusionGemma has hidden size \(d = 2{,}816\) and experts of width \(f_\rmE = 704\). A token \(x_i\) routed to expert \(e\) with weight \(p_{i,e}\) has intermediate activation \(a_{i,e}\) and layer output \(y_i\) given by</p>
   <div class="eq eq-wide">\[ a_{i,e} = \mathrm{gelu}\bigl(x_i W_{g,e}^{\top}\bigr) \odot \bigl(x_i W_{u,e}^{\top}\bigr), \qquad y_i = \sum_{e} p_{i,e}\, a_{i,e} W_{d,e}^{\top}, \]</div>
   <div class="eq eq-narrow">\[ \begin{gathered} a_{i,e} = \mathrm{gelu}\bigl(x_i W_{g,e}^{\top}\bigr) \odot \bigl(x_i W_{u,e}^{\top}\bigr),\\[4pt] y_i = \sum_{e} p_{i,e}\, a_{i,e} W_{d,e}^{\top}, \end{gathered} \]</div>
   <p>which the layer computes as two GEMMs: one with the gate and up matrices \(W_g, W_u\), and one with the down matrix \(W_d\). Each (token, expert) pair is one row of these GEMMs. On FP8 weights their intensity is \(2\mu\), where \(\mu\) is the number of rows per touched expert, so the layer is compute-bound above about 156 rows per expert, half the sustained FP8 ridge point. The measured runs reach this from batch 8 on (batch 16 under the routing law of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>). At batch 32, vLLM's two expert GEMMs are as fast as those of our kernel below: the time is lost between them, in kernels that write intermediate tensors to HBM and read them back (<a class="xref" href="#figure-51">Figure 51</a>).</p>
@@ -75,7 +75,7 @@ sitemap: false
   <p>We expect these techniques to close the gap, but have not tested this.</p>
 
   <h3 id="kern-attention">Global attention at head dimension 512</h3>
-  <p>Five of the 30 layers attend globally, with head dimension \(h = 512\). The \(b = 256\) canvas queries of a sequence share its \(C + b\) keys, so the kernel's intensity, \(b\,\mathcal{I}_{\mathrm{attn}} = 2{,}048\) FLOP/byte (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def3">Definition 3</a>), is about 13 times the sustained ridge point of attention. Yet FlashAttention 4 runs at about half of the sustained attention ceiling (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/#figure-24">Figure 24</a>), because of the head dimension. A CTA's \(M_q = 64\) output rows of 512 FP32 values take half of its registers, and one stage of \(M_k = 64\) keys and values, with the queries and the attention weights, takes 200 KB of its 227 KB of shared memory (<a class="xref" href="#figure-54">Figure 54</a>). A second stage, a buffer into which the next tile loads while the tensor cores work on the current one, does not fit. Hence loading and computing alternate, and Nsight Compute finds the tensor cores busy 36% of the time.</p>
+  <p>Five of the 30 layers attend globally, with head dimension \(h = 512\). The \(b = 256\) canvas queries of a sequence share its \(C + b\) keys, so the kernel's intensity, \(b\,\calI_\attn = 2{,}048\) FLOP/byte (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def3">Definition 3</a>), is about 13 times the sustained ridge point of attention. Yet FlashAttention 4 runs at about half of the sustained attention ceiling (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/#figure-24">Figure 24</a>), because of the head dimension. A CTA's \(M_q = 64\) output rows of 512 FP32 values take half of its registers, and one stage of \(M_k = 64\) keys and values, with the queries and the attention weights, takes 200 KB of its 227 KB of shared memory (<a class="xref" href="#figure-54">Figure 54</a>). A second stage, a buffer into which the next tile loads while the tensor cores work on the current one, does not fit. Hence loading and computing alternate, and Nsight Compute finds the tensor cores busy 36% of the time.</p>
   <p>Our pair kernel, <code>attn512</code>, splits the head dimension at column 256 across the two CTAs of a cluster, which run on two SMs and can read and write each other's shared memory. With \(\mathbf Q = [\mathbf Q_0\ \mathbf Q_1]\), \(\mathbf K = [\mathbf K_0\ \mathbf K_1]\) and \(\mathbf V = [\mathbf V_0\ \mathbf V_1]\),</p>
   <div class="eq eq-wide">\[ \mathbf Z = \mathbf Q\mathbf K^{\top} = \mathbf Q_0\mathbf K_0^{\top} + \mathbf Q_1\mathbf K_1^{\top}, \qquad \mathbf O_i = \mathrm{softmax}(\mathbf Z)\,\mathbf V_i \quad (i = 0, 1), \]</div>
   <div class="eq eq-narrow">\[ \begin{gathered} \mathbf Z = \mathbf Q\mathbf K^{\top} = \mathbf Q_0\mathbf K_0^{\top} + \mathbf Q_1\mathbf K_1^{\top},\\[4pt] \mathbf O_i = \mathrm{softmax}(\mathbf Z)\,\mathbf V_i \quad (i = 0, 1), \end{gathered} \]</div>

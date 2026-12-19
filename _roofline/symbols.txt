@@ -7,7 +7,10 @@
 #           and checks that a formula there uses the symbol
 #   match:  JavaScript regular expression on a formula's TeX (the symbol key)
 #   rank:   order in the symbol key, which keeps the 14 lowest ranks of a formula
-#   scope:  T = only in Parts 1, 2, 7 and 8, P = only in Parts 3-6 and the appendices
+#   scope:  P = only in Parts 3-6, the Conclusion and Appendices B-C (stack, effective, gainbound,
+#           kernelwork, conclusion, kerneldesign, defects); T = only in the other chapters.
+#           The patterns see a formula's TeX with the macros of assets/tex/macros.tex expanded and
+#           adjacent letters split (LkW is L k W): see normalize() in bin/roofline_symbols.py
 #   key:    the symbol as the key shows it, when it differs from the page's
 #   page:   no = in the key only
 # A symbol that is not math is written "plain A1–A3". After a change: python3 -I bin/build-roofline.py
@@ -19,11 +22,17 @@ intro: This page lists every symbol of the blogpost, with its meaning and the pl
 \Gamma
   what: throughput gain: tokens per second of TD over those of AR
   in: Proposition 1
-  match: \\Gamma
+  match: (?<!\\bar)(?<!\\bar\{)\\Gamma(?!\^\\star|_\{?\\infty|_\{\\mathrm\{(SD|iso)\}\})
   rank: 10
 
+\Gamma_\infty
+  what: long-context limit of the gain, \(\calI^\star/(\omega\,\calI_\attn)\) (1.72)
+  in: Part 9
+  match: \\Gamma_\{?\\infty
+  rank: 11
+
 B
-  what: batch: sequences decoded together
+  what: batch: sequences decoded together on one GPU
   in: Part 1
   match: (^|[^\\A-Za-z_])B(?![A-Za-z^_])
   rank: 470
@@ -31,82 +40,117 @@ B
 C
   what: context: tokens already in the KV cache of each sequence
   in: Part 1
-  match: (^|[^\\A-Za-z_])C(?![A-Za-z_])
+  match: (^|[^\\A-Za-z_])C(?![A-Za-z_^])
   rank: 480
 
 b
-  what: canvas length, in tokens (256)
+  what: canvas length, in tokens (256 by default; 32 in Exercise 3)
   in: Part 1
-  match: (^|[^\\A-Za-z_])b(?![A-Za-z])
+  match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)b(?![A-Za-z]|\^\\circ|_c|_X|_\{\\mathrm\{(SD|eff)\}\})
   rank: 490
 
 S
-  what: denoising passes per canvas (14)
+  what: denoising passes per canvas (14 for DiffusionGemma)
   in: Part 1
-  match: (^|[^\\A-Za-z_])(?<!\\mathcal )(?<!\\mathcal\{)S(?![A-Za-z_])
+  match: (^|[^\\A-Za-z_])(?<!\\mathcal )(?<!\\mathcal\{)(?<!\\mathrm\{)S(?![A-Za-z_])
   rank: 500
-  scope: T
 
 r
-  what: cost of a denoising pass relative to a commit pass, i.e., a forward pass of the causal encoder (1)
+  what: cost of a denoising pass relative to a commit pass, i.e., a forward pass of the causal encoder (1 for DiffusionGemma)
   in: Part 1
-  match: (^|[^\\A-Za-z_])r(?![A-Za-z])
+  match: (^|[^\\A-Za-z_])r(?![A-Za-z_])
   rank: 510
   scope: T
 
 \omega = Sr + 1
-  what: forward passes that one canvas costs (15)
+  what: forward passes that one canvas costs (15 for DiffusionGemma)
   in: Part 1
-  match: \\omega
+  match: \\omega(?!_\{\\mathrm\{SD\}\})
   rank: 20
 
-\mathrm{TPF} = b/\omega
-  what: tokens committed per forward pass (17.07)
+X
+  what: a decoder, AR or TD; a superscript \(X\) stands for either
+  in: Lemma 1
+  match: (^|[^\\A-Za-z_^{])X(?=\s*\\in\s*\\\{)
+  rank: 15
+
+\TPF = b/\omega
+  what: tokens committed per forward pass (17.07 for DiffusionGemma at \(b = 256\))
   in: Part 1
-  match: \\mathrm\{TPF\}
+  match: \\mathrm\{TPF\}|\\frac\{b\}\{S\s*\+\s*1\}
   rank: 30
 
 \lambda
-  what: logit-sized reads and writes of HBM per output position (5 for TD, 2 for AR); 0 means the logits stay on-chip
+  what: logit-sized reads and writes of HBM per output position (2 for AR; 5 for TD with self-conditioning, 2 without); 0 means the logits stay on-chip
   in: Part 7
+  match: \\lambda
+  rank: 525
 
 t
-  what: noise level of a canvas, from 1 to 0 over the denoising passes (Figure 2); in Parts 3–6, \(t\) is a measured time
+  what: noise level of a canvas, from 1 to 0 over the denoising passes (Figure 2)
   in: Part 0
+  match: (^|[^\\A-Za-z_])(?<!\\Delta )t(?![A-Za-z_{(^,])
+  rank: 579
+  scope: T
 
 \Delta t
   what: step of the noise level from one denoising pass to the next, \(1/S\)
   in: Part 0
+  match: \\Delta t(?![_A-Za-z])
+  rank: 584
+  scope: T
 
 x_0
   what: clean canvas, the target of the denoising passes (Figure 2)
   in: Part 0
+  match: (^|[^\\A-Za-z_])x_0
+  rank: 585
+  scope: T
 
 s_t
   what: self-conditioning signal: the previous pass's prediction, fed back to the next pass (Figure 2)
   in: Part 0
+  match: (^|[^\\A-Za-z_])s_t(?![A-Za-z])
+  rank: 586
+  scope: T
 
 == Accelerator and precision
 
 \pi
   what: peak FLOPs per second of the accelerator, on matrix multiplications (989 TFLOP/s on an H200)
   in: Part 1
-  match: \\pi(?![A-Za-z])
+  match: \\pi(?![A-Za-z_])
   rank: 450
-  scope: T
+
+\pi_c
+  what: peak FLOPs per second of a kernel class or a number format \(c\) (on an H200: \(\pi_{\mathrm{fp8}} = 1{,}979\), \(\pi_{\mathrm{bf16}} = \pi_\attn = 989\) TFLOP/s)
+  in: Part 4
+  match: \\pi_
+  rank: 452
 
 \beta
   what: memory bandwidth of the accelerator, in bytes per second (4.8 TB/s on an H200)
   in: Part 1
-  match: \\beta(?![A-Za-z])
+  match: \\beta(?![A-Za-z_])
   rank: 460
-  scope: T
 
-\mathcal{I}^\star = \pi/\beta
+\beta_\NV,\ \beta_{\mathrm{IB}}
+  what: NVLink and InfiniBand bandwidth per GPU and per direction (450 and 50 GB/s)
+  in: Part 9
+  match: \\beta_\{\\mathrm\{(NV|IB)\}\}
+  rank: 465
+
+\calI^\star = \pi/\beta
   what: ridge point of the accelerator: a pass is compute-bound when its intensity reaches it (206 on an H200)
   in: Definition 3
-  match: \\mathcal\{I\}\^\\star
+  match: \\mathcal\{I\}\^\\star(?!_)
   rank: 40
+
+\calI^\star_X
+  what: ridge point of another ceiling \(X\): its peak FLOPs per second over its bandwidth (412 for FP8 on an H200; about 2,200 over NVLink and 20,000 over InfiniBand in BF16)
+  in: Part 8
+  match: \\mathcal\{I\}\^\\star_
+  rank: 45
 
 s_w
   what: bytes per weight (2 in BF16, 16-bit floats; 1 in FP8, 8-bit floats)
@@ -114,37 +158,39 @@ s_w
   match: s_w
   rank: 280
 
-s_{\mathrm{kv}}
-  what: bytes per element of the KV cache (2)
+s_\kv
+  what: bytes per element of the KV cache (2 in BF16)
   in: Definition 1
   match: s_\{\\mathrm\{kv\}\}
   rank: 514
 
-\kappa^c
-  what: K/V tensors that a layer caches per KV head and per token (2: keys and values stored separately; 1 for a global layer whose \(K = V\) is stored once)
+\kappa^{\mathrm{c}}
+  what: K/V tensors that a layer caches per KV head and per token (2: keys and values stored separately; 1 for a global layer that stores its shared key and value once)
   in: Definition 1
-  match: \\kappa
+  match: \\kappa(?!(_\\ell)?\^\{?(\\mathrm\{)?p)
   rank: 430
 
 == Model
 
 L
-  what: layers (30)
+  what: layers (30 for DiffusionGemma)
   in: Definition 1
-  match: (^|[^\\A-Za-z_])L(?![A-Za-z_])
+  match: (^|[^\\A-Za-z_])(?<!\\mathcal\{)L(?![A-Za-z_])
   rank: 370
 
 d
-  what: hidden size (2,816)
+  what: hidden size (2,816 for DiffusionGemma)
   in: Part 5
-  match: (^|[^\\A-Za-z_])d(?![A-Za-z_,])
+  match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)d(?![A-Za-z_,])
   rank: 511
 
 V
-  what: vocabulary size (262,144)
+  what: vocabulary size (262,144 for DiffusionGemma)
   in: Part 5
+  match: (^|[^\\A-Za-z_])(?<!\\mathbf\{)(?<!\\mathrm\{)(?<!K = )(?<!K=)V(?![A-Za-z_])
+  rank: 512
 
-\mathcal{L}_{\mathrm{G}},\ \mathcal{L}_{\mathrm{W}},\ \mathcal{L}_{\mathrm{S}}
+\calL_\rmG,\ \calL_\rmW,\ \calL_\rmS
   what: sets of the global-attention, sliding-window and sparse layers (5, 25 and none in DiffusionGemma)
   in: Definition 1
   match: \\mathcal\{L\}_\{\\mathrm\{[GWS]\}\}
@@ -152,116 +198,153 @@ V
   scope: T
 
 w
-  what: window of a sliding-window layer, which sees at most \(w\) earlier tokens (1,024)
+  what: window of a sliding-window layer, which sees at most \(w\) earlier tokens (1,024 for DiffusionGemma)
   in: Definition 1
   match: (^|[^\\A-Za-z_])w(?![A-Za-z])
   rank: 390
 
-n_q,\ n_{\mathrm{kv},\ell}
-  what: query heads and KV heads of a layer (16 query heads; 2 KV heads on the global layers, 8 on the window layers)
+n_q,\ n_{\kv,\ell}
+  what: query heads and KV heads of a layer (DiffusionGemma: 16 query heads; 2 KV heads on the global layers, 8 on the window layers)
   in: Definition 1
-  match: n_q|n_\{\\mathrm\{kv
+  match: n_q|n_\{(\\mathrm\{)?kv
   rank: 670
 
 h_\ell
-  what: head dimension of layer \(\ell\) (512 on the global layers, 256 on the window layers)
+  what: head dimension of layer \(\ell\) (for DiffusionGemma: 512 on the global layers, 256 on the window layers)
   in: Definition 1
   match: h_\\ell
   rank: 515
 
 g
-  what: query heads per KV head on the global layers, \(n_q/n_{\mathrm{kv},\ell}\) (8)
+  what: query heads per KV head on the global layers, \(n_q/n_{\kv,\ell}\) (8 for DiffusionGemma)
   in: Definition 1
-  match: (^|[^\\A-Za-z_])g(?![A-Za-z_])
+  match: (^|[^\\A-Za-z_])g(?![A-Za-z_('])
   rank: 513
   scope: T
 
 E
-  what: experts per MoE layer (128)
+  what: experts per MoE layer (128 for DiffusionGemma)
   in: Definition 1
   match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)E(?![A-Za-z_])
   rank: 350
 
 k
-  what: experts each token selects (8)
+  what: experts each token selects (8 for DiffusionGemma); in the coverage function \(U_{n,k}\), the units each selection picks
   in: Definition 1
-  match: (^|[^\\A-Za-z_])k(?![A-Za-z^_])
+  match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)(?<!U_\{n,)k(?![A-Za-z^_]|\}\{n\}|\s*\\ge n\b)
   rank: 360
 
-W^{\mathrm{e}}
-  what: parameters of one expert in one layer, \(3d\,f_{\mathrm{E}}\) (5.95M)
+W^\expert
+  what: parameters of one expert in one layer, \(3d\,f_\rmE\) (5.95M for DiffusionGemma)
   in: Definition 1
   match: W\^\{\\mathrm\{e\}\}
   rank: 340
 
-f_{\mathrm{E}}
-  what: width of one expert (704)
+f_\rmE
+  what: width of one expert (704 for DiffusionGemma)
   in: Part 5
   match: f_\{\\mathrm\{E\}\}
   rank: 650
 
-W_{\mathrm{ne}}
+W_\rmne
   what: non-expert parameters of all layers (1.66B for DiffusionGemma)
   in: Definition 1
   match: W_\{\\mathrm\{ne\}\}
   rank: 330
 
-N_{\mathrm{act}}
-  what: parameters active per token, \(W_{\mathrm{ne}} + LkW^{\mathrm{e}}\) (3.08B for DiffusionGemma, without the vocabulary)
+N_\act
+  what: parameters active per token, \(W_\rmne + LkW^\expert\) (3.08B for DiffusionGemma, without the vocabulary)
   in: Definition 2
   match: N_\{\\mathrm\{act\}\}
   rank: 170
 
-W_{\mathrm{tot}}
-  what: all parameters, \(W_{\mathrm{ne}} + LEW^{\mathrm{e}}\) (24.5B, without the vocabulary)
+W_\tot
+  what: all parameters, \(W_\rmne + LEW^\expert\) (24.5B for DiffusionGemma, without the vocabulary)
   in: Proposition 4
   match: W_\{\\mathrm\{tot\}\}
   rank: 180
 
 m
-  what: cached tokens each query selects in a sparse layer (2048 in the sparse variant)
+  what: cached tokens each query selects in a sparse layer (2,048 in the sparse variant)
   in: Definition 1
   match: (^|[^\\A-Za-z_])m(?![A-Za-z])
   rank: 380
 
-n_{I,\ell}
-  what: heads of the indexer of sparse layer \(\ell\), \(n_I\) when the layer is clear (8)
+n_{\rmI,\ell}
+  what: heads of the indexer of sparse layer \(\ell\), \(n_\rmI\) when the layer is clear (8 in the sparse DiffusionGemma variant; 64 in DeepSeek-V3.2)
   in: Definition 1
-  match: n_\{?I
+  match: (?<![A-Za-z\\])n_\{\\mathrm\{I\}
   rank: 517
   scope: T
 
-h_{I,\ell},\ s_I
-  what: head dimension of the indexer of sparse layer \(\ell\) (\(h_I\) when the layer is clear) and bytes per element of its keys (128, 1 in FP8)
+h_{\rmI,\ell},\ s_\rmI
+  what: head dimension of the indexer of sparse layer \(\ell\) (\(h_\rmI\) when the layer is clear) and bytes per element of its keys (128 and 1 in FP8, in the sparse DiffusionGemma variant)
   in: Definition 1
-  match: [hs]_\{?I
+  match: (?<![A-Za-z\\])[hs]_\{\\mathrm\{I\}
   rank: 518
   scope: T
 
-\mathcal M_i
+\mathcal{M}_i
   what: tokens that query \(i\) selects in a sparse layer
   in: Remark 1
+  match: \\mathcal\{M\}_
+  rank: 700
 
 z_{i,j},\ \psi_{i,a}
   what: the indexer's score of cached token \(j\) for query \(i\), and the query-dependent weight of indexer head \(a\)
   in: Remark 1
+  match: (^|[^\\A-Za-z_])z_|\\psi
+  rank: 701
 
-q^I_{i,a},\ k^I_j
+q^\rmI_{i,a},\ k^\rmI_j
   what: the indexer's query of head \(a\) for query \(i\), and its key of cached token \(j\), shared by its heads
   in: Remark 1
+  match: (?<![A-Za-z\\])[qk]\^\{\\mathrm\{I\}\}
+  rank: 702
 
 == Costs and intensities
 
 F,\ Q
-  what: FLOPs and bytes of one pass, per sequence
+  what: FLOPs and bytes of one pass; per sequence when written \(F^X, Q^X\), of the whole batch in (A1), in the proof of Proposition 1 and in Exercises 7–8
   in: Definition 2
-  match: [FQ]\^(\{(\\mathrm\{(AR|TD)\}|X)\}|X)
+  match: (?<!\\Delta )(?<!\\Delta \\class\{mj-ar\}\{)(?<!\\Delta \\class\{mj-td\}\{)[FQ]\^(\{(\\mathrm\{(AR|TD|SD)\}|X)\}|X)(?!_\{\\mathrm\{(lin|attn|chip)\}\})|(^|[^\\A-Za-z_^])(?<!\\Delta )(?<!\\mathbf\{)(?<!\\mathrm\{)(?<!\^\{)[FQ](?![A-Za-z_^])
   rank: 250
 
+F^X_\lin,\ Q^X_\attn
+  what: FLOPs and bytes of the linear layers or of attention in one pass, per sequence: \(F^X = F^X_\lin + F^X_\attn\), \(Q^X = Q^X_\lin + Q^X_\attn\)
+  in: Definition 2
+  match: [FQ]\^(\{(\\mathrm\{(AR|TD)\}|X)\}|X)_\{\\mathrm\{(lin|attn)\}\}
+  rank: 256
+
+F^X_\chip,\ Q^X_\chip
+  what: FLOPs and bytes of one pass on one GPU under tensor parallelism (Exercise 15; linear FLOPs only in Question 3)
+  in: Part 9
+  match: [FQ](\^(\{X\}|X|\{\\mathrm\{(AR|TD)\}\}))?_\{\\mathrm\{chip\}\}
+  rank: 259
+  scope: T
+
+\Delta F^X,\ \Delta Q^X
+  what: FLOPs and bytes that the vocabulary matrix adds to a step at batch \(B\)
+  in: Part 8
+  match: \\Delta (\\class\{mj-(ar|td)\}\{)?[FQ]
+  rank: 258
+
+W^X
+  what: weights, in parameters, that a pass of decoder \(X\) reads at batch \(B\) (\(W^\AR\) or \(W^\TD\))
+  in: Lemma 1
+  match: W\^(\{X\}|X)(?![A-Za-z])
+  rank: 205
+
+W(N)
+  what: weights, in parameters, that a pass routing \(N\) positions reads, \(W_\rmne + L\,U_{E,k}(N)\,W^\expert\): from \(W(1) \approx N_\act\) to \(W_\tot\); \(W^\AR = W(B)\), \(W^\TD = W(Bb)\)
+  in: Part 8
+  match: (^|[^\\A-Za-z_])W\(
+  rank: 207
+
 \nu
-  what: KV-cache bytes per cached token (G: global, W: windowed, S: sparse layers, I: indexer)
+  what: KV-cache bytes per cached token (G: global, W: windowed, S: sparse layers, I: indexer); in Exercise 5, \(\nu = \nu_\rmI + \nu_\rmS\)
   in: Definition 1
-  match: \\nu_
+  match: \\nu(?![A-Za-z])
   rank: 260
 
 \alpha
@@ -270,22 +353,22 @@ F,\ Q
   match: \\alpha_
   rank: 270
 
-W^{\mathrm{AR}}
+W^\AR
   what: weights an AR step reads at batch \(B\), in parameters
   in: Definition 2
   match: W\^\{\\mathrm\{AR\}\}
   rank: 190
 
-W^{\mathrm{TD}}
+W^\TD
   what: weights a TD pass reads at batch \(B\), in parameters
   in: Definition 2
   match: W\^\{\\mathrm\{TD\}\}
   rank: 200
 
 U_{E,k}(N)
-  what: expected number of distinct experts that \(N\) positions touch in a layer (\(E = 128\) experts, \(k = 8\) per token)
+  what: expected number of distinct experts that \(N\) positions touch in a layer (for DiffusionGemma, \(E = 128\) experts, \(k = 8\) per token)
   in: Definition 2
-  match: U_\{E,k\}
+  match: U_\{(E,k|\d+,\d+)\}
   rank: 210
 
 U_{C,m}(N)
@@ -294,49 +377,67 @@ U_{C,m}(N)
   match: U_\{C,m\}
   rank: 220
 
-\mathcal{I}^{\mathrm{AR}}
+U_{n,k}(N)
+  what: coverage function: expected number of distinct units touched by \(N\) independent, uniform selections of \(k\) units out of \(n\)
+  in: Definition 1
+  match: U_\{n,k\}
+  rank: 208
+
+\calI^\AR
   what: arithmetic intensity of one AR step: its FLOPs per byte read from HBM
   in: Definition 3
   match: \\mathcal\{I\}\^\{\\mathrm\{AR\}\}(?!_)
   rank: 50
 
-\mathcal{I}^{\mathrm{TD}}
+\calI^\TD
   what: arithmetic intensity of one TD pass over a canvas of \(b\) positions: its FLOPs per byte read from HBM
   in: Definition 3
   match: \\mathcal\{I\}\^\{\\mathrm\{TD\}\}(?!_)
   rank: 60
 
-\mathcal{I}^X_{\mathrm{lin}}
+\calI^X
+  what: arithmetic intensity of a pass of decoder \(X \in \{\AR, \TD\}\), \(F^X/Q^X\)
+  in: Lemma 1
+  match: \\mathcal\{I\}\^(\{X\}|X)(?![_A-Za-z])
+  rank: 65
+
+\calI
+  what: arithmetic intensity of a pass, its FLOPs over its bytes, \(F/Q\)
+  in: Proposition 1
+  match: (?<!\\hat\{)\\mathcal\{I\}(?![\^_'])
+  rank: 85
+
+\calI^X_\lin
   what: linear part of an intensity: linear-layer FLOPs over weight bytes
   in: Definition 3
-  match: \\mathcal\{I\}\^(\{(\\mathrm\{(AR|TD)\}|X)\}|X)_\{\\mathrm\{lin\}\}
+  match: \\mathcal\{I\}(\^(\{(\\mathrm\{(AR|TD)\}|X)\}|X)_\{\\mathrm\{lin\}\}|_\{\\mathrm\{lin\}\}\^(\{(\\mathrm\{(AR|TD)\}|X)\}|X))
   rank: 70
 
-\mathcal{I}^X_{\mathrm{attn}}
+\calI^X_\attn
   what: attention part of an intensity: attention FLOPs over KV-cache bytes
   in: Definition 3
-  match: \\mathcal\{I\}\^(\{(\\mathrm\{(AR|TD)\}|X)\}|X)_\{\\mathrm\{attn\}\}
+  match: \\mathcal\{I\}(\^(\{(\\mathrm\{(AR|TD|SD)\}|X)\}|X)_\{\\mathrm\{attn\}\}|_\{\\mathrm\{attn\}\}\^(\{(\\mathrm\{(AR|TD|SD)\}|X)\}|X))
   rank: 80
 
-\mathcal{I}_{\mathrm{lin}}
-  what: linear part of an AR step's intensity, \(\mathcal{I}^{\mathrm{AR}}_{\mathrm{lin}}\) (1.0 at batch 1, 8.2 at batch 64; the batch \(B\) for a dense model in BF16)
+\calI_\lin
+  what: linear part of an AR step's intensity, \(\calI^\AR_\lin\) (for DiffusionGemma in BF16: 1.0 at batch 1 and 8.2 at batch 64; the batch \(B\) for a dense model in BF16)
   in: Definition 3
-  match: \\mathcal\{I\}_\{\\mathrm\{lin\}\}
+  match: \\mathcal\{I\}_\{\\mathrm\{lin\}\}(?!\^)
   rank: 290
 
-\mathcal{I}_{\mathrm{attn}}
+\calI_\attn
   what: attention FLOPs per cache byte for one query on a global layer (8 for DiffusionGemma)
   in: Definition 3
-  match: \\mathcal\{I\}_\{\\mathrm\{attn\}\}
+  match: \\mathcal\{I\}_\{\\mathrm\{attn\}\}(?!\^)
   rank: 90
 
-\mathcal{I}_{\mathrm{win}}
+\calI_\win
   what: attention FLOPs per cache byte for one query on a window layer (2 for DiffusionGemma)
   in: Definition 3
   match: \\mathcal\{I\}_\{\\mathrm\{win\}\}
   rank: 300
 
-\mathcal{I}_{\mathrm{idx}}
+\calI_\idx
   what: FLOPs per cache byte of a sparse layer's index scan for one query
   in: Definition 3
   match: \\mathcal\{I\}_\{\\mathrm\{idx\}\}
@@ -345,50 +446,82 @@ U_{C,m}(N)
 \theta
   what: share of the bytes of a pass carried by one of its parts
   in: Proposition 2
-  match: \\theta(?!_E)
+  match: \\theta(?!_\{\\mathrm\{(E|dec)\}\})
   rank: 240
 
-\theta_E
+\theta_\rmE
   what: expert share of the weights that an AR step reads
   in: Proposition 3
-  match: \\theta_E
+  match: \\theta_\{\\mathrm\{E\}\}
   rank: 230
 
 \sigma
-  what: window layers' FLOPs per query over the linear FLOPs, \(\alpha_{\mathrm{W}} w/(2N_{\mathrm{act}})\) (6.8%)
+  what: window layers' FLOPs per query over the linear FLOPs, \(\alpha_\rmW w/(2N_\act)\) (6.8% for DiffusionGemma)
   in: Corollary 3
   match: \\sigma
   rank: 410
 
 C_F
-  what: context at which global attention alone matches the linear FLOPs (37.6k)
+  what: context at which global attention alone matches the linear FLOPs (37.6k for DiffusionGemma)
   in: Part 2
   match: C_F
   rank: 400
 
 F_c,\ Q_c
-  what: FLOPs and bytes of one kernel class (component) \(c\) of a pass
-  in: Part 1
+  what: FLOPs and bytes of one part \(c\) of a pass: linear layers or attention (Proposition 2), or one kernel class (Parts 3–6)
+  in: Proposition 2
+  match: (^|[^\\A-Za-z_])[FQ](\^(\{\\mathrm\{(AR|TD)\}\}|\{X\}|X))?_\{?c(?![A-Za-z])
+  rank: 255
 
-T^{\mathrm{AR}},\ T^{\mathrm{TD}}
-  what: time per generated token of AR and of TD, in the proof of Proposition 1
+T^\AR,\ T^\TD,\ T^\SD
+  what: time per generated token of AR and of TD (Proposition 1); \(T^\SD\): time of one SD round, draft and verification, which commits \(n_\SD\) tokens (Exercise 11)
   in: Proposition 1
+  match: (^|[^\\A-Za-z_])T\^\{\\mathrm\{(AR|TD|SD)\}\}(?![_A-Za-z])
+  rank: 244
+
+T_\mathrm{pass},\ T_\mathrm{one},\ T_\mathrm{sum}
+  what: time of a pass under one roofline, \(\max(F/\pi,\ Q/\beta)\) (\(T_\mathrm{pass}\), \(T_\mathrm{one}\) when \(F, Q\) are sums over components), and under one roofline per component, \(\sum_c \max(F_c/\pi_c,\ Q_c/\beta)\) (Exercises 1, 7 and 8)
+  in: Part 8
+  match: T(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{(one|sum|pass)\}\}
+  rank: 243
+  scope: T
 
 N
-  what: positions that share a selected resource in one pass (\(B\) or \(Bb\) for the experts, 1 or \(b\) for the cached tokens of a sparse layer)
+  what: positions of one pass that share a selected resource (Definition 4): \(B\) for AR and \(Bb\) for TD for the experts, 1 or \(b\) for the cached tokens of a sparse layer; in Exercises 10 and 15, the tokens of one pass
   in: Definition 4
+  match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)(?<!\\mathbb\{)N(?![A-Za-z_])
+  rank: 212
+
+n
+  what: positions per sequence that a pass routes: 1 for AR, \(b\) for TD
+  in: Lemma 1
+  match: (^|[^\\A-Za-z_{])n(?=\s*=\s*[1b](?![A-Za-z0-9])|\s*B(?![A-Za-z])|\\,(\(|\\class)|\\mathcal\{I\}_)
+  rank: 213
+  scope: T
 
 x
-  what: share of an AR step's bytes spent on one part (weights in Proposition 5, cache in Proposition 8); elsewhere a hidden state (Remark 1)
+  what: share of a pass's bytes carried by one part (weights in Proposition 5, cache in Proposition 8), or of a position's FLOPs (Corollary 3)
   in: Proposition 5
+  match: (^|[^\\A-Za-z_])(?<![A-Za-z]\()(?<!'\()x(?=\s*\)(?!\^)|\}\{1\s*-\s*x)|1\s*-\s*x(?![A-Za-z_/])(?!\)\^)|\\geq?\s*x(?![A-Za-z_])|^x(?=\s*\\in\s*\(0,\s*1\))
+  rank: 520
 
-\mathcal{I}_n
-  what: intensity of a pass that routes \(n\) positions per sequence (\(\mathcal{I}_1 = \mathcal{I}^{\mathrm{AR}}\), \(\mathcal{I}_b = \mathcal{I}^{\mathrm{TD}}\))
+\calI_n
+  what: intensity of a pass that routes \(n\) positions per sequence (\(\calI_1 = \calI^\AR\), \(\calI_b = \calI^\TD\))
   in: Proposition 9
+  match: \\mathcal\{I\}_[nb1](?![A-Za-z])
+  rank: 66
 
 W_n
-  what: weights that such a pass reads (\(W_1 = W^{\mathrm{AR}}\), \(W_b = W^{\mathrm{TD}}\))
+  what: weights that such a pass reads (\(W_1 = W^\AR\), \(W_b = W^\TD\))
   in: Proposition 9
+  match: (^|[^\\A-Za-z_])W_[nb1](?![A-Za-z])
+  rank: 206
+
+D_n(C)
+  what: FLOPs per sequence left for the weights once the cache reads are compute-bound, \(nF^\AR(C) - \calI^\star Q^\AR_\attn(C)\)
+  in: Proposition 9
+  match: (^|[^\\A-Za-z_])D_\{?[1nb]
+  rank: 395
 
 == Penalties
 
@@ -398,41 +531,46 @@ W_n
   match: \\Pi(?![_A-Za-z])
   rank: 130
 
-\Pi_{\mathrm{lin}}
-  what: linear penalty: weight bytes a TD pass reads over those an AR step reads (7.9 at batch 1, 1 at large batch)
+\Pi_c
+  what: penalty of part \(c\) of a pass (\(\Pi_\lin\) or \(\Pi_\attn\))
+  in: Proposition 2
+  match: \\Pi_c(?![A-Za-z])
+  rank: 125
+
+\Pi_\lin
+  what: linear penalty: weight bytes a TD pass reads over those an AR step reads (for DiffusionGemma at \(b = 256\): 7.9 at batch 1, 1 at large batch; 1 for a dense model)
   in: Definition 4
   match: \\Pi_\{\\mathrm\{lin\}\}
   rank: 100
 
-\Pi_{\mathrm{attn}}
+\Pi_\attn
   what: attention penalty: cache bytes a TD pass reads over those an AR step reads (1 for dense and windowed attention)
   in: Definition 4
   match: \\Pi_\{\\mathrm\{attn\}\}
   rank: 110
 
-\Pi_E
+\Pi_\rmE
   what: distinct experts a TD pass touches over those an AR step touches
   in: Definition 4
-  match: \\Pi_E
+  match: \\Pi_\{\\mathrm\{E\}\}
   rank: 120
 
-\Pi_{\mathrm{sel}}
+\Pi_\sel
   what: selection penalty: cached tokens a canvas selects in a sparse layer over those one query selects
   in: Definition 4
   match: \\Pi_\{\\mathrm\{sel\}\}
   rank: 320
 
-
 == Thresholds and regimes
 
-B^{\mathrm{TD}}_\star
-  what: batch at which a TD pass reaches the ridge, \(\mathcal{I}^{\mathrm{TD}} = \mathcal{I}^\star\); the best batch when AR is memory-bound
+B^\TD_\star
+  what: batch at which a TD pass reaches the ridge, \(\calI^\TD = \calI^\star\); the best batch, when it exists and AR is memory-bound (Corollary 1)
   in: Corollary 1
   match: B\^\{\\mathrm\{TD\}\}_\\star
   rank: 140
 
-B^{\mathrm{AR}}_\star
-  what: smallest batch at which an AR step is compute-bound
+B^\AR_\star
+  what: batch at which an AR step reaches the ridge: \(\calI^\star s_wW_\tot/(2N_\act)\) when it touches every expert (Corollary 2); at context \(C\), the smallest compute-bound batch (Proposition 9)
   in: Corollary 2
   match: B\^\{\\mathrm\{AR\}\}_\\star
   rank: 150
@@ -443,62 +581,71 @@ B_\times
   match: B_\\times
   rank: 160
 
-
 plain A1–A3
   what: the assumptions of Proposition 1
   in: Part 1
 
-C^X_{\mathrm{lin}}(B, x)
-  what: context below which the weights are at least a share \(x\) of a pass's bytes, for \(X \in \{\mathrm{AR}, \mathrm{TD}\}\)
+C^X_\lin(B, x)
+  what: context below which the weights are at least a share \(x\) of a pass's bytes, for \(X \in \{\AR, \TD\}\)
   in: Proposition 5
+  match: C\^(\{X\}|X|\{\\mathrm\{(AR|TD)\}\})_\{\\mathrm\{lin\}\}
+  rank: 225
 
-C^X_{\mathrm{attn}}(B, x)
-  what: context above which attention carries at least a share \(x\) of a pass's bytes, \(C^X_{\mathrm{lin}}(B, 1-x)\)
+C^X_\attn(B, x)
+  what: context above which attention carries at least a share \(x\) of a pass's bytes, \(C^X_\lin(B, 1-x)\)
   in: Proposition 8
-
+  match: C\^(\{X\}|X|\{\\mathrm\{(AR|TD)\}\})_\{\\mathrm\{attn\}\}
+  rank: 226
 
 == Measurements
 
 \hat\pi
   what: empirical compute ceiling: the highest burst FLOP rate measured on this H200 (FP8 1,598, BF16 833, attention 760 TFLOP/s)
   in: Part 4
-  match: \\hat\{?\\pi
+  match: \\hat\{?\\pi\}?(?!\^\{\\mathrm\{s)
   rank: 550
+
+f_{\mathrm{clk}}
+  what: SM clock of the GPU (at most 1,830 MHz on the H200), which sets the compute peak
+  in: Part 4
+  match: f_\{\\mathrm\{clk\}\}
+  rank: 551
 
 \hat\beta
   what: empirical bandwidth: 4.26 TB/s measured on this H200
   in: Part 4
-  match: \\hat\{?\\beta
+  match: \\hat\{?\\beta\}?(?!\^\{\\mathrm\{s)
   rank: 560
 
 \tau_c
   what: empirical roofline time of a component \(c\): \(\max(F_c/\hat\pi_c,\ Q_c/\hat\beta)\)
   in: Part 4
-  match: \\tau_c
+  match: (?<!\\bar)(?<!\\bar\{)\\tau_c
   rank: 540
   scope: P
 
 t^X
   what: measured time of a step of decoder \(X\), written \(t\) when the decoder is clear
   in: Definition 7
-  key: t
-  match: (^|[^\\A-Za-z_])t(?![A-Za-z_{(])
+  match: (^|[^\\A-Za-z_])(?<!\\Delta )t(?![A-Za-z_{(])
   rank: 580
+  scope: P
+  key: t
 
 t_c
   what: measured time of component \(c\) per step
   in: Definition 7
-  match: (^|[^\\A-Za-z_])t_c
+  match: (^|[^\\A-Za-z_])(?<!\\Delta )t_c
   rank: 581
 
-t_{\mathrm{out}}
+t_\out
   what: measured time per step of the other kernels, those outside the five components
   in: Part 3
   match: t_\{\\mathrm\{out\}\}
   rank: 582
   scope: P
 
-t_{\mathrm{idle}}
+t_\idle
   what: idle time per step, during which the GPU waits
   in: Part 3
   match: t_\{\\mathrm\{idle\}\}
@@ -520,14 +667,14 @@ n^X
   rank: 590
   scope: P
 
-U_{\mathrm{meas}}
+U_\meas
   what: distinct experts per layer that a pass touches, measured
   in: Definition 5
   match: U(\^(\{\\mathrm\{(AR|TD)\}\}|X))?_\{\\mathrm\{meas\}\}
   rank: 600
   scope: P
 
-U_{\mathrm{freq}}
+U_\freq
   what: distinct experts predicted from the measured expert frequencies, tokens independent
   in: Definition 5
   match: U(\^(\{\\mathrm\{(AR|TD)\}\}|X))?_\{\\mathrm\{freq\}\}
@@ -537,7 +684,7 @@ U_{\mathrm{freq}}
 \rho_{\ell,e}
   what: probability that a token selects expert \(e\) in layer \(\ell\)
   in: Definition 5
-  match: \\rho_(?!\{\()
+  match: \\rho(\^(X|\{\\mathrm\{(AR|TD)\}\}))?_(?!\{\()
   rank: 630
   scope: P
 
@@ -577,9 +724,9 @@ M_q,\ M_k
   scope: P
 
 U
-  what: experts touched by \(N\) tokens in one MoE layer (\(U_{\mathrm{meas}}\) when measured)
+  what: experts touched by \(N\) tokens in one MoE layer (\(U_\meas\) when measured)
   in: Part 4
-  match: (^|[^\\A-Za-z_])U(?![A-Za-z_])
+  match: (^|[^\\A-Za-z_])U(?![A-Za-z_]|\^(X|\{\\mathrm\{(AR|TD)\}\})_)
   rank: 615
   scope: P
 
@@ -598,20 +745,20 @@ h
   scope: P
 
 \Delta t_c
-  what: recoverable time of a component, \(\max(0,\ t_c - \tau_c/\eta^\star_c)\)
+  what: recoverable time of a component, \(\max(0,\ t_c - \bar\tau_c/\eta^\star_c)\)
   in: Definition 7
   match: \\Delta t_c
   rank: 655
   scope: P
 
-t_{\mathrm{launch}}
+t_\launch
   what: launch floor: the least time of one kernel inside a CUDA graph (3 µs)
   in: Part 4
   match: t_\{\\mathrm\{launch\}\}
   rank: 601
   scope: P
 
-\Lambda_c,\ \Lambda_{\mathrm{out}}
+\Lambda_c,\ \Lambda_\out
   what: kernel launches per step of a component, and of the other kernels
   in: Part 5
   match: \\Lambda
@@ -619,77 +766,116 @@ t_{\mathrm{launch}}
   scope: P
 
 \gamma
-  what: exponential decay rate of single-token expert popularity (\(\gamma = 0.060\)), at most \(\gamma_{\max} = 0.1335\), where \(\rho_{(1)} = 1\)
+  what: exponential decay rate of single-token expert popularity (0.060 fitted on DiffusionGemma); at most \(\gamma_{\max}\) (0.1335 for \(E = 128\), \(k = 8\)), at which \(\rho_{(1)} = 1\)
   in: Part 4
   match: \\gamma
   rank: 608
-  scope: P
 
 \xi
-  what: effective-canvas exponent (\(b_{\mathrm{eff}}(b) = b^{\xi}\), \(\xi = 0.86\))
+  what: effective-canvas exponent, \(b_{\mathrm{eff}}(b) = b^{\xi}\) (0.86 fitted on DiffusionGemma)
   in: Part 4
   match: \\xi
   rank: 609
-  scope: P
 
 \rho_{(j)}
   what: probability that the expert of popularity rank \(j\) is among the \(k\) distinct experts of one token, under the exponential law
   in: Part 4
   match: \\rho_\{\(
   rank: 611
-  scope: P
 
-U_{\mathrm{exp}}
+U_\rmexp
   what: experts per layer touched by \(B\) sequences of canvas length \(b\) under the exponential–effective-canvas law
   in: Part 4
   match: U_\{\\mathrm\{exp\}\}
   rank: 612
-  scope: P
+
+N_{\mathrm{eff}},\ b_{\mathrm{eff}}
+  what: effective positions of a pass, \(N_{\mathrm{eff}} = B\,b^{\xi}\): a canvas of \(b\) correlated tokens routes like \(b_{\mathrm{eff}} = b^{\xi}\) independent ones
+  in: Part 4
+  match: [Nb]_\{\\mathrm\{eff\}\}
+  rank: 613
 
 a_\ell
   what: activation elements that a token moves to and from HBM in layer \(\ell\)
   in: Part 5
   match: a_\\ell
   rank: 620
-  scope: P
 
-\kappa^p_\ell
+\kappa^{\mathrm{p}}_\ell
   what: projected key and value tensors of layer \(\ell\) (1 on the global layers, 2 elsewhere)
   in: Part 5
-  match: \\kappa\^p
+  match: \\kappa(_\\ell)?\^\{?(\\mathrm\{)?p
   rank: 621
 
-f_{\mathrm{D}}
-  what: width of the dense MLP (2,112)
+f_\rmD
+  what: width of the dense MLP (2,112 for DiffusionGemma)
   in: Part 5
   match: f_\{\\mathrm\{D\}\}
   rank: 622
 
-Q_{\mathrm{act}}
+Q_\act
   what: activation bytes of a pass, \(2N\sum_\ell a_\ell\) in BF16
   in: Part 5
   match: Q_\{\\mathrm\{act\}\}
   rank: 623
-  scope: P
 
-\hat\pi^{\mathrm{s}}_c
+q_\act
+  what: activation bytes per position, \(2\sum_\ell a_\ell\) in BF16
+  in: Part 8
+  match: q_\{\\mathrm\{act\}\}
+  rank: 626
+
+\Phi^X
+  what: attainable FLOP/s of a pass under the roofline, \(\pi\min(1, \calI/\calI^\star)\): the height of its point on the roofline graph (Exercise 1)
+  in: Part 8
+  match: \\Phi
+  rank: 122
+  scope: T
+
+\zeta
+  what: \(p/a\): the factor by which a number format raises the peak over the factor by which it divides the bytes; the gain is BF16's with the ridge \(\zeta\,\calI^\star\) (Exercise 2)
+  in: Part 8
+  match: \\zeta
+  rank: 121
+  scope: T
+
+C^\star
+  what: context at which the attention penalty \(\Pi_\attn\) of the sparse variant peaks (about 250k for DiffusionGemma, Exercise 5)
+  in: Part 8
+  match: C\^\\star
+  rank: 481
+  scope: T
+
+a^X_\act
+  what: activation elements per token summed over the layers, for one block or in total (Exercise 9)
+  in: Part 8
+  match: (^|[^\\A-Za-z_])a(\^\{\\mathrm\{\w+\}\})?_\{\\mathrm\{act\}\}
+  rank: 627
+  scope: T
+
+\hat\pi^\rms_c
   what: sustained compute ceiling of a component (FP8 1,327, BF16 690, attention 650 TFLOP/s)
   in: Part 4
   match: \\hat\\pi\^\{\\mathrm\{s\}\}
   rank: 549
 
-\hat\beta^{\mathrm{s}}
+\hat\beta^\rms
   what: sustained bandwidth: 4.27 TB/s on this H200
   in: Part 4
   match: \\hat\\beta\^\{\\mathrm\{s\}\}
   rank: 559
 
+\hat{\calI}^{\star,\rms}
+  what: sustained ridge point, \(\hat\pi^\rms_{\mathrm{fp8}}/\hat\beta^\rms\)
+  in: Part 8
+  match: \\hat\{\\mathcal\{I\}\}\^\{\\star
+  rank: 548
+
 \bar\tau_c,\ \bar\tau
-  what: complete roofline time of a component, of the other kernels (\(c = \mathrm{out}\)) or of a step
+  what: complete roofline time of a component \(c\), of the other kernels (\(\bar\tau_\out\)) or of a step (\(\bar\tau\))
   in: Definition 6
   match: \\bar\\tau
   rank: 542
-  scope: P
 
 \bar\eta_c,\ \bar\eta
   what: complete efficiency: complete roofline time over measured time
@@ -698,8 +884,8 @@ Q_{\mathrm{act}}
   rank: 571
   scope: P
 
-Q^{+}_{\mathrm{H}}
-  what: bytes of the vocabulary head's input activations, logits and probabilities and of the self-conditioning activations
+Q^{+}_c
+  what: extra bytes of component \(c\): for the vocabulary head H, its input activations, logits and probabilities and the self-conditioning activations; 0 for the other components
   in: Definition 6
   match: Q\^\{\+\}
   rank: 624
@@ -711,6 +897,13 @@ Q^{+}_{\mathrm{H}}
   match: \\bar\\Gamma
   rank: 519
 
+\theta_{\mathrm{dec}}
+  what: share of an AR request's time spent decoding (the rest is prefill); the end-to-end gain is at most \(1/(1-\theta_{\mathrm{dec}})\)
+  in: Conclusion
+  match: \\theta_\{\\mathrm\{dec\}\}
+  rank: 246
+  scope: P
+
 p_{i,e}
   what: routing weight of expert \(e\) for token \(i\)
   in: Appendix C
@@ -721,7 +914,7 @@ p_{i,e}
 a_{i,e}
   what: activation of token \(i\) in expert \(e\)
   in: Appendix C
-  match: a_\{i,e\}
+  match: a_\{i,e\}|^\s*a\s*$
   rank: 692
   scope: P
 
@@ -738,3 +931,178 @@ W_d
   match: W_\{?d
   rank: 694
   scope: P
+
+== Further exercises (Part 9)
+
+b_\SD,\ n_\SD,\ r_\SD
+  what: positions the drafter proposes per round, tokens accepted per round on average, and cost of a drafter pass relative to a target pass, in speculative decoding (SD); \(b_X\) is \(b_\SD\) or the canvas \(b\)
+  in: Part 9
+  match: [bnr]_(\{\\mathrm\{SD\}\}|X)
+  rank: 491
+
+\omega_\SD
+  what: forward passes per committed token in SD, \((1+r)\,b_\SD/n_\SD\)
+  in: Part 9
+  match: \\omega_\{\\mathrm\{SD\}\}
+  rank: 21
+
+\Gamma_\SD
+  what: throughput gain of SD: tokens per second of SD over those of AR
+  in: Part 9
+  match: \\Gamma_\{\\mathrm\{SD\}\}
+  rank: 13
+
+\calI^\SD
+  what: arithmetic intensity of an SD verification pass
+  in: Part 9
+  match: \\mathcal\{I\}\^\{\\mathrm\{SD\}\}(?!_)
+  rank: 61
+
+B_{\max}
+  what: largest batch that fits in memory at context \(C\)
+  in: Part 9
+  match: B_\{\\max\}
+  rank: 161
+
+C_{\mathrm{cap}}
+  what: context above which memory, not the ridge, caps the batch
+  in: Part 9
+  match: C_\{\\mathrm\{cap\}\}
+  rank: 162
+
+\delta
+  what: exponent of the waste factor \(\omega(b) = 15\,(b/256)^{\delta}\): 0 keeps \(S\) fixed, 1 keeps TPF fixed
+  in: Part 9
+  match: \\delta
+  rank: 22
+
+b^\circ
+  what: ridge canvas: the canvas at which a TD pass reaches the ridge, \(\calI^\TD(b^\circ) = \calI^\star\)
+  in: Part 9
+  match: b\^\\circ
+  rank: 488
+
+\Gamma^\star
+  what: best gain over the canvas, reached at the ridge canvas \(b^\circ\)
+  in: Part 9
+  match: \\Gamma\^\\star
+  rank: 12
+
+d_c,\ d_R,\ d_h
+  what: width of the MLA latent and of its RoPE part, and head dimension of an MLA query head (512, 64 and 128 in Exercise 13)
+  in: Part 9
+  match: d_\{?[cRh](?![A-Za-z])
+  rank: 523
+
+\calI^\MLA_\attn
+  what: attention intensity of an AR step with MLA: FLOPs per byte of the latent cache
+  in: Part 9
+  match: \\mathcal\{I\}\^\{\\mathrm\{MLA\}\}_\{\\mathrm\{attn\}\}
+  rank: 92
+
+F_\MLA,\ Q_\MLA
+  what: attention FLOPs and cache bytes of one MLA layer at context \(C\)
+  in: Part 9
+  match: [FQ]_\{\\mathrm\{MLA\}\}
+  rank: 257
+
+C_\sys,\ C_\priv
+  what: shared-prefix tokens (the system prompt, cached once for the batch) and private-suffix tokens of each sequence
+  in: Part 9
+  match: C_\{\\mathrm\{(sys|priv)\}\}
+  rank: 163
+
+P
+  what: GPUs over which one serving workload is spread (Exercise 15): each holds a full copy (DP), \(1/P\) of every weight matrix (TP) or \(E/P\) of the experts of each layer (EP)
+  in: Part 9
+  match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)P(?![A-Za-z_])
+  rank: 415
+
+B_\tot
+  what: total batch over the \(P\) GPUs
+  in: Part 9
+  match: B_\{\\mathrm\{tot\}\}
+  rank: 475
+
+Q_\comm,\ q_\comm,\ q_{\mathrm{EP}}
+  what: bytes that a GPU sends per pass, and per token; \(q_{\mathrm{EP}}\): bytes sent per local token under expert parallelism
+  in: Part 9
+  match: [Qq]_\{\\mathrm\{(comm|EP)\}\}
+  rank: 265
+
+t_\NV,\ t_\comm
+  what: latency of one NVLink all-reduce (about 7 µs), and the communication time a pass adds under TP; \(t_{\mathrm{ideal}}\) is the step time without communication and \(t_{\mathrm{total}} = t_{\mathrm{ideal}} + t_\comm\)
+  in: Part 9
+  match: (^|[^\\A-Za-z_])t_\{\\mathrm\{(NV|comm|ideal|total)\}\}
+  rank: 247
+  scope: T
+
+\calI_\comm
+  what: FLOPs per communicated byte
+  in: Part 9
+  match: \\mathcal\{I\}_\{\\mathrm\{comm\}\}
+  rank: 95
+
+\calI_{\attn,\chip}
+  what: attention intensity per GPU under tensor parallelism
+  in: Part 9
+  match: \\mathcal\{I\}(\^\{\\mathrm\{(TD|MLA)\}\})?_\{\\mathrm\{attn\},\\mathrm\{chip\}\}
+  rank: 91
+
+t^X(B)
+  what: time of one AR step or TD commit pass over \(B\) sequences, under the roofline
+  in: Part 9
+  match: (^|[^\\A-Za-z_])t\^
+  rank: 245
+  scope: T
+
+T^X_\sys(B),\ T^X_{\max}
+  what: aggregate throughput, in tokens per second, and its compute roof
+  in: Part 9
+  match: T(\^(\{\\mathrm\{(AR|TD)\}\}|X))?_\{(\\mathrm\{sys\}|\\max)\}
+  rank: 195
+
+v^X(B)
+  what: interactivity, \(T^X_\sys(B)/B\) tokens per second per sequence; \(v_{\min}\) is a target, and \(v_\times\) the interactivity at which the AR and TD frontiers cross
+  in: Part 9
+  match: (^|[^\\A-Za-z_])v(?![A-Za-z]|_j|_\{t|_\{j)
+  rank: 254
+
+\Gamma_\iso(v)
+  what: throughput of TD over that of AR, each at its cheapest batch for interactivity \(v\)
+  in: Part 9
+  match: \\Gamma_\{\\mathrm\{iso\}\}
+  rank: 14
+
+\chi
+  what: shared fraction of the context, \(C_\sys/C\)
+  in: Part 9
+  match: \\chi(?![A-Za-z])
+  rank: 164
+  scope: T
+
+B^{\mathrm{opt}}_X
+  what: largest batch at which decoder \(X\) still meets the interactivity target \(v_{\min}\), the cheapest per token
+  in: Part 9
+  match: B\^\{\\mathrm\{opt\}\}
+  rank: 166
+
+N_{\mathrm{resp}}
+  what: tokens of a response or reasoning trace
+  in: Part 9
+  match: N_\{\\mathrm\{resp\}\}
+  rank: 167
+
+B_0
+  what: batch at which TD's compute roof reaches AR's batch-1 interactivity, \(\calI^\star/(\omega\,\calI^\AR(1))\) (Exercise 16)
+  in: Part 9
+  match: (^|[^\\A-Za-z_])B_0(?![0-9])
+  rank: 165
+  scope: T
+
+M
+  what: HBM left for weights and caches (127 GB on an H200)
+  in: Part 9
+  match: (^|[^\\A-Za-z_])(?<!\\mathcal\{)(?<!\\mathbf\{)M(?![A-Za-z_])
+  rank: 168
+  scope: T

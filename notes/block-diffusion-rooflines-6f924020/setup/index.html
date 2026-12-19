@@ -17,8 +17,8 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=3602094dad"></script>
-<script defer src="/assets/roofline/reading.js?v=94e7a84d70"></script>
+<script defer src="/assets/roofline/symbols.js?v=925398deb8"></script>
+<script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
@@ -40,7 +40,7 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
 
 
 
-  <p>A denoising pass costs \(r\) times a commit pass, i.e., a forward pass of the causal encoder<sup class="fn-ref" id="fnref-r-one"><a href="#fn-r-one">2</a></sup>. Hence, a canvas costs \(\omega = Sr + 1\) forward passes, and TD commits \(\mathrm{TPF} = b/\omega\) tokens per forward pass. <a class="xref" href="#figure-5">Figure 5</a> below illustrates the two paradigms.</p>
+  <p>A denoising pass costs \(r\) times a commit pass, i.e., a forward pass of the causal encoder<sup class="fn-ref" id="fnref-r-one"><a href="#fn-r-one">2</a></sup>. Hence, a canvas costs \(\omega = Sr + 1\) forward passes, and TD commits \(\TPF = b/\omega\) tokens per forward pass. <a class="xref" href="#figure-5">Figure 5</a> below illustrates the two paradigms.</p>
 
 
 
@@ -66,21 +66,21 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
       <tbody>
         <tr><td>\(E,\ k\)</td><td class="l">experts per MoE layer and experts each token selects </td></tr>
         <tr><td>\(L\)</td><td class="l">layers, each with \(E\) experts </td></tr>
-        <tr><td>\(W^{\mathrm{e}}\)</td><td class="l">parameters of one expert in one layer</td></tr>
-        <tr><td>\(W_{\mathrm{ne}}\)</td><td class="l">non-expert parameters of all layers, without the vocabulary </td></tr>
+        <tr><td>\(W^\expert\)</td><td class="l">parameters of one expert in one layer</td></tr>
+        <tr><td>\(W_\rmne\)</td><td class="l">non-expert parameters of all layers, without the vocabulary </td></tr>
       </tbody>
     </table></div>
 
     <h4>Shapes and precision</h4>
     <div class="table-wrap"><table class="defs">
       <tbody>
-        <tr><td>\(\mathcal{L}_{\mathrm{G}},\ \mathcal{L}_{\mathrm{W}},\ \mathcal{L}_{\mathrm{S}}\)</td><td class="l">sets of the global-attention, sliding-window and sparse layers</td></tr>
-        <tr><td>\(n_q,\ n_{\mathrm{kv},\ell},\ h_\ell\)</td><td class="l">query heads, KV heads and head dimension of layer \(\ell\) </td></tr>
-        <tr><td>\(g = n_q/n_{\mathrm{kv},\ell}\)</td><td class="l">query heads per KV head on the global layers, taken the same on every global layer</td></tr>
+        <tr><td>\(\calL_\rmG,\ \calL_\rmW,\ \calL_\rmS\)</td><td class="l">sets of the global-attention, sliding-window and sparse layers</td></tr>
+        <tr><td>\(n_q,\ n_{\kv,\ell},\ h_\ell\)</td><td class="l">query heads, KV heads and head dimension of layer \(\ell\) </td></tr>
+        <tr><td>\(g = n_q/n_{\kv,\ell}\)</td><td class="l">query heads per KV head on the global layers, taken the same on every global layer</td></tr>
         <tr><td>\(w,\ m\)</td><td class="l">earlier tokens that a window layer sees, and cached tokens that each query selects in a sparse layer </td></tr>
-        <tr><td>\(n_{I,\ell},\ h_{I,\ell}\)</td><td class="l">heads and head dimension of the indexer of sparse layer \(\ell\)</td></tr>
-        <tr><td>\(s_w,\ s_{\mathrm{kv}},\ s_I\)</td><td class="l"> bytes per weight (2 in BF16, 16-bit floats; 1 in FP8, 8-bit floats), per element of the KV cache  and per element of the indexer's keys </td></tr>
-        <tr><td>\(\kappa^c_\ell\)</td><td class="l">K/V tensors that layer \(\ell\) caches per KV head and per token (2: keys and values stored separately; 1 for a global layer whose \(K = V\) is stored once)</td></tr>
+        <tr><td>\(n_{\rmI,\ell},\ h_{\rmI,\ell}\)</td><td class="l">heads and head dimension of the indexer of sparse layer \(\ell\)</td></tr>
+        <tr><td>\(s_w,\ s_\kv,\ s_\rmI\)</td><td class="l"> bytes per weight (2 in BF16, 16-bit floats; 1 in FP8, 8-bit floats), per element of the KV cache  and per element of the indexer's keys </td></tr>
+        <tr><td>\(\kappa^{\mathrm{c}}_\ell\)</td><td class="l">K/V tensors that layer \(\ell\) caches per KV head and per token (2: keys and values stored separately; 1 for a global layer whose \(K = V\) is stored once)</td></tr>
       </tbody>
     </table></div>
 
@@ -91,14 +91,14 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
 
     <div class="table-wrap"><table class="defs">
       <tbody>
-        <tr><td>\(\alpha_{\mathrm{G}} = 4n_q\sum_{\ell\in\mathcal{L}_{\mathrm{G}}}h_\ell\)</td><td class="l">attention FLOPs per query and per cached token, global layers</td></tr>
-        <tr><td>\(\alpha_{\mathrm{W}} = 4n_q\sum_{\ell\in\mathcal{L}_{\mathrm{W}}}h_\ell\)</td><td class="l">the same, sliding-window layers</td></tr>
-        <tr><td>\(\alpha_{\mathrm{S}} = 4n_q\sum_{\ell\in\mathcal{L}_{\mathrm{S}}}h_\ell\)</td><td class="l">the same, sparse layers, per selected token</td></tr>
-        <tr><td>\(\alpha_{\mathrm{I}} = 2\sum_{\ell\in\mathcal{L}_{\mathrm{S}}}n_{I,\ell}h_{I,\ell}\)</td><td class="l">the same, for the indexer, the scan that selects a sparse layer's tokens (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>)</td></tr>
-        <tr><td>\(\nu_{\mathrm{G}} = s_{\mathrm{kv}}\sum_{\ell\in\mathcal{L}_{\mathrm{G}}}\kappa^c_\ell n_{\mathrm{kv},\ell}h_\ell\)</td><td class="l">KV bytes per cached token, global layers</td></tr>
-        <tr><td>\(\nu_{\mathrm{W}} = s_{\mathrm{kv}}\sum_{\ell\in\mathcal{L}_{\mathrm{W}}}\kappa^c_\ell n_{\mathrm{kv},\ell}h_\ell\)</td><td class="l">the same, sliding-window layers</td></tr>
-        <tr><td>\(\nu_{\mathrm{S}} = s_{\mathrm{kv}}\sum_{\ell\in\mathcal{L}_{\mathrm{S}}}\kappa^c_\ell n_{\mathrm{kv},\ell}h_\ell\)</td><td class="l">the same, sparse layers, per selected token</td></tr>
-        <tr><td>\(\nu_{\mathrm{I}} = s_I\sum_{\ell\in\mathcal{L}_{\mathrm{S}}}h_{I,\ell}\)</td><td class="l">bytes per cached token of the scan's own cache (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>)</td></tr>
+        <tr><td>\(\alpha_\rmG = 4n_q\sum_{\ell\in\calL_\rmG}h_\ell\)</td><td class="l">attention FLOPs per query and per cached token, global layers</td></tr>
+        <tr><td>\(\alpha_\rmW = 4n_q\sum_{\ell\in\calL_\rmW}h_\ell\)</td><td class="l">the same, sliding-window layers</td></tr>
+        <tr><td>\(\alpha_\rmS = 4n_q\sum_{\ell\in\calL_\rmS}h_\ell\)</td><td class="l">the same, sparse layers, per selected token</td></tr>
+        <tr><td>\(\alpha_\rmI = 2\sum_{\ell\in\calL_\rmS}n_{\rmI,\ell}h_{\rmI,\ell}\)</td><td class="l">the same, for the indexer, the scan that selects a sparse layer's tokens (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>)</td></tr>
+        <tr><td>\(\nu_\rmG = s_\kv\sum_{\ell\in\calL_\rmG}\kappa^{\mathrm{c}}_\ell n_{\kv,\ell}h_\ell\)</td><td class="l">KV bytes per cached token, global layers</td></tr>
+        <tr><td>\(\nu_\rmW = s_\kv\sum_{\ell\in\calL_\rmW}\kappa^{\mathrm{c}}_\ell n_{\kv,\ell}h_\ell\)</td><td class="l">the same, sliding-window layers</td></tr>
+        <tr><td>\(\nu_\rmS = s_\kv\sum_{\ell\in\calL_\rmS}\kappa^{\mathrm{c}}_\ell n_{\kv,\ell}h_\ell\)</td><td class="l">the same, sparse layers, per selected token</td></tr>
+        <tr><td>\(\nu_\rmI = s_\rmI\sum_{\ell\in\calL_\rmS}h_{\rmI,\ell}\)</td><td class="l">bytes per cached token of the scan's own cache (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>)</td></tr>
       </tbody>
     </table></div>
   </div>
@@ -107,32 +107,32 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
     <div class="bdr-title"><span class="tag">Definition 2</span>FLOPs and bytes of a pass</div>
     <p>\(F\) denotes FLOPs and \(Q\) bytes, per sequence and per pass, for an AR step and for a TD commit pass (a denoising pass costs \(r\) times as much), each split into a linear part and an attention part.</p>
     <h4>Linear FLOPs</h4>
-    <div class="eq">\[ \class{mj-ar}{F^{\mathrm{AR}}_{\mathrm{lin}}} = 2N_{\mathrm{act}},\qquad \class{mj-td}{F^{\mathrm{TD}}_{\mathrm{lin}}} = 2b\,N_{\mathrm{act}},\qquad N_{\mathrm{act}} = W_{\mathrm{ne}} + L\,k\,W^{\mathrm{e}}. \]</div>
+    <div class="eq">\[ \class{mj-ar}{F^\AR_\lin} = 2N_\act,\qquad \class{mj-td}{F^\TD_\lin} = 2b\,N_\act,\qquad N_\act = W_\rmne + L\,k\,W^\expert. \]</div>
 
 
 
     <h4>Attention FLOPs</h4>
     <div class="eq eq-wide">\[ \begin{aligned}
-    \class{mj-ar}{F^{\mathrm{AR}}_{\mathrm{attn}}}(C) &= \alpha_{\mathrm{G}} C + \alpha_{\mathrm{W}}\min(C,w) + \alpha_{\mathrm{S}}\min(C,m) + \alpha_{\mathrm{I}} C,\\[2pt]
-    \class{mj-td}{F^{\mathrm{TD}}_{\mathrm{attn}}}(C) &= b\,\class{mj-ar}{F^{\mathrm{AR}}_{\mathrm{attn}}}(C).
+    \class{mj-ar}{F^\AR_\attn}(C) &= \alpha_\rmG C + \alpha_\rmW\min(C,w) + \alpha_\rmS\min(C,m) + \alpha_\rmI C,\\[2pt]
+    \class{mj-td}{F^\TD_\attn}(C) &= b\,\class{mj-ar}{F^\AR_\attn}(C).
     \end{aligned} \]</div>
     <div class="eq eq-narrow">\[ \begin{gathered}
-    \class{mj-ar}{F^{\mathrm{AR}}_{\mathrm{attn}}}(C) = \alpha_{\mathrm{G}} C + \alpha_{\mathrm{W}}\min(C,w)\\ \qquad + \alpha_{\mathrm{S}}\min(C,m) + \alpha_{\mathrm{I}} C,\\[3pt]
-    \class{mj-td}{F^{\mathrm{TD}}_{\mathrm{attn}}}(C) = b\,\class{mj-ar}{F^{\mathrm{AR}}_{\mathrm{attn}}}(C).
+    \class{mj-ar}{F^\AR_\attn}(C) = \alpha_\rmG C + \alpha_\rmW\min(C,w)\\ \qquad + \alpha_\rmS\min(C,m) + \alpha_\rmI C,\\[3pt]
+    \class{mj-td}{F^\TD_\attn}(C) = b\,\class{mj-ar}{F^\AR_\attn}(C).
     \end{gathered} \]</div>
     <h4>Linear bytes</h4>
-    <div class="eq">\[ \class{mj-ar}{W^{\mathrm{AR}}}(B) = W_{\mathrm{ne}} + L\,U_{E,k}(B)\,W^{\mathrm{e}},\qquad \class{mj-td}{W^{\mathrm{TD}}}(B) = W_{\mathrm{ne}} + L\,U_{E,k}(Bb)\,W^{\mathrm{e}}. \]</div>
-    <div class="eq">\[ \class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{lin}}}(B) = \frac{s_w\class{mj-ar}{W^{\mathrm{AR}}}(B)}{B},\qquad \class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{lin}}}(B) = \frac{s_w\class{mj-td}{W^{\mathrm{TD}}}(B)}{B}. \]</div>
+    <div class="eq">\[ \class{mj-ar}{W^\AR}(B) = W_\rmne + L\,U_{E,k}(B)\,W^\expert,\qquad \class{mj-td}{W^\TD}(B) = W_\rmne + L\,U_{E,k}(Bb)\,W^\expert. \]</div>
+    <div class="eq">\[ \class{mj-ar}{Q^\AR_\lin}(B) = \frac{s_w\class{mj-ar}{W^\AR}(B)}{B},\qquad \class{mj-td}{Q^\TD_\lin}(B) = \frac{s_w\class{mj-td}{W^\TD}(B)}{B}. \]</div>
     <h4>Attention bytes</h4>
     <div class="eq eq-wide">\[ \begin{aligned}
-    \class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{attn}}}(C) &= \nu_{\mathrm{G}} C + \nu_{\mathrm{W}}\min(C,w) + \nu_{\mathrm{S}}\min(C,m) + \nu_{\mathrm{I}} C,\\[2pt]
-    \class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{attn}}}(C) &= \nu_{\mathrm{G}} C + \nu_{\mathrm{W}}\min(C,w) + \nu_{\mathrm{S}}\,U_{C,m}(b) + \nu_{\mathrm{I}} C.
+    \class{mj-ar}{Q^\AR_\attn}(C) &= \nu_\rmG C + \nu_\rmW\min(C,w) + \nu_\rmS\min(C,m) + \nu_\rmI C,\\[2pt]
+    \class{mj-td}{Q^\TD_\attn}(C) &= \nu_\rmG C + \nu_\rmW\min(C,w) + \nu_\rmS\,U_{C,m}(b) + \nu_\rmI C.
     \end{aligned} \]</div>
     <div class="eq eq-narrow">\[ \begin{gathered}
-    \class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{attn}}}(C) = \nu_{\mathrm{G}} C + \nu_{\mathrm{W}}\min(C,w)\\ \qquad + \nu_{\mathrm{S}}\min(C,m) + \nu_{\mathrm{I}} C,\\[3pt]
-    \class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{attn}}}(C) = \nu_{\mathrm{G}} C + \nu_{\mathrm{W}}\min(C,w)\\ \qquad + \nu_{\mathrm{S}}\,U_{C,m}(b) + \nu_{\mathrm{I}} C.
+    \class{mj-ar}{Q^\AR_\attn}(C) = \nu_\rmG C + \nu_\rmW\min(C,w)\\ \qquad + \nu_\rmS\min(C,m) + \nu_\rmI C,\\[3pt]
+    \class{mj-td}{Q^\TD_\attn}(C) = \nu_\rmG C + \nu_\rmW\min(C,w)\\ \qquad + \nu_\rmS\,U_{C,m}(b) + \nu_\rmI C.
     \end{gathered} \]</div>
-    <p>The totals are \(F^X = F^X_{\mathrm{lin}} + F^X_{\mathrm{attn}}\) and \(Q^X = Q^X_{\mathrm{lin}} + Q^X_{\mathrm{attn}}\) for \(X \in \{\mathrm{AR}, \mathrm{TD}\}\).</p>
+    <p>The totals are \(F^X = F^X_\lin + F^X_\attn\) and \(Q^X = Q^X_\lin + Q^X_\attn\) for \(X \in \{\AR, \TD\}\).</p>
   </div>
 
   <h4 id="setup-intensities">Intensities and penalties</h4>
@@ -142,26 +142,26 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
     <div class="table-wrap"><table class="defs ints">
       <thead><tr><th class="l">Intensity</th><th class="l">Of what</th><th>DiffusionGemma, H200, BF16<br>\(C = 0\): B = 1 · B = 64</th></tr></thead>
       <tbody>
-        <tr><td>\(\mathcal{I}^\star = \pi/\beta\)</td><td class="l">the accelerator ridge point, with \(\pi\) its peak FLOP rate and \(\beta\) its memory bandwidth</td><td class="num">206</td></tr>
-        <tr><td>\(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(B,C) = \dfrac{\class{mj-ar}{F^{\mathrm{AR}}}(C)}{\class{mj-ar}{Q^{\mathrm{AR}}}(B,C)}\)</td><td class="l">one AR decode step at batch \(B\) and context \(C\)</td><td class="num">1.0 · 8.2</td></tr>
-        <tr><td>\(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}}(B,C) = \dfrac{\class{mj-td}{F^{\mathrm{TD}}}(C)}{\class{mj-td}{Q^{\mathrm{TD}}}(B,C)}\)</td><td class="l">one TD pass at batch \(B\) and context \(C\), over a canvas of \(b\) positions per sequence</td><td class="num">32 · 2.1k</td></tr>
-        <tr><td>\(\mathcal{I}^{X}_{\mathrm{lin}}(B) = \dfrac{F^{X}_{\mathrm{lin}}}{Q^{X}_{\mathrm{lin}}(B)}\)</td><td class="l">the linear part of the same passes, \(X \in \{\mathrm{AR}, \mathrm{TD}\}\); \(\mathcal{I}_{\mathrm{lin}}(B)\) denotes \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{lin}}}(B)\)</td><td class="num">AR 1.0 · 8.2<br>TD 32 · 2.1k</td></tr>
-        <tr><td>\(\mathcal{I}^{X}_{\mathrm{attn}}(C) = \dfrac{F^{X}_{\mathrm{attn}}(C)}{Q^{X}_{\mathrm{attn}}(C)}\)</td><td class="l">the attention part of the same passes</td><td class="num">as \(C \to \infty\):<br>AR 8, TD 2,048</td></tr>
-        <tr><td>\(\mathcal{I}_{\mathrm{attn}} = \dfrac{\alpha_{\mathrm{G}}}{\nu_{\mathrm{G}}} = \dfrac{4g}{\kappa^c_\ell s_{\mathrm{kv}}}\),<br>\(\mathcal{I}_{\mathrm{win}} = \dfrac{\alpha_{\mathrm{W}}}{\nu_{\mathrm{W}}}\), \(\mathcal{I}_{\mathrm{idx}} = \dfrac{\alpha_{\mathrm{I}}}{\nu_{\mathrm{I}}}\)</td><td class="l">attention FLOPs per cache byte for a single query, on a global layer, a window layer, an indexer; the form \(4g/(\kappa^c_\ell s_{\mathrm{kv}})\) holds when every global layer has the same \(n_{\mathrm{kv},\ell}\) and \(\kappa^c_\ell\)</td><td class="num">8, 2; 16 for the indexer of the sparse variant (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>)</td></tr>
+        <tr><td>\(\calI^\star = \pi/\beta\)</td><td class="l">the accelerator ridge point, with \(\pi\) its peak FLOP rate and \(\beta\) its memory bandwidth</td><td class="num">206</td></tr>
+        <tr><td>\(\class{mj-ar}{\calI^\AR}(B,C) = \dfrac{\class{mj-ar}{F^\AR}(C)}{\class{mj-ar}{Q^\AR}(B,C)}\)</td><td class="l">one AR decode step at batch \(B\) and context \(C\)</td><td class="num">1.0 · 8.2</td></tr>
+        <tr><td>\(\class{mj-td}{\calI^\TD}(B,C) = \dfrac{\class{mj-td}{F^\TD}(C)}{\class{mj-td}{Q^\TD}(B,C)}\)</td><td class="l">one TD pass at batch \(B\) and context \(C\), over a canvas of \(b\) positions per sequence</td><td class="num">32 · 2.1k</td></tr>
+        <tr><td>\(\calI^{X}_\lin(B) = \dfrac{F^{X}_\lin}{Q^{X}_\lin(B)}\)</td><td class="l">the linear part of the same passes, \(X \in \{\AR, \TD\}\); \(\calI_\lin(B)\) denotes \(\class{mj-ar}{\calI^\AR_\lin}(B)\)</td><td class="num">AR 1.0 · 8.2<br>TD 32 · 2.1k</td></tr>
+        <tr><td>\(\calI^{X}_\attn(C) = \dfrac{F^{X}_\attn(C)}{Q^{X}_\attn(C)}\)</td><td class="l">the attention part of the same passes</td><td class="num">as \(C \to \infty\):<br>AR 8, TD 2,048</td></tr>
+        <tr><td>\(\calI_\attn = \dfrac{\alpha_\rmG}{\nu_\rmG} = \dfrac{4g}{\kappa^{\mathrm{c}}_\ell s_\kv}\),<br>\(\calI_\win = \dfrac{\alpha_\rmW}{\nu_\rmW}\), \(\calI_\idx = \dfrac{\alpha_\rmI}{\nu_\rmI}\)</td><td class="l">attention FLOPs per cache byte for a single query, on a global layer, a window layer, an indexer; the form \(4g/(\kappa^{\mathrm{c}}_\ell s_\kv)\) holds when every global layer has the same \(n_{\kv,\ell}\) and \(\kappa^{\mathrm{c}}_\ell\)</td><td class="num">8, 2; 16 for the indexer of the sparse variant (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>)</td></tr>
       </tbody>
     </table></div>
   </div>
 
   <div class="box prop" id="lemma1">
     <div class="bdr-title"><span class="tag">Lemma 1</span>Intensities grow with the batch and the canvas</div>
-    <p>For the FLOPs and bytes of <a class="xref" href="#def2">Definition 2</a>, fix the context \(C\) and let \(X \in \{\mathrm{AR}, \mathrm{TD}\}\). Then:</p>
+    <p>For the FLOPs and bytes of <a class="xref" href="#def2">Definition 2</a>, fix the context \(C\) and let \(X \in \{\AR, \TD\}\). Then:</p>
     <ol>
-      <li>\(\mathcal{I}^X_{\mathrm{lin}}(B)\) and \(\mathcal{I}^X(B, C)\) are non-decreasing in the batch \(B\);</li>
-      <li>at a fixed batch, \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}_{\mathrm{lin}}}(B)\) and \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}}(B, C)\) are non-decreasing in the canvas size \(b\).</li>
+      <li>\(\calI^X_\lin(B)\) and \(\calI^X(B, C)\) are non-decreasing in the batch \(B\);</li>
+      <li>at a fixed batch, \(\class{mj-td}{\calI^\TD_\lin}(B)\) and \(\class{mj-td}{\calI^\TD}(B, C)\) are non-decreasing in the canvas size \(b\).</li>
     </ol>
-    <details class="proof"><summary>Proof</summary><p>Write \(n = 1\) for AR and \(n = b\) for TD. By <a class="xref" href="#def2">Definition 2</a>, a pass costs \(n\,(\class{mj-ar}{F^{\mathrm{AR}}_{\mathrm{lin}}} + \class{mj-ar}{F^{\mathrm{AR}}_{\mathrm{attn}}}(C))\) FLOPs per sequence, so dividing its FLOPs and its bytes by \(n\) gives</p>
-      <div class="eq">\[ \mathcal{I}^X(B, C) = \frac{\class{mj-ar}{F^{\mathrm{AR}}_{\mathrm{lin}}} + \class{mj-ar}{F^{\mathrm{AR}}_{\mathrm{attn}}}(C)}{s_w\,\dfrac{W^X(B)}{nB} + \dfrac{Q^X_{\mathrm{attn}}(C)}{n}}, \]</div>
-      <p>whose numerator depends on neither \(B\) nor \(b\). For \(0 \lt x \lt y\), a concave function \(U\) with \(U(0) = 0\) satisfies \(U(x) \ge (x/y)\,U(y)\), so \(U(x)/x\) is non-increasing. Applied to \(U_{E,k}\), with \(W^X(B) = W_{\mathrm{ne}} + L\,U_{E,k}(nB)\,W^{\mathrm{e}}\), this makes \(W^X(B)/(nB)\) non-increasing in \(nB\), hence in \(B\) and in \(b\), and decreasing when \(W_{\mathrm{ne}} \gt 0\). The attention bytes \(\class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{attn}}}(C)\) depend on neither, and \(\class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{attn}}}(C)/b\) is the sum of \((\nu_{\mathrm{G}} C + \nu_{\mathrm{W}}\min(C,w) + \nu_{\mathrm{I}} C)/b\) and \(\nu_{\mathrm{S}}\,U_{C,m}(b)/b\), both non-increasing in \(b\) by the same argument applied to \(U_{C,m}\). The denominator is therefore non-increasing in \(B\) and, for TD, in \(b\), and decreasing when \(W_{\mathrm{ne}} \gt 0\). The linear intensities are the same ratio without the attention terms. \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary><p>Write \(n = 1\) for AR and \(n = b\) for TD. By <a class="xref" href="#def2">Definition 2</a>, a pass costs \(n\,(\class{mj-ar}{F^\AR_\lin} + \class{mj-ar}{F^\AR_\attn}(C))\) FLOPs per sequence, so dividing its FLOPs and its bytes by \(n\) gives</p>
+      <div class="eq">\[ \calI^X(B, C) = \frac{\class{mj-ar}{F^\AR_\lin} + \class{mj-ar}{F^\AR_\attn}(C)}{s_w\,\dfrac{W^X(B)}{nB} + \dfrac{Q^X_\attn(C)}{n}}, \]</div>
+      <p>whose numerator depends on neither \(B\) nor \(b\). For \(0 \lt x \lt y\), a concave function \(U\) with \(U(0) = 0\) satisfies \(U(x) \ge (x/y)\,U(y)\), so \(U(x)/x\) is non-increasing. Applied to \(U_{E,k}\), with \(W^X(B) = W_\rmne + L\,U_{E,k}(nB)\,W^\expert\), this makes \(W^X(B)/(nB)\) non-increasing in \(nB\), hence in \(B\) and in \(b\), and decreasing when \(W_\rmne \gt 0\). The attention bytes \(\class{mj-ar}{Q^\AR_\attn}(C)\) depend on neither, and \(\class{mj-td}{Q^\TD_\attn}(C)/b\) is the sum of \((\nu_\rmG C + \nu_\rmW\min(C,w) + \nu_\rmI C)/b\) and \(\nu_\rmS\,U_{C,m}(b)/b\), both non-increasing in \(b\) by the same argument applied to \(U_{C,m}\). The denominator is therefore non-increasing in \(B\) and, for TD, in \(b\), and decreasing when \(W_\rmne \gt 0\). The linear intensities are the same ratio without the attention terms. \(\blacksquare\)</p></details>
   </div>
 
   <div class="box def widebox" id="def4">
@@ -169,17 +169,17 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
     <div class="table-wrap"><table class="defs ints">
       <thead><tr><th class="l">Resource</th><th class="l">each position selects</th><th class="l">shared by</th><th class="l">\(N\): AR step, TD pass</th><th class="l">penalty</th></tr></thead>
       <tbody>
-        <tr><td class="l">experts, per layer</td><td class="l">\(k\) of \(E\)</td><td class="l">the whole batch</td><td class="l">\(B\), \(Bb\)</td><td class="l">\(\Pi_E = \dfrac{U_{E,k}(Bb)}{U_{E,k}(B)}\)</td></tr>
-        <tr><td class="l">cached tokens, per sparse layer</td><td class="l">\(m\) of \(C\)</td><td class="l">one sequence</td><td class="l">1, \(b\)</td><td class="l">\(\Pi_{\mathrm{sel}} = \dfrac{U_{C,m}(b)}{U_{C,m}(1)}\)</td></tr>
+        <tr><td class="l">experts, per layer</td><td class="l">\(k\) of \(E\)</td><td class="l">the whole batch</td><td class="l">\(B\), \(Bb\)</td><td class="l">\(\Pi_\rmE = \dfrac{U_{E,k}(Bb)}{U_{E,k}(B)}\)</td></tr>
+        <tr><td class="l">cached tokens, per sparse layer</td><td class="l">\(m\) of \(C\)</td><td class="l">one sequence</td><td class="l">1, \(b\)</td><td class="l">\(\Pi_\sel = \dfrac{U_{C,m}(b)}{U_{C,m}(1)}\)</td></tr>
       </tbody>
     </table></div>
     <p>TD is hurt more by sparsity than AR. The following penalties quantify this in three scenarios: on linear layers, on attention layers and overall.</p>
-    <div class="eq eq-wide">\[ \Pi_{\mathrm{lin}}(B) = \frac{\class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{lin}}}(B)}{\class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{lin}}}(B)} = \frac{\class{mj-td}{W^{\mathrm{TD}}}(B)}{\class{mj-ar}{W^{\mathrm{AR}}}(B)},\qquad \Pi_{\mathrm{attn}}(C) = \frac{\class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{attn}}}(C)}{\class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{attn}}}(C)},\qquad \Pi(B,C) = \frac{\class{mj-td}{Q^{\mathrm{TD}}}(B,C)}{\class{mj-ar}{Q^{\mathrm{AR}}}(B,C)}, \]</div>
-    <div class="eq eq-narrow">\[ \begin{gathered} \Pi_{\mathrm{lin}} = \frac{\class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{lin}}}}{\class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{lin}}}} = \frac{\class{mj-td}{W^{\mathrm{TD}}}}{\class{mj-ar}{W^{\mathrm{AR}}}},\\[4pt] \Pi_{\mathrm{attn}} = \frac{\class{mj-td}{Q^{\mathrm{TD}}_{\mathrm{attn}}}}{\class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{attn}}}},\qquad \Pi = \frac{\class{mj-td}{Q^{\mathrm{TD}}}}{\class{mj-ar}{Q^{\mathrm{AR}}}}, \end{gathered} \]</div>
-    <p>so that \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}_{\mathrm{lin}}} = b\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{lin}}}/\Pi_{\mathrm{lin}}\), \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}_{\mathrm{attn}}} = b\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}_{\mathrm{attn}}}/\Pi_{\mathrm{attn}}\) and \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} = b\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}/\Pi\). </p>
+    <div class="eq eq-wide">\[ \Pi_\lin(B) = \frac{\class{mj-td}{Q^\TD_\lin}(B)}{\class{mj-ar}{Q^\AR_\lin}(B)} = \frac{\class{mj-td}{W^\TD}(B)}{\class{mj-ar}{W^\AR}(B)},\qquad \Pi_\attn(C) = \frac{\class{mj-td}{Q^\TD_\attn}(C)}{\class{mj-ar}{Q^\AR_\attn}(C)},\qquad \Pi(B,C) = \frac{\class{mj-td}{Q^\TD}(B,C)}{\class{mj-ar}{Q^\AR}(B,C)}, \]</div>
+    <div class="eq eq-narrow">\[ \begin{gathered} \Pi_\lin = \frac{\class{mj-td}{Q^\TD_\lin}}{\class{mj-ar}{Q^\AR_\lin}} = \frac{\class{mj-td}{W^\TD}}{\class{mj-ar}{W^\AR}},\\[4pt] \Pi_\attn = \frac{\class{mj-td}{Q^\TD_\attn}}{\class{mj-ar}{Q^\AR_\attn}},\qquad \Pi = \frac{\class{mj-td}{Q^\TD}}{\class{mj-ar}{Q^\AR}}, \end{gathered} \]</div>
+    <p>so that \(\class{mj-td}{\calI^\TD_\lin} = b\,\class{mj-ar}{\calI^\AR_\lin}/\Pi_\lin\), \(\class{mj-td}{\calI^\TD_\attn} = b\,\class{mj-ar}{\calI^\AR_\attn}/\Pi_\attn\) and \(\class{mj-td}{\calI^\TD} = b\,\class{mj-ar}{\calI^\AR}/\Pi\). </p>
 
     <p>We have that:</p>
-    <ul><li>\(\Pi_{\mathrm{lin}}\) relates to the <em>sparsity</em> in <strong>Mixture of Experts</strong> (MoE).</li><li>\(\Pi_{\mathrm{attn}}\) relates to the <em>sparsity</em> in <strong>sparse attention layers</strong>. <sup class="fn-ref" id="fnref-4"><a href="#fn-4">4</a></sup></li></ul>
+    <ul><li>\(\Pi_\lin\) relates to the <em>sparsity</em> in <strong>Mixture of Experts</strong> (MoE).</li><li>\(\Pi_\attn\) relates to the <em>sparsity</em> in <strong>sparse attention layers</strong>. <sup class="fn-ref" id="fnref-4"><a href="#fn-4">4</a></sup></li></ul>
 
 
 
@@ -198,33 +198,33 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
     <p class="keep">Consider \(B\) sequences decoded together, at a context \(C\) held fixed over a canvas. A canvas commits \(b\) tokens per sequence after \(S\) denoising passes and one commit pass, and a denoising pass costs \(r\) times a commit pass, in FLOPs and in bytes. Assume</p>
     <dl class="assume keep">
       <div class="assume-item" id="assume-a1"><dt>A1 · Hardware</dt><dd>On an accelerator with peak compute \(\pi\) (FLOP/s) and memory bandwidth \(\beta\) (bytes/s), a pass with \(F\) FLOPs and \(Q\) bytes read from memory takes \(\max(F/\pi,\,Q/\beta)\).</dd></div>
-      <div class="assume-item" id="assume-a2"><dt>A2 · Costs</dt><dd>Per sequence, an AR step costs \(\class{mj-ar}{F^{\mathrm{AR}}}\) FLOPs and \(\class{mj-ar}{Q^{\mathrm{AR}}}\) bytes, and a TD commit pass \(\class{mj-td}{F^{\mathrm{TD}}}\) and \(\class{mj-td}{Q^{\mathrm{TD}}}\), as in <a class="xref" href="#def2">Definition 2</a>. </dd></div>
+      <div class="assume-item" id="assume-a2"><dt>A2 · Costs</dt><dd>Per sequence, an AR step costs \(\class{mj-ar}{F^\AR}\) FLOPs and \(\class{mj-ar}{Q^\AR}\) bytes, and a TD commit pass \(\class{mj-td}{F^\TD}\) and \(\class{mj-td}{Q^\TD}\), as in <a class="xref" href="#def2">Definition 2</a>. </dd></div>
       <div class="assume-item" id="assume-a3"><dt>A3 · Routing</dt><dd>Expert routing and token selection are independent across positions and uniform: each token picks its \(k\) experts uniformly among the \(E\), and each query its \(m\) tokens uniformly among the \(C\).</dd></div>
     </dl>
 
     <p>Then TD's throughput over AR's is</p>
     <div class="eq keep">\[
-    \boxed{\;\begin{gathered}\Gamma = \frac{1}{\omega}\cdot\frac{\min(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}},\,\mathcal{I}^\star)}{\min(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}},\,\mathcal{I}^\star)},\\[6pt] \omega = S\,r+1,\qquad \class{mj-td}{\mathcal{I}^{\mathrm{TD}}} = \frac{b}{\Pi}\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}.\end{gathered}\;}
+    \boxed{\;\begin{gathered}\Gamma = \frac{1}{\omega}\cdot\frac{\min(\class{mj-td}{\calI^\TD},\,\calI^\star)}{\min(\class{mj-ar}{\calI^\AR},\,\calI^\star)},\\[6pt] \omega = S\,r+1,\qquad \class{mj-td}{\calI^\TD} = \frac{b}{\Pi}\,\class{mj-ar}{\calI^\AR}.\end{gathered}\;}
     \]</div>
     <details class="proof">
       <summary>Proof</summary>
       <ol>
-        <li>For a pass with \(\mathcal{I} = F/Q\): \(\max(F/\pi,\,Q/\beta) = \dfrac{F}{\beta}\max\Bigl(\dfrac{1}{\mathcal{I}^\star},\dfrac{1}{\mathcal{I}}\Bigr) = \dfrac{F}{\beta\,\min(\mathcal{I}, \mathcal{I}^\star)}\).</li>
-        <li><i>AR.</i> A step costs \(B\class{mj-ar}{F^{\mathrm{AR}}}\) FLOPs at intensity \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\) and yields \(B\) tokens: \(\class{mj-ar}{T^{\mathrm{AR}}} = \class{mj-ar}{F^{\mathrm{AR}}}\,/\,\bigl(\beta\min(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}, \mathcal{I}^\star)\bigr)\) per token.</li>
-        <li><i>TD.</i> A commit pass costs \(B\class{mj-td}{F^{\mathrm{TD}}} = Bb\class{mj-ar}{F^{\mathrm{AR}}}\) FLOPs at intensity \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}}\). A denoising pass multiplies both \(\class{mj-td}{F^{\mathrm{TD}}}\) and \(\class{mj-td}{Q^{\mathrm{TD}}}\) by \(r\), so it has the same intensity and takes \(r\) times as long. A canvas therefore takes \(\omega\) times one commit pass and yields \(Bb\) tokens: \(\class{mj-td}{T^{\mathrm{TD}}} = \omega \class{mj-ar}{F^{\mathrm{AR}}}\,/\,\bigl(\beta\min(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}}, \mathcal{I}^\star)\bigr)\) per token.</li>
-        <li>\(\Gamma = \class{mj-ar}{T^{\mathrm{AR}}}/\class{mj-td}{T^{\mathrm{TD}}}\), and \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} = \class{mj-td}{F^{\mathrm{TD}}}/\class{mj-td}{Q^{\mathrm{TD}}} = b\class{mj-ar}{F^{\mathrm{AR}}}/(\Pi \class{mj-ar}{Q^{\mathrm{AR}}}) = b\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}/\Pi\) by <a class="xref" href="#def4">Definition 4</a>. \(\blacksquare\)</li>
+        <li>For a pass with \(\calI = F/Q\): \(\max(F/\pi,\,Q/\beta) = \dfrac{F}{\beta}\max\Bigl(\dfrac{1}{\calI^\star},\dfrac{1}{\calI}\Bigr) = \dfrac{F}{\beta\,\min(\calI, \calI^\star)}\).</li>
+        <li><i>AR.</i> A step costs \(B\class{mj-ar}{F^\AR}\) FLOPs at intensity \(\class{mj-ar}{\calI^\AR}\) and yields \(B\) tokens: \(\class{mj-ar}{T^\AR} = \class{mj-ar}{F^\AR}\,/\,\bigl(\beta\min(\class{mj-ar}{\calI^\AR}, \calI^\star)\bigr)\) per token.</li>
+        <li><i>TD.</i> A commit pass costs \(B\class{mj-td}{F^\TD} = Bb\class{mj-ar}{F^\AR}\) FLOPs at intensity \(\class{mj-td}{\calI^\TD}\). A denoising pass multiplies both \(\class{mj-td}{F^\TD}\) and \(\class{mj-td}{Q^\TD}\) by \(r\), so it has the same intensity and takes \(r\) times as long. A canvas therefore takes \(\omega\) times one commit pass and yields \(Bb\) tokens: \(\class{mj-td}{T^\TD} = \omega \class{mj-ar}{F^\AR}\,/\,\bigl(\beta\min(\class{mj-td}{\calI^\TD}, \calI^\star)\bigr)\) per token.</li>
+        <li>\(\Gamma = \class{mj-ar}{T^\AR}/\class{mj-td}{T^\TD}\), and \(\class{mj-td}{\calI^\TD} = \class{mj-td}{F^\TD}/\class{mj-td}{Q^\TD} = b\class{mj-ar}{F^\AR}/(\Pi \class{mj-ar}{Q^\AR}) = b\class{mj-ar}{\calI^\AR}/\Pi\) by <a class="xref" href="#def4">Definition 4</a>. \(\blacksquare\)</li>
       </ol>
     </details>
   </div>
 
   <p>In practice, when profiling models, we often look at <strong>rooflines</strong> which plot the attainable FLOPs/s as a function of the arithmetic intensity.
-  <a class="xref" href="#prop1">Proposition 1</a> can be read off the roofline: the ratio of TD's height to AR's height on the roofline plot is \(\frac{\min(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}}, \mathcal{I}^\star)}{\min(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}, \mathcal{I}^\star)}\). Hence, the throughput gain \(\Gamma\) satisfies \(\Gamma \geq 1\) if and only if this ratio is at least the number of passes to commit a canvas, \(\omega\). This is illustrated in <a class="xref" href="#figure-6">Figure 6</a>.</p>
+  <a class="xref" href="#prop1">Proposition 1</a> can be read off the roofline: the ratio of TD's height to AR's height on the roofline plot is \(\frac{\min(\class{mj-td}{\calI^\TD}, \calI^\star)}{\min(\class{mj-ar}{\calI^\AR}, \calI^\star)}\). Hence, the throughput gain \(\Gamma\) satisfies \(\Gamma \geq 1\) if and only if this ratio is at least the number of passes to commit a canvas, \(\omega\). This is illustrated in <a class="xref" href="#figure-6">Figure 6</a>.</p>
 
   <div class="bdr-fig wide" id="fig-roofline">
     <div class="fig-k" id="figure-6">Figure 6 · interactive</div>
     <p class="fig-title">The gain is TD's height on the roofline over AR's, divided by \(\omega\).</p>
     <div data-fig="roofline"></div>
-    <p class="fig-cap">The roofline is \(\min(\pi,\ \mathcal{I}\beta)\), and the bracket is \(\min(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}}, \mathcal{I}^\star)/\min(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}, \mathcal{I}^\star)\). </p>
+    <p class="fig-cap">The roofline is \(\min(\pi,\ \calI\beta)\), and the bracket is \(\min(\class{mj-td}{\calI^\TD}, \calI^\star)/\min(\class{mj-ar}{\calI^\AR}, \calI^\star)\). </p>
   </div>
 
   <p>So far we have looked at the formula from a methodology point of view (and we will dive even deeper in this aspect). 
@@ -234,7 +234,7 @@ However, we can also look at it in terms of hardware choice. In particular, unde
     <div class="fig-k" id="figure-7">Figure 7 · interactive</div>
     <p class="fig-title">Higher ridge, higher gains</p>
     <div data-fig="accel"></div>
-    <p class="fig-cap">Solid: the exact roofline bound \(\Gamma\) at batch 1 and context 1M against the ridge point. Dashed: its limit as the context grows, \(\mathcal{I}^\star/(\omega \mathcal{I}_{\mathrm{attn}})\). Filled dots: accelerators on which the model and a 1M-token cache fit.</p>
+    <p class="fig-cap">Solid: the exact roofline bound \(\Gamma\) at batch 1 and context 1M against the ridge point. Dashed: its limit as the context grows, \(\calI^\star/(\omega \calI_\attn)\). Filled dots: accelerators on which the model and a 1M-token cache fit.</p>
   </div>
   <h4 id="gain-leave-out">What the formulas leave out</h4>
   <div class="table-wrap nofold"><table class="lo">
@@ -242,7 +242,7 @@ However, we can also look at it in terms of hardware choice. In particular, unde
       <tbody>
         <tr><td class="l lo-item">Kernel efficiency</td><td class="l"><span class="lo-tag">★★★</span></td><td class="l lo-ass">(<a class="xref" href="#assume-a1">A1</a>)</td><td class="l">Kernels run below the peak rates \(\pi\) and \(\beta\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Parts 4</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">6</a>). In practice, we need to account for how much of the efficiency we can recover. We discuss this in detail in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Parts 5</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">6</a>.</td></tr>
         <tr><td class="l lo-item">Uneven and correlated routing</td><td class="l"><span class="lo-tag">★★★</span></td><td class="l lo-ass">(<a class="xref" href="#assume-a3">A3</a>)</td><td class="l">We have so far assumed independent and uniform routing. We will see in practice that this is not true and it impacts the results especially at low batch size.</td></tr>
-        <tr><td class="l lo-item">Keys equal to values on the global layers</td><td class="l"><span class="lo-tag">★★★</span></td><td class="l lo-ass">none: cache format \(\kappa^c\)</td><td class="l">DiffusionGemma's global layers use one tensor as both key and value, and we cache it twice (\(\kappa^c = 2\))<sup class="fn-ref" id="fnref-kv-twice"><a href="#fn-kv-twice" title="As vLLM does; the global-attention kernel of Part 6 also reads keys and values as two tensors.">5</a></sup>. Caching it once would double \(\mathcal{I}_{\mathrm{attn}}\) to 16 and halve the long-context limit \(\mathcal{I}^\star/(\omega \mathcal{I}_{\mathrm{attn}})\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>) from 1.72 to 0.86.</td></tr>
+        <tr><td class="l lo-item">Keys equal to values on the global layers</td><td class="l"><span class="lo-tag">★★★</span></td><td class="l lo-ass">none: cache format \(\kappa^{\mathrm{c}}\)</td><td class="l">DiffusionGemma's global layers use one tensor as both key and value, and we cache it twice (\(\kappa^{\mathrm{c}} = 2\))<sup class="fn-ref" id="fnref-kv-twice"><a href="#fn-kv-twice" title="As vLLM does; the global-attention kernel of Part 6 also reads keys and values as two tensors.">5</a></sup>. Caching it once would double \(\calI_\attn\) to 16 and halve the long-context limit \(\calI^\star/(\omega \calI_\attn)\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>) from 1.72 to 0.86.</td></tr>
         <tr id="kernel-timing"><td class="l lo-item">Timing kernel by kernel</td><td class="l"><span class="lo-tag">★★★</span></td><td class="l lo-ass">(<a class="xref" href="#assume-a1">A1</a>)</td><td class="l">Adding each kernel's roofline time, \(\sum_c \max(F_c/\pi, Q_c/\beta)\), instead of (<a class="xref" href="#assume-a1">A1</a>)'s single \(\max(F/\pi, Q/\beta)\) over the whole pass, is never faster and at most twice as slow.</td></tr>
         <tr><td class="l lo-item">Vocabulary and self-conditioning</td><td class="l"><span class="lo-tag">★★★</span></td><td class="l lo-ass">(<a class="xref" href="#assume-a2">A2</a>)</td><td class="l">Self-conditioning feeds each denoising pass the distribution predicted by the previous one, through the embedding matrix, so per token TD runs \(2S-1\) vocabulary-sized matrix multiplications. The effect is mostly seen at small context. At batch 1 and context 1k, the embedding adds 1.5 GB to an AR step's 6.4 GB. A TD denoising pass adds 1.5 GB for the head, 0.67 GB of logits and probabilities in BF16 and, in the 13 passes that feed back probabilities, 1.5 GB for the soft embedding. The gain therefore rises from 2.22 to 2.56; at larger batches TD pays these terms in FLOPs and they lower it.</td></tr>
         <tr><td class="l lo-item">Launches and activations</td><td class="l"><span class="lo-tag">★★★</span></td><td class="l lo-ass">(<a class="xref" href="#assume-a1">A1</a>), (<a class="xref" href="#assume-a2">A2</a>)</td><td class="l">Each kernel takes at least about 3 µs (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>), and activations move through HBM unless consecutive operations are fused<sup class="fn-ref" id="fnref-fused-activations"><a href="#fn-fused-activations" title="Activations stay in on-chip memory when consecutive operations are fused into one kernel.">6</a></sup>. Both weigh most on AR's short steps at small batch: at batch 1 and context 1k, they nearly double the gain (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/">Part 5</a>).</td></tr>
@@ -261,18 +261,18 @@ However, we can also look at it in terms of hardware choice. In particular, unde
 
 
   <h4 id="gain-sides">Optimal gains and batch sizes</h4>
-  <p><a class="xref" href="#prop1">Proposition 1</a> compares two minima, so which decoder wins depends first on AR: if AR is compute-bound, TD loses, and otherwise the gain is the smaller of \(\mathrm{TPF}/\Pi\), set by the bytes, and \(\mathcal{I}^\star/(\omega \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}})\), set by the compute that AR leaves idle (<a class="xref" href="#cor1">Corollary 1</a>).</p>
+  <p><a class="xref" href="#prop1">Proposition 1</a> compares two minima, so which decoder wins depends first on AR: if AR is compute-bound, TD loses, and otherwise the gain is the smaller of \(\TPF/\Pi\), set by the bytes, and \(\calI^\star/(\omega \class{mj-ar}{\calI^\AR})\), set by the compute that AR leaves idle (<a class="xref" href="#cor1">Corollary 1</a>).</p>
   <div class="box prop" id="cor1">
     <div class="bdr-title"><span class="tag">Corollary 1</span>Gains and batch sizes</div>
     <p>Under the assumptions of <a class="xref" href="#prop1">Proposition 1</a>:</p>
     <ol>
-      <li><p>If AR is compute-bound (\(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \ge \mathcal{I}^\star\)), then \(\Gamma \le 1/\omega\). Otherwise</p>
-    <div class="eq">\[ \Gamma = \min\Bigl(\frac{\mathrm{TPF}}{\Pi},\ \frac{\mathcal{I}^\star}{\omega\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}}\Bigr),\quad \mathrm{TPF} = \frac{b}{\omega}. \]</div></li>
-      <li><p>Fix a context \(C\), restrict to the batches at which AR is memory-bound, assume that \(\Pi(\cdot, C)\) is non-increasing in the batch<sup class="fn-ref" id="fnref-pi-batch"><a href="#fn-pi-batch">7</a></sup>, and let \(\class{mj-td}{B^{\mathrm{TD}}_\star}(C)\) be the batch at which a TD pass reaches the ridge, \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} = \mathcal{I}^\star\), if it exists<sup class="fn-ref" id="fnref-real-batch"><a href="#fn-real-batch">8</a></sup>. The batch that maximises \(\Gamma\) at this context is:</p>
+      <li><p>If AR is compute-bound (\(\class{mj-ar}{\calI^\AR} \ge \calI^\star\)), then \(\Gamma \le 1/\omega\). Otherwise</p>
+    <div class="eq">\[ \Gamma = \min\Bigl(\frac{\TPF}{\Pi},\ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR}}\Bigr),\quad \TPF = \frac{b}{\omega}. \]</div></li>
+      <li><p>Fix a context \(C\), restrict to the batches at which AR is memory-bound, assume that \(\Pi(\cdot, C)\) is non-increasing in the batch<sup class="fn-ref" id="fnref-pi-batch"><a href="#fn-pi-batch">7</a></sup>, and let \(\class{mj-td}{B^\TD_\star}(C)\) be the batch at which a TD pass reaches the ridge, \(\class{mj-td}{\calI^\TD} = \calI^\star\), if it exists<sup class="fn-ref" id="fnref-real-batch"><a href="#fn-real-batch">8</a></sup>. The batch that maximises \(\Gamma\) at this context is:</p>
         <ol type="a">
-          <li>\(B = 1\), if \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \ge \mathcal{I}^\star\) already at \(B = 1\);</li>
-          <li>the largest batch that fits, if \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \lt \mathcal{I}^\star\) at every batch, since \(\Gamma = \mathrm{TPF}/\Pi\) is then non-decreasing in \(B\);</li>
-          <li>\(\class{mj-td}{B^{\mathrm{TD}}_\star}(C)\) otherwise.</li>
+          <li>\(B = 1\), if \(\class{mj-td}{\calI^\TD} \ge \calI^\star\) already at \(B = 1\);</li>
+          <li>the largest batch that fits, if \(\class{mj-td}{\calI^\TD} \lt \calI^\star\) at every batch, since \(\Gamma = \TPF/\Pi\) is then non-decreasing in \(B\);</li>
+          <li>\(\class{mj-td}{B^\TD_\star}(C)\) otherwise.</li>
         </ol></li>
     </ol>
 
@@ -283,7 +283,7 @@ However, we can also look at it in terms of hardware choice. In particular, unde
 
 
 
-    <details class="proof"><summary>Proof</summary><p>(1) If \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \ge \mathcal{I}^\star\), the denominator of <a class="xref" href="#prop1">Proposition 1</a> is \(\mathcal{I}^\star\) and the numerator is at most \(\mathcal{I}^\star\), so \(\Gamma \le 1/\omega\). Otherwise the denominator is \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\), and \(\min(b\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}/\Pi,\,\mathcal{I}^\star)/\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} = \min(b/\Pi,\,\mathcal{I}^\star/\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}})\); dividing by \(\omega\) gives the formula. (2) By <a class="xref" href="#lemma1">Lemma 1</a>, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}(\cdot, C)\) is non-decreasing in \(B\). Hence, in \(\Gamma = \min(\mathrm{TPF}/\Pi,\ \mathcal{I}^\star/(\omega \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}))\), the first term is non-decreasing in \(B\) and the second is non-increasing, and the minimum is maximal where they cross, i.e., where \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} = b\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}/\Pi = \mathcal{I}^\star\) (c). If the first term is already the larger at \(B = 1\), the maximum is at \(B = 1\) (a); if it is the smaller at every batch, \(\Gamma\) is the first term, which is non-decreasing (b). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary><p>(1) If \(\class{mj-ar}{\calI^\AR} \ge \calI^\star\), the denominator of <a class="xref" href="#prop1">Proposition 1</a> is \(\calI^\star\) and the numerator is at most \(\calI^\star\), so \(\Gamma \le 1/\omega\). Otherwise the denominator is \(\class{mj-ar}{\calI^\AR}\), and \(\min(b\class{mj-ar}{\calI^\AR}/\Pi,\,\calI^\star)/\class{mj-ar}{\calI^\AR} = \min(b/\Pi,\,\calI^\star/\class{mj-ar}{\calI^\AR})\); dividing by \(\omega\) gives the formula. (2) By <a class="xref" href="#lemma1">Lemma 1</a>, \(\class{mj-ar}{\calI^\AR}(\cdot, C)\) is non-decreasing in \(B\). Hence, in \(\Gamma = \min(\TPF/\Pi,\ \calI^\star/(\omega \class{mj-ar}{\calI^\AR}))\), the first term is non-decreasing in \(B\) and the second is non-increasing, and the minimum is maximal where they cross, i.e., where \(\class{mj-td}{\calI^\TD} = b\,\class{mj-ar}{\calI^\AR}/\Pi = \calI^\star\) (c). If the first term is already the larger at \(B = 1\), the maximum is at \(B = 1\) (a); if it is the smaller at every batch, \(\Gamma\) is the first term, which is non-decreasing (b). \(\blacksquare\)</p></details>
   </div>
 
 
@@ -292,12 +292,12 @@ However, we can also look at it in terms of hardware choice. In particular, unde
   <p>So far, we have treated a TD pass and an AR step as single units. In fact, it can be easier to think of the arithmetic intensity of AR and of TD as a weighted average of the intensities of their linear and attention parts. This is shown rigorously in <a class="xref" href="#prop2">Proposition 2</a>. The next chapter analyses each setting in turn, first the linear case and then the attention case, in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>.</p>
   <div class="box prop" id="prop2">
     <div class="bdr-title"><span class="tag">Proposition 2</span>Linear and attention arithmetic intensities</div>
-    <p>Under (<a class="xref" href="#assume-a2">A2</a>), for \(X \in \{\mathrm{AR}, \mathrm{TD}\}\), let \(\theta^X_{\mathrm{lin}} = Q^X_{\mathrm{lin}}/Q^X\) and \(\theta^X_{\mathrm{attn}} = Q^X_{\mathrm{attn}}/Q^X\) as in <a class="xref" href="#def2">Definition 2</a>. Then</p>
-    <div class="eq eq-wide">\[ \mathcal{I}^X = \theta^X_{\mathrm{lin}}\,\mathcal{I}^X_{\mathrm{lin}} + \theta^X_{\mathrm{attn}}\,\mathcal{I}^X_{\mathrm{attn}},\qquad \Pi = \class{mj-ar}{\theta^{\mathrm{AR}}_{\mathrm{lin}}}\,\Pi_{\mathrm{lin}} + \class{mj-ar}{\theta^{\mathrm{AR}}_{\mathrm{attn}}}\,\Pi_{\mathrm{attn}}. \]</div>
-    <div class="eq eq-narrow">\[ \begin{gathered} \mathcal{I}^X = \theta^X_{\mathrm{lin}}\,\mathcal{I}^X_{\mathrm{lin}} + \theta^X_{\mathrm{attn}}\,\mathcal{I}^X_{\mathrm{attn}},\\[4pt] \Pi = \class{mj-ar}{\theta^{\mathrm{AR}}_{\mathrm{lin}}}\Pi_{\mathrm{lin}}\\ \qquad + \class{mj-ar}{\theta^{\mathrm{AR}}_{\mathrm{attn}}}\Pi_{\mathrm{attn}} . \end{gathered} \]</div>
-    <details class="proof"><summary>Proof</summary><p>\(\mathcal{I}^X = F^X/Q^X = \sum_c (Q^X_c/Q^X)(F^X_c/Q^X_c)\) over the two parts \(c\). For the penalty, \(\class{mj-td}{Q^{\mathrm{TD}}_c} = \Pi_c\,\class{mj-ar}{Q^{\mathrm{AR}}_c}\) by <a class="xref" href="#def4">Definition 4</a>, so \(\Pi = \sum_c \class{mj-td}{Q^{\mathrm{TD}}_c}/\class{mj-ar}{Q^{\mathrm{AR}}} = \sum_c \class{mj-ar}{\theta^{\mathrm{AR}}_c}\,\Pi_c\). \(\blacksquare\)</p></details>
+    <p>Under (<a class="xref" href="#assume-a2">A2</a>), for \(X \in \{\AR, \TD\}\), let \(\theta^X_\lin = Q^X_\lin/Q^X\) and \(\theta^X_\attn = Q^X_\attn/Q^X\) as in <a class="xref" href="#def2">Definition 2</a>. Then</p>
+    <div class="eq eq-wide">\[ \calI^X = \theta^X_\lin\,\calI^X_\lin + \theta^X_\attn\,\calI^X_\attn,\qquad \Pi = \class{mj-ar}{\theta^\AR_\lin}\,\Pi_\lin + \class{mj-ar}{\theta^\AR_\attn}\,\Pi_\attn. \]</div>
+    <div class="eq eq-narrow">\[ \begin{gathered} \calI^X = \theta^X_\lin\,\calI^X_\lin + \theta^X_\attn\,\calI^X_\attn,\\[4pt] \Pi = \class{mj-ar}{\theta^\AR_\lin}\Pi_\lin\\ \qquad + \class{mj-ar}{\theta^\AR_\attn}\Pi_\attn . \end{gathered} \]</div>
+    <details class="proof"><summary>Proof</summary><p>\(\calI^X = F^X/Q^X = \sum_c (Q^X_c/Q^X)(F^X_c/Q^X_c)\) over the two parts \(c\). For the penalty, \(\class{mj-td}{Q^\TD_c} = \Pi_c\,\class{mj-ar}{Q^\AR_c}\) by <a class="xref" href="#def4">Definition 4</a>, so \(\Pi = \sum_c \class{mj-td}{Q^\TD_c}/\class{mj-ar}{Q^\AR} = \sum_c \class{mj-ar}{\theta^\AR_c}\,\Pi_c\). \(\blacksquare\)</p></details>
   </div>
-<section class="footnotes" aria-label="Notes"><h3 id="s-notes">Notes</h3><ol><li id="fn-ar-parallel">As emphasized in the introduction, we do not consider parallel decoding techniques for AR such as Multi-Token Prediction (MTP) or Speculative Sampling (SS). The <a href="/notes/block-diffusion-rooflines-6f924020/related/">Related work</a> relates TD to speculative decoding. <a href="#fnref-ar-parallel" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-r-one">In the case of DiffusionGemma we always have \(r=1\), but one could get creative regarding the encoder-decoder architecture. <a href="#fnref-r-one" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-sparse-example">There are no sparse attention layers in our running example with DiffusionGemma. However, since recent models such as <a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen 3.8 Flash Next</a> use sparse attention layers and they impact the throughput gains, we include them in our analysis. <a href="#fnref-sparse-example" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-4">In particular, in DiffusionGemma we have \(\Pi_{\mathrm{attn}}=1\). <a href="#fnref-4" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-kv-twice">As vLLM does; the global-attention kernel of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">Part 6</a> also reads keys and values as two tensors. <a href="#fnref-kv-twice" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-fused-activations">Activations stay in on-chip memory when consecutive operations are fused into one kernel. <a href="#fnref-fused-activations" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-pi-batch">This can fail for short canvases: for DiffusionGemma with \(b = 8\), \(\Pi_{\mathrm{lin}}\) is 3.52 at batch 1 and 3.70 at batch 2. <a href="#fnref-pi-batch" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-real-batch">We treat \(B\) as a real variable. Over integer batches, the maximum in case (c) is at \(\lfloor \class{mj-td}{B^{\mathrm{TD}}_\star}(C)\rfloor\) or \(\lceil \class{mj-td}{B^{\mathrm{TD}}_\star}(C)\rceil\). <a href="#fnref-real-batch" class="fn-back" aria-label="Back to the text">↩</a></li></ol></section>
+<section class="footnotes" aria-label="Notes"><h3 id="s-notes">Notes</h3><ol><li id="fn-ar-parallel">As emphasized in the introduction, we do not consider parallel decoding techniques for AR such as Multi-Token Prediction (MTP) or Speculative Sampling (SS). The <a href="/notes/block-diffusion-rooflines-6f924020/related/">Related work</a> relates TD to speculative decoding. <a href="#fnref-ar-parallel" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-r-one">In the case of DiffusionGemma we always have \(r=1\), but one could get creative regarding the encoder-decoder architecture. <a href="#fnref-r-one" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-sparse-example">There are no sparse attention layers in our running example with DiffusionGemma. However, since recent models such as <a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen 3.8 Flash Next</a> use sparse attention layers and they impact the throughput gains, we include them in our analysis. <a href="#fnref-sparse-example" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-4">In particular, in DiffusionGemma we have \(\Pi_\attn=1\). <a href="#fnref-4" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-kv-twice">As vLLM does; the global-attention kernel of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/">Part 6</a> also reads keys and values as two tensors. <a href="#fnref-kv-twice" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-fused-activations">Activations stay in on-chip memory when consecutive operations are fused into one kernel. <a href="#fnref-fused-activations" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-pi-batch">This can fail for short canvases: for DiffusionGemma with \(b = 8\), \(\Pi_\lin\) is 3.52 at batch 1 and 3.70 at batch 2. <a href="#fnref-pi-batch" class="fn-back" aria-label="Back to the text">↩</a></li><li id="fn-real-batch">We treat \(B\) as a real variable. Over integer batches, the maximum in case (c) is at \(\lfloor \class{mj-td}{B^\TD_\star}(C)\rfloor\) or \(\lceil \class{mj-td}{B^\TD_\star}(C)\rceil\). <a href="#fnref-real-batch" class="fn-back" aria-label="Back to the text">↩</a></li></ol></section>
 </section>
 <nav class="book-nav" aria-label="Chapters"><a class="prev" href="/notes/block-diffusion-rooflines-6f924020/summary/"><span>Previous</span>Summary</a><a class="next" href="/notes/block-diffusion-rooflines-6f924020/linear/"><span>Next</span>2 · Weights and cache</a></nav>
 <section class="book-comments" id="bdr-comments" data-repo="vdeborto/vdeborto.github.io" data-repo-id="MDEwOlJlcG9zaXRvcnkxMTY1OTk1ODA=" data-category="Announcements" data-category-id="DIC_kwDOBvMrHM4DLMnm" data-term="Decoding at the Ridge · Part 1 · Setup and the gain">

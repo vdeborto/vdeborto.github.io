@@ -313,6 +313,7 @@ def add_symbols(body):
     outputs[ASSETS / "symbols.js"] = roofline_symbols.key_js(entries, color_math)
     sections = {m.group(1): m.group(0) for m in re.finditer(r'<section class="[^"]*" id="([\w-]+)">.*?\n</section>', body, re.S)}
     parts = {c[1]: sections.get(c[3], "") for c in CHAPTERS}
+    unnumbered = {c[2]: c[3] for c in CHAPTERS if not c[1]}  # "in: Conclusion"
     tags = [(m.start(), m.group(1)) for m in re.finditer(r'<span class="tag">((?:Proposition|Definition|Corollary|Remark|Lemma) \d+)</span>', body)]
     spans = {m.group(1): (m.start(), m.end()) for m in re.finditer(r'<section class="[^"]*" id="([\w-]+)">.*?\n</section>', body, re.S)}
 
@@ -339,6 +340,8 @@ def add_symbols(body):
         m = re.fullmatch(r"(?:Part|Appendix) (\w+)", ref)
         if m:
             where = parts.get(m.group(1))
+        elif ref in unnumbered:
+            where = sections.get(unnumbered[ref])
         else:
             at = [k for k, (_, t) in enumerate(tags) if t == ref]
             where = None
@@ -357,6 +360,8 @@ def add_symbols(body):
     for e in entries:  # the Introduction is not numbered
         if e.get("in") == "Part 0":
             e["in"] = '<a class="xref" href="#intro">Introduction</a>'
+        elif e.get("in") in unnumbered:
+            e["in"] = f'<a class="xref" href="#{unnumbered[e["in"]]}">{e["in"]}</a>'
     return body.rstrip() + "\n\n" + roofline_symbols.section(intro, groups, entries) + "\n"
 
 

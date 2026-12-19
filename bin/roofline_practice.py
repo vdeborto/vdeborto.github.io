@@ -1123,8 +1123,8 @@ def fig_pareto_ex():
     # Vertical dashed wall at v_ar1
     s.append(f'<line x1="{X(v_ar1):.1f}" y1="{top}" x2="{X(v_ar1):.1f}" y2="{yb}" stroke="{AR}" stroke-width="1" stroke-dasharray="5 4" opacity="0.55"/>')
     cx_only = (X(v_ar1) + ml + pw) / 2
-    s.append(f'<text x="{cx_only:.1f}" y="{top + 18}" text-anchor="middle" font-size="11.5" font-weight="600" fill="{TD}">TD-only: v &gt; {sub("v", "AR")}(1)</text>'
-             f'<text x="{cx_only:.1f}" y="{top + 33}" text-anchor="middle" font-size="11" fill="{MUT}">infeasible for AR on 1 GPU</text>')
+    s.append(f'<text x="{cx_only:.1f}" y="{top + 17}" text-anchor="middle" font-size="11.5" font-weight="600" fill="{TD}">TD-only: v &gt; {sub("v", "AR")}(1)</text>'
+             f'<text x="{cx_only:.1f}" y="{top + 36}" text-anchor="middle" font-size="11" fill="{MUT}">infeasible for AR on 1 GPU</text>')
 
     # AR curve
     ar_Bs = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, B_cross, 140, 165]
@@ -1144,18 +1144,18 @@ def fig_pareto_ex():
     s.append(f'<line x1="{X(v_ar1):.1f}" y1="{Y(T_ar1) - 6:.1f}" x2="{X(v_ar1):.1f}" y2="{Y(T_td_max) + 6:.1f}" stroke="{INK}" stroke-width="1.8" marker-start="url(#pa-pe)" marker-end="url(#pa-pe)"/>')
     ymid = (Y(T_ar1) + Y(T_td_max)) / 2
     s.append(f'<line x1="{X(v_ar1) + 5:.1f}" y1="{ymid:.1f}" x2="{X(v_ar1) + 26:.1f}" y2="{ymid:.1f}" stroke="{INK}" stroke-width="1"/>'
-             f'<text x="{X(v_ar1) + 31:.1f}" y="{ymid - 4:.1f}" font-size="11.5" font-weight="600" fill="{INK}">equal speed: {sub("Γ", "iso")} ≈ {B_td_iso:.1f}×</text>'
-             f'<text x="{X(v_ar1) + 31:.1f}" y="{ymid + 12:.1f}" font-size="11" fill="{MUT}">TD B ≈ {B_td_iso:.0f} vs AR B = 1</text>')
+             f'<text x="{X(v_ar1) + 31:.1f}" y="{ymid - 6:.1f}" font-size="11.5" font-weight="600" fill="{INK}">equal speed: {sub("Γ", "iso")} ≈ {B_td_iso:.1f}×</text>'
+             f'<text x="{X(v_ar1) + 31:.1f}" y="{ymid + 14:.1f}" font-size="11" fill="{MUT}">TD B ≈ {B_td_iso:.0f} vs AR B = 1</text>')
 
     # Crossing callout
-    s.append(f'<line x1="{X(v_sat) + 5:.1f}" y1="{Y(T_td_max) - 4:.1f}" x2="{X(v_sat) + 38:.1f}" y2="{Y(T_td_max) - 26:.1f}" stroke="{MUT}" stroke-width="1"/>'
-             f'<text x="{X(v_sat) + 42:.1f}" y="{Y(T_td_max) - 23:.1f}" font-size="11.5" fill="{INK2}">crossing {sub("B", "×")} ≈ {B_cross:.0f} ({sub("v", "×")} ≈ {v_sat:.0f})</text>')
+    s.append(f'<line x1="{X(v_sat) + 5:.1f}" y1="{Y(T_td_max) - 4:.1f}" x2="{X(v_sat) + 38:.1f}" y2="{Y(T_td_max) - 32:.1f}" stroke="{MUT}" stroke-width="1"/>'
+             f'<text x="{X(v_sat) + 42:.1f}" y="{Y(T_td_max) - 29:.1f}" font-size="11.5" fill="{INK2}">crossing {sub("B", "×")} ≈ {B_cross:.0f} ({sub("v", "×")} ≈ {v_sat:.0f})</text>')
 
     # Direct curve & landmark labels
     s.append(f'<text x="{X(v_sat) + 10:.1f}" y="{top + 18}" font-size="12" font-weight="600" fill="{AR}">AR (MoE)</text>'
              f'<text x="{X(v_ar1) - 7:.1f}" y="{Y(T_ar1) - 4:.1f}" text-anchor="end" font-size="11" fill="{AR}">B = 1</text>'
              f'<text x="{X(175):.1f}" y="{Y(3400):.1f}" font-size="11" fill="{AR}">experts load as B grows</text>'
-             f'<text x="{X(1180):.1f}" y="{Y(T_td_max) - 9:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{TD}">TD compute roof (≈ 11k)</text>'
+             f'<text x="{X(1180):.1f}" y="{Y(T_td_max) - 9:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{TD}">TD compute roof (≈ 10.5k)</text>'
              f'<text x="{X(v_td1):.1f}" y="{Y(T_td_max) - 9:.1f}" text-anchor="end" font-size="11" fill="{TD}">B★ ≈ {B_td_star:.0f}</text>'
              f'<text x="{X(v_ar1):.1f}" y="{Y(T_td_max) - 9:.1f}" text-anchor="middle" font-size="11" fill="{TD}">B ≈ {B_td_iso:.0f}</text>'
              f'<text x="{X(v_td1) + 6:.1f}" y="{Y(T_td1) + 4:.1f}" font-size="11" fill="{TD}">B = 1</text>')
@@ -1234,6 +1234,72 @@ def fig_hydragen():
     s.append(f'<text x="{X(16000):.1f}" y="{Y(46):.1f}" text-anchor="middle" font-size="11.5" font-weight="600" fill="{TD}">TD wins</text>'
              f'<text x="{X(16000):.1f}" y="{Y(26):.1f}" text-anchor="middle" font-size="11" fill="{MUT}">(B &lt; {sub("B", "×")})</text>')
     return svg(Wd, H, "Parity batch B_x and HBM capacity B_max against shared prefix length C_sys for DiffusionGemma with 4k private suffixes", "".join(s))
+
+
+def fig_parallelism():
+    """Exercise 15: DP, TP and EP side by side on P GPUs, comparing weight sharding, batch/KV placement,
+    and what crosses NVLink during a decode pass."""
+    W, H = 620, 382
+    xL, bw, bh = 16, 188, 74
+    xR = W - 16 - bw  # 416
+    xm = (xL + bw + xR) / 2  # 310
+    s = [
+        f'<defs>'
+        f'<marker id="pa-tp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
+        f'<path d="M0,1 L9,5 L0,9 z" fill="{TD}"/></marker>'
+        f'<marker id="pa-ep" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
+        f'<path d="M0,1 L9,5 L0,9 z" fill="{AMBER}"/></marker>'
+        f'</defs>',
+        f'<text x="{xL + bw / 2:.1f}" y="14" text-anchor="middle" font-size="11.5" font-weight="600" fill="{MUT}">GPU 1</text>',
+        f'<text x="{xm:.1f}" y="14" text-anchor="middle" font-size="11.5" font-weight="600" fill="{MUT}">NVLink (between GPUs)</text>',
+        f'<text x="{xR + bw / 2:.1f}" y="14" text-anchor="middle" font-size="11.5" font-weight="600" fill="{MUT}">GPU P</text>',
+        f'<line x1="{xL}" y1="22" x2="{W - 16}" y2="22" stroke="{RULE}" stroke-width="1"/>',
+    ]
+    rows = [
+        (32, "Data parallelism (DP)", "each GPU is an independent replica", "dp",
+         f"all weights ({sub('W', 'tot')})", f"batch {sub('B', 'tot')}/P · local KV", None, "no link traffic", ""),
+        (148, "Tensor parallelism (TP)", "every layer sharded across P GPUs", "tp",
+         "1/P of every layer", f"all {sub('B', 'tot')} · KV repl. (P &gt; {sub('n', 'kv')})",
+         ("pa-tp", TD), "2 all-reduces / layer", f"hidden states ({sub('q', 'comm')} / tok)"),
+        (264, "Expert parallelism (EP)", "attention local, experts sharded", "ep",
+         f"{sub('W', 'ne')} + E/P experts", f"batch {sub('B', 'tot')}/P · local KV",
+         ("pa-ep", AMBER), "all-to-all dispatch &amp; combine", f"routed tokens ({sub('q', 'EP')} / tok)"),
+    ]
+    for oy, title, note, kind, mid_txt, bot_txt, arr, top_m, bot_m in rows:
+        s.append(f'<text x="{xL}" y="{oy + 13}" font-size="12.5" font-weight="600" fill="{INK}">{title}</text>')
+        s.append(f'<text x="{W - 16}" y="{oy + 13}" text-anchor="end" font-size="11.5" fill="{MUT}">{note}</text>')
+        by = oy + 24
+        for idx, gx in enumerate((xL, xR)):
+            s.append(f'<rect x="{gx}" y="{by}" width="{bw}" height="{bh}" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>')
+            # Slim schematic weight-shard strip (no text over bar edges)
+            wx, wy, ww, wh = gx + 12, by + 11, bw - 24, 10
+            if kind == "dp":
+                s.append(f'<rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="3" fill="{AR}" fill-opacity="0.72"/>')
+            elif kind == "tp":
+                sw = ww / 4.0
+                sx = wx if idx == 0 else wx + ww - sw
+                s.append(f'<rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="3" fill="none" stroke="{RULE}" stroke-dasharray="3 2"/>'
+                         f'<rect x="{sx:.1f}" y="{wy}" width="{sw:.1f}" height="{wh}" rx="3" fill="{TD}" fill-opacity="0.82"/>')
+            else:
+                ne_w = 24
+                rem_x, rem_w = wx + ne_w + 3, ww - ne_w - 3
+                ex_w = rem_w / 4.0
+                ex_x = rem_x if idx == 0 else rem_x + rem_w - ex_w
+                s.append(f'<rect x="{wx}" y="{wy}" width="{ne_w}" height="{wh}" rx="3" fill="{INK2}" fill-opacity="0.55"/>'
+                         f'<rect x="{rem_x}" y="{wy}" width="{rem_w}" height="{wh}" rx="3" fill="none" stroke="{RULE}" stroke-dasharray="3 2"/>'
+                         f'<rect x="{ex_x:.1f}" y="{wy}" width="{ex_w:.1f}" height="{wh}" rx="3" fill="{AMBER}" fill-opacity="0.85"/>')
+            s.append(f'<text x="{gx + bw / 2:.1f}" y="{by + 40}" text-anchor="middle" font-size="11.5" font-weight="500" fill="{INK}">{mid_txt}</text>')
+            s.append(f'<text x="{gx + bw / 2:.1f}" y="{by + 59}" text-anchor="middle" font-size="11" fill="{MUT}">{bot_txt}</text>')
+        # Middle NVLink lane
+        ay = by + bh / 2
+        if arr is None:
+            s.append(f'<text x="{xm:.1f}" y="{ay + 4:.1f}" text-anchor="middle" font-size="11.5" fill="{MUT}">{top_m}</text>')
+        else:
+            mid, col = arr
+            s.append(f'<line x1="{xL + bw + 12}" y1="{ay:.1f}" x2="{xR - 12}" y2="{ay:.1f}" stroke="{col}" stroke-width="1.7" marker-start="url(#{mid})" marker-end="url(#{mid})"/>'
+                     f'<text x="{xm:.1f}" y="{ay - 10:.1f}" text-anchor="middle" font-size="11.5" font-weight="600" fill="{col}">{top_m}</text>'
+                     f'<text x="{xm:.1f}" y="{ay + 19:.1f}" text-anchor="middle" font-size="11" fill="{MUT}">{bot_m}</text>')
+    return svg(W, H, "Comparison of data parallelism, tensor parallelism and expert parallelism across P GPUs", "".join(s))
 
 
 def fig_tp_gain():
@@ -1473,7 +1539,7 @@ def fig_fork(threshold=False):
 
 
 def fig_mla():
-    """Exercise 13: MLA at decoding time. A new token writes one cache row (c_t, k^R_t) of d_c + d_R values;
+    """Exercise 13: MLA at decoding time. A new token writes one cache row (c_j, k^R_j) of d_c + d_R values;
     all n_q query heads read the same rows (the up-projections are folded into the query and the output)."""
     W, H = 460, 274
     x0, wc, wr = 120, 200, 25          # cache columns: c (d_c = 512) and k^R (d_R = 64), drawn to scale
@@ -1481,20 +1547,20 @@ def fig_mla():
     s = [arrow_defs(41)]
     # the new token's hidden state and the two projections that write its row
     s.append(f'<rect x="194" y="12" width="52" height="26" rx="4" fill="none" stroke="{INK}" stroke-width="1.2"/>'
-             f'<text x="220" y="30" text-anchor="middle" font-size="13" fill="{INK}">{sub("h", "t")}</text>'
+             f'<text x="220" y="30" text-anchor="middle" font-size="13" fill="{INK}">{sub("x", "j")}</text>'
              f'<text x="256" y="30" font-size="12" fill="{MUT}">hidden state of the new token</text>')
     s.append(f'<line x1="210" y1="38" x2="210" y2="76" stroke="{INK}" stroke-width="1.2" marker-end="url(#pa41)"/>'
              f'<text x="203" y="63" text-anchor="end" font-size="12" fill="{INK}">{sup("W", "DKV")}</text>')
     s.append(f'<line x1="232" y1="38" x2="{xr + wr / 2}" y2="76" stroke="{INK}" stroke-width="1.2" marker-end="url(#pa41)"/>'
              f'<text x="{xr + wr / 2 + 8}" y="58" font-size="12" fill="{INK}">{sup("W", "KR")} and RoPE</text>')
     # the cache of one layer: the new row t, then older rows
-    rows = ((80, 24, "t", 0.85), (110, 20, "t − 1", 0.28), (134, 20, "t − 2", 0.28), (172, 20, "1", 0.28))
+    rows = ((80, 24, "j", 0.85), (110, 20, "j − 1", 0.28), (134, 20, "j − 2", 0.28), (172, 20, "1", 0.28))
     for y, h, lab, op in rows:
         s.append(f'<rect x="{x0}" y="{y}" width="{wc}" height="{h}" fill="{GEMM_C}" fill-opacity="{op}"/>'
                  f'<rect x="{xr}" y="{y}" width="{wr}" height="{h}" fill="{AMBER}" fill-opacity="{op}"/>'
                  f'<text x="{x0 - 8}" y="{y + h / 2 + 4}" text-anchor="end" font-size="12" fill="{INK if op > 0.5 else MUT}">{lab}</text>')
     s.append(f'<text x="{x0 + wc / 2}" y="97" text-anchor="middle" font-size="12.5" style="fill:var(--bdr-bg)">'
-             f'{sub("c", "t")}, {sub("d", "c")} = 512 values</text>'
+             f'{sub("c", "j")}, {sub("d", "c")} = 512 values</text>'
              f'<text x="{xr + wr / 2}" y="97" text-anchor="middle" font-size="12" style="fill:var(--bdr-bg)">{sup("k", "R")}</text>')
     s.append(f'<text x="{x0 + (wc + wr) / 2}" y="164" text-anchor="middle" font-size="13" fill="{MUT}">⋮</text>')
     s.append(f'<text x="{xr + wr + 8}" y="97" font-size="12" fill="{INK}">{sub("d", "R")} = 64</text>')
@@ -2358,7 +2424,7 @@ def t_prop1(d):
         x = p[k]
         rows.append([f"B = {B}", f"{x['Pi_ind']:.2f}", f"{x['Pi_meas']:.2f}", f"{x['gain_ind']:.2f}", f"{x['gain_meas']:.2f}", f"{g[k]['measured']:.2f}"])
     return table("Table 3. Proposition 1 at independent and at measured routing, against the measured gain; DiffusionGemma against Gemma 4 26B-A4B on one H200, FP8 weights, empirical ceilings, context 1k. Proposition 1 leaves out the vocabulary head, activations and kernel efficiency, and charges attention at the FP8 ceiling.",
-                 ["", "\\(\\Pi_{\\mathrm{lin}}\\), independent", "\\(\\Pi_{\\mathrm{lin}}\\), measured", "\\(\\Gamma\\), Prop. 1, independent", "\\(\\Gamma\\), Prop. 1, measured routing", "\\(\\Gamma\\), measured"], rows, fold="Figure 16")
+                 ["", "\\(\\Pi_\\lin\\), independent", "\\(\\Pi_\\lin\\), measured", "\\(\\Gamma\\), Prop. 1, independent", "\\(\\Gamma\\), Prop. 1, measured routing", "\\(\\Gamma\\), measured"], rows, fold="Figure 16")
 
 
 COMP = [("experts", "experts"), ("dense", "dense GEMMs and router"), ("attnW", "window attention"), ("attnG", "global attention"), ("head", "vocabulary head, sampler and self-conditioning")]
@@ -2706,7 +2772,7 @@ def blocks():
     out = {
         "decoders": fig("fig-decoders", "Figure 1", "In the same 15 passes, AR commits 15 tokens and TD commits a canvas of 256.",
                         "", fig_decoders(),
-                        "A canvas of \\(b = 256\\) positions, \\(S = 14\\) denoising passes and one commit pass, so \\(15\\) passes per canvas and \\(\\mathrm{TPF} = b/(S+1) = 17.1\\) tokens per forward pass. "),
+                        "A canvas of \\(b = 256\\) positions, \\(S = 14\\) denoising passes and one commit pass, so \\(15\\) passes per canvas and \\(\\TPF = b/(S+1) = 17.1\\) tokens per forward pass. "),
         "encdec": fig("fig-encdec", "Figure 2", "The causal encoder writes the KV cache; the bidirectional decoder only reads it.", "", fig_encdec(),
                       "An illustration of the inference in DiffusionGemma. The noise level \\(t\\) goes from 1 to 0 over the \\(S\\) denoising passes, in steps of \\(\\Delta t = 1/S\\), and \\(x_0\\) is the clean canvas. We briefly highlight the dependency of each step on the self-conditioning signal \\(s_t\\). We will discuss the role of self-conditioning in more detail when deriving rooflines. "),
         "map": fig("fig-map", "Figure 4 · interactive", "Parts 1 and 2 bound the gain on paper; Parts 3–6 measure it on one H200.", "", fig_map(),
@@ -2755,7 +2821,7 @@ def blocks():
         "sum_one": fig("fig-sum-one", "Exercise 8, Question 2", "Single versus sum rooflines ratio.", "", fig_sum_one(),
                        ""),
         "sd_td": fig("fig-sd-td", "Exercise 11, Question 2", "Comparing DiffusionGemma and DFlash2", "", fig_sd_td(),
-                     "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint: \\(W(N)\\) for every pass, \\(\\mathcal{I}^{\\mathrm{AR}} \\approx B/8\\) at large batch."),
+                     "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint: \\(W(N)\\) for every pass, \\(\\calI^\\AR \\approx B/8\\) at large batch."),
         "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch and the context grow", "", fig_canvas_ridge(cvd),
                             "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). Hatched cells do not fit TD's weights. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas size, see Question 5."),
         "canvas_gain": fig("fig-canvas-gain", "Exercise 12", "The larger \\(\\delta\\), the larger the gains.", "", fig_canvas_gain(cvd),
@@ -2764,16 +2830,18 @@ def blocks():
                    ""),
         "fork": fig("fig-fork", "Exercise 14", "A shared system prompt forks early, spawning sub-agents can fork late.", "", fig_fork(),
                     ""),
-        "tp_gain": fig("fig-tp-gain", "Exercise 15, Question 3", "TP communication helps TD at small batch and hurts it at large batch.", "", fig_tp_gain(),
-                       "Ratio \\(\\Gamma_{\\mathrm{TP}=8}/\\Gamma_{\\mathrm{ideal}}\\) for DiffusionGemma in BF16 at short context without overlap (NVLink 450 GB/s, collective latency \\(7\\,\\mu\\text{s}\\)). Fixed latency dominates at \\(B_{\\mathrm{tot}} = 1\\) (\\(\\times 2.25\\)); per-token bandwidth dominates once TD is compute-bound (\\(\\times 0.52\\) at \\(B_{\\mathrm{tot}} = 64\\))."),
-        "pareto_ex": fig("fig-pareto-ex", "Exercise 16, Question 2", "Equal interactivity erases the MoE penalty.", "", fig_pareto_ex(),
-                         "Proposition 1 Pareto frontier for DiffusionGemma on an H200 in BF16 at short context under (A3). Along the \\(B = 1\\) ray, MoE sparsity lowers TD's gain to \\(\\Gamma(1) \\approx 2.2\\); along the vertical slice at \\(v = v^{\\mathrm{AR}}(1)\\), TD batches onto its compute roof (\\(B \\approx 14\\)) while AR is locked at \\(B = 1\\), recovering the dense hardware ceiling \\(\\mathcal{I}^\\star / (\\omega\\,\\mathcal{I}^{\\mathrm{AR}}(1)) \\approx 13.7\\)."),
+        "parallelism": fig("fig-parallelism", "Exercise 15", "DP, TP and EP trade weight sharding against what crosses NVLink.", "", fig_parallelism(),
+                           ""),
+        "tp_gain": fig("fig-tp-gain", "Exercise 15, Question 4", "TP communication helps TD at small batch and hurts it at large batch.", "", fig_tp_gain(),
+                       "Ratio \\(\\Gamma_{\\TP=8}/\\Gamma_{\\mathrm{ideal}}\\) for DiffusionGemma in BF16 at short context without overlap (NVLink 450 GB/s, collective latency \\(7\\,\\mu\\text{s}\\)). Fixed latency dominates at \\(B_\\tot = 1\\) (\\(\\times 2.25\\)); per-token bandwidth dominates once TD is compute-bound (\\(\\times 0.52\\) at \\(B_\\tot = 64\\))."),
+        "pareto_ex": fig("fig-pareto-ex", "Exercise 16, Question 3", "Equal interactivity erases the MoE penalty.", "", fig_pareto_ex(),
+                         "Proposition 1 Pareto frontier for DiffusionGemma on an H200 in BF16 at short context under (A3). Along the \\(B = 1\\) ray, MoE sparsity lowers TD's gain to \\(\\Gamma(1) \\approx 2.2\\); along the vertical slice at \\(v = v^\\AR(1)\\), TD batches onto its compute roof (\\(B \\approx 14\\)) while AR is locked at \\(B = 1\\), recovering the dense hardware ceiling \\(\\calI^\\star / (\\omega\\,\\calI^\\AR(1)) \\approx 13.7\\)."),
         "act_ratio": fig("fig-act-ratio", "Figure 43", "Activation traffic hurts TD more than AR. Fusion can salvage most of it.", "", fig_act_ratio(),
                          ""),
         "hw_bound": fig("fig-hw-bound", "Figure 44", "Below the break-even ridge, TD loses at every batch.", "", fig_hw_bound(),
                         ""),
         "related_map": fig("fig-related-map", "Figure 45", "Most lines of work move one factor of the gain.", "Click a box to read the topic.", fig_related_map(),
-                           "The columns are the factors of Proposition 1, \\(\\Gamma = \\min(b\\,\\mathcal{I}^{\\mathrm{AR}}/\\Pi,\\ \\mathcal{I}^\\star)\\,/\\,\\bigl(\\omega\\min(\\mathcal{I}^{\\mathrm{AR}},\\ \\mathcal{I}^\\star)\\bigr)\\): the passes per canvas \\(\\omega\\), the penalty \\(\\Pi\\) and the ridge point \\(\\mathcal{I}^\\star\\). The dashed column is the efficiency that Proposition 1 leaves out and Definition 7 measures; the top row treats the gain as a whole."),
+                           "The columns are the factors of Proposition 1, \\(\\Gamma = \\min(b\\,\\calI^\\AR/\\Pi,\\ \\calI^\\star)\\,/\\,\\bigl(\\omega\\min(\\calI^\\AR,\\ \\calI^\\star)\\bigr)\\): the passes per canvas \\(\\omega\\), the penalty \\(\\Pi\\) and the ridge point \\(\\calI^\\star\\). The dashed column is the efficiency that Proposition 1 leaves out and Definition 7 measures; the top row treats the gain as a whole."),
         "defects_waterfall": fig("fig-defects-waterfall", "Figure 46", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),
                                  "TD step time per pass at \\(B = 16\\), \\(C = 16\\text{k}\\) in vLLM 0.28. The last bar, with all three fixes, is the stock-kernel baseline of Parts 5 and 6; the first adds back the savings of the window fix (Figure 48) and of the fused sampler (Figure 49)."),
         "flags": fig("fig-flags", "Figure 47", "A CUDA graph replays the addresses it captured.", "", fig_flags(),
@@ -2807,14 +2875,14 @@ def blocks():
                        '<div data-mfig="recover"></div>',
                        ""),
         "traffic_attn": fig("fig-traffic-attn", "Attention",
-                            "Attention moves \\(4d + h_\\ell(6n_q + 2\\kappa^p_\\ell n_{\\mathrm{kv},\\ell} + 2\\kappa^c_\\ell n_{\\mathrm{kv},\\ell})\\) elements per token.",
+                            "Attention moves \\(4d + h_\\ell(6n_q + 2\\kappa^{\\mathrm{p}}_\\ell n_{\\kv,\\ell} + 2\\kappa^{\\mathrm{c}}_\\ell n_{\\kv,\\ell})\\) elements per token.",
                             "", fig_traffic("attn"),
                             ""),
         "traffic_dense": fig("fig-traffic-dense", "Dense MLP",
-                             "The dense MLP moves \\(4d + 6f_{\\mathrm{D}}\\) elements per token.",
+                             "The dense MLP moves \\(4d + 6f_\\rmD\\) elements per token.",
                              "", fig_traffic("dense"), ""),
         "traffic_exp": fig("fig-traffic-exp", "Routed experts",
-                           "The routed experts move \\((1 + 3k)d + 6kf_{\\mathrm{E}}\\) elements per token.",
+                           "The routed experts move \\((1 + 3k)d + 6kf_\\rmE\\) elements per token.",
                            "", fig_traffic("exp"),
                            ""),
         "moe_eff": fig("fig-moe-eff", "Figure 52", "Closer to the roofline, short of cuBLAS.", "",

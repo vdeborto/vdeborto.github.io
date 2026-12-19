@@ -17,8 +17,8 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=3602094dad"></script>
-<script defer src="/assets/roofline/reading.js?v=94e7a84d70"></script>
+<script defer src="/assets/roofline/symbols.js?v=925398deb8"></script>
+<script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
@@ -32,7 +32,7 @@ Of course, this formula is <em>idealized</em>, as it holds under some critical a
 <p>You can click on any formula to see a definition of the symbols it uses.</p></div>
   <div class="formula-card">
     <div class="eq">\[
-    \Gamma \;=\; \frac{1}{\omega}\cdot\frac{\min\bigl(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}},\,\mathcal{I}^\star\bigr)}{\min\bigl(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}},\,\mathcal{I}^\star\bigr)},\qquad \omega = S\,r + 1
+    \Gamma \;=\; \frac{1}{\omega}\cdot\frac{\min\bigl(\class{mj-td}{\calI^\TD},\,\calI^\star\bigr)}{\min\bigl(\class{mj-ar}{\calI^\AR},\,\calI^\star\bigr)},\qquad \omega = S\,r + 1
     \]</div>
     <p class="small"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>, the result of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>. Every symbol is defined on the <a href="/notes/block-diffusion-rooflines-6f924020/symbols/">Symbols</a> page.</p>
   </div>
@@ -43,33 +43,33 @@ Of course, this formula is <em>idealized</em>, as it holds under some critical a
       <li><b>TD trades bytes for FLOPs.</b> A canvas of \(b\) tokens costs \(\omega\) forward passes instead of one, so TD does \(\omega\) times more FLOPs per token than AR. In return, every byte it reads from HBM (the accelerator's main memory) serves \(b\) positions instead of one.</li>
       <li><b>The best batch is the one at which a TD pass just becomes compute-bound.</b> At smaller batches TD is still memory-bound, and the gain grows as a larger batch lowers the linear penalty. At larger batches TD already runs at peak while AR keeps speeding up, so the gain falls.</li>
       <li><b>At long context the batch stops mattering.</b> When both decoders are memory-bound, only bytes matter: once the cache bytes of a sequence far exceed its share of the weight bytes, attention dominates and the linear part can be ignored (when TD is compute-bound, attention must also dominate the FLOPs, see <a href="/notes/block-diffusion-rooflines-6f924020/linear/#attn-gain">Part 2</a>). In that case each TD pass reads the KV cache once, just like an AR step, but serves \(b\) queries instead of one, so its attention intensity is \(b\) times AR's. The gain then tends to a limit that does not depend on the batch.</li>
-      <li><b>A higher ridge point means more to gain.</b> Whenever TD is compute-bound and AR is not, the gain scales linearly with \(\mathcal{I}^\star\). However, TD then needs more to reach the ridge: a larger batch at short context, and a canvas longer than \(\mathcal{I}^\star/\mathcal{I}_{\mathrm{attn}}\) at long context. </li>
+      <li><b>A higher ridge point means more to gain.</b> Whenever TD is compute-bound and AR is not, the gain scales linearly with \(\calI^\star\). However, TD then needs more to reach the ridge: a larger batch at short context, and a canvas longer than \(\calI^\star/\calI_\attn\) at long context. </li>
     </ol>
   </div>
 
   <h3 id="s-the-three-possible-regimes">The three possible regimes</h3>
 
-<p>The formula above involves the ratio of two minima, which leads to four possible scenarios. Since, under reasonable assumptions, \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \geq \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\) (\(\Pi \le b\) by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Propositions 2</a>, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop3">3</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop5">6</a>), only three regimes occur.</p>
+<p>The formula above involves the ratio of two minima, which leads to four possible scenarios. Since, under reasonable assumptions, \(\class{mj-td}{\calI^\TD} \geq \class{mj-ar}{\calI^\AR}\) (\(\Pi \le b\) by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Propositions 2</a>, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop3">3</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop5">6</a>), only three regimes occur.</p>
   <div class="cards three">
     <div class="bdr-card regime lose"><div class="card-k">AR compute-bound</div><div class="card-v">\(\Gamma = 1/\omega\)</div><p>TD is then compute-bound as well. Both run at peak, and TD does \(\omega\) times the work. In that scenario, using TD is strictly worse. However, this scenario is extremely rare, as we will see.</p>
 <div class="card-more" hidden>
-  <p>Both passes run at the peak, so time is FLOPs, and a canvas spends \(\omega\) times AR's FLOPs per token: \(\Gamma \le 1/\omega\), equal to it under <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>. We claim that this setting is unrealistic, but just how unrealistic is it? With \(W_{\mathrm{tot}} = 24.5\)B the parameters of all layers without the vocabulary (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>), AR becomes compute-bound at</p>
-  <div class="eq">\[ \begin{gathered} \class{mj-ar}{B^{\mathrm{AR}}_\star} = \frac{\mathcal{I}^\star s_wW_{\mathrm{tot}}}{2N_{\mathrm{act}}}\\[4pt] = \frac{206 \times 2 \times 24.5\text{B}}{2 \times 3.08\text{B}} \approx 1{,}640. \end{gathered} \]</div>
+  <p>Both passes run at the peak, so time is FLOPs, and a canvas spends \(\omega\) times AR's FLOPs per token: \(\Gamma \le 1/\omega\), equal to it under <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>. We claim that this setting is unrealistic, but just how unrealistic is it? With \(W_\tot = 24.5\)B the parameters of all layers without the vocabulary (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>), AR becomes compute-bound at</p>
+  <div class="eq">\[ \begin{gathered} \class{mj-ar}{B^\AR_\star} = \frac{\calI^\star s_wW_\tot}{2N_\act}\\[4pt] = \frac{206 \times 2 \times 24.5\text{B}}{2 \times 3.08\text{B}} \approx 1{,}640. \end{gathered} \]</div>
   <p>This is with zero context \(C\)! The batch that AR needs grows with the context, and there is usually even a point beyond which no batch size renders AR compute-bound. For instance, beyond about 135 tokens of context no batch makes an AR step compute-bound: there, a sequence's FLOPs no longer cover what its own cache reads need at the ridge, \(D_1(C) \le 0\) in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop7">Proposition 9</a>, whose inequality holds at every context.</p>
 </div>
 </div>
-    <div class="bdr-card regime mem"><div class="card-k">Both memory-bound</div><div class="card-v">\(\Gamma = \mathrm{TPF}/\Pi\)</div><p>TD's extra FLOPs add no time. Each read of the weights and of the KV cache serves TPF tokens, divided by the penalty \(\Pi\): the linear penalty \(\Pi_{\mathrm{lin}}\), the attention (sparse) penalty \(\Pi_{\mathrm{attn}}\), or a byte-weighted mix of the two (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Proposition 2</a>).</p>
+    <div class="bdr-card regime mem"><div class="card-k">Both memory-bound</div><div class="card-v">\(\Gamma = \TPF/\Pi\)</div><p>TD's extra FLOPs add no time. Each read of the weights and of the KV cache serves TPF tokens, divided by the penalty \(\Pi\): the linear penalty \(\Pi_\lin\), the attention (sparse) penalty \(\Pi_\attn\), or a byte-weighted mix of the two (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Proposition 2</a>).</p>
 <div class="card-more" hidden>
-  <p>Per sequence, an AR step reads \(\class{mj-ar}{Q^{\mathrm{AR}}}\) bytes for one token; a canvas reads \(\omega\) times \(\class{mj-td}{Q^{\mathrm{TD}}} = \Pi\,\class{mj-ar}{Q^{\mathrm{AR}}}\) for \(b\) tokens. Both passes are memory-bound, so the gain is the ratio of these bytes per token:</p>
-  <div class="eq">\[ \Gamma = \frac{\class{mj-ar}{Q^{\mathrm{AR}}}}{\omega\,\Pi\,\class{mj-ar}{Q^{\mathrm{AR}}}/b} = \frac{\mathrm{TPF}}{\Pi}. \]</div>
+  <p>Per sequence, an AR step reads \(\class{mj-ar}{Q^\AR}\) bytes for one token; a canvas reads \(\omega\) times \(\class{mj-td}{Q^\TD} = \Pi\,\class{mj-ar}{Q^\AR}\) for \(b\) tokens. Both passes are memory-bound, so the gain is the ratio of these bytes per token:</p>
+  <div class="eq">\[ \Gamma = \frac{\class{mj-ar}{Q^\AR}}{\omega\,\Pi\,\class{mj-ar}{Q^\AR}/b} = \frac{\TPF}{\Pi}. \]</div>
 </div>
 </div>
-    <div class="bdr-card regime best"><div class="card-k">AR memory-, TD compute-bound</div><div class="card-v">\(\Gamma = \dfrac{\mathcal{I}^\star}{\omega\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}}\)</div><p>This quantity decreases with the batch \(B\), at short context roughly as \(1/B\) once AR touches every expert; the gain rises with the batch only in the previous regime. At long context, it tends to \(\mathcal{I}^\star/(\omega \mathcal{I}_{\mathrm{attn}})\), which is at least 1 whenever \(\omega \mathcal{I}_{\mathrm{attn}} \le \mathcal{I}^\star\): 1.72 on an H200.</p>
+    <div class="bdr-card regime best"><div class="card-k">AR memory-, TD compute-bound</div><div class="card-v">\(\Gamma = \dfrac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR}}\)</div><p>This quantity decreases with the batch \(B\), at short context roughly as \(1/B\) once AR touches every expert; the gain rises with the batch only in the previous regime. At long context, it tends to \(\calI^\star/(\omega \calI_\attn)\), which is at least 1 whenever \(\omega \calI_\attn \le \calI^\star\): 1.72 on an H200.</p>
 <div class="card-more" hidden>
-  <p>TD runs at the peak FLOP rate \(\pi\) and AR at \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\,\beta\), so TD computes \(\mathcal{I}^\star/\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\) times faster than AR but does \(\omega\) times as many FLOPs per token; the ratio of the two is the formula above. At short context, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\) grows with the batch. At long context, \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}} \to \mathcal{I}_{\mathrm{attn}}\), and at any batch we have</p>
-  <div class="eq">\[ \Gamma \to \frac{\mathcal{I}^\star}{\omega\,\mathcal{I}_{\mathrm{attn}}} = \frac{206}{15 \times 8} = 1.72. \]</div>
+  <p>TD runs at the peak FLOP rate \(\pi\) and AR at \(\class{mj-ar}{\calI^\AR}\,\beta\), so TD computes \(\calI^\star/\class{mj-ar}{\calI^\AR}\) times faster than AR but does \(\omega\) times as many FLOPs per token; the ratio of the two is the formula above. At short context, \(\class{mj-ar}{\calI^\AR}\) grows with the batch. At long context, \(\class{mj-ar}{\calI^\AR} \to \calI_\attn\), and at any batch we have</p>
+  <div class="eq">\[ \Gamma \to \frac{\calI^\star}{\omega\,\calI_\attn} = \frac{206}{15 \times 8} = 1.72. \]</div>
 
-  <p>For DiffusionGemma on an H200, TD is therefore better than AR at long context, whatever the batch. This needs \(\omega \mathcal{I}_{\mathrm{attn}} \lt \mathcal{I}^\star\), i.e., a ridge point above 120 here: it fails on the H20 (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#figure-7">Figure 7</a>), with the sparse variant (0.86, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>), and if keys equal to values were cached once (0.86, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>).</p>
+  <p>For DiffusionGemma on an H200, TD is therefore better than AR at long context, whatever the batch. This needs \(\omega \calI_\attn \lt \calI^\star\), i.e., a ridge point above 120 here: it fails on the H20 (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#figure-7">Figure 7</a>), with the sparse variant (0.86, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>), and if keys equal to values were cached once (0.86, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>).</p>
 
 </div>
 </div>
@@ -82,42 +82,42 @@ Of course, this formula is <em>idealized</em>, as it holds under some critical a
   <div class="cards">
     <div class="bdr-card"><div class="card-k">Canvas cost, \(\omega\)</div><p>A canvas costs \(\omega = Sr+1\) forward passes. This is what hurts TD, as the gain is inversely proportional to \(\omega\).</p>
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} \omega = S\,r + 1,\\[4pt] \Gamma = \frac{1}{\omega}\cdot\frac{\min(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}},\,\mathcal{I}^\star)}{\min(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}},\,\mathcal{I}^\star)}. \end{gathered} \]</div>
+  <div class="eq">\[ \begin{gathered} \omega = S\,r + 1,\\[4pt] \Gamma = \frac{1}{\omega}\cdot\frac{\min(\class{mj-td}{\calI^\TD},\,\calI^\star)}{\min(\class{mj-ar}{\calI^\AR},\,\calI^\star)}. \end{gathered} \]</div>
   <p>The canvas cost \(\omega\) corresponds to \(S\) denoising passes, each one costing \(r\) forward passes (\(r \lt 1\) for a smaller denoiser), and one commit pass that writes the canvas to the KV cache. The intensity of a pass does not depend on \(S\), so under <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> the gain is proportional to \(1/\omega\).</p>
 </div>
 </div>
     <div class="bdr-card"><div class="card-k">Canvas length, \(b\)</div><p>This is what makes TD worth it. While TD is memory-bound, the gain grows (almost) linearly with \(b\).</p>
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} \mathrm{TPF} = \frac{b}{\omega},\qquad \class{mj-td}{\mathcal{I}^{\mathrm{TD}}} = \frac{b}{\Pi}\,\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}},\\[4pt] \class{mj-td}{B^{\mathrm{TD}}_\star} \approx \frac{\mathcal{I}^\star s_w\class{mj-td}{W^{\mathrm{TD}}}}{2b\,N_{\mathrm{act}}}. \end{gathered} \]</div>
-  <p>While a TD pass is memory-bound, i.e., \(\class{mj-td}{\mathcal{I}^{\mathrm{TD}}} \leq \mathcal{I}^\star\), we have that \(\Gamma = \mathrm{TPF}/\Pi\). Hence, the gain grows (almost) linearly with \(b\): TPF is linear in \(b\), and the penalty \(\Pi\) grows with \(b\) only until a canvas touches every expert. Once it is compute-bound, \(\Gamma = \mathcal{I}^\star/(\omega \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}})\) no longer depends on \(b\). Additionally, a longer canvas reaches that regime at a smaller batch<sup class="fn-ref" id="fnref-canvas-quality"><a href="#fn-canvas-quality" title="One trade-off that we deliberately leave out of the analysis is that the longer the canvas, the harder it is for TD to reach the quality of AR.">1</a></sup>.</p>
+  <div class="eq">\[ \begin{gathered} \TPF = \frac{b}{\omega},\qquad \class{mj-td}{\calI^\TD} = \frac{b}{\Pi}\,\class{mj-ar}{\calI^\AR},\\[4pt] \class{mj-td}{B^\TD_\star} \approx \frac{\calI^\star s_w\class{mj-td}{W^\TD}}{2b\,N_\act}. \end{gathered} \]</div>
+  <p>While a TD pass is memory-bound, i.e., \(\class{mj-td}{\calI^\TD} \leq \calI^\star\), we have that \(\Gamma = \TPF/\Pi\). Hence, the gain grows (almost) linearly with \(b\): TPF is linear in \(b\), and the penalty \(\Pi\) grows with \(b\) only until a canvas touches every expert. Once it is compute-bound, \(\Gamma = \calI^\star/(\omega \class{mj-ar}{\calI^\AR})\) no longer depends on \(b\). Additionally, a longer canvas reaches that regime at a smaller batch<sup class="fn-ref" id="fnref-canvas-quality"><a href="#fn-canvas-quality" title="One trade-off that we deliberately leave out of the analysis is that the longer the canvas, the harder it is for TD to reach the quality of AR.">1</a></sup>.</p>
 
 
 
 
 </div>
 </div>
-    <div class="bdr-card"><div class="card-k">Linear penalty, \(\Pi_{\mathrm{lin}}\)</div><p>At small batches, TD has to load more experts from memory than AR. This lowers the gain.</p>
+    <div class="bdr-card"><div class="card-k">Linear penalty, \(\Pi_\lin\)</div><p>At small batches, TD has to load more experts from memory than AR. This lowers the gain.</p>
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} \Pi_{\mathrm{lin}}(B) = \frac{\class{mj-td}{W^{\mathrm{TD}}}(B)}{\class{mj-ar}{W^{\mathrm{AR}}}(B)},\\[4pt] \class{mj-ar}{W^{\mathrm{AR}}}(B) = W_{\mathrm{ne}} + L\,U_{E,k}(B)\,W^{\mathrm{e}},\\[2pt] \class{mj-td}{W^{\mathrm{TD}}}(B) = W_{\mathrm{ne}} + L\,U_{E,k}(Bb)\,W^{\mathrm{e}},\\[4pt] U_{E,k}(N) = E\Bigl[1 - \bigl(1 - \tfrac{k}{E}\bigr)^{N}\Bigr]. \end{gathered} \]</div>
-  <p>\(U_{E,k}(N)\) is the expected number of distinct experts that \(N\) positions touch in one layer. A TD step routes \(Bb\) positions, and an AR step routes \(B\) positions and touches about \(kB\) experts. The dense part \(W_{\mathrm{ne}}\) is read by both and dilutes the penalty incurred by TD. Dense models have \(\Pi_{\mathrm{lin}} = 1\). The penalty \(\Pi_{\mathrm{lin}}\) divides the gain when both TD and AR are memory-bound. Hence the effect is mostly felt at small batch sizes.</p>
+  <div class="eq">\[ \begin{gathered} \Pi_\lin(B) = \frac{\class{mj-td}{W^\TD}(B)}{\class{mj-ar}{W^\AR}(B)},\\[4pt] \class{mj-ar}{W^\AR}(B) = W_\rmne + L\,U_{E,k}(B)\,W^\expert,\\[2pt] \class{mj-td}{W^\TD}(B) = W_\rmne + L\,U_{E,k}(Bb)\,W^\expert,\\[4pt] U_{E,k}(N) = E\Bigl[1 - \bigl(1 - \tfrac{k}{E}\bigr)^{N}\Bigr]. \end{gathered} \]</div>
+  <p>\(U_{E,k}(N)\) is the expected number of distinct experts that \(N\) positions touch in one layer. A TD step routes \(Bb\) positions, and an AR step routes \(B\) positions and touches about \(kB\) experts. The dense part \(W_\rmne\) is read by both and dilutes the penalty incurred by TD. Dense models have \(\Pi_\lin = 1\). The penalty \(\Pi_\lin\) divides the gain when both TD and AR are memory-bound. Hence the effect is mostly felt at small batch sizes.</p>
 </div>
 </div>
-    <div class="bdr-card"><div class="card-k">Attention penalty, \(\Pi_{\mathrm{attn}}\)</div><p>Similarly, when global layers are replaced by sparse ones, TD pays a larger price, i.e., it loads more of the KV cache than AR.</p>
+    <div class="bdr-card"><div class="card-k">Attention penalty, \(\Pi_\attn\)</div><p>Similarly, when global layers are replaced by sparse ones, TD pays a larger price, i.e., it loads more of the KV cache than AR.</p>
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} \Pi_{\mathrm{attn}}(C) - 1 = \frac{\nu_{\mathrm{S}}\,\bigl[\,U_{C,m}(b) - m\,\bigr]}{\class{mj-ar}{Q^{\mathrm{AR}}_{\mathrm{attn}}}(C)},\\[4pt] U_{C,m}(b) = C\Bigl[1 - \bigl(1 - \tfrac{m}{C}\bigr)^{b}\Bigr] \quad (C \ge m). \end{gathered} \]</div>
+  <div class="eq">\[ \begin{gathered} \Pi_\attn(C) - 1 = \frac{\nu_\rmS\,\bigl[\,U_{C,m}(b) - m\,\bigr]}{\class{mj-ar}{Q^\AR_\attn}(C)},\\[4pt] U_{C,m}(b) = C\Bigl[1 - \bigl(1 - \tfrac{m}{C}\bigr)^{b}\Bigr] \quad (C \ge m). \end{gathered} \]</div>
   <p>This is the counterpart of the linear penalty on the attention side, when the attention is sparse. Each query selects its own \(m\) cached tokens. A TD step reads \(U_{C,m}(b)\) tokens (up to \(\min(bm, C)\)), while an AR step reads only \(m\) (since there is only one query). The penalty is 1 while \(C \le m\), largest for \(m \lt C \lesssim bm\), and returns to 1 as \(C \to \infty\), since the union saturates at \(bm\) while the AR attention bytes grow linearly in \(C\) because of the indexer scan.</p>
 </div>
 </div>
     <div class="bdr-card"><div class="card-k">Batch, \(B\)</div><p>A larger batch raises the arithmetic intensity of both TD and AR. However, once a pass is compute-bound, raising the batch no longer speeds it up. Since TD becomes compute-bound before AR, large batches generally lower the gain.</p>
 <div class="card-more" hidden>
-  <div class="eq">\[ Q^{X}(B, C) = \underbrace{\frac{s_wW^X(B)}{B}}_{\text{weights}} + \underbrace{Q^{X}_{\mathrm{attn}}(C)}_{\text{cache}}. \]</div>
-  <p>For \(X \in \{\mathrm{AR}, \mathrm{TD}\}\), the weights are shared by the batch and each sequence has its own cache. A larger batch divides the weight bytes per sequence and leaves the cache bytes unchanged. At first it helps TD more, due to the linear penalty \(\Pi_{\mathrm{lin}}\). But once TD is compute-bound, it only raises \(\class{mj-ar}{\mathcal{I}^{\mathrm{AR}}}\), and \(\Gamma = \mathcal{I}^\star/(\omega \class{mj-ar}{\mathcal{I}^{\mathrm{AR}}})\) falls.</p>
+  <div class="eq">\[ Q^{X}(B, C) = \underbrace{\frac{s_wW^X(B)}{B}}_{\text{weights}} + \underbrace{Q^{X}_\attn(C)}_{\text{cache}}. \]</div>
+  <p>For \(X \in \{\AR, \TD\}\), the weights are shared by the batch and each sequence has its own cache. A larger batch divides the weight bytes per sequence and leaves the cache bytes unchanged. At first it helps TD more, due to the linear penalty \(\Pi_\lin\). But once TD is compute-bound, it only raises \(\class{mj-ar}{\calI^\AR}\), and \(\Gamma = \calI^\star/(\omega \class{mj-ar}{\calI^\AR})\) falls.</p>
 </div>
 </div>
     <div class="bdr-card"><div class="card-k">Context, \(C\)</div><p>As the context grows, the arithmetic intensity of the model tends to that of the attention, where TD's is \(b\) times AR's without sparse layers. The gain tends to a limit that does not depend on the batch: it rises with the context at large batch, and falls at the batches where TD gains most.</p>
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} \mathcal{I}^X = \theta^X_{\mathrm{lin}}\,\mathcal{I}^X_{\mathrm{lin}} + \theta^X_{\mathrm{attn}}\,\mathcal{I}^X_{\mathrm{attn}},\\[4pt] \theta^X_{\mathrm{attn}} = \frac{Q^X_{\mathrm{attn}}}{Q^X}. \end{gathered} \]</div>
-  <p>Each intensity (TD or AR) is the weighted average of its two parts, linear and attention (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Proposition 2</a>). As \(C\) grows, the attention share \(\theta^X_{\mathrm{attn}}\) goes to 1 and the intensity of the model is roughly the intensity of the attention. Without sparse layers, the arithmetic intensity of the attention of TD is \(b\) times that of AR. Hence, at long context the gain tends to a limit that does not depend on the batch (1.72 here, when TD is compute-bound): TD keeps a gain at every batch, but at the batches where it gains most at short context, its gain falls.</p>
+  <div class="eq">\[ \begin{gathered} \calI^X = \theta^X_\lin\,\calI^X_\lin + \theta^X_\attn\,\calI^X_\attn,\\[4pt] \theta^X_\attn = \frac{Q^X_\attn}{Q^X}. \end{gathered} \]</div>
+  <p>Each intensity (TD or AR) is the weighted average of its two parts, linear and attention (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Proposition 2</a>). As \(C\) grows, the attention share \(\theta^X_\attn\) goes to 1 and the intensity of the model is roughly the intensity of the attention. Without sparse layers, the arithmetic intensity of the attention of TD is \(b\) times that of AR. Hence, at long context the gain tends to a limit that does not depend on the batch (1.72 here, when TD is compute-bound): TD keeps a gain at every batch, but at the batches where it gains most at short context, its gain falls.</p>
 </div>
 </div>
   </div>

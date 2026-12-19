@@ -1,24 +1,61 @@
-% TeX macros for every formula of the site and of the book's PDF.
-% One definition per line, as in a LaTeX preamble: \newcommand{\name}{body}, or with arguments
-% \newcommand{\name}[2]{... #1 ... #2 ...}. Lines starting with % are comments.
-\newcommand{\nset}{\mathrm{N}}
-\newcommand{\rmE}{\mathrm{E}}
-\newcommand{\act}{\mathrm{act}}
-\newcommand{\attn}{\mathrm{attn}}
-\newcommand{\rmne}{\mathrm{ne}}
-\newcommand{\tot}{\mathrm{tot}}
-\newcommand{\vareps}{\varepsilon}
-\newcommand{\MB}{\mathrm{MB}}
-\newcommand{\SD}{\mathrm{SD}}
-\newcommand{\TD}{\mathrm{TD}}
-\newcommand{\AR}{\mathrm{AR}}
-\newcommand{\calI}{\mathcal{I}}
-\newcommand{\TPF}{\mathrm{TPF}}
-\newcommand{\expert}{\mathrm{e}}
-\newcommand{\MLA}{\mathrm{MLA}}
-\newcommand{\kv}{\mathrm{kv}}
-\newcommand{\priv}{\mathrm{priv}}
-\newcommand{\sys}{\mathrm{sys}}
-\newcommand{\GB}{\mathrm{GB}}
-\newcommand{\kB}{\mathrm{kB}}
+% TeX macros for every formula of the site and of the book's PDF (MathJax reads this file on every
+% page; the PDF puts it in its preamble). One definition per line, as in a LaTeX preamble:
+% \newcommand{\name}{body}, or with arguments \newcommand{\name}[2]{... #1 ... #2 ...}.
+% Lines starting with % are comments; a line "% == Title" starts a group in the editor's table.
 
+% == Decoders and methods
+\newcommand{\AR}{\mathrm{AR}}
+\newcommand{\TD}{\mathrm{TD}}
+\newcommand{\SD}{\mathrm{SD}}
+\newcommand{\MLA}{\mathrm{MLA}}
+\newcommand{\TPF}{\mathrm{TPF}}
+
+% == Calligraphic letters
+\newcommand{\calI}{\mathcal{I}}
+\newcommand{\calL}{\mathcal{L}}
+
+% == Model and pass: subscripts and superscripts
+\newcommand{\act}{\mathrm{act}}
+\newcommand{\tot}{\mathrm{tot}}
+\newcommand{\rmne}{\mathrm{ne}}
+\newcommand{\expert}{\mathrm{e}}
+\newcommand{\attn}{\mathrm{attn}}
+\newcommand{\lin}{\mathrm{lin}}
+\newcommand{\win}{\mathrm{win}}
+\newcommand{\idx}{\mathrm{idx}}
+\newcommand{\sel}{\mathrm{sel}}
+\newcommand{\kv}{\mathrm{kv}}
+\newcommand{\rmG}{\mathrm{G}}
+\newcommand{\rmW}{\mathrm{W}}
+\newcommand{\rmS}{\mathrm{S}}
+\newcommand{\rmI}{\mathrm{I}}
+\newcommand{\rmE}{\mathrm{E}}
+\newcommand{\rmD}{\mathrm{D}}
+
+% == Measurement (Parts 3-6): subscripts and superscripts
+\newcommand{\rms}{\mathrm{s}}
+\newcommand{\meas}{\mathrm{meas}}
+\newcommand{\freq}{\mathrm{freq}}
+\newcommand{\rmexp}{\mathrm{exp}}
+\newcommand{\launch}{\mathrm{launch}}
+\newcommand{\idle}{\mathrm{idle}}
+\newcommand{\out}{\mathrm{out}}
+
+% == Exercises: subscripts and superscripts
+\newcommand{\sys}{\mathrm{sys}}
+\newcommand{\priv}{\mathrm{priv}}
+\newcommand{\comm}{\mathrm{comm}}
+\newcommand{\chip}{\mathrm{chip}}
+\newcommand{\iso}{\mathrm{iso}}
+\newcommand{\NV}{\mathrm{NV}}
+\newcommand{\TP}{\mathrm{TP}}
+
+% == Units
+\newcommand{\kB}{\mathrm{kB}}
+\newcommand{\MB}{\mathrm{MB}}
+\newcommand{\GB}{\mathrm{GB}}
+
+% == Other
+\newcommand{\eul}{\mathrm{e}}
+\newcommand{\nset}{\mathbb{N}}
+\newcommand{\vareps}{\varepsilon}

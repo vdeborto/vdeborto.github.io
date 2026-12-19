@@ -11,11 +11,18 @@ paragraph. "== Title" starts a group (a heading and a table on the page). An ent
 TeX on a line of its own, followed by indented "field: value" lines:
 
   what:   the meaning, in HTML with \\( \\) math (required)
-  in:     where the symbol is introduced: "Part 2", "Definition 2", "Proposition 8" (required for the
+  in:     where the symbol is introduced: "Part 2", "Definition 2", "Proposition 8", "Conclusion" (required for the
           page; the build checks that a formula there uses the symbol, and links it)
-  match:  JavaScript regular expression on a formula's TeX; with it, the symbol is in the symbol key
-  rank:   order in the symbol key, which lists at most 14 symbols of a formula, lowest rank first
-  scope:  T = only in Parts 1-4, P = only in Parts 5-8 (a letter that means two things)
+  match:  JavaScript regular expression on a formula's TeX; with it, the symbol is in the symbol key.
+          It sees the TeX as normalize() gives it: the macros of assets/tex/macros.tex expanded,
+          \\text{..} removed, a script that is one \\mathrm{..} braced (^{\\mathrm{AR}}), and adjacent
+          letters split (LkW is L k W, Bb is B b). It is also compiled by Python's re for the build's
+          check, so a lookbehind must have a fixed width.
+  rank:   order in the symbol key, which lists at most 14 symbols of a formula (12 in the margin),
+          lowest rank first
+  scope:  P = only in Parts 3-6, the Conclusion and Appendices B-C (chapters stack, effective,
+          gainbound, kernelwork, conclusion, kerneldesign, defects; footnotes take their chapter's);
+          T = only in the other chapters (a letter that means two things)
   key:    the symbol as the key shows it, when it differs from the page's (TeX)
   page:   "no" keeps the entry out of the page (key only)
 
@@ -143,6 +150,82 @@ def section(intro, groups, entries):
     return "\n".join(s)
 
 
+# ---------------------------------------------------------------- one form of a formula's TeX
+# The symbol key matches its patterns on a canonical form of a formula's TeX, so that a formula keys
+# the same symbols however it is written; assets/roofline/reading.js's normalize() does the same in
+# the browser. The macros of assets/tex/macros.tex are expanded (\calI^\AR is \mathcal{I}^{\mathrm{AR}}),
+# a script that is one \mathrm{..}, \mathcal{..}, \mathbf{..}, \bar{..} or \hat{..} group is braced, a
+# script that is one command (\star, \times, \ell, \circ, \top, \prime) is not, and \mathcal I is \mathcal{I}.
+MACROS_TEX = Path(__file__).resolve().parent.parent / "assets" / "tex" / "macros.tex"
+
+
+def macro_defs(text=None):
+    text = MACROS_TEX.read_text() if text is None else text
+    defs = []
+    for line in text.split("\n"):
+        line = re.sub(r"(^|[^\\])%.*$", r"\1", line).strip()
+        m = re.match(r"\\(?:re)?newcommand\*?\{(\\[A-Za-z]+)\}(?:\[(\d)\])?\{(.*)\}$", line)
+        if m:
+            defs.append((m.group(1), int(m.group(2) or 0), m.group(3)))
+    return defs
+
+
+def _arg(t, i):
+    while i < len(t) and t[i] == " ":
+        i += 1
+    if i >= len(t):
+        return "", i
+    if t[i] != "{":
+        m = re.match(r"\\[A-Za-z]+|.", t[i:], re.S)
+        return m.group(0), i + len(m.group(0))
+    d = 0
+    j = i
+    while j < len(t):
+        if t[j] == "\\":
+            j += 2
+            continue
+        if t[j] == "{":
+            d += 1
+        elif t[j] == "}":
+            d -= 1
+            if d == 0:
+                return t[i + 1:j], j + 1
+        j += 1
+    return t[i + 1:], len(t)
+
+
+def normalize(tex, defs=None):
+    defs = macro_defs() if defs is None else defs
+    for _ in range(6):
+        changed = False
+        for name, n, body in defs:
+            rx = re.compile(re.escape(name) + r"(?![A-Za-z])")
+            out, last, pos = [], 0, 0
+            while True:
+                m = rx.search(tex, pos)
+                if not m:
+                    break
+                j, b = m.end(), body
+                for a in range(1, n + 1):
+                    arg, j = _arg(tex, j)
+                    b = b.replace(f"#{a}", arg)
+                out.append(tex[last:m.start()] + b)
+                last = pos = j
+                changed = True
+            tex = "".join(out) + tex[last:]
+        if not changed:
+            break
+    tex = re.sub(r"\\(mathcal|mathrm|mathbf)\s+([A-Za-z])", r"\\\1{\2}", tex)
+    tex = re.sub(r"([_^])\s*(\\(?:mathrm|mathcal|mathbf|bar|hat)\{[^{}]*\})", r"\1{\2}", tex)
+    tex = re.sub(r"([_^])\{\s*(\\(?:star|times|ell|circ|top|prime))\s*\}", r"\1\2", tex)
+    # a product written without spaces is its factors (LkW is L k W): see reading.js
+    return _LETTERS.sub(lambda m: m.group(1) + " " if m.group(1) else m.group(0), tex)
+
+
+_LETTERS = re.compile(r"\\\\\[[^\]]*\]|[_^]\{[a-z]{2,}\}|\\(?:mathrm|mathcal|mathbf|mathbb|mathit|mathsf|operatorname"
+                      r"|class|begin|end|text|hspace|vspace)\{[^{}]*\}|\\[A-Za-z]+|\d+(?:pt|em|ex|mu)\b|([A-Za-z])(?=[A-Za-z])")
+
+
 # ---------------------------------------------------------------- the check of "in:"
 _MATH = re.compile(r"\\\((.*?)\\\)|\\\[(.*?)\\\]", re.S)
 
@@ -152,10 +235,11 @@ def uses(e, text):
     if e["plain"]:  # "R1–R8": the first of them is named in the text
         return re.split(r"[–-]", e["sym"])[0] in re.sub(r"<[^>]+>", " ", text)
     rx = re.compile(e["match"]) if "match" in e else None
+    defs = macro_defs()
     for a, b in _MATH.findall(text):
-        tex = re.sub(r"\\text\{[^}]*\}", "", a or b)
+        tex = normalize(re.sub(r"\\text\{[^}]*\}", "", a or b), defs)
         if rx is None:
-            if all(part.strip() in tex for part in re.split(r",\\ |,\s", e["sym"])):
+            if all(normalize(part.strip(), defs) in tex for part in re.split(r",\\ |,\s", e["sym"])):
                 return True
         elif rx.search(tex if "hat" in e["match"] else re.sub(r"\\hat\{?\\(pi|beta)\}?", "HAT", tex)):
             return True

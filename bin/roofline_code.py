@@ -100,7 +100,7 @@ CARDS = {
                (r"^def popularity_distinct_experts\(", r"^    return \(1\.0 - none_choose\)\.sum\(-1\)$")],
               "The counts of Definition 5 from one repeat's histogram: <code>distinct_per_step</code> counts "
               "touched experts per pass and layer, and <code>popularity_distinct_experts</code> computes "
-              "\\(U_{\\mathrm{freq}}\\) per layer from the repeat's expert frequencies.", False),
+              "\\(U_\\freq\\) per layer from the repeat's expert frequencies.", False),
     "windows": ("src/roofscope/engine/vllm/bench.py",
                 [(r"^            # 1\. prefill", r"^            for _ in range\(warm\):", r"^                step\(\)$"),
                  (r"^            # 3\. profiled window P", r"^            tok_prof = sum\(produced\.values\(\)\) - tok1$"),
