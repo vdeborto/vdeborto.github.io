@@ -1046,7 +1046,7 @@ t_\comm(N) &amp;\approx \frac{2 \times 2 \times 2 \times L N d}{\beta_\NV} \\
   <p>So far we have compared AR and TD at the same batch size \(B\). In serving, for a decoder \(X \in \{\AR, \TD\}\), one trades off two quantities as the batch size \(B\) varies:</p>
   <ul>
     <li>
-<b>Aggregate throughput \(\TPS^X(B)\) (tokens per second per GPU):</b> sets the serving cost per token, which is proportional to \(1/\TPS^X(B)\).</li>
+<b>Aggregate throughput \(\TPS^X(B)\) (tokens per second per GPU):</b> sets the serving cost per token, \(\text{cost/token} = (\text{GPU \$/s}) / \TPS^X(B)\).</li>
     <li>
 <b>Interactivity \(v^X(B) = \TPS^X(B)/B\) (tokens per second per user):</b> sets the wait time \(N_{\mathrm{resp}}/v^X(B)\) of an \(N_{\mathrm{resp}}\)-token response or reasoning trace.</li>
   </ul>
