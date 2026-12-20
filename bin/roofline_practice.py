@@ -1071,97 +1071,6 @@ def fig_sum_one():
     return svg(Wd, H, "Ratio of the summed per-component roofline times to the single roofline time against the batch, for TD's linear layers", "".join(s))
 
 
-def fig_pareto_ex():
-    """Exercise 16, Question 4: Proposition 1 throughput-versus-interactivity Pareto frontier for DiffusionGemma on an
-    H200 in BF16 at short context under (A3). Contrasts the fixed-B=1 ray (Gamma(1) ~ 2.2) with the vertical slice at
-    v = v^AR(1) (Gamma_iso = I* / (omega I^AR(1)) ~ 13.7)."""
-    pi, beta = 989e12, 4.8e12
-    Wne, We, L, E, k = 1.7e9, 6e6, 30, 128, 8
-    Nact = Wne + L * k * We
-    b, om = 256, 15
-    U = lambda N: E * (1 - (1 - k / E) ** N)
-    W = lambda N: Wne + L * U(N) * We
-    ar = lambda B: (lambda t: (1 / t, B / t))(max(2 * B * Nact / pi, 2 * W(B) / beta))
-    td = lambda B: (lambda t: (b / (om * t), B * b / (om * t)))(max(2 * B * b * Nact / pi, 2 * W(B * b) / beta))
-    v_ar1, T_ar1 = ar(1)
-    v_td1, T_td1 = td(1)
-    T_td_max = pi / (2 * om * Nact)
-    B_td_star = T_td_max / v_td1
-    B_td_iso = T_td_max / v_ar1
-    v_sat = beta / (2 * (Wne + L * E * We))
-    B_cross = T_td_max / v_sat
-    assert 750 < v_ar1 < 790 and 95 < v_sat < 102 and 10400 < T_td_max < 10800
-    assert abs(B_td_iso - (pi / beta) / om) < 1e-6 and 2.1 < v_td1 / v_ar1 < 2.3
-
-    Wd, H = 640, 344
-    ml, mr, top, ph = 54, 22, 26, 258
-    pw, yb, vmax, Tmax = Wd - ml - mr, top + ph, 1800.0, 16000.0
-    X = lambda v: ml + pw * v / vmax
-    Y = lambda T: yb - ph * T / Tmax
-    s = [
-        f'<defs><marker id="pa-pe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
-        f'<path d="M0,1 L9,5 L0,9 z" fill="{INK}"/></marker></defs>'
-    ]
-    # Shaded TD-only regime (v > v_ar1)
-    s.append(f'<rect x="{X(v_ar1):.1f}" y="{top}" width="{ml + pw - X(v_ar1):.1f}" height="{ph}" fill="{TD}" fill-opacity="0.06"/>')
-    for T in (0, 4000, 8000, 12000, 16000):
-        lbl = "0" if T == 0 else f"{T // 1000}k"
-        s.append(f'<line x1="{ml}" y1="{Y(T):.1f}" x2="{ml + pw}" y2="{Y(T):.1f}" stroke="{RULE}" stroke-width="{1 if T == 0 else .6}"/>'
-                 f'<text x="{ml - 7}" y="{Y(T) + 4:.1f}" text-anchor="end" font-size="11" fill="{MUT}">{lbl}</text>')
-    for v in (0, 400, 800, 1200, 1600):
-        s.append(f'<line x1="{X(v):.1f}" y1="{yb}" x2="{X(v):.1f}" y2="{yb + 4}" stroke="{MUT}"/>'
-                 f'<text x="{X(v):.1f}" y="{yb + 17}" text-anchor="middle" font-size="11" fill="{MUT}">{v:,}</text>')
-    s.append(f'<text x="{ml + pw / 2:.1f}" y="{yb + 38}" text-anchor="middle" font-size="12" fill="{INK2}">interactivity v (tok/s/user)</text>')
-    s.append(f'<text transform="translate(15 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">throughput TPS (tok/s/GPU)</text>')
-    s.append(f'<rect x="{ml}" y="{top}" width="{pw}" height="{ph}" fill="none" stroke="{RULE}" stroke-width="1"/>')
-
-    # B = 1 ray from origin through AR(1) to TD(1)
-    s.append(f'<line x1="{X(0):.1f}" y1="{Y(0):.1f}" x2="{X(v_td1):.1f}" y2="{Y(T_td1):.1f}" stroke="{MUT}" stroke-width="1.2" stroke-dasharray="4 3"/>')
-    mx_ray, my_ray = X((v_ar1 + v_td1) / 2), Y((T_ar1 + T_td1) / 2)
-    s.append(f'<text x="{mx_ray + 6:.1f}" y="{my_ray - 7:.1f}" text-anchor="middle" font-size="11" fill="{MUT}">B = 1 ray: Γ(1) ≈ {v_td1 / v_ar1:.1f}×</text>')
-
-    # Vertical dashed wall at v_ar1
-    s.append(f'<line x1="{X(v_ar1):.1f}" y1="{top}" x2="{X(v_ar1):.1f}" y2="{yb}" stroke="{AR}" stroke-width="1" stroke-dasharray="5 4" opacity="0.55"/>')
-    cx_only = (X(v_ar1) + ml + pw) / 2
-    s.append(f'<text x="{cx_only:.1f}" y="{top + 17}" text-anchor="middle" font-size="11.5" font-weight="600" fill="{TD}">TD-only: v &gt; {sub("v", "AR")}(1)</text>'
-             f'<text x="{cx_only:.1f}" y="{top + 36}" text-anchor="middle" font-size="11" fill="{MUT}">infeasible for AR on 1 GPU</text>')
-
-    # AR curve
-    ar_Bs = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, B_cross, 140, 165]
-    ar_pts = " ".join(f"{X(ar(B)[0]):.1f},{Y(ar(B)[1]):.1f}" for B in ar_Bs)
-    s.append(f'<polyline points="{ar_pts}" fill="none" stroke="{AR}" stroke-width="2.3"/>')
-    for B in (1, 16, B_cross):
-        vx, Tx = ar(B)
-        s.append(f'<circle cx="{X(vx):.1f}" cy="{Y(Tx):.1f}" r="3.8" fill="{AR}"/>')
-
-    # TD curve: vertical wall at v_td1 (B=1..B_td_star) + horizontal compute roof
-    td_pts = f"{X(v_td1):.1f},{Y(T_td1):.1f} {X(v_td1):.1f},{Y(T_td_max):.1f} {X(65):.1f},{Y(T_td_max):.1f}"
-    s.append(f'<polyline points="{td_pts}" fill="none" stroke="{TD}" stroke-width="2.3"/>')
-    for vx, Tx in ((v_td1, T_td1), (v_td1, T_td_max), (v_ar1, T_td_max)):
-        s.append(f'<circle cx="{X(vx):.1f}" cy="{Y(Tx):.1f}" r="3.8" fill="{TD}"/>')
-
-    # Vertical double arrow at v = v_ar1
-    s.append(f'<line x1="{X(v_ar1):.1f}" y1="{Y(T_ar1) - 6:.1f}" x2="{X(v_ar1):.1f}" y2="{Y(T_td_max) + 6:.1f}" stroke="{INK}" stroke-width="1.8" marker-start="url(#pa-pe)" marker-end="url(#pa-pe)"/>')
-    ymid = (Y(T_ar1) + Y(T_td_max)) / 2
-    s.append(f'<line x1="{X(v_ar1) + 5:.1f}" y1="{ymid:.1f}" x2="{X(v_ar1) + 26:.1f}" y2="{ymid:.1f}" stroke="{INK}" stroke-width="1"/>'
-             f'<text x="{X(v_ar1) + 31:.1f}" y="{ymid - 6:.1f}" font-size="11.5" font-weight="600" fill="{INK}">equal speed: {sub("Γ", "iso")} ≈ {B_td_iso:.1f}×</text>'
-             f'<text x="{X(v_ar1) + 31:.1f}" y="{ymid + 14:.1f}" font-size="11" fill="{MUT}">TD B ≈ {B_td_iso:.0f} vs AR B = 1</text>')
-
-    # Crossing callout
-    s.append(f'<line x1="{X(v_sat) + 5:.1f}" y1="{Y(T_td_max) - 4:.1f}" x2="{X(v_sat) + 38:.1f}" y2="{Y(T_td_max) - 32:.1f}" stroke="{MUT}" stroke-width="1"/>'
-             f'<text x="{X(v_sat) + 42:.1f}" y="{Y(T_td_max) - 29:.1f}" font-size="11.5" fill="{INK2}">crossing {sub("B", "×")} ≈ {B_cross:.0f} ({sub("v", "×")} ≈ {v_sat:.0f})</text>')
-
-    # Direct curve & landmark labels
-    s.append(f'<text x="{X(v_sat) + 10:.1f}" y="{top + 18}" font-size="12" font-weight="600" fill="{AR}">AR (MoE)</text>'
-             f'<text x="{X(v_ar1) - 7:.1f}" y="{Y(T_ar1) - 4:.1f}" text-anchor="end" font-size="11" fill="{AR}">B = 1</text>'
-             f'<text x="{X(175):.1f}" y="{Y(3400):.1f}" font-size="11" fill="{AR}">experts load as B grows</text>'
-             f'<text x="{X(1180):.1f}" y="{Y(T_td_max) - 9:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{TD}">TD compute roof (≈ 10.5k)</text>'
-             f'<text x="{X(v_td1):.1f}" y="{Y(T_td_max) - 9:.1f}" text-anchor="end" font-size="11" fill="{TD}">B★ ≈ {B_td_star:.0f}</text>'
-             f'<text x="{X(v_ar1):.1f}" y="{Y(T_td_max) - 9:.1f}" text-anchor="middle" font-size="11" fill="{TD}">B ≈ {B_td_iso:.0f}</text>'
-             f'<text x="{X(v_td1) + 6:.1f}" y="{Y(T_td1) + 4:.1f}" font-size="11" fill="{TD}">B = 1</text>')
-    return svg(Wd, H, "Proposition 1 throughput-versus-interactivity Pareto frontier for DiffusionGemma in BF16 at short context, contrasting the 2.2x B=1 ray with the 13.7x vertical equal-interactivity jump", "".join(s))
-
-
 def fig_hydragen():
     """Exercise 14, Question 2: parity batch B_x and HBM capacity B_max against shared prefix length C_sys
     (with C_priv = 4k) on DiffusionGemma, H200 BF16 (Table 3: 20 kB/tok global, 0.2 GB window, 77 GB cache)."""
@@ -2920,8 +2829,6 @@ def blocks():
                         ""),
         "tp_gain": fig("fig-tp-gain", "Exercise 15, Question 4", "TP communication lowers TD's gain.", "", fig_tp_gain(),
                        ""),
-        "pareto_ex": fig("fig-pareto-ex", "Exercise 16, Question 4", "Equal interactivity erases the MoE penalty.", "", fig_pareto_ex(),
-                         "Proposition 1 Pareto frontier for DiffusionGemma on an H200 in BF16 at short context under (A3). Along the \\(B = 1\\) ray, MoE sparsity lowers TD's gain to \\(\\Gamma(1) \\approx 2.2\\); along the vertical slice at \\(v = v^\\AR(1)\\), TD batches onto its compute roof (\\(B \\approx 14\\)) while AR is locked at \\(B = 1\\), recovering the dense hardware ceiling \\(\\calI^\\star / (\\omega\\,\\calI^\\AR(1)) \\approx 13.7\\)."),
         "act_ratio": fig("fig-act-ratio", "Figure 43", "Activation traffic hurts TD more than AR. Fusion can salvage most of it.", "", fig_act_ratio(),
                          ""),
         "hw_bound": fig("fig-hw-bound", "Figure 44", "Below the break-even ridge, TD loses at every batch.", "", fig_hw_bound(),
