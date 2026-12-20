@@ -1058,13 +1058,13 @@ t_\NV,\ t_\comm
 \calI^X_\chip
   what: arithmetic intensity of each GPU for decoder \(X\) under data or tensor parallelism
   in: Part 9
-  match: \\mathcal\{I\}\^(\{X\}|X)_\{\\mathrm\{chip\}\}
+  match: \\mathcal\{I\}(\^(\{X\}|X)_\{\\mathrm\{chip\}\}|_\{\\mathrm\{chip\}\}\^(\{X\}|X))
   rank: 89
 
 \calI_{\attn,\chip}
   what: attention intensity per GPU under tensor parallelism
   in: Part 9
-  match: \\mathcal\{I\}(\^\{\\mathrm\{(TD|MLA)\}\})?_\{\\mathrm\{attn\},\\mathrm\{chip\}\}
+  match: \\mathcal\{I\}(\^\{\\mathrm\{(AR|TD|MLA)\}\})?_\{\\mathrm\{attn\},\s*\\mathrm\{chip\}\}
   rank: 91
 
 t^X(B)

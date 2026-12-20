@@ -1302,6 +1302,104 @@ def fig_parallelism():
     return svg(W, H, "Comparison of data parallelism, tensor parallelism and expert parallelism across P GPUs", "".join(s))
 
 
+def fig_allreduce():
+    """Exercise 15, Question 3: TP ring all-reduce across 3 GPUs. Every GPU starts from the same token x_i,
+    computes a column-sharded partial vector y_i^(p), and sums + broadcasts via reduce-scatter and all-gather."""
+    W, H = 620, 252
+    xs = (24, 224, 424)
+    bw = 172
+    it = lambda t: f'<tspan font-style="italic">{t}</tspan>'
+    sb = lambda t: f'<tspan baseline-shift="sub" font-size="0.75em">{t}</tspan>'
+    sp = lambda t: f'<tspan baseline-shift="super" font-size="0.75em">{t}</tspan>'
+    s = [
+        f'<defs>'
+        f'<marker id="pa-ar-tp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">'
+        f'<path d="M0,1 L9,5 L0,9 z" fill="{TD}"/></marker>'
+        f'<marker id="pa-ar-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">'
+        f'<path d="M0,1 L9,5 L0,9 z" fill="{MUT}"/></marker>'
+        f'</defs>'
+    ]
+    for p, gx in enumerate(xs, 1):
+        cx = gx + bw / 2
+        s.append(f'<text x="{cx:.1f}" y="16" text-anchor="middle" font-size="11.5" font-weight="600" fill="{MUT}">GPU {p}</text>')
+        s.append(f'<rect x="{gx}" y="24" width="{bw}" height="48" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
+                 f'<text x="{cx:.1f}" y="42" text-anchor="middle" font-size="11" fill="{MUT}">same {it("x")}{sb("i")} → shard {p}</text>'
+                 f'<text x="{cx:.1f}" y="62" text-anchor="middle" font-size="12" font-weight="600" fill="{TD}">partial {it("y")}{sb("i")}{sp(f"({p})")}</text>')
+        s.append(f'<line x1="{cx:.1f}" y1="72" x2="{cx:.1f}" y2="95" stroke="{TD}" stroke-width="1.6" marker-end="url(#pa-ar-tp)"/>')
+        s.append(f'<line x1="{cx:.1f}" y1="184" x2="{cx:.1f}" y2="207" stroke="{TD}" stroke-width="1.6" marker-end="url(#pa-ar-tp)"/>')
+        s.append(f'<rect x="{gx}" y="211" width="{bw}" height="32" rx="6" fill="var(--bdr-surface)" stroke="{TD}" stroke-width="1.2"/>'
+                 f'<text x="{cx:.1f}" y="231" text-anchor="middle" font-size="11.5" font-weight="600" fill="{INK}">full {it("y")}{sb("i")} (identical)</text>')
+    # All-reduce band with two roomy two-line phase pills
+    s.append(f'<rect x="24" y="99" width="572" height="85" rx="8" fill="{TD}" fill-opacity="0.06" stroke="{TD}" stroke-width="1.3" stroke-dasharray="5 3"/>')
+    sum_lbl = f'{it("y")}{sb("i")} = {it("y")}{sb("i")}{sp("(1)")} + {it("y")}{sb("i")}{sp("(2)")} + {it("y")}{sb("i")}{sp("(3)")}'
+    s.append(f'<text x="310" y="120" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">All-reduce across NVLink: {sum_lbl}</text>')
+    s.append(f'<rect x="40" y="132" width="246" height="40" rx="5" fill="var(--bdr-bg)" stroke="{RULE}" stroke-width="1"/>'
+             f'<text x="163" y="148" text-anchor="middle" font-size="11.5" font-weight="600" fill="{INK}">1. reduce-scatter</text>'
+             f'<text x="163" y="164" text-anchor="middle" font-size="10.5" fill="{MUT}">sum slices, send ({it("P")}−1)/{it("P")}</text>')
+    s.append(f'<line x1="291" y1="152" x2="327" y2="152" stroke="{MUT}" stroke-width="1.4" marker-end="url(#pa-ar-m)"/>')
+    s.append(f'<rect x="334" y="132" width="246" height="40" rx="5" fill="var(--bdr-bg)" stroke="{RULE}" stroke-width="1"/>'
+             f'<text x="457" y="148" text-anchor="middle" font-size="11.5" font-weight="600" fill="{INK}">2. all-gather</text>'
+             f'<text x="457" y="164" text-anchor="middle" font-size="10.5" fill="{MUT}">broadcast slices, ({it("P")}−1)/{it("P")}</text>')
+    return svg(W, H, "Tensor-parallel ring all-reduce across three GPUs: each GPU computes a partial output y_i^(p) from the same token x_i, sums across GPUs via reduce-scatter and broadcasts via all-gather", "".join(s))
+
+
+def fig_alltoall():
+    """Exercise 15, Question 5: EP all-to-all dispatch and combine across 3 GPUs. Each GPU holds disjoint
+    local tokens and disjoint experts, routing tokens to chosen experts and returning outputs to the home GPU."""
+    W, H = 620, 290
+    xs = (24, 224, 424)
+    bw = 172
+    it = lambda t: f'<tspan font-style="italic">{t}</tspan>'
+    sb = lambda t: f'<tspan baseline-shift="sub" font-size="0.75em">{t}</tspan>'
+    s = [
+        f'<defs>'
+        f'<marker id="pa-a2a-ep" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">'
+        f'<path d="M0,1 L9,5 L0,9 z" fill="{AMBER}"/></marker>'
+        f'<marker id="pa-a2a-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">'
+        f'<path d="M0,1 L9,5 L0,9 z" fill="{MUT}"/></marker>'
+        f'</defs>'
+    ]
+    for p, gx in enumerate(xs, 1):
+        cx = gx + bw / 2
+        s.append(f'<text x="{cx:.1f}" y="16" text-anchor="middle" font-size="11.5" font-weight="600" fill="{INK}">'
+                 f'GPU {p} <tspan font-weight="400" fill="{MUT}">(experts {it("E")}{sb(str(p))})</tspan></text>')
+    # Row 1: disjoint local tokens
+    s.append(f'<rect x="{xs[0]}" y="24" width="{bw}" height="32" rx="6" fill="var(--bdr-surface)" stroke="{AMBER}" stroke-width="1.4"/>'
+             f'<text x="{xs[0] + bw / 2:.1f}" y="44" text-anchor="middle" font-size="11" font-weight="600" fill="{AMBER}">'
+             f'token {it("x")}{sb("1")} (picks {it("e")}{sb("2")}, {it("e")}{sb("3")})</text>')
+    for p, gx in ((2, xs[1]), (3, xs[2])):
+        s.append(f'<rect x="{gx}" y="24" width="{bw}" height="32" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
+                 f'<text x="{gx + bw / 2:.1f}" y="44" text-anchor="middle" font-size="11.5" fill="{MUT}">local token {it("x")}{sb(str(p))}</text>')
+    # Lane 1: dispatch (compact two-line label in clear top-right space)
+    s.append(f'<rect x="16" y="62" width="588" height="66" rx="6" fill="{AMBER}" fill-opacity="0.05" stroke="{RULE}" stroke-dasharray="4 3"/>'
+             f'<text x="594" y="80" text-anchor="end" font-size="11" font-weight="600" fill="{AMBER}">1. all-to-all dispatch</text>'
+             f'<text x="594" y="95" text-anchor="end" font-size="10.5" fill="{MUT}">send {it("x")}{sb("i")} to chosen experts</text>')
+    s.append(f'<line x1="295" y1="56" x2="122" y2="130" stroke="{MUT}" stroke-width="1" stroke-dasharray="3 3" opacity="0.45" marker-end="url(#pa-a2a-m)"/>')
+    s.append(f'<line x1="120" y1="56" x2="302" y2="130" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>'
+             f'<line x1="134" y1="56" x2="500" y2="130" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>')
+    # Row 2: local expert compute
+    s.append(f'<rect x="{xs[0]}" y="134" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
+             f'<text x="{xs[0] + bw / 2:.1f}" y="155" text-anchor="middle" font-size="10.5" fill="{MUT}">runs {it("E")}{sb("1")} on routed tokens</text>')
+    for p, gx in ((2, xs[1]), (3, xs[2])):
+        s.append(f'<rect x="{gx}" y="134" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{AMBER}" stroke-width="1.3"/>'
+                 f'<text x="{gx + bw / 2:.1f}" y="155" text-anchor="middle" font-size="11" font-weight="600" fill="{INK}">'
+                 f'{it("e")}{sb(str(p))} ∈ {it("E")}{sb(str(p))}: {it("g")}{sb(f"1,{p}")} {it("f")}{sb(f"e{p}")}({it("x")}{sb("1")})</text>')
+    # Lane 2: combine (compact two-line label in clear bottom-right space)
+    s.append(f'<rect x="16" y="174" width="588" height="66" rx="6" fill="{AMBER}" fill-opacity="0.05" stroke="{RULE}" stroke-dasharray="4 3"/>'
+             f'<text x="594" y="216" text-anchor="end" font-size="11" font-weight="600" fill="{AMBER}">2. all-to-all combine</text>'
+             f'<text x="594" y="231" text-anchor="end" font-size="10.5" fill="{MUT}">return outputs to home GPU</text>')
+    s.append(f'<line x1="122" y1="168" x2="295" y2="242" stroke="{MUT}" stroke-width="1" stroke-dasharray="3 3" opacity="0.45" marker-end="url(#pa-a2a-m)"/>')
+    s.append(f'<line x1="302" y1="168" x2="120" y2="242" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>'
+             f'<line x1="500" y1="168" x2="134" y2="242" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>')
+    # Row 3: local sum on home GPU
+    s.append(f'<rect x="{xs[0]}" y="246" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{AMBER}" stroke-width="1.4"/>'
+             f'<text x="{xs[0] + bw / 2:.1f}" y="267" text-anchor="middle" font-size="11.5" font-weight="600" fill="{INK}">sum locally: {it("y")}{sb("1")}</text>')
+    for p, gx in ((2, xs[1]), (3, xs[2])):
+        s.append(f'<rect x="{gx}" y="246" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
+                 f'<text x="{gx + bw / 2:.1f}" y="267" text-anchor="middle" font-size="11.5" fill="{MUT}">sum locally: {it("y")}{sb(str(p))}</text>')
+    return svg(W, H, "Expert-parallel all-to-all dispatch and combine across three GPUs: token x_1 is routed to its chosen experts on GPUs 2 and 3, evaluated locally, and returned to GPU 1 to be summed", "".join(s))
+
+
 def fig_tp_gain():
     """Exercise 15, Question 3: multiplier of TP = 8 NVLink communication (without overlap) on the TD/AR gain Gamma
     against total batch B_tot, for DiffusionGemma in BF16 at short context."""
@@ -2832,6 +2930,10 @@ def blocks():
                     ""),
         "parallelism": fig("fig-parallelism", "Exercise 15", "DP, TP and EP trade weight sharding against what crosses NVLink.", "", fig_parallelism(),
                            ""),
+        "allreduce": fig("fig-allreduce", "Exercise 15, Question 3", "TP all-reduce sums partial outputs of the same token across all GPUs.", "", fig_allreduce(),
+                         ""),
+        "alltoall": fig("fig-alltoall", "Exercise 15, Question 5", "EP all-to-all routes each token to its chosen experts and returns the outputs.", "", fig_alltoall(),
+                        ""),
         "tp_gain": fig("fig-tp-gain", "Exercise 15, Question 4", "TP communication helps TD at small batch and hurts it at large batch.", "", fig_tp_gain(),
                        "Ratio \\(\\Gamma_{\\TP=8}/\\Gamma_{\\mathrm{ideal}}\\) for DiffusionGemma in BF16 at short context without overlap (NVLink 450 GB/s, collective latency \\(7\\,\\mu\\text{s}\\)). Fixed latency dominates at \\(B_\\tot = 1\\) (\\(\\times 2.25\\)); per-token bandwidth dominates once TD is compute-bound (\\(\\times 0.52\\) at \\(B_\\tot = 64\\))."),
         "pareto_ex": fig("fig-pareto-ex", "Exercise 16, Question 3", "Equal interactivity erases the MoE penalty.", "", fig_pareto_ex(),

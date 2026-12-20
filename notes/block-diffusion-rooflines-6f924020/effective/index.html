@@ -18,7 +18,7 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=7abac393da"></script>
+<script defer src="/assets/roofline/symbols.js?v=5691751102"></script>
 <script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -62,7 +62,7 @@ sitemap: false
 
 <p>More precisely, on an H200, we complete 4096 floating point operations per clock cycle in BF16 precision for each of the 132 streaming multiprocessors (SMs):</p>
 
-  <div class="eq">\[ \pi_{\mathrm{bf16}}(f_{\mathrm{clk}}) = 132 \cdot 4{,}096 \cdot f_{\mathrm{clk}}, \]</div>
+  <div class="eq">\[ \pi_{\mathrm{bf16}}(f_{\mathrm{clk}}) = 132 \times 4{,}096 \times f_{\mathrm{clk}}, \]</div>
 
 <p>which gives the datasheet's 989 TFLOP/s at \(f_{\mathrm{clk}} = 1{,}830\) MHz.</p>
 
@@ -165,7 +165,7 @@ sitemap: false
     </table></div>
     <div class="eq">\[ U^X_\freq = \frac{1}{L}\sum_{\ell=1}^{L}\sum_{e=1}^{E} \bigl[1 - (1 - \rho^X_{\ell,e})^N\bigr]. \]</div>
     <p>The ratio to (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>) factors into uneven popularity and token dependence,</p>
-    <div class="eq">\[ \frac{U^X_\meas}{U_{E,k}(N)} = \frac{U^X_\freq}{U_{E,k}(N)} \cdot \frac{U^X_\meas}{U^X_\freq}. \]</div>
+    <div class="eq">\[ \frac{U^X_\meas}{U_{E,k}(N)} = \frac{U^X_\freq}{U_{E,k}(N)} \times \frac{U^X_\meas}{U^X_\freq}. \]</div>
   </div>
 
 <p>For a decoder \(X \in \{\AR, \TD\}\), the ground-truth quantity is \(U_\meas^X\). Our approximation under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>) assumes both <em>independence</em> between tokens and <em>uniformity</em> over experts. By defining \(U_\freq^X\), we keep independence between tokens, but replace uniformity with the measured selection frequencies \(\rho_{\ell,e}^X\). Plugging the measured fractions into each term \((1 - \rho_{\ell,e})^N\) would bias \(U_\freq\) low, so the code below estimates each term without bias by a ratio of binomial coefficients. For TD, \(\class{mj-td}{\rho_{\ell,e}^\TD}\) is also averaged over all passes of a canvas (denoising and commit). A ratio \(U_\meas^X / U_\freq^X\) close to one means that treating tokens as independent with the measured expert frequencies is satisfactory.</p>
