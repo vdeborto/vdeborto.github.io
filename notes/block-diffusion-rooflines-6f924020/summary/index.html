@@ -317,7 +317,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=7abac393da"></script>
+<script defer src="/assets/roofline/symbols.js?v=5691751102"></script>
 <script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -334,7 +334,7 @@ Of course, this formula is <em>idealized</em>, as it holds under some critical a
 </div>
   <div class="formula-card">
     <div class="eq">\[
-    \Gamma \;=\; \frac{1}{\omega}\cdot\frac{\min\bigl(\class{mj-td}{\calI^\TD},\,\calI^\star\bigr)}{\min\bigl(\class{mj-ar}{\calI^\AR},\,\calI^\star\bigr)},\qquad \omega = S\,r + 1
+    \Gamma \;=\; \frac{1}{\omega}\times\frac{\min\bigl(\class{mj-td}{\calI^\TD},\,\calI^\star\bigr)}{\min\bigl(\class{mj-ar}{\calI^\AR},\,\calI^\star\bigr)},\qquad \omega = S\,r + 1
     \]</div>
     <p class="small"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>, the result of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>. Every symbol is defined on the <a href="/notes/block-diffusion-rooflines-6f924020/symbols/">Symbols</a> page.</p>
   </div>
@@ -399,7 +399,7 @@ Of course, this formula is <em>idealized</em>, as it holds under some critical a
 <div class="card-k">Canvas cost, \(\omega\)</div>
 <p>A canvas costs \(\omega = Sr+1\) forward passes. This is what hurts TD, as the gain is inversely proportional to \(\omega\).</p>
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} \omega = S\,r + 1,\\[4pt] \Gamma = \frac{1}{\omega}\cdot\frac{\min(\class{mj-td}{\calI^\TD},\,\calI^\star)}{\min(\class{mj-ar}{\calI^\AR},\,\calI^\star)}. \end{gathered} \]</div>
+  <div class="eq">\[ \begin{gathered} \omega = S\,r + 1,\\[4pt] \Gamma = \frac{1}{\omega}\times\frac{\min(\class{mj-td}{\calI^\TD},\,\calI^\star)}{\min(\class{mj-ar}{\calI^\AR},\,\calI^\star)}. \end{gathered} \]</div>
   <p>The canvas cost \(\omega\) corresponds to \(S\) denoising passes, each one costing \(r\) forward passes (\(r \lt 1\) for a smaller denoiser), and one commit pass that writes the canvas to the KV cache. The intensity of a pass does not depend on \(S\), so under <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> the gain is proportional to \(1/\omega\).</p>
 </div>
 </div>
@@ -492,7 +492,7 @@ Of course, this formula is <em>idealized</em>, as it holds under some critical a
 
   
   
-    Last updated: December 19, 2026.
+    Last updated: December 20, 2026.
   
 
     </div>

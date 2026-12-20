@@ -318,7 +318,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=7abac393da"></script>
+<script defer src="/assets/roofline/symbols.js?v=5691751102"></script>
 <script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -362,7 +362,7 @@
 
 <ul>
 <li>
-<strong>Activation in the first GEMM:</strong> \(W_g\) and \(W_u\) are interleaved in blocks of 128 rows, so an output tile holds matching gate and up columns and applies the activation in registers. \(W_g\), \(W_u\) (rows) and \(W_d\) (columns) are padded with zeros from 704 to 768. This is exact, since \(\mathrm{gelu}(0)\cdot 0 = 0\), and costs 9% more expert-weight memory.</li>
+<strong>Activation in the first GEMM:</strong> \(W_g\) and \(W_u\) are interleaved in blocks of 128 rows, so an output tile holds matching gate and up columns and applies the activation in registers. \(W_g\), \(W_u\) (rows) and \(W_d\) (columns) are padded with zeros from 704 to 768. This is exact, since \(\mathrm{gelu}(0)\times 0 = 0\), and costs 9% more expert-weight memory.</li>
 <li>
 <strong>One kernel between the GEMMs:</strong> the FP8 scale of a row of \(a\) needs its maximum over all 768 columns, which no tile sees, so a light kernel quantises \(a\).</li>
 <li>
@@ -571,7 +571,7 @@
 
   
   
-    Last updated: December 19, 2026.
+    Last updated: December 20, 2026.
   
 
     </div>
