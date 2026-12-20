@@ -17,7 +17,7 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=c115c3e113"></script>
+<script defer src="/assets/roofline/symbols.js?v=116dec37d7"></script>
 <script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -245,7 +245,7 @@ sitemap: false
         <tr><td>\(t^X(B)\)</td><td class="l">time of one AR step or TD commit pass over <span class="nobr">\(B\)</span> sequences, under the roofline</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
         <tr><td>\(\TPS^X(B),\ \TPS^X_{\max}\)</td><td class="l">aggregate throughput, in tokens per second per GPU, and its compute roof</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
         <tr><td>\(v^X(B)\)</td><td class="l">interactivity, <span class="nobr">\(\TPS^X(B)/B\)</span> tokens per second per sequence</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
-        <tr><td>\(v_{\min},\ v_\times\)</td><td class="l">target interactivity, and the interactivity at which the AR and TD frontiers cross</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
+        <tr><td>\(v_{\min}\)</td><td class="l">target interactivity</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
         <tr><td>\(\Gamma_\iso(v)\)</td><td class="l">throughput of TD over that of AR, each at its cheapest batch for interactivity <span class="nobr">\(v\)</span></td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
         <tr><td>\(\chi\)</td><td class="l">shared fraction of the context, <span class="nobr">\(C_\sys/C\)</span></td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
         <tr><td>\(B^{\mathrm{opt}}_X\)</td><td class="l">largest batch at which decoder <span class="nobr">\(X\)</span> still meets the interactivity target <span class="nobr">\(v_{\min}\),</span> the cheapest per token</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>

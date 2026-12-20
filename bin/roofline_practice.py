@@ -1072,7 +1072,7 @@ def fig_sum_one():
 
 
 def fig_pareto_ex():
-    """Exercise 16, Question 2: Proposition 1 throughput-versus-interactivity Pareto frontier for DiffusionGemma on an
+    """Exercise 16, Question 4: Proposition 1 throughput-versus-interactivity Pareto frontier for DiffusionGemma on an
     H200 in BF16 at short context under (A3). Contrasts the fixed-B=1 ray (Gamma(1) ~ 2.2) with the vertical slice at
     v = v^AR(1) (Gamma_iso = I* / (omega I^AR(1)) ~ 13.7)."""
     pi, beta = 989e12, 4.8e12
@@ -2920,7 +2920,7 @@ def blocks():
                         ""),
         "tp_gain": fig("fig-tp-gain", "Exercise 15, Question 4", "TP communication lowers TD's gain.", "", fig_tp_gain(),
                        ""),
-        "pareto_ex": fig("fig-pareto-ex", "Exercise 16, Question 5", "Equal interactivity erases the MoE penalty.", "", fig_pareto_ex(),
+        "pareto_ex": fig("fig-pareto-ex", "Exercise 16, Question 4", "Equal interactivity erases the MoE penalty.", "", fig_pareto_ex(),
                          "Proposition 1 Pareto frontier for DiffusionGemma on an H200 in BF16 at short context under (A3). Along the \\(B = 1\\) ray, MoE sparsity lowers TD's gain to \\(\\Gamma(1) \\approx 2.2\\); along the vertical slice at \\(v = v^\\AR(1)\\), TD batches onto its compute roof (\\(B \\approx 14\\)) while AR is locked at \\(B = 1\\), recovering the dense hardware ceiling \\(\\calI^\\star / (\\omega\\,\\calI^\\AR(1)) \\approx 13.7\\)."),
         "act_ratio": fig("fig-act-ratio", "Figure 43", "Activation traffic hurts TD more than AR. Fusion can salvage most of it.", "", fig_act_ratio(),
                          ""),
