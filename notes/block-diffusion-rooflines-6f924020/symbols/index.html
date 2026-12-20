@@ -17,7 +17,7 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=5691751102"></script>
+<script defer src="/assets/roofline/symbols.js?v=140ef9cf75"></script>
 <script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -238,9 +238,8 @@ sitemap: false
         <tr><td>\(P\)</td><td class="l">GPUs over which one serving workload is spread (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/#ex-parallelism">Exercise 15</a>): each holds a full copy (DP), <span class="nobr">\(1/P\)</span> of every weight matrix (TP) or <span class="nobr">\(E/P\)</span> of the experts of each layer (EP)</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
         <tr><td>\(B_\tot\)</td><td class="l">total batch over the <span class="nobr">\(P\)</span> GPUs</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
         <tr><td>\(Q_\comm,\ q_\comm,\ q_\EP\)</td><td class="l">bytes that a GPU sends per pass, and per token; <span class="nobr">\(q_\EP\):</span> bytes sent per local token under expert parallelism</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
-        <tr><td>\(t_\NV,\ t_\comm\)</td><td class="l">latency of one NVLink all-reduce (about 7 µs), and the communication time a pass adds under TP; <span class="nobr">\(t_{\mathrm{ideal}}\)</span> is the step time without communication and <span class="nobr">\(t_{\mathrm{total}} = t_{\mathrm{ideal}} + t_\comm\)</span></td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
+        <tr><td>\(t_\comm\)</td><td class="l">communication time a pass adds under TP; <span class="nobr">\(t_{\mathrm{ideal}}\)</span> is the step time without communication and <span class="nobr">\(t_{\mathrm{total}} = t_{\mathrm{ideal}} + t_\comm\)</span></td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
         <tr><td>\(\calI_\TP\)</td><td class="l">FLOPs per byte sent between GPUs under tensor parallelism</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
-        <tr><td>\(\calI_\EP\)</td><td class="l">expert FLOPs per byte sent between GPUs under expert parallelism</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
         <tr><td>\(\calI^X_\chip\)</td><td class="l">arithmetic intensity of each GPU for decoder <span class="nobr">\(X\)</span> under data or tensor parallelism</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
         <tr><td>\(\calI_{\attn,\chip}\)</td><td class="l">attention intensity per GPU under tensor parallelism</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>
         <tr><td>\(t^X(B)\)</td><td class="l">time of one AR step or TD commit pass over <span class="nobr">\(B\)</span> sequences, under the roofline</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td></tr>

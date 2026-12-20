@@ -1036,24 +1036,17 @@ Q_\comm,\ q_\comm,\ q_\EP
   match: [Qq]_\{\\mathrm\{(comm|EP)\}\}
   rank: 265
 
-t_\NV,\ t_\comm
-  what: latency of one NVLink all-reduce (about 7 µs), and the communication time a pass adds under TP; \(t_{\mathrm{ideal}}\) is the step time without communication and \(t_{\mathrm{total}} = t_{\mathrm{ideal}} + t_\comm\)
+t_\comm
+  what: communication time a pass adds under TP; \(t_{\mathrm{ideal}}\) is the step time without communication and \(t_{\mathrm{total}} = t_{\mathrm{ideal}} + t_\comm\)
   in: Part 9
-  match: (^|[^\\A-Za-z_])t(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{(NV|comm|ideal|total)\}\}
+  match: (^|[^\\A-Za-z_])t(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{(comm|ideal|total)\}\}
   rank: 247
-  scope: T
 
 \calI_\TP
   what: FLOPs per byte sent between GPUs under tensor parallelism
   in: Part 9
   match: \\mathcal\{I\}_\{\\mathrm\{TP\}\}
   rank: 95
-
-\calI_\EP
-  what: expert FLOPs per byte sent between GPUs under expert parallelism
-  in: Part 9
-  match: \\mathcal\{I\}_\{\\mathrm\{EP\}\}
-  rank: 96
 
 \calI^X_\chip
   what: arithmetic intensity of each GPU for decoder \(X\) under data or tensor parallelism
@@ -1070,7 +1063,7 @@ t_\NV,\ t_\comm
 t^X(B)
   what: time of one AR step or TD commit pass over \(B\) sequences, under the roofline
   in: Part 9
-  match: (^|[^\\A-Za-z_])t\^(?!\{\\mathrm\{(AR|TD)\}\}_\{\\mathrm\{(NV|comm|ideal|total)\}\})
+  match: (^|[^\\A-Za-z_])t\^(?!\{\\mathrm\{(AR|TD)\}\}_\{\\mathrm\{(comm|ideal|total)\}\})
   rank: 245
   scope: T
 

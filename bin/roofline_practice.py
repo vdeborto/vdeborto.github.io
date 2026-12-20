@@ -1401,67 +1401,51 @@ def fig_alltoall():
 
 
 def fig_tp_gain():
-    """Exercise 15, Question 3: multiplier of TP = 8 NVLink communication (without overlap) on the TD/AR gain Gamma
+    """Exercise 15, Question 4: multiplier of TP = 8 NVLink transfer time (without overlap) on the TD/AR gain Gamma
     against total batch B_tot, for DiffusionGemma in BF16 at short context."""
     pi, beta = 989e12, 4.8e12
     Wne, We, L, d, E, k = 1.7e9, 6e6, 30, 2816, 128, 8
     Nact = Wne + L * k * We
-    b, P, bNV, tNV = 256, 8, 450e9, 7e-6
+    b, P, bNV = 256, 8, 450e9
     U = lambda N: E * (1 - (1 - k / E) ** N)
     W = lambda N: Wne + L * U(N) * We
-    t_lat = 2 * L * tNV
-    t_tok = (8 * (P - 1) * L * d / P) / bNV
+    t_tok = 8 * L * d / bNV  # Question 4 rounds the ring factor 2(P - 1)/P up to 2
 
     def mult(B):
         tA0 = max(2 * B * Nact / (P * pi), 2 * W(B) / (P * beta))
         tT0 = max(2 * B * b * Nact / (P * pi), 2 * W(B * b) / (P * beta))
-        return ((tA0 + t_lat + B * t_tok) / tA0) / ((tT0 + t_lat + B * b * t_tok) / tT0)
+        return ((tA0 + B * t_tok) / tA0) / ((tT0 + B * b * t_tok) / tT0)
 
-    assert 2.20 < mult(1) < 2.30 and 0.50 < mult(64) < 0.54
-    lo, hi = 1.0, 10.0
-    for _ in range(50):
-        mid = (lo + hi) / 2
-        if mult(mid) > 1.0:
-            lo = mid
-        else:
-            hi = mid
-    B_flip = lo
-    assert 3.0 < B_flip < 4.5
+    assert 0.76 < mult(1) < 0.79 and 0.35 < mult(64) < 0.39 and all(mult(B) < 1 for B in (1, 4, 16, 64, 128))
 
     Wd, H = 640, 326
     ml, mr, top, ph = 64, 24, 26, 240
-    pw, yb, yMax = Wd - ml - mr, top + ph, 2.5
+    pw, yb, yMax = Wd - ml - mr, top + ph, 1.0
     X = lambda B: ml + pw * math.log2(B) / 7.0  # B in [1, 128]
     Y = lambda r: yb - ph * r / yMax
 
     s = []
-    # Subtle shading above and below 1
-    s.append(f'<rect x="{ml}" y="{top}" width="{pw}" height="{Y(1.0) - top:.1f}" fill="{TD}" fill-opacity="0.05"/>')
-    s.append(f'<rect x="{ml}" y="{Y(1.0):.1f}" width="{pw}" height="{yb - Y(1.0):.1f}" fill="{AR}" fill-opacity="0.05"/>')
-    for yv in (0.0, 0.5, 1.0, 1.5, 2.0, 2.5):
+    s.append(f'<rect x="{ml}" y="{top}" width="{pw}" height="{ph}" fill="{AR}" fill-opacity="0.05"/>')
+    for yv in (0.0, 0.25, 0.5, 0.75, 1.0):
         s.append(f'<line x1="{ml}" y1="{Y(yv):.1f}" x2="{ml + pw}" y2="{Y(yv):.1f}" stroke="{MUT if yv == 1.0 else RULE}" stroke-width="{1.2 if yv == 1.0 else .6}" {"stroke-dasharray=\"5 4\"" if yv == 1.0 else ""}/>'
-                 f'<text x="{ml - 7}" y="{Y(yv) + 4:.1f}" text-anchor="end" font-size="11" fill="{MUT}">{yv:.1f}×</text>')
+                 f'<text x="{ml - 7}" y="{Y(yv) + 4:.1f}" text-anchor="end" font-size="11" fill="{MUT}">{yv:.2f}×</text>')
     for B in (1, 2, 4, 8, 16, 32, 64, 128):
         s.append(f'<line x1="{X(B):.1f}" y1="{yb}" x2="{X(B):.1f}" y2="{yb + 4}" stroke="{MUT}"/>'
                  f'<text x="{X(B):.1f}" y="{yb + 17}" text-anchor="middle" font-size="11" fill="{MUT}">{B}</text>')
     s.append(f'<text x="{ml + pw / 2:.1f}" y="{yb + 38}" text-anchor="middle" font-size="12" fill="{INK2}">total batch {sub("B", "tot")} (sequences, log scale)</text>')
-    s.append(f'<text transform="translate(15 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">{sub("Γ", "TP=8")} / {sub("Γ", "ideal")}</text>')
+    s.append(f'<text transform="translate(15 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">{sub("Γ", "comm")} / {sub("Γ", "ideal")}</text>')
     s.append(f'<rect x="{ml}" y="{top}" width="{pw}" height="{ph}" fill="none" stroke="{RULE}" stroke-width="1"/>')
 
     Bs = [2 ** (7.0 * i / 200) for i in range(201)]
     pts = " ".join(f"{X(B):.1f},{Y(mult(B)):.1f}" for B in Bs)
     s.append(f'<polyline points="{pts}" fill="none" stroke="{INK}" stroke-width="2.3"/>')
 
-    # Highlight B=1, B_flip, B=64
-    s.append(f'<circle cx="{X(1):.1f}" cy="{Y(mult(1)):.1f}" r="4" fill="{TD}"/>'
-             f'<text x="{X(1) + 12:.1f}" y="{Y(mult(1)) + 4:.1f}" font-size="11.5" font-weight="600" fill="{TD}">B = 1: {mult(1):.2f}× <tspan font-weight="400" font-size="11" fill="{MUT}">(fixed 0.42 ms latency hits AR hardest)</tspan></text>')
-    s.append(f'<circle cx="{X(B_flip):.1f}" cy="{Y(1.0):.1f}" r="3.6" fill="{INK}"/>'
-             f'<text x="{X(B_flip) + 10:.1f}" y="{Y(1.0) - 9:.1f}" font-size="11" fill="{INK2}">sign flip near B ≈ {B_flip:.0f}</text>')
+    s.append(f'<circle cx="{X(1):.1f}" cy="{Y(mult(1)):.1f}" r="4" fill="{AR}"/>'
+             f'<text x="{X(1) + 12:.1f}" y="{Y(mult(1)) + 4:.1f}" font-size="11.5" font-weight="600" fill="{AR}">B = 1: {mult(1):.2f}× <tspan font-weight="400" font-size="11" fill="{MUT}">(TD sends 256 tokens per pass, AR 1)</tspan></text>')
     s.append(f'<circle cx="{X(64):.1f}" cy="{Y(mult(64)):.1f}" r="4" fill="{AR}"/>'
              f'<text x="{X(64):.1f}" y="{Y(mult(64)) - 14:.1f}" text-anchor="middle" font-size="11.5" font-weight="600" fill="{AR}">B = 64: {mult(64):.2f}×</text>'
-             f'<text x="{ml + pw - 10:.1f}" y="{Y(mult(64)) + 22:.1f}" text-anchor="end" font-size="11" fill="{MUT}">per-token NVLink volume taxes TD ω times</text>')
-    return svg(Wd, H, "Multiplier of TP=8 NVLink communication on the TD/AR gain Gamma against total batch B_tot, flipping from 2.25x at B=1 to 0.52x at B=64", "".join(s))
-
+             f'<text x="{ml + pw - 10:.1f}" y="{Y(mult(64)) + 26:.1f}" text-anchor="end" font-size="11" fill="{MUT}">once TD is compute-bound, per-token NVLink volume taxes TD ω times</text>')
+    return svg(Wd, H, "Ratio Gamma_comm/Gamma_ideal: multiplier of TP=8 NVLink transfer time on the TD/AR gain against total batch B_tot: below 1 at every batch, 0.78x at B=1 and 0.37x at B=64", "".join(s))
 
 SDTD = dict(E=128, k=8, Wne=1.7, LWe=0.18, Nact=3.1, Istar=989 / 4.8, r=0.3, Bmax=1000)  # fixed: model, chip, drafter cost
 SDTD_P0 = dict(S=14, b=256, bsd=8, nsd=4.8)  # the sliders' defaults: DiffusionGemma and DFlash2
@@ -2928,14 +2912,14 @@ def blocks():
                    ""),
         "fork": fig("fig-fork", "Exercise 14", "A shared system prompt forks early, spawning sub-agents can fork late.", "", fig_fork(),
                     ""),
-        "parallelism": fig("fig-parallelism", "Exercise 15", "DP, TP and EP trade weight sharding against what crosses NVLink.", "", fig_parallelism(),
+        "parallelism": fig("fig-parallelism", "Exercise 15", "Sharding weights at a communication cost.", "", fig_parallelism(),
                            ""),
         "allreduce": fig("fig-allreduce", "Exercise 15, Question 3", "TP all-reduce sums partial outputs of the same token across all GPUs.", "", fig_allreduce(),
                          ""),
         "alltoall": fig("fig-alltoall", "Exercise 15, Question 5", "EP all-to-all routes each token to its chosen experts and returns the outputs.", "", fig_alltoall(),
                         ""),
-        "tp_gain": fig("fig-tp-gain", "Exercise 15, Question 4", "TP communication helps TD at small batch and hurts it at large batch.", "", fig_tp_gain(),
-                       "Ratio \\(\\Gamma_{\\TP=8}/\\Gamma_{\\mathrm{ideal}}\\) for DiffusionGemma in BF16 at short context without overlap (NVLink 450 GB/s, collective latency \\(7\\,\\mu\\text{s}\\)). Fixed latency dominates at \\(B_\\tot = 1\\) (\\(\\times 2.25\\)); per-token bandwidth dominates once TD is compute-bound (\\(\\times 0.52\\) at \\(B_\\tot = 64\\))."),
+        "tp_gain": fig("fig-tp-gain", "Exercise 15, Question 4", "TP communication lowers TD's gain.", "", fig_tp_gain(),
+                       ""),
         "pareto_ex": fig("fig-pareto-ex", "Exercise 16, Question 3", "Equal interactivity erases the MoE penalty.", "", fig_pareto_ex(),
                          "Proposition 1 Pareto frontier for DiffusionGemma on an H200 in BF16 at short context under (A3). Along the \\(B = 1\\) ray, MoE sparsity lowers TD's gain to \\(\\Gamma(1) \\approx 2.2\\); along the vertical slice at \\(v = v^\\AR(1)\\), TD batches onto its compute roof (\\(B \\approx 14\\)) while AR is locked at \\(B = 1\\), recovering the dense hardware ceiling \\(\\calI^\\star / (\\omega\\,\\calI^\\AR(1)) \\approx 13.7\\)."),
         "act_ratio": fig("fig-act-ratio", "Figure 43", "Activation traffic hurts TD more than AR. Fusion can salvage most of it.", "", fig_act_ratio(),
