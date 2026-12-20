@@ -92,7 +92,7 @@
 
 
 <!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
-<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=dc87c99c4c9d8a32de596332a6a545a3"></script>
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=23941334e788943c895f3153f22ac732"></script>
 
 
   <!-- Dark Mode -->
@@ -317,7 +317,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=5691751102"></script>
+<script defer src="/assets/roofline/symbols.js?v=140ef9cf75"></script>
 <script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -325,7 +325,9 @@
 <p class="book-part">Part 8 of <a href="/notes/block-diffusion-rooflines-6f924020/">Decoding at the Ridge</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/calculator/" rel="prev">7 · Throughput calculator</a></span><span class="bl-row">Next: <a href="/notes/block-diffusion-rooflines-6f924020/extensions/" rel="next">9 · Further exercises</a></span></span></p>
 <section class="bdr-col" id="examples">
   <p class="chapter-intro">We now present a set of exercises to get a better grasp and intuition on those rooflines.
-Here, the idea is to perform some napkin math so the answers to those exercises are more about getting the formula and the leading order (or trend) right than it is about precise numerics.</p>
+Here, the idea is to perform some napkin math, so the answers to those exercises are more about getting the formula and the leading order (or trend) right than it is about precise numerics.</p>
+
+<p>The goal of these exercises is more about building intuition about what might or might not affect the rooflines and in which direction than about getting the exact numerics. With that in mind, we fully acknowledge some simplifications and limitations in our exercises.</p>
   <h3 id="ex-data">Numbers and rules</h3>
   <div class="table-wrap"><table>
     <caption id="table-3">Table 3. Rounded numbers for the exercises. Weights are in BF16, 2 bytes per parameter; unless stated otherwise, \(b = 256\), \(S = 14\) and \(r = 1\), so that \(\omega = 15\).</caption>
