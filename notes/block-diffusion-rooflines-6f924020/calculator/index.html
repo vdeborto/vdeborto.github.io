@@ -17,7 +17,7 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
 <script defer src="/assets/roofline/canvas.js?v=75593298aa"></script>
 <script defer src="/assets/roofline/figures.js?v=b1bd0b40f4"></script>
-<script defer src="/assets/roofline/symbols.js?v=140ef9cf75"></script>
+<script defer src="/assets/roofline/symbols.js?v=c115c3e113"></script>
 <script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -35,7 +35,7 @@ sitemap: false
 
   <p>The calculator displays three views for the chosen settings:</p>
 
-<ul><li><strong>Gain map:</strong> the complete gain \(\bar\Gamma(B, C)\) of one TD canvas over the \(b\) AR steps that produce the same number of tokens, across batch size \(B\) and context \(C\).</li><li><strong>Throughput:</strong> <em>aggregate throughput</em> \(T_\sys(B)\) (tokens per second) of AR and TD against the batch size \(B\), at a context \(C\).</li><li><strong>Pareto frontier:</strong> aggregate throughput \(T_\sys(B)\) against <em>interactivity</em> \(v(B) = T_\sys(B)/B\) (tokens per second per user) as the batch size \(B\) varies at the same context \(C\) (see <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/#ex-pareto">Exercise 16</a>).</li></ul>
+<ul><li><strong>Gain map:</strong> the complete gain \(\bar\Gamma(B, C)\) of one TD canvas over the \(b\) AR steps that produce the same number of tokens, across batch size \(B\) and context \(C\).</li><li><strong>Throughput:</strong> <em>aggregate throughput</em> \(\TPS(B)\) (tokens per second) of AR and TD against the batch size \(B\), at a context \(C\).</li><li><strong>Pareto frontier:</strong> aggregate throughput \(\TPS(B)\) against <em>interactivity</em> \(v(B) = \TPS(B)/B\) (tokens per second per user) as the batch size \(B\) varies at the same context \(C\) (see <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/#ex-pareto">Exercise 16</a>).</li></ul>
 
   <div class="breakout" id="calc">
   <div class="calc">

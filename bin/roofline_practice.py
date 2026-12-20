@@ -1112,7 +1112,7 @@ def fig_pareto_ex():
         s.append(f'<line x1="{X(v):.1f}" y1="{yb}" x2="{X(v):.1f}" y2="{yb + 4}" stroke="{MUT}"/>'
                  f'<text x="{X(v):.1f}" y="{yb + 17}" text-anchor="middle" font-size="11" fill="{MUT}">{v:,}</text>')
     s.append(f'<text x="{ml + pw / 2:.1f}" y="{yb + 38}" text-anchor="middle" font-size="12" fill="{INK2}">interactivity v (tok/s/user)</text>')
-    s.append(f'<text transform="translate(15 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">throughput {sub("T", "sys")} (tok/s/GPU)</text>')
+    s.append(f'<text transform="translate(15 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">throughput TPS (tok/s/GPU)</text>')
     s.append(f'<rect x="{ml}" y="{top}" width="{pw}" height="{ph}" fill="none" stroke="{RULE}" stroke-width="1"/>')
 
     # B = 1 ray from origin through AR(1) to TD(1)

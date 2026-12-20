@@ -1067,17 +1067,23 @@ t^X(B)
   rank: 245
   scope: T
 
-T^X_\sys(B),\ T^X_{\max}
-  what: aggregate throughput, in tokens per second, and its compute roof
+\TPS^X(B),\ \TPS^X_{\max}
+  what: aggregate throughput, in tokens per second per GPU, and its compute roof
   in: Part 9
-  match: T(\^(\{\\mathrm\{(AR|TD)\}\}|X))?_\{(\\mathrm\{sys\}|\\max)\}
+  match: \\mathrm\{TPS\}
   rank: 195
 
 v^X(B)
-  what: interactivity, \(T^X_\sys(B)/B\) tokens per second per sequence; \(v_{\min}\) is a target, and \(v_\times\) the interactivity at which the AR and TD frontiers cross
+  what: interactivity, \(\TPS^X(B)/B\) tokens per second per sequence
   in: Part 9
-  match: (^|[^\\A-Za-z_])v(?![A-Za-z]|_j|_\{t|_\{j)
+  match: (^|[^\\A-Za-z_])v(?![A-Za-z]|_j|_\{t|_\{j|_\{\\min\}|_\\times)
   rank: 254
+
+v_{\min},\ v_\times
+  what: target interactivity, and the interactivity at which the AR and TD frontiers cross
+  in: Part 9
+  match: (^|[^\\A-Za-z_])v_(\{\\min\}|\\times)
+  rank: 253
 
 \Gamma_\iso(v)
   what: throughput of TD over that of AR, each at its cheapest batch for interactivity \(v\)
