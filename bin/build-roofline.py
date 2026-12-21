@@ -481,6 +481,16 @@ def main():
             print("PROBLEM:", p)
         return 1
     pages = split_book(body)
+    # An exercise figure of bin/roofline_practice.py is labelled by its question: it takes the number
+    # after the figure before it (bin/renumber-figures.py makes room).
+    last = [0]
+    def kick(m):
+        f = re.match(r"Figure (\d+)", m.group(2))
+        last[0] = int(f.group(1)) if f else last[0] + 1
+        return m.group(0) if f else f"{m.group(1)}Figure {last[0]}</div>"
+    for ch in CHAPTERS:
+        if ch[0] in pages:
+            pages[ch[0]] = re.sub(r'(<div class="fig-k">)([^<]*)</div>', kick, pages[ch[0]])
     # Figures and tables are numbered in reading order: 1, 2, 3, ... across the chapters.
     for kind, rx in (("Figure", r'(?:<div class="fig-k">|<figcaption>)Figure (\d+)'), ("Table", r"<caption>Table (\d+)\.")):
         seen = [int(n) for ch in CHAPTERS for n in re.findall(rx, pages.get(ch[0], ""))]

@@ -1950,7 +1950,7 @@ def fig_attrib():
 
 
 def fig_defects_waterfall(d):
-    """Figure 45: step-time waterfall at TD (B = 16, C = 16k) across the Appendix B fixes,
+    """Figure 58: step-time waterfall at TD (B = 16, C = 16k) across the Appendix B fixes,
     from flags-fixed vLLM 0.28 down to the stock-kernel baseline."""
     W, H = 660, 272
     xl, xr, yt, yb = 56, 646, 66, 214
@@ -2562,7 +2562,7 @@ def t_moe():
                  [["(8, 1k)", "15.03 → 12.23 (−19%)", "0.37 → 0.43", "43.56 → 40.07 (−8.0%)"],
                   ["(32, 1k)", "46.60 → 34.26 (−26%)", "0.40 → 0.54", "158.75 → 147.81 (−6.9%)"],
                   ["(32, 16k)", "45.59 → 33.37 (−27%)", "0.41 → 0.55", "227.44 → 217.54 (−4.4%)"],
-                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.42 → 0.58", "326.30 → 299.23 (−8.3%)"]], fold="Figure 50")
+                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.42 → 0.58", "326.30 → 299.23 (−8.3%)"]], fold="Figure 63")
 
 
 def t_attn():
@@ -2570,7 +2570,7 @@ def t_attn():
                  ["TD point (B, C)", "FA4, page 64: TFLOP/s (fraction of ceiling)", "pair kernel, page 80: TFLOP/s (fraction of ceiling)", "TD step (ms)"],
                  [["(8, 16k)", "335 (0.52)", "455 (0.70)", "58.05 → 53.27 (−8.2%)"],
                   ["(32, 16k)", "320 (0.49)", "436 (0.67)", "222.37 → 208.24 (−6.4%)"],
-                  ["(8, 64k)", "330 (0.51)", "453 (0.70)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 53")
+                  ["(8, 64k)", "330 (0.51)", "453 (0.70)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 66")
 
 
 def t_recover(d):
@@ -2698,17 +2698,17 @@ def blocks():
                         ""),
         "power": fig("fig-eff-power", "Figure 20", "Memory-bound runs keep the highest clock; most GEMMs lose it, on constant inputs far below the 700 W cap.", "", fig_power_clock(d),
                      ""),
-        "engine": fig("fig-eff-engine", "Figure 21", "Clock and power of AR and TD workloads.", "", fig_engine_power(d),
+        "engine": fig("fig-eff-engine", "Figure 21", "TD reaches the power cap at large batch; AR stays below it.", "", fig_engine_power(d),
                       ""),
         "routing": fig("fig-eff-routing", "Figure 25 · interactive", "Both decoders touch fewer experts than independent routing predicts.", "",
                        '<div data-mfig="routing"></div>',
                        ""),
-        "lorenz": fig("fig-eff-lorenz", "Figure 26 · interactive", "Expert concentration.", "Choose the batch and context.",
+        "lorenz": fig("fig-eff-lorenz", "Figure 26 · interactive", "Selections concentrate on a few experts, far from uniform routing.", "Choose the batch and context.",
                       '<div data-mfig="lorenz"></div>',
                       ""),
         "ulaw": fig("fig-eff-ulaw", "Figure 27", "Fitted on 16 AR points, one curve of the effective token count follows the other 40 AR points and lies 1–12% above TD's canvases.", "", fig_ulaw(),
                     ""),
-        "terms": fig("fig-terms", "Figure 29 · interactive", "Roofline time split under the complete roofline", "",
+        "terms": fig("fig-terms", "Figure 29 · interactive", "Overhead predominates for AR at low batch size.", "",
                      '<div data-mfig="terms"></div>',
                      ""),
         "gain_ladder": fig("fig-gain-ladder", "Figure 30 · interactive", "A journey from Proposition 1 to measured gains", "",
@@ -2720,7 +2720,7 @@ def blocks():
                      'roofscope runs on the H100, H200 and B200, with vLLM 0.28 or SGLang 0.5.23 (<a href="https://arxiv.org/abs/2312.07104">Zheng et al., 2024</a>). The measurements of this blogpost use one H200 and vLLM 0.28.'),
         "labels": fig("fig-labels", "Figure 17", "Each graph-mode kernel takes the module of the eager kernel with the same key.", "", fig_labels(),
                       ""),
-        "label_shares": fig("fig-label-shares", "Figure 18", "Across all full-batch runs, how the labelling rule performs.", "", fig_label_shares(),
+        "label_shares": fig("fig-label-shares", "Figure 18", "The labelling rule leaves almost no kernel time unmatched.", "", fig_label_shares(),
                             "Averages over the 27 full-batch AR points and the 25 full-batch TD points with the new kernels (Part 6)."),
         "run": fig("fig-run", "Figure 16", "From prefill to timed window", "", fig_run(),
                    ""),
@@ -2744,25 +2744,25 @@ def blocks():
                         ""),
         "tp_gain": fig("fig-tp-gain", "Exercise 15, Question 4", "TP communication lowers TD's gain.", "", fig_tp_gain(),
                        "Ratio \\(\\Gamma_\\comm/\\Gamma_\\ideal\\) against the total batch \\(B_\\tot\\), with the times of this solution; it is below 1 at every batch."),
-        "hw_bound": fig("fig-hw-bound", "Figure 43", "Below the break-even ridge, TD's roofline gain is at most 1 at every batch (short context).", "", fig_hw_bound(),
+        "hw_bound": fig("fig-hw-bound", "Figure 56", "Below the break-even ridge, TD's roofline gain is at most 1 at every batch (short context).", "", fig_hw_bound(),
                         "Short context, FP8 weights, \\(\\omega = 15\\). A chip's ridge is its peak FP8 rate over the bandwidth of the memory that holds the weights."),
-        "defects_waterfall": fig("fig-defects-waterfall", "Figure 44", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),
-                                 "TD step time per pass at \\(B = 16\\), \\(C = 16\\text{k}\\) in vLLM 0.28. The last bar, with all three fixes, is the stock-kernel baseline of Parts 5 and 6; the first adds back the savings of the window fix (Figure 46) and of the fused sampler (Figure 47)."),
-        "flags": fig("fig-flags", "Figure 45", "A CUDA graph replays the addresses it captured.", "", fig_flags(),
+        "defects_waterfall": fig("fig-defects-waterfall", "Figure 57", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),
+                                 "TD step time per pass at \\(B = 16\\), \\(C = 16\\text{k}\\) in vLLM 0.28. The last bar, with all three fixes, is the stock-kernel baseline of Parts 5 and 6; the first adds back the savings of the window fix (Figure 59) and of the fused sampler (Figure 60)."),
+        "flags": fig("fig-flags", "Figure 58", "A CUDA graph replays the addresses it captured.", "", fig_flags(),
                      "DiffusionGemma passes a causal flag per sequence to the attention kernel: 0 for a bidirectional denoising pass, 1 for the causal commit pass. In vLLM 0.28 the flags lived in a bool buffer converted to int32 at every step; under CUDA graphs the attention kernels kept reading the copy made at capture."),
-        "window": fig("fig-window", "Figure 46", "A window layer read the whole cache.", "", fig_window(),
+        "window": fig("fig-window", "Figure 59", "A window layer read the whole cache.", "", fig_window(),
                       "Key blocks that one window layer reads in a bidirectional pass, not to scale. The stock kernel loaded every block of the cache and masked those outside the window. Times per pass are window attention in the engine at \\(B = 16\\), \\(C = 16\\text{k}\\)."),
-        "sampler": fig("fig-sampler", "Figure 47", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
+        "sampler": fig("fig-sampler", "Figure 60", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
                        "Sweeps over one row of logits in a denoising pass, in order. Bar length is the part of the row read, bar height the bytes per logit: 4 in FP32, 2 in BF16. The short bar is the inverse-CDF draw, which reads one block of the vocabulary again."),
-        "chip": fig("fig-chip", "Figure 48 · interactive", "Both rewrites keep more data on the chip.",
+        "chip": fig("fig-chip", "Figure 61 · interactive", "Both rewrites keep more data on the chip.",
                     "Choose a kernel and a version. For the experts, press ▶ or play to go through the kernels one at a time; hover over or tap any part to read what it is.",
                     '<div data-mfig="chip"></div>',
-                    "The H200 drawn schematically. <b>Experts</b>: the kernels of one MoE layer at TD batch 32, in order, with what each writes to HBM (Figure 49). <b>Global attention</b>: what one SM holds in shared memory (Figure 52), and a timeline of three tiles of keys, drawn from the 36% busy share of FlashAttention 4's tensor cores and from the per-tile timings of the pair kernel's exchange."),
-        "moe": fig("fig-moe", "Figure 49", "The new expert path runs six kernels where vLLM's runs nine.", "", fig_moe(),
+                    "The H200 drawn schematically. <b>Experts</b>: the kernels of one MoE layer at TD batch 32, in order, with what each writes to HBM (Figure 62). <b>Global attention</b>: what one SM holds in shared memory (Figure 65), and a timeline of three tiles of keys, drawn from the 36% busy share of FlashAttention 4's tensor cores and from the per-tile timings of the pair kernel's exchange."),
+        "moe": fig("fig-moe", "Figure 62", "The new expert path runs six kernels where vLLM's runs nine.", "", fig_moe(),
                    "One MoE layer at TD batch 32 (\\(Nk = 65{,}536\\) rows, one per (token, expert) pair). Each box is one kernel unless marked, in order, with what it writes to HBM for the next step to read back. The new path pads the 704 columns of the activation and of the quantised \\(a\\) to 768, hence 101 and 50 MB against 92 and 46 MB."),
-        "pair": fig("fig-pair", "Figure 51", "The two thread blocks of the pair exchange only their partial score tiles.", "", fig_pair(),
+        "pair": fig("fig-pair", "Figure 64", "The two thread blocks of the pair exchange only their partial score tiles.", "", fig_pair(),
                     "Each thread block holds half of the head dimension for the same 128 query rows. The crossing arrows are the exchange: each block writes its \\(M_q \\times M_k\\) partial scores into the partner's shared memory and waits for the partner's before the softmax."),
-        "smem": fig("fig-smem", "Figure 52", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
+        "smem": fig("fig-smem", "Figure 65", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
                     "Shared memory per thread block against the 227 KB of one SM. FA4 holds 64 full-width query rows and one stage of 64 keys; a block of the pair holds 128 half-width query rows (the same 64 KB) and two stages of 64 keys, plus two \\(128 \\times 64\\) FP16 exchange buffers."),
         "stock_breakdown": fig("fig-stock-breakdown", "Figure 32 · interactive", "Experts and vocabulary at short context, global attention at long context.", "Choose a view and a batch; hover over or tap a bar to read its components.",
                                '<div data-mfig="breakdown"></div>',
@@ -2770,7 +2770,7 @@ def blocks():
         "eta_stock": fig("fig-eta-stock", "Figure 31 · interactive", "Experts and global attention are below the complete roofline for TD.", "",
                          '<div data-mfig="etagrid" data-src="eta2c" data-roof="complete"></div>',
                          "Values above 1 mean the component beats its complete roofline, e.g., when a kernel runs above the sustained ceiling or below the uniform launch floor (see Figure 33)."),
-        "eta_change": fig("fig-eta-change", "Figure 33", "Experts and global attention improvements", "", fig_eta_change(comp),
+        "eta_change": fig("fig-eta-change", "Figure 33", "The rewrites raise the efficiency of experts and global attention.", "", fig_eta_change(comp),
                           ""),
         "gain_kernels": fig("fig-gain-kernels", "Figure 34 · interactive", "Better throughput and better rooflines.", "",
                             '<div data-mfig="gaingrid" data-panels="kernels"></div>',
@@ -2789,10 +2789,10 @@ def blocks():
                            "The routed experts move \\((1 + 3k)d + 6kf_\\rmE\\) elements per token.",
                            "", fig_traffic("exp"),
                            ""),
-        "moe_eff": fig("fig-moe-eff", "Figure 50", "Closer to the roofline, short of cuBLAS.", "",
+        "moe_eff": fig("fig-moe-eff", "Figure 63", "Closer to the roofline, short of cuBLAS.", "",
                        fig_moe_eff(),
                        "Complete efficiency of the expert path (Definition 7) in dedicated runs (Table 4); labels give the change in time per pass. The dashed line is the target, stacked cuBLAS at batch 32."),
-        "attn_eff": fig("fig-attn-eff", "Figure 53", "The pair kernel lifts global attention from 0.5 to 0.7 of its ceiling.", "",
+        "attn_eff": fig("fig-attn-eff", "Figure 66", "The pair kernel lifts global attention from 0.5 to 0.7 of its ceiling.", "",
                         fig_attn_eff(),
                         "Global attention in the engine at three points, one run each: FlashAttention 4 with 64-token pages against the pair kernel with 80-token pages; the label gives the change in TD's step time. The ceiling is FlashAttention 3's sustained rate (Part 4). Table 5 gives the numbers."),
         "t_stock": t_stock(d), "t_eta": t_eta(d, comp), "t_vs2": t_vs2(d),
