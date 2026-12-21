@@ -314,17 +314,17 @@
 
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=547bd5402b"></script>
-<script defer src="/assets/roofline/sdtd.js?v=c3512d804e"></script>
+<script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
-<script defer src="/assets/roofline/figures.js?v=a8acc154e0"></script>
-<script defer src="/assets/roofline/symbols.js?v=97969c85c9"></script>
+<script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
+<script defer src="/assets/roofline/symbols.js?v=0f9f1c53b0"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 
 <div class="bdr book-chapter" id="top">
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
 <p class="book-part">Appendix A of <a href="/notes/block-diffusion-rooflines-6f924020/">Decoding at the Ridge</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/conclusion/" rel="prev">Conclusion</a></span><span class="bl-row">Next: <a href="/notes/block-diffusion-rooflines-6f924020/defects/" rel="next">B · Engine defects</a></span></span></p>
 <section class="bdr-col" id="symbols">
-  <p class="chapter-intro">This page lists every symbol of the blogpost, with its meaning and the place where it is introduced. The values in parentheses are those of DiffusionGemma 26B-A4B and of an H200. In the other chapters, a click on a formula lists the symbols that it uses.</p>
+  <p class="chapter-intro">This page lists every symbol of the blogpost, with its meaning and the place where it is introduced. The values in parentheses are those of DiffusionGemma 26B-A4B and of an H200, in BF16 unless stated. In the other chapters, a click on a formula lists the symbols that it uses.</p>
   <div class="box def widebox sym-box">
     <h2 class="bdr-title" id="sym-decoding">Decoding</h2>
     <div class="table-wrap"><table class="defs sym-defs">
@@ -419,7 +419,7 @@
       <tbody>
         <tr>
 <td>\(\pi\)</td>
-<td class="l">peak FLOPs per second of the accelerator, on matrix multiplications (989 TFLOP/s on an H200)</td>
+<td class="l">peak FLOPs per second of the accelerator, on matrix multiplications (989 TFLOP/s in BF16, 1,979 in FP8, on an H200)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a></td>
 </tr>
         <tr>
@@ -439,7 +439,7 @@
 </tr>
         <tr>
 <td>\(\calI^\star = \pi/\beta\)</td>
-<td class="l">ridge point of the accelerator: a pass is compute-bound when its intensity reaches it (206 on an H200)</td>
+<td class="l">ridge point of the accelerator: a pass is compute-bound when its intensity reaches it (206 in BF16, 412 in FP8, on an H200)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def3">Definition 3</a></td>
 </tr>
         <tr>
@@ -595,8 +595,8 @@
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def2">Definition 2</a></td>
 </tr>
         <tr>
-<td>\(F^X_\GPU,\ Q^X_\GPU\)</td>
-<td class="l">FLOPs and bytes of one pass on one GPU under tensor parallelism (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/#ex-parallelism">Exercise 15</a>; linear FLOPs only in Question 3)</td>
+<td>\(F_\GPU\)</td>
+<td class="l">linear FLOPs of one pass on one GPU under tensor parallelism (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/#ex-parallelism">Exercise 15</a>, Question 3)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
 </tr>
         <tr>
@@ -1223,9 +1223,8 @@
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
 </tr>
         <tr>
-<td>\(\tau_\comm\)</td>
-<td class="l">communication time a pass adds under TP; <span class="nobr">\(\tau_{\mathrm{ideal}}\)</span> is the step time without communication and <span class="nobr">\(\tau_{\mathrm{total}} = \tau_{\mathrm{ideal}} + \tau_\comm\)</span>
-</td>
+<td>\(\tau_\comm,\ \tau_\ideal\)</td>
+<td class="l">communication time and communication-free step time of one pass under TP (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/#ex-parallelism">Exercise 15</a>, Question 4)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
 </tr>
         <tr>
@@ -1244,8 +1243,13 @@
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
 </tr>
         <tr>
-<td>\(\Gamma_\DP,\ \Gamma_\ideal,\ \Gamma_\comm,\ \Gamma_{\TP,\infty}\)</td>
-<td class="l">throughput gain under data parallelism, ideal tensor parallelism, tensor parallelism with communication, and its long-context limit (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/#ex-parallelism">Exercise 15</a>)</td>
+<td>\(\Gamma_\DP,\ \Gamma_\ideal,\ \Gamma_\comm,\ \Gamma_{\comm,\only},\ \Gamma_{\TP,\infty}\)</td>
+<td class="l">gain under DP, ideal TP, TP with communication, communication alone <span class="nobr">(\((b/\omega)\,\class{mj-ar}{\tau^\AR_\comm}/\class{mj-td}{\tau^\TD_\comm}\)),</span> and the long-context TP limit; <span class="nobr">\(c = \class{mj-td}{\tau^\TD_\ideal}/(\class{mj-td}{\tau^\TD_\ideal} + \class{mj-td}{\tau^\TD_\comm})\)</span> is the weight of <span class="nobr">\(\Gamma_\ideal\)</span> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/#ex-parallelism">Exercise 15</a>)</td>
+<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
+</tr>
+        <tr>
+<td>\(B_\times^\DP\)</td>
+<td class="l">total parity batch under data parallelism across <span class="nobr">\(P\)</span> GPUs, <span class="nobr">\(P B_\times\)</span> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/#ex-parallelism">Exercise 15</a>, Question 1)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
 </tr>
         <tr>
@@ -1255,8 +1259,8 @@
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
 </tr>
         <tr>
-<td>\(\TPS^X(B),\ \TPS^X_{\max}\)</td>
-<td class="l">aggregate throughput, in tokens per second per GPU, and its compute roof</td>
+<td>\(\TPS^X(B)\)</td>
+<td class="l">aggregate throughput, in tokens per second per GPU</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/extensions/">Part 9</a></td>
 </tr>
         <tr>

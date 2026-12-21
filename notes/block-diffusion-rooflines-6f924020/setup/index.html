@@ -314,10 +314,10 @@
 
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=547bd5402b"></script>
-<script defer src="/assets/roofline/sdtd.js?v=c3512d804e"></script>
+<script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
-<script defer src="/assets/roofline/figures.js?v=a8acc154e0"></script>
-<script defer src="/assets/roofline/symbols.js?v=97969c85c9"></script>
+<script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
+<script defer src="/assets/roofline/symbols.js?v=0f9f1c53b0"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -751,7 +751,7 @@ However, we can also look at it in terms of hardware choice. In particular, unde
 <p>Fix a context \(C\), restrict to the batches at which AR is memory-bound, assume that \(\Pi(\cdot, C)\) is non-increasing in the batch<sup class="fn-ref" id="fnref-pi-batch"><a href="#fn-pi-batch">7</a></sup>, and let \(\class{mj-td}{B^\TD_\star}(C)\) be the batch at which a TD pass reaches the ridge, \(\class{mj-td}{\calI^\TD} = \calI^\star\), if it exists<sup class="fn-ref" id="fnref-real-batch"><a href="#fn-real-batch">8</a></sup>. The batch that maximises \(\Gamma\) at this context is:</p>
         <ol type="a">
           <li>\(B = 1\), if \(\class{mj-td}{\calI^\TD} \ge \calI^\star\) already at \(B = 1\);</li>
-          <li>the largest batch that fits, if \(\class{mj-td}{\calI^\TD} \lt \calI^\star\) at every batch, since \(\Gamma = \TPF/\Pi\) is then non-decreasing in \(B\);</li>
+          <li>the largest batch that fits, if \(\class{mj-td}{\calI^\TD} \lt \calI^\star\) at every batch that fits, since \(\Gamma = \TPF/\Pi\) is then non-decreasing in \(B\);</li>
           <li>\(\class{mj-td}{B^\TD_\star}(C)\) otherwise.</li>
         </ol>
 </li>
