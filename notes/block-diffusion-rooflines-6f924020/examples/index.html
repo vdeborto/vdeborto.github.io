@@ -572,7 +572,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
       </details></li>
     <li><p><b>The intensities.</b> How does the matrix move the intensities of AR and TD? Does TD reach the ridge earlier or later?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>First, let \(F\) and \(Q\) be the FLOPs and bytes of a pass without the matrix, and \(\calI = F/Q\) its intensity. Then we have that</p>
+        <p>First, let \(F\) and \(Q\) be the FLOPs and bytes of a pass without the matrix, for the whole batch, and \(\calI = F/Q\) its intensity. Then we have that</p>
         <div class="eq">\[ \calI' = \frac{F + \Delta F}{Q + \Delta Q} = (1 - \theta)\, \calI + \theta\, \calI_V, \]</div>
         <p>with</p>
         <div class="eq">\[ \calI_V = \frac{\Delta F}{\Delta Q}, \qquad \theta = \frac{\Delta Q}{Q + \Delta Q}. \]</div>
@@ -638,7 +638,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
         <p>Hence, the second factor is about \(1/(1 + 7 \times 0.03) \approx 0.83\), and, with the factor \(0.8\) of Question 4, we have</p>
         <div class="eq">\[ q_V \approx 0.8 \times 0.83 \approx 0.7 . \]</div>
         <p>Just above the best batch, at batch 8, AR reads about 11B parameters, i.e., 22 GB, so that \(\theta \approx 1.5/23.5 \approx 0.06\) and \(\class{mj-ar}{\calI^\AR} \approx 8 \times 3.1/11 \approx 2.3\). The second factor is then about \(1/(1 + 0.06 \times 2.5) \approx 0.87\), and \(q_V \approx 0.7\) as well.</p>
-        <p>Hence, above the best batch, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> overstates \(\Gamma\) by about 1.4, almost independently of the batch. Indeed, TD pays for the matrix in FLOPs at all its positions, twice with self-conditioning, whereas AR pays for it in bytes shared by the batch. The cost model, which counts 27 uses per TD position and the cache, gives 1.36 at batch 110.</p></details></li>
+        <p>Hence, above the best batch, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> overstates \(\Gamma\) by about 1.4, almost independently of the batch. Indeed, TD pays for the matrix in FLOPs at all its positions, twice with self-conditioning, whereas AR pays for it in bytes shared by the batch. The cost model, which counts 27 uses of the matrix per TD position and the cache, gives 1.36 at batch 110.</p></details></li>
   </ol>
 
   <h2 id="ex-components">Exercise 8: per-component rooflines</h2>
@@ -726,8 +726,8 @@ Since we consider linear layers only, we only need to focus on the non-expert la
 
 <p>From Question 3 on, we use the sustained ceilings of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>, \(\hat\pi^\rms_{\mathrm{fp8}} = 1{,}327\,\text{TFLOP/s}\) and \(\hat\beta^\rms = 4.27\,\text{TB/s}\), whose ridge is \(\hat{\calI}^{\star,\rms} \approx 311\).</p>
   <p>Under the kernel rule of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#act-bytes">Remark 2</a>, the three blocks of layer \(\ell\) move</p>
-  <div class="eq eq-wide">\[ a_\ell = \underbrace{4d + h_\ell\bigl(6n_q + 2\kappa^{\mathrm{p}}_\ell n_{\kv,\ell} + 2\kappa^{\mathrm{c}}_\ell n_{\kv,\ell}\bigr)}_{\text{attention}} + \underbrace{4d + 6f_\rmD}_{\text{dense MLP}} + \underbrace{(1 + 3k)d + 6kf_\rmE}_{\text{routed experts}} \]</div>
-  <div class="eq eq-narrow">\[ \begin{gathered} a_\ell = \underbrace{4d + h_\ell\bigl(6n_q + 2\kappa^{\mathrm{p}}_\ell n_{\kv,\ell} + 2\kappa^{\mathrm{c}}_\ell n_{\kv,\ell}\bigr)}_{\text{attention}}\\[4pt] + \underbrace{4d + 6f_\rmD}_{\text{dense MLP}} + \underbrace{(1 + 3k)d + 6kf_\rmE}_{\text{routed experts}} \end{gathered} \]</div>
+  <div class="eq eq-wide">\[ a'_\ell = \underbrace{4d + h_\ell\bigl(6n_q + 2\kappa^{\mathrm{p}}_\ell n_{\kv,\ell} + 2\kappa^{\mathrm{c}}_\ell n_{\kv,\ell}\bigr)}_{\text{attention}} + \underbrace{4d + 6f_\rmD}_{\text{dense MLP}} + \underbrace{(1 + 3k)d + 6kf_\rmE}_{\text{routed experts}} \]</div>
+  <div class="eq eq-narrow">\[ \begin{gathered} a'_\ell = \underbrace{4d + h_\ell\bigl(6n_q + 2\kappa^{\mathrm{p}}_\ell n_{\kv,\ell} + 2\kappa^{\mathrm{c}}_\ell n_{\kv,\ell}\bigr)}_{\text{attention}}\\[4pt] + \underbrace{4d + 6f_\rmD}_{\text{dense MLP}} + \underbrace{(1 + 3k)d + 6kf_\rmE}_{\text{routed experts}} \end{gathered} \]</div>
   <p>activation elements per token, with the symbols of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/bound/#act-bytes">Remark 2</a>.</p>
   <details class="answer"><summary>Where the count comes from</summary>
     <p>Each block reads its input from HBM, writes its output to HBM and runs each of its steps in a kernel of its own. A tensor written once and read \(j\) times is moved \(1 + j\) times.</p>
@@ -748,9 +748,9 @@ Since we consider linear layers only, we only need to focus on the non-expert la
   </div>
   </details>
   <ol class="exercise">
-    <li><p><b>The count.</b> Evaluate the BF16 traffic per token \(q_\act = 2\sum_{\ell=1}^{L} a_\ell\). Which block moves the most? Does \(q_\act\) change as the context increases?</p>
+    <li><p><b>The count.</b> Evaluate the BF16 traffic per token \(q_\act = 2\sum_{\ell=1}^{L} a'_\ell\). Which block moves the most? Does \(q_\act\) change as the context increases?</p>
       <details class="answer"><summary>Solution</summary>
-<p>First, let us give an approximation of \(a_\ell\). Let's give an approximation of each term.</p>
+<p>First, let us give an approximation of \(a'_\ell\). Let's give an approximation of each term.</p>
 
 <p>First, for a global attention layer we have</p>
 

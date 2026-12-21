@@ -1743,7 +1743,7 @@ MAP_BOT = [("stack", "PART 3", "Measuring", ["Timing every", "kernel"]),
            ("effective", "PART 4", "Inputs", ["Rates, routing", "and launches"]),
            ("bound", "PART 5", "Roofline", ["Launches added,", "gain predicted"]),
            ("kernels", "PART 6", "Kernels", ["Closing the gap"]),
-           ("conclusion", "", "Conclusion", ["What we found,", "open problems"])]
+           ("conclusion", "", "Conclusion", ["What we found,", "limitations"])]
 MAP_SIDE = [("summary", "Summary", ""), ("symbols", "Symbols", ""), ("defects", "Engine defects", ""), ("kernel-design", "Kernel design", "")]
 
 
