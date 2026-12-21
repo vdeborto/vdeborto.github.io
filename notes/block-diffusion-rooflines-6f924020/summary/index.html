@@ -343,7 +343,7 @@ Of course, this formula is <em>idealised</em>, as it holds under some critical a
     <div class="takeaways-title">Main takeaways</div>
     <ol>
       <li>
-<b>TD trades bytes for FLOPs.</b> A canvas of \(b\) tokens costs \(\omega\) forward passes instead of one, so TD does \(\omega\) times more FLOPs per token than AR. In return, every byte it reads from HBM (the accelerator's main memory) serves \(b\) positions instead of one (up to a sparsity penalty).</li>
+<b>TD trades bytes for FLOPs.</b> Each position of a canvas of \(b\) tokens goes through \(\omega\) forward passes instead of one, so TD does \(\omega\) times more FLOPs per token than AR. In return, every byte it reads from HBM (the accelerator's main memory) serves \(b\) positions instead of one (up to a sparsity penalty).</li>
       <li>
 <b>The best batch is the one at which a TD pass just becomes compute-bound.</b> At smaller batches TD is still memory-bound, and the gain grows as long as a larger batch lowers the linear penalty (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>). At larger batches TD already runs at peak while AR keeps speeding up, so the gain falls.</li>
       <li>

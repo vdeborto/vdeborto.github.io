@@ -484,7 +484,7 @@
         <div class="eq">\[ \frac{1}{\class{mj-ar}{T^\AR}} = \frac{\beta}{\class{mj-ar}{F^\AR}}\min(\calI^\star, \class{mj-ar}{\calI^\AR}). \]</div>
         <p>Therefore, the throughput gain of SD is given by</p>
         <div class="eq">\[ \Gamma_\SD = \frac{n_\SD\,\class{mj-ar}{T^\AR}}{T^\SD} = \frac{n_\SD}{(1+r_\SD)\,b_\SD}\,\frac{\min(\calI^\SD, \calI^\star)}{\min(\class{mj-ar}{\calI^\AR}, \calI^\star)}. \]</div>
-        <p>This is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a> with</p>
+        <p>This is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> with</p>
         <div class="eq">\[ \omega_\SD = \frac{(1+r_\SD)\,b_\SD}{n_\SD} . \]</div>
         <p>A round is thus a TD canvas of \(b_\SD\) positions with a single denoising pass of relative cost \(r_\SD\) (the draft), which commits \(n_\SD\) of its \(b_\SD\) positions instead of all of them.</p>
 
@@ -745,7 +745,7 @@
 
 <p>If we neglect the weights and window layers and the whole context is shared (\(C_\priv = 0\)), we have \(\class{mj-ar}{\calI^\AR}(B) = \calI_\attn B \) (note that now since the prefix is shared the arithmetic intensity of the attention scales with the batch size). Hence, we get that the gain is now \(\Gamma_\infty / B\), and therefore we get that starting from \(B=2\) we are in a regime favourable to AR.</p>
 
-<p>However, this is not a realistic regime since \(32{,}000 \times 20\,\text{kB} \approx 640\MB \). This is much less than the bytes that are needed for \(2W(B) \geq 2N_\act \approx 6.2\GB\). Hence, we cannot neglect the linear layer effect.</p>
+<p>However, this is not a realistic regime since \(32{,}000 \times 20\,\text{kB} \approx 640\,\MB \). This is much less than the bytes that are needed for \(2W(B) \geq 2N_\act \approx 6.2\,\GB\). Hence, we cannot neglect the linear layer effect.</p>
 
 
         </details>
@@ -755,9 +755,9 @@
       <details class="answer"><summary>Solution</summary>
 <p>We know that when TD and AR are compute-bound, \(\Gamma = 1/\omega \lt 1\), so parity cannot occur there, and that the arithmetic intensity of TD is greater than the one of AR. While TD is memory-bound, the throughput gain is \(\Gamma = \TPF / \Pi\). Since we have that \((a + q)/(c + q) \le a/c\) for \(a \ge c \gt 0\) and \(q \ge 0\),</p>
 
-        <div class="eq">\[ \Pi(B) = \frac{2W(Bb) + B\,\class{mj-ar}{Q^\AR_\attn}}{2W(B) + B\,\class{mj-ar}{Q^\AR_\attn}} \le \frac{W(Bb)}{W(B)} \le \frac{W_\tot}{N_\act} \approx 8 \lt \TPF \approx 17 , \]</div>
+        <div class="eq">\[ \Pi(B) = \frac{2W(Bb) + Q_{\mathrm{cache}}}{2W(B) + Q_{\mathrm{cache}}} \le \frac{W(Bb)}{W(B)} \le \frac{W_\tot}{N_\act} \approx 8 \lt \TPF \approx 17 , \]</div>
 
-<p>we obtain that \(\Gamma \gt 1\).</p>
+<p>with \(Q_{\mathrm{cache}} = \nu_\rmG(BC_\priv + C_\sys) + B\nu_\rmW w\) the cache bytes, which both decoders read once per pass, and we obtain that \(\Gamma \gt 1\).</p>
 
  <p>Hence, the only possibility to attain the parity is under the regime where TD is compute-bound and AR is memory-bound. In that case we have that the throughput gain is given by \(\Gamma = \calI^\star / (\omega \class{mj-ar}{\calI^\AR})\). Hence, the parity batch must solve</p>
 
@@ -1030,7 +1030,7 @@ In the case of one GPU, we have for DiffusionGemma</p>
 </details>
 </li>
     <li>
-<p><b>Expert parallelism.</b> Finally, we consider serving DiffusionGemma with EP across \(P = 8\) GPUs under uniform routing (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>): in each layer, the hidden state of a token is sent to each of its \(k\) experts and back. Give the bytes \(q_\EP\) sent across NVLink per token. Does EP communication favour AR or TD?</p>
+<p><b>Expert parallelism.</b> Serve DiffusionGemma with EP across \(P = 8\) GPUs under uniform routing (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>): in each layer, the hidden state of a token is sent to each of its \(k\) experts and back. Give the bytes \(q_\EP\) sent across NVLink per token. Does EP communication favour AR or TD?</p>
   <div class="bdr-fig pfig" id="fig-alltoall">
     <div class="fig-k">Exercise 15, Question 5</div>
     <p class="fig-title">EP all-to-all routes each token to its chosen experts and returns the outputs.</p>
