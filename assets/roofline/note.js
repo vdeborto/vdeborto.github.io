@@ -951,7 +951,7 @@
     if (st.best && (anyOver || anyBoth)) {
       legendEl.insertAdjacentHTML('beforeend', '<div class="map-key">'
         + (anyOver ? `<span><svg width="14" height="10" aria-hidden="true"><rect width="14" height="10" fill="${dimColor(gainColor(4))}"/></svg>faded: TD does not fit in memory</span>` : '')
-        + (anyBoth ? '<span><svg width="14" height="10" aria-hidden="true"><defs><pattern id="oomHatchKey" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.4"/></pattern></defs><rect width="14" height="10" fill="url(#oomHatchKey)" stroke="currentColor" stroke-opacity="0.25"/></svg>hatched: neither decoder fits</span>' : '')
+        + (anyBoth ? '<span><svg width="14" height="10" aria-hidden="true"><defs><pattern id="oomHatchKey" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.4"/></pattern></defs><rect width="14" height="10" fill="url(#oomHatchKey)" stroke="currentColor" stroke-opacity="0.25"/></svg>hatched: neither decoder fits' + (needAR(0, 0) > hw.mem ? `; the weights alone (${fmt(needAR(0, 0) / 1e9)} GB) exceed ${fmt(hw.mem / 1e9)} GB: choose an accelerator with more memory` : '') + '</span>' : '')
         + '</div>');
     }
 

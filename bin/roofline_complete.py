@@ -45,7 +45,7 @@ from roofscope.models import book_model  # noqa: E402
 D = json.loads((LIB / "campaigns/book/data/report_data.json").read_text())
 BURST, SUST = D["ceil"], D["ceil_sust"]
 DATASHEET = {"pi_bf16": 989e12, "pi_fp8": 1979e12, "pi_attn": 989e12, "beta": 4.8e12}  # as report_data.DATASHEET
-T0 = 3.0e-6  # s per kernel launch: the smallest kernels of the ceiling sweep run 2.7-3.5 us above their roofline
+T0 = 3.0e-6  # s per kernel launch: the smallest kernels of the ceiling sweep run 2.8-10.8 us (median 3.4 us) above their roofline
 # Exponential per-token popularity (gamma) + effective canvas size b_eff = b^xi, fitted on 16 clean AR
 # consecutive-token points (B in {1,2,4,8}, b in {1,4,16,64}) and validated out-of-sample on AR and clean TD.
 GAMMA = 0.060

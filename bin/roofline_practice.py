@@ -1208,7 +1208,7 @@ def fig_alltoall():
     for p, gx in enumerate(xs, 1):
         cx = gx + bw / 2
         s.append(f'<text x="{cx:.1f}" y="16" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">'
-                 f'GPU {p} <tspan font-weight="400" fill="{MUT}">(experts {it("E")}{sb(str(p))})</tspan></text>')
+                 f'GPU {p} <tspan font-weight="400" fill="{MUT}">(experts ℰ{sb(str(p))})</tspan></text>')
     # Row 1: disjoint local tokens
     s.append(f'<rect x="{xs[0]}" y="24" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{AMBER}" stroke-width="1.4"/>'
              f'<text x="{xs[0] + bw / 2:.1f}" y="45" text-anchor="middle" font-size="12" font-weight="600" fill="{AMBER_INK}">'
@@ -1225,11 +1225,11 @@ def fig_alltoall():
              f'<line x1="136" y1="58" x2="544" y2="134" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>')
     # Row 2: local expert compute
     s.append(f'<rect x="{xs[0]}" y="138" width="{bw}" height="36" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
-             f'<text x="{xs[0] + bw / 2:.1f}" y="160" text-anchor="middle" font-size="12" fill="{MUT}">runs {it("E")}{sb("1")} on routed tokens</text>')
+             f'<text x="{xs[0] + bw / 2:.1f}" y="160" text-anchor="middle" font-size="12" fill="{MUT}">runs ℰ{sb("1")} on routed tokens</text>')
     for p, gx in ((2, xs[1]), (3, xs[2])):
         s.append(f'<rect x="{gx}" y="138" width="{bw}" height="36" rx="6" fill="var(--bdr-surface)" stroke="{AMBER}" stroke-width="1.3"/>'
                  f'<text x="{gx + bw / 2:.1f}" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">'
-                 f'{it("e")}{sb(str(p))} ∈ {it("E")}{sb(str(p))}: {it("g")}{sb(f"1,{p}")} {it("f")}{sb(f"e{p}")}({it("x")}{sb("1")})</text>')
+                 f'{it("e")}{sb(str(p))} ∈ ℰ{sb(str(p))}: {it("e")}{sb(str(p))}({it("x")}{sb("1")})</text>')
     # Lane 2: combine (compact two-line label in clear bottom-right space)
     s.append(f'<rect x="14" y="180" width="640" height="68" rx="6" fill="{AMBER}" fill-opacity="0.05" stroke="{RULE}" stroke-dasharray="4 3"/>'
              f'<text x="644" y="222" text-anchor="end" font-size="12" font-weight="600" fill="{AMBER_INK}">2. all-to-all combine</text>'
@@ -1424,10 +1424,10 @@ def fig_fork(threshold=False):
     sig_star = 1 - 1 / 1.72
     xs = x0 + sig_star * L
     rows = ((24, 0.15, "Shared system prompt: B independent trajectories",
-             ("χ ≈ 15%", " &lt; 42%: TD wins at every batch as C → ∞"),
+             (f'{sub("C", "sys")} ≈ 15% of C', " &lt; 42%: TD wins at every batch as C → ∞"),
              f'{sub("C", "sys")}', f'{sub("C", "priv")} per sequence'),
             (174, 0.85, "Agent fan-out: B branches forked from one trajectory",
-             ("χ ≈ 85%", " &gt; 42%: AR reaches parity at some batch"),
+             (f'{sub("C", "sys")} ≈ 85% of C', " &gt; 42%: AR reaches parity at some batch"),
              f'{sub("C", "sys")}: system prompt and parent history', f'{sub("C", "priv")}'))
     s = []
     for oy, sg, title, verdict, lsys, lpriv in rows:
@@ -1742,9 +1742,8 @@ MAP_TOOLS = 2  # MAP_TOP from this entry on: the standalone tools, after the mea
 MAP_BOT = [("stack", "PART 3", "Measuring", ["Timing every", "kernel"]),
            ("effective", "PART 4", "Inputs", ["Rates, routing", "and launches"]),
            ("bound", "PART 5", "Roofline", ["Launches added,", "gain predicted"]),
-           ("kernels", "PART 6", "Kernels", ["Closing the gap"]),
-           ("conclusion", "", "Conclusion", ["What we found,", "limitations"])]
-MAP_SIDE = [("summary", "Summary", ""), ("symbols", "Symbols", ""), ("defects", "Engine defects", ""), ("kernel-design", "Kernel design", "")]
+           ("kernels", "PART 6", "Kernels", ["Closing the gap"])]
+MAP_SIDE = [("summary", "Summary", ""), ("conclusion", "Conclusion", ""), ("symbols", "Symbols", ""), ("defects", "Engine defects", ""), ("kernel-design", "Kernel design", "")]
 
 
 def linkbox(x, y, w, h, href, part, title, lines, col, tip):
