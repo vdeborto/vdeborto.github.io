@@ -2788,7 +2788,7 @@ def blocks():
                      "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint: \\(W(N)\\) for every pass, \\(\\calI^\\AR \\approx B/8\\) at large batch."),
         "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch and the context grow", "", fig_canvas_ridge(cvd),
                             "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). Hatched cells do not fit TD's weights. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas size, see Question 5."),
-        "canvas_gain": fig("fig-canvas-gain", "Exercise 12", "The larger \\(\\delta\\), the larger the gains.", "", fig_canvas_gain(cvd),
+        "canvas_gain": fig("fig-canvas-gain", "Exercise 12", "A larger \\(\\delta\\) raises the gain where \\(b^\\circ \\lt 256\\) and lowers it where \\(b^\\circ \\gt 256\\).", "", fig_canvas_gain(cvd),
                            "Roofline gain \\(\\Gamma^\\star\\) at the ridge canvas of the previous figure, with \\(\\omega(b^\\circ) = 15\\,(b^\\circ/256)^\\delta\\), at least 1, in the accounting of Figure 37."),
         "mla": fig("fig-mla", "Exercise 13", "Every query head reads the same cached row", "", fig_mla(),
                    ""),
