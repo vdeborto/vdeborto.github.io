@@ -317,7 +317,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
 <script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
-<script defer src="/assets/roofline/symbols.js?v=423e123f71"></script>
+<script defer src="/assets/roofline/symbols.js?v=1da6f3b709"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -426,7 +426,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     <div class="eq">\[ \Gamma \approx \min\Bigl(\frac{\TPF}{\Pi_\lin(B)},\ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR_\lin}(B)}\Bigr), \]</div>
     <p>which rises with the batch up to the batch at which a TD pass reaches the ridge,</p>
     <div class="eq">\[ \class{mj-td}{B^\TD_\star} = \frac{\calI^\star s_w\class{mj-td}{W^\TD}(\class{mj-td}{B^\TD_\star})}{2b\,N_\act}, \]</div>
-    <p>and falls beyond it, as \(1/B\) once an AR step touches every expert. Moreover:</p>
+    <p>and falls beyond it, as \(1/B\) once an AR step touches every expert and while AR is memory-bound. Moreover:</p>
     <ol>
       <li>
 <b>Best batch:</b> if \(\class{mj-td}{B^\TD_\star} \ge 1\) and a batch of that size fits, \(\Gamma\) is maximal at \(\class{mj-td}{B^\TD_\star}\), where it equals \(\TPF/\Pi_\lin(\class{mj-td}{B^\TD_\star})\); otherwise it is maximal at \(B = 1\), or at the largest batch that fits.</li>
@@ -648,7 +648,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
       <li>
 <b>TD:</b> if \(b\,\calI_\attn \gt \calI^\star\), \(\class{mj-td}{B^\TD_\star}(C)\) is non-increasing in \(C\), and equal to 1 beyond some finite context.</li>
     </ol>
-    <details class="proof"><summary>Proof</summary><p>Write \(n = 1\) for AR and \(n = b\) for TD, \(W_n\) and \(\calI_n\) for the weights and the intensity of the pass, and \(D_n(C) = n\,\class{mj-ar}{F^\AR}(C) - \calI^\star \class{mj-ar}{Q^\AR_\attn}(C)\), the FLOPs per sequence left for the weights once its cache reads are compute-bound. Multiplying out \(\calI_n \ge \calI^\star\) gives \(B\,D_n(C) \ge \calI^\star s_wW_n(B)\). The right side is positive, so no batch works when \(D_n \le 0\). For \(C \ge w\), \(D_n\) is affine in \(C\) with slope \((n\calI_\attn - \calI^\star)\,\nu_\rmG\). A smaller \(D_n\) can only remove batches from the feasible set, so a negative slope makes the smallest compute-bound batch non-decreasing and eventually infinite; a positive slope makes the set grow until batch 1 works, once \(D_n \ge \calI^\star s_wW_n(1)\). The same argument shows that a TD pass with \(b\,\calI_\attn \lt \calI^\star\) behaves like AR. Nothing needs a closed form for \(W_n(B)\), so the argument covers MoE models; the inequality holds at every context, and only the slope of \(D_n\) needs \(C \ge w\). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary><p>Write \(n = 1\) for AR and \(n = b\) for TD, \(W_n\) and \(\calI_n\) for the weights and the intensity of the pass, and \(D_n(C) = n\,\class{mj-ar}{F^\AR}(C) - \calI^\star \class{mj-ar}{Q^\AR_\attn}(C)\), the FLOPs per sequence left for the weights once its cache reads are covered at the ridge. Multiplying out \(\calI_n \ge \calI^\star\) gives \(B\,D_n(C) \ge \calI^\star s_wW_n(B)\). The right side is positive, so no batch works when \(D_n \le 0\). For \(C \ge w\), \(D_n\) is affine in \(C\) with slope \((n\calI_\attn - \calI^\star)\,\nu_\rmG\). A smaller \(D_n\) can only remove batches from the feasible set, so a negative slope makes the smallest compute-bound batch non-decreasing and eventually infinite; a positive slope makes the set grow until batch 1 works, once \(D_n \ge \calI^\star s_wW_n(1)\). The same argument shows that a TD pass with \(b\,\calI_\attn \lt \calI^\star\) behaves like AR. Nothing needs a closed form for \(W_n(B)\), so the argument covers MoE models; the inequality holds at every context, and only the slope of \(D_n\) needs \(C \ge w\). \(\blacksquare\)</p></details>
   </div>
 
 

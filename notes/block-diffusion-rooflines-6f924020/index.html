@@ -313,7 +313,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
 <script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
-<script defer src="/assets/roofline/symbols.js?v=423e123f71"></script>
+<script defer src="/assets/roofline/symbols.js?v=1da6f3b709"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -384,7 +384,7 @@ While this blogpost is mostly self-contained, we warmly recommend the following 
 For diffusion language models specifically, the DiffusionGemma technical report (<a href="https://arxiv.org/abs/2608.00146" rel="external nofollow noopener" target="_blank">DiffusionGemma Team, 2026</a>) measures DiffusionGemma against Gemma 4 on an H100, and <a href="https://arxiv.org/abs/2510.04146" rel="external nofollow noopener" target="_blank">Kim et al. (2025)</a> pair a roofline analysis with profiling of <a href="https://arxiv.org/abs/2502.09992" rel="external nofollow noopener" target="_blank">LLaDA</a> (Nie et al., 2025) against LLaMA; here we derive a closed-form gain that accounts for MoE and sparse-attention penalties and attribute the measured gap to individual kernels.</p>
 
   <h2 id="intro-ladder">From theory to practice</h2>
-<p>Theoretical inference results are only useful if they inform the practitioner. While the roofline gains of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Parts 1</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">2</a> seem fairly robust at first sight, they rely on four assumptions that are often violated in practice:</p>
+<p>Theoretical inference results are only useful if they inform the practitioner. While the roofline gains of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Parts 1</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">2</a> seem fairly robust at first sight, they rely on four simplifications that often fail in practice:</p>
 
 <ul>
 <li>

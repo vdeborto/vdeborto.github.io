@@ -317,7 +317,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
 <script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
-<script defer src="/assets/roofline/symbols.js?v=423e123f71"></script>
+<script defer src="/assets/roofline/symbols.js?v=1da6f3b709"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -363,7 +363,7 @@ Here, the idea is to perform some napkin maths, so the answers to those exercise
 </tr>
       <tr>
 <td class="l">weights read by a pass that routes \(N\) positions, \(W(N) = W_\rmne + L\,U_{E,k}(N)\,W^\expert\) with \(U_{E,k}(N) = E\bigl[1 - (1 - k/E)^N\bigr]\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>)</td>
-<td class="l">from \(W(1) \approx N_\act\) to \(W_\tot\)</td>
+<td class="l">from \(W(1) = N_\act\) to \(W_\tot\)</td>
 </tr>
       <tr>
 <td class="l">vocabulary \(V\), and the tied matrix \(Vd\)</td>
@@ -685,8 +685,8 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
   <p>We go back to DiffusionGemma on the H200 in BF16, with \(b = 256\) and \(S = 14\), and replace its five global layers with the sparse layers of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#dsa">Remark 1</a> (<a class="xref" href="#table-3">Table 3</a>). Each query of these layers attends to \(m = 2{,}048\) tokens. Let us recall a few useful quantities:</p>
 
 <ul>
-<li>per query token and cached token the FLOPs in the indexer attention are given by \(\alpha_\rmI = 81{,}920\). Similarly, the bytes in the indexer attention per query and cached token are given by \(\nu_\rmI = 640\)B. Hence, we get that the arithmetic intensity of the indexer attention per query and per cached token is \(\calI_\idx = 128\).</li>
-<li>per query token and selected token the FLOPs in the sparse attention are given by \(\alpha_\rmS = 163{,}840\). Similarly, the bytes in the sparse attention per query and selected token are given by \(\nu_\rmS = 20{,}480\)B. Hence, we get that the arithmetic intensity of the sparse attention per query and per selected token is \(\calI_\attn = 8\)<sup class="fn-ref" id="fnref-sparse-constants"><a href="#fn-sparse-constants">2</a></sup>.</li>
+<li>per query token and cached token the FLOPs in the indexer attention are given by \(\alpha_\rmI = 81{,}920\). Similarly, the bytes in the indexer attention per query and cached token are given by \(\nu_\rmI = 640\) bytes. Hence, we get that the arithmetic intensity of the indexer attention per query and per cached token is \(\calI_\idx = 128\).</li>
+<li>per query token and selected token the FLOPs in the sparse attention are given by \(\alpha_\rmS = 163{,}840\). Similarly, the bytes in the sparse attention per query and selected token are given by \(\nu_\rmS = 20{,}480\) bytes. Hence, we get that the arithmetic intensity of the sparse attention per query and per selected token is \(\calI_\attn = 8\)<sup class="fn-ref" id="fnref-sparse-constants"><a href="#fn-sparse-constants">2</a></sup>.</li>
 </ul>
 
   <p>The goal of this exercise is to understand the impact of sparse attention on the throughput gains of TD. For simplicity we work at \(B=1\).</p>
@@ -853,7 +853,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
         <p>Using Question 1, we have that</p>
         <div class="eq eq-wide">\[ \class{mj-ar}{\calI^\AR_\attn} = \frac{\alpha_\rmI C + \alpha_\rmS m}{\nu_\rmI C + \nu_\rmS m} \to \frac{\alpha_\rmI}{\nu_\rmI} = \calI_\idx = 128, \]</div>
         <div class="eq eq-narrow">\[ \begin{aligned} \class{mj-ar}{\calI^\AR_\attn} &amp;= \frac{\alpha_\rmI C + \alpha_\rmS m}{\nu_\rmI C + \nu_\rmS m}\\[4pt] &amp;\to \frac{\alpha_\rmI}{\nu_\rmI} = \calI_\idx = 128, \end{aligned} \]</div>
-        <p>and, since \(U_{C,m}(b) \to bm\) (Question 3),</p>
+        <p>and, since \(U_{C,m}(b) \to bm\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definition 1</a>),</p>
         <div class="eq eq-wide">\[ \class{mj-td}{\calI^\TD_\attn} = \frac{b\,(\alpha_\rmI C + \alpha_\rmS m)}{\nu_\rmI C + \nu_\rmS\, U_{C,m}(b)} \to b\,\calI_\idx = 32{,}768. \]</div>
         <div class="eq eq-narrow">\[ \begin{aligned} \class{mj-td}{\calI^\TD_\attn} &amp;= \frac{b\,(\alpha_\rmI C + \alpha_\rmS m)}{\nu_\rmI C + \nu_\rmS\, U_{C,m}(b)}\\[4pt] &amp;\to b\,\calI_\idx = 32{,}768. \end{aligned} \]</div>
         <p>Since \(128 \lt 206 \lt 32{,}768\), AR's scan is memory-bound and TD's is compute-bound. </p></details>
@@ -907,7 +907,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
     <li>
 <p><b>One token.</b> Compute \(U_\rmexp(1, 1)\).</p>
       <details class="answer"><summary>Solution</summary>
-        <p>With \(B = b = 1\), the exponent \(B b^{\xi}\) is 1, so \(U_\rmexp(1, 1) = \sum_{j=1}^{E} \rho_{(j)}\). Since every \(\rho_{(j)}\) lies in \((0, 1)\) for \(\gamma \le \gamma_{\max}\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 4</a>), no term is capped, and the geometric sum gives \(\sum_{j=1}^{E} \rho_{(j)} = k\). Hence \(U_\rmexp(1, 1) = 8\), the count measured for AR at batch 1.</p></details>
+        <p>With \(B = b = 1\), the exponent \(B b^{\xi}\) is 1, so \(U_\rmexp(1, 1) = \sum_{j=1}^{E} \rho_{(j)}\), and the geometric sum gives \(\sum_{j=1}^{E} \rho_{(j)} = k\). Hence \(U_\rmexp(1, 1) = 8\), the count measured for AR at batch 1.</p></details>
 </li>
     <li>
 <p><b>How the probabilities move with \(\gamma\).</b> Write \(\rho_{(j)}'\) for the derivative of \(\rho_{(j)}\) with respect to \(\gamma\). Show that \(\sum_{j=1}^{E} \rho_{(j)}' = 0\), and that \(\rho_{(j)}'/\rho_{(j)} = c(\gamma) - (j - 1)\) for a function \(c\) that does not depend on \(j\). Deduce that there is a rank \(j^\star\) such that \(\rho_{(j)}' \ge 0\) for \(j \le j^\star\) and \(\rho_{(j)}' \le 0\) for \(j \gt j^\star\).</p>
@@ -1029,7 +1029,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
 
   <p>\[ \class{mj-td}{\calI^\TD} \approx \frac{2kbB}{E} \approx 32 B . \]</p>
 
-  <p>Hence before \(B \approx 1{,}100 / 32 \approx 35 \), we have that the vocabulary matrix increases the arithmetic intensity of TD and decreases it after that. Since the batch required to make TD compute-bound is lower than \(B \approx 35\), we have that the batch required to make TD compute-bound is lower (as the arithmetic intensity is higher in that region).</p>
+  <p>Hence before \(B \approx 31\), where \(\class{mj-td}{\calI^\TD_V} = 32B\), we have that the vocabulary matrix increases the arithmetic intensity of TD and decreases it after that. Since the batch required to make TD compute-bound is lower than \(B \approx 31\), we have that the batch required to make TD compute-bound is lower (as the arithmetic intensity is higher in that region).</p>
   
        </details>
 </li>
@@ -1087,7 +1087,7 @@ In Questions 2–4, we work with DiffusionGemma on an H200 in the FP8-weight, BF
         <p>Equality \(T_{\mathrm{sum}} = T_{\mathrm{one}}\) holds if and only if either \(a_c \le b_c\) for every \(c\) or \(a_c \ge b_c\) for every \(c\), i.e., all components lie on the same side of the ridge. Equality \(T_{\mathrm{sum}} = 2\,T_{\mathrm{one}}\) holds if and only if \(\sum_c a_c = \sum_c b_c\) and \(\max(a_c,b_c) = a_c+b_c\) for every \(c\), or equivalently, \(a_c b_c = 0\). Hence, we have equality if the model is split between pure compute-bound and pure memory-bound components with equal total times (which is a totally fictional scenario contrary to the first case which happens quite often).</p></details>
 </li>
     <li>
-<p><b>Dense weights versus routed experts at short context.</b> At a 1k context (linear layers only), split DiffusionGemma's FP8 weights into non-expert weights (\(W_\rmne = 1.7\,\text{B}\), all active) and routed experts (\(W_\rmE = 22.8\,\text{B}\) at \(U = 128\), active \(LkW^\expert = 1.44\,\text{B}\)). Compute the FP8 intensities of both components for TD as a function of \(B\), find the batch at which each crosses \(\calI^\star_{\mathrm{fp8}} = 412\), and evaluate \(\class{mj-td}{T^\TD_{\mathrm{sum}}} / \class{mj-td}{T^\TD_{\mathrm{one}}}\) at \(B = 1\) and \(B = 8\).</p>
+<p><b>Dense weights versus routed experts at short context.</b> At a 1k context (linear layers only), split DiffusionGemma's FP8 weights into non-expert weights (\(W_\rmne = 1.7\,\text{B}\), all active) and routed experts (\(W_\rmE = 22.8\,\text{B}\) at \(U = 128\), active \(LkW^\expert = 1.43\,\text{B}\)). Compute the FP8 intensities of both components for TD as a function of \(B\), find the batch at which each crosses \(\calI^\star_{\mathrm{fp8}} = 412\), and evaluate \(\class{mj-td}{T^\TD_{\mathrm{sum}}} / \class{mj-td}{T^\TD_{\mathrm{one}}}\) at \(B = 1\) and \(B = 8\).</p>
       <details class="answer"><summary>Solution</summary>
 Since we consider linear layers only, we only need to focus on the non-expert layers and the routed experts. 
 
@@ -1097,7 +1097,7 @@ Since we consider linear layers only, we only need to focus on the non-expert la
 
 <p>Hence, even at \(B=1\) we are in the compute-bound regime. Now for the expert layers we have</p>
 
-<p>\[ \class{mj-td}{\calI^\TD_\rmE}(B) = \frac{2 L k W^\expert Bb}{W_\rmE} = \frac{2 \times 1.44 \times 256 B}{22.8} \approx 2 \times 0.063 \times 256 B \approx 32 B .\]</p>
+<p>\[ \class{mj-td}{\calI^\TD_\rmE}(B) = \frac{2 L k W^\expert Bb}{W_\rmE} = \frac{2 \times 1.43 \times 256 B}{22.8} \approx 2 \times 0.063 \times 256 B \approx 32 B .\]</p>
 
 <p>Hence, for experts, the compute-bound regime is reached at around \(B \approx 13\).</p>
 
@@ -1113,7 +1113,7 @@ Since we consider linear layers only, we only need to focus on the non-expert la
 
 <p>Third, we compute the compute time of the expert layers</p>
 
-<p>\[\tau^{F}_\rmE(B) = \frac{512 L k W^\expert B}{\pi_{\mathrm{fp8}}} = \frac{512\times 1.44\times 10^9 B}{1{,}979\times 10^{12}} \approx 370 \times 10^{-6}B \approx 0.37B\,\text{ms}.\]</p>
+<p>\[\tau^{F}_\rmE(B) = \frac{512 L k W^\expert B}{\pi_{\mathrm{fp8}}} = \frac{512\times 1.43\times 10^9 B}{1{,}979\times 10^{12}} \approx 370 \times 10^{-6}B \approx 0.37B\,\text{ms}.\]</p>
 
 <p>Finally, we compute the memory time of the expert layers</p>
 

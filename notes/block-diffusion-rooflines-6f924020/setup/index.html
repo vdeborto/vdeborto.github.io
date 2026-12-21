@@ -317,7 +317,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
 <script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
-<script defer src="/assets/roofline/symbols.js?v=423e123f71"></script>
+<script defer src="/assets/roofline/symbols.js?v=1da6f3b709"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -659,7 +659,7 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
   </div>
 
   <p>So far we have looked at the formula from a methodology point of view (and we will dive even deeper in this aspect). 
-However, we can also look at it in terms of hardware choice. In particular, under reasonable assumptions on the model, the throughput gain is non-decreasing in the ridge, i.e., the hardware arithmetic intensity, and it increases with the ridge while TD is compute-bound and AR is not. This suggests that as FLOPs are cheap and bytes are expensive, approaches like TD might be favoured in the future. This is illustrated in <a class="xref" href="#figure-7">Figure 7</a>.</p>
+However, we can also look at it in terms of hardware choice. In particular, the throughput gain is non-decreasing in the ridge, i.e., the hardware arithmetic intensity, and it increases with the ridge while TD is compute-bound and AR is not. This suggests that as FLOPs are cheap and bytes are expensive, approaches like TD might be favoured in the future. This is illustrated in <a class="xref" href="#figure-7">Figure 7</a>.</p>
 
   <div class="bdr-fig wide" id="fig-accel">
     <div class="fig-k" id="figure-7">Figure 7 · interactive</div>
@@ -698,7 +698,7 @@ However, we can also look at it in terms of hardware choice. In particular, unde
 <td class="l lo-item">Timing kernel by kernel</td>
 <td class="l"><span class="lo-tag">★★★</span></td>
 <td class="l lo-ass">(<a class="xref" href="#assume-a1">A1</a>)</td>
-<td class="l">Adding each kernel's roofline time, \(\sum_c \max(F_c/\pi, Q_c/\beta)\), instead of (<a class="xref" href="#assume-a1">A1</a>)'s single \(\max(F/\pi, Q/\beta)\) over the whole pass, is never faster and at most twice as slow.</td>
+<td class="l">Adding each kernel's roofline time, \(\sum_c \max(F_c/\pi, Q_c/\beta)\), instead of (<a class="xref" href="#assume-a1">A1</a>)'s single \(\max(F/\pi, Q/\beta)\) over the whole pass, is never faster and at most twice as slow (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-components">Exercise 8</a>, Question 1).</td>
 </tr>
         <tr>
 <td class="l lo-item">Vocabulary and self-conditioning</td>
