@@ -444,7 +444,7 @@ Of course, this formula is <em>idealised</em>, as it holds under some critical a
 <p>As the context grows, the arithmetic intensity of the model tends to that of the attention, where TD's is \(b\) times AR's without sparse layers. The gain tends to a limit that does not depend on the batch: it rises with the context at large batch, and falls at the batches where TD gains most.</p>
 <div class="card-more" hidden>
   <div class="eq">\[ \begin{gathered} \calI^X = \theta^X_\lin\,\calI^X_\lin + \theta^X_\attn\,\calI^X_\attn,\\[4pt] \theta^X_\attn = \frac{Q^X_\attn}{Q^X}. \end{gathered} \]</div>
-  <p>Each intensity (TD or AR) is the weighted average of its two parts, linear and attention (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Proposition 2</a>). As \(C\) grows, the attention share \(\theta^X_\attn\) goes to 1 and the intensity of the model is roughly the intensity of the attention. Without sparse layers, the arithmetic intensity of the attention of TD is \(b\) times that of AR. Hence, at long context the gain tends to a limit that does not depend on the batch (1.72 here, when TD is compute-bound): TD keeps a gain at every batch, but at the batches where it gains most at short context, its gain falls.</p>
+  <p>Each intensity (TD or AR) is the weighted average of its two parts, linear and attention (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Proposition 2</a>). As \(C\) grows, the attention share \(\theta^X_\attn\) goes to 1 and the intensity of the model is roughly the intensity of the attention. Without sparse layers, the arithmetic intensity of the attention of TD is \(b\) times that of AR.</p>
 </div>
 </div>
   </div>

@@ -464,6 +464,11 @@
             <label for="c-S"><span>Passes \(S\)</span><input id="c-S" type="number" min="1" step="1" value="14"></label>
             <label for="c-r"><span>Cost \(r\)</span><input id="c-r" type="number" min="0.01" step="any" value="1"></label>
           </div>
+          <ul class="hint">
+            <li>\(b\): positions per canvas.</li>
+            <li>\(S\): denoising passes per canvas.</li>
+            <li>\(r\): cost of a denoising pass relative to the commit pass (1 for DiffusionGemma).</li>
+          </ul>
         </div>
       </div>
       <div class="calc-results">
