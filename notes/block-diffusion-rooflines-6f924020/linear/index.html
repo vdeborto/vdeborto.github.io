@@ -234,6 +234,8 @@
             
           
             
+          
+            
               
                 
                 <li class="nav-item ">
@@ -311,29 +313,29 @@
 <script type="application/json" id="bdr-book">{"title":"Decoding at the Ridge","home":"/notes/block-diffusion-rooflines-6f924020/","chapters":[{"slug":"","num":"0","title":"Introduction","url":"/notes/block-diffusion-rooflines-6f924020/"},{"slug":"summary","num":"","title":"Summary","url":"/notes/block-diffusion-rooflines-6f924020/summary/"},{"slug":"setup","num":"1","title":"Setup and the gain","url":"/notes/block-diffusion-rooflines-6f924020/setup/"},{"slug":"linear","num":"2","title":"Weights and cache","url":"/notes/block-diffusion-rooflines-6f924020/linear/"},{"slug":"stack","num":"3","title":"Measuring a step","url":"/notes/block-diffusion-rooflines-6f924020/stack/"},{"slug":"effective","num":"4","title":"Measured inputs","url":"/notes/block-diffusion-rooflines-6f924020/effective/"},{"slug":"bound","num":"5","title":"The complete roofline","url":"/notes/block-diffusion-rooflines-6f924020/bound/"},{"slug":"kernels","num":"6","title":"Optimised kernels","url":"/notes/block-diffusion-rooflines-6f924020/kernels/"},{"slug":"calculator","num":"7","title":"Throughput calculator","url":"/notes/block-diffusion-rooflines-6f924020/calculator/"},{"slug":"examples","num":"8","title":"Core exercises","url":"/notes/block-diffusion-rooflines-6f924020/examples/"},{"slug":"extensions","num":"9","title":"Further exercises","url":"/notes/block-diffusion-rooflines-6f924020/extensions/"},{"slug":"conclusion","num":"","title":"Conclusion","url":"/notes/block-diffusion-rooflines-6f924020/conclusion/"},{"slug":"symbols","num":"A","title":"Symbols","url":"/notes/block-diffusion-rooflines-6f924020/symbols/"},{"slug":"defects","num":"B","title":"Engine defects","url":"/notes/block-diffusion-rooflines-6f924020/defects/"},{"slug":"kernel-design","num":"C","title":"Kernel design","url":"/notes/block-diffusion-rooflines-6f924020/kernel-design/"}],"current":"linear"}</script>
 
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
-<script defer src="/assets/roofline/note.js?v=21bbb3abb8"></script>
-<script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
-<script defer src="/assets/roofline/canvas.js?v=90a560fba1"></script>
-<script defer src="/assets/roofline/figures.js?v=876fb4cc15"></script>
-<script defer src="/assets/roofline/symbols.js?v=484671f3e3"></script>
+<script defer src="/assets/roofline/note.js?v=d87a05fbd2"></script>
+<script defer src="/assets/roofline/sdtd.js?v=c3512d804e"></script>
+<script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
+<script defer src="/assets/roofline/figures.js?v=7cc951319d"></script>
+<script defer src="/assets/roofline/symbols.js?v=965589d44d"></script>
 <script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 
 <div class="bdr book-chapter" id="top">
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
 <p class="book-part">Part 2 of <a href="/notes/block-diffusion-rooflines-6f924020/">Decoding at the Ridge</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/setup/" rel="prev">1 · Setup and the gain</a></span><span class="bl-row">Next: <a href="/notes/block-diffusion-rooflines-6f924020/stack/" rel="next">3 · Measuring a step</a></span></span></p>
 <section class="bdr-col" id="linear">
- <p class="chapter-intro">In this section, we go into the details of the results of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>. In fact, we are going to analyse two specific regimes:</p>
+ <p class="chapter-intro">In this part, we go into the details of the results of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>. In fact, we are going to analyse two specific regimes:</p>
 
 <ul>
 <li>At <em>short context</em>, the network can be approximated by its linear layers only. </li>
-<li>At <em>large context</em>, the network can be approximated by its attention layers only.</li>
+<li>At <em>long context</em>, the network can be approximated by its attention layers only.</li>
 </ul>
 
 <p>Investigating those different regimes also highlights the roles of the different quantities that dictate the throughput gains of TD over AR.
-For instance, one of our main conclusions will be that the canvas size \(b\) is for the attention layers what the batch size \(B\) is for the linear layers, i.e., the critical hyperparameter which maximises the arithmetic intensity of that specific operation.</p>
+For instance, one of our main conclusions will be that the canvas length \(b\) is for the attention layers what the batch size \(B\) is for the linear layers, i.e., the critical hyperparameter which maximises the arithmetic intensity of that specific operation.</p>
 
 <p>Finally, by looking at each operation independently we can better understand what drives the limitations and the gains of each kernel. 
-This is especially useful as some operations might be memory bound while others might be compute bound.</p>
+This is especially useful as some operations might be memory-bound while others might be compute-bound.</p>
 
 <p>Each section is split into the following categories:</p>
 
@@ -375,6 +377,7 @@ Another specific setting in which the penalty disappears is for dense models whe
     </ol>
     <details class="proof"><summary>Proof</summary><p>(1) With \(q = (1-k/E)^B\), \(\Pi_\rmE = (1-q^b)/(1-q) = 1 + q + \dots + q^{b-1}\), which is increasing in \(q\), and \(q\) decreases with \(B\); and \(U_{E,k}(Bb) - U_{E,k}(B) \le E(1-k/E)^B \le E\eul^{-kB/E}\) with \(U_{E,k}(B) \ge k\). Since \(\theta_\rmE \le 1\), \(\Pi_\lin - 1 = \theta_\rmE(\Pi_\rmE - 1) \to 0\) as well (<a class="xref" href="#prop3">Proposition 3</a>). (2) \(E \ge U_{E,k}(Bb) \ge E(1 - \eul^{-kb/E}) \to E\) as \(b \to \infty\), and \(U_{E,k}(1) = k\); \(\class{mj-ar}{W^\AR}(1) = W_\rmne + LkW^\expert = N_\act\), while \(\class{mj-td}{W^\TD}(1) \to W_\rmne + LEW^\expert = W_\tot\). (3) \(U_{E,k}(N) = E\) for all \(N \ge 1\). \(\blacksquare\)</p></details>
   </div>
+  <p><a class="xref" href="#figure-8">Figure 8</a> plots \(\Pi_\rmE\) and \(\Pi_\lin\) against the batch for DiffusionGemma: both fall to 1 as \(B\) grows (<a class="xref" href="#prop-lin-limits">Proposition 4</a>(1)).</p>
   <div class="bdr-fig" id="fig-weights">
     <div class="fig-k" id="figure-8">Figure 8 · interactive</div>
     <p class="fig-title">The penalty disappears at large batch size.</p>
@@ -391,9 +394,9 @@ Another specific setting in which the penalty disappears is for dense models whe
 
 
 
-  <h4 id="lin-dominate">When are we in the linear layer regime?</h4>
+  <h4 id="lin-dominate">The linear layer regime</h4>
 
-  <p>We have now established that the arithmetic intensity of TD and AR are linked through the canvas size \(b\) and the linear penalty \(\Pi_\lin\). 
+  <p>We have now established that the arithmetic intensity of TD and AR are linked through the canvas length \(b\) and the linear penalty \(\Pi_\lin\). 
 Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Proposition 2</a>, we have shown that for each method the arithmetic intensity \(\calI^X\) with \(X \in \{\AR, \TD\}\) can be decomposed between
 \(\calI_\lin^X\), the linear layer regime, and \(\calI_\attn^X\) as follows: \( \calI^X = \theta_\lin^X \calI_\lin^X + \theta_\attn^X \calI_\attn^X\). 
   In <a class="xref" href="#prop4">Proposition 5</a>, we give a condition on the batch size \(B\) and the context \(C\) so that \(\theta_\lin^X \geq x\).</p>
@@ -407,7 +410,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     <p>Then \(\theta^X_\lin \ge x\) exactly when \(C \le C^X_\lin(B, x)\). Moreover, \(C^X_\lin(\cdot, x)\) is non-increasing in \(B\), \(\class{mj-td}{C^\TD_\lin} \ge \class{mj-ar}{C^\AR_\lin}\), and \(\max(C^X_\lin(B, x), 0) \to 0\) as \(B \to \infty\).</p>
     <details class="proof"><summary>Proof</summary><p>With dense attention and \(C \ge w\), <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def2">Definition 2</a> gives \(Q^X_\attn = \nu_\rmG C + \nu_\rmW w\) for both decoders, so \(\theta^X_\lin \ge x \iff s_wW^X(B)/B \ge \tfrac{x}{1-x}\,(\nu_\rmG C + \nu_\rmW w)\); solve for \(C\). \(W^X(B)/B\) is non-increasing (proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#lemma1">Lemma 1</a>), and \(\class{mj-td}{W^\TD} \ge \class{mj-ar}{W^\AR}\). As \(B \to \infty\), \(W^X(B)/B \le W_\tot/B \to 0\), so \(C^X_\lin(B, x) \to -\nu_\rmW w/\nu_\rmG \lt 0\). \(\blacksquare\)</p></details>
   </div>
-<p>Below in <a class="xref" href="#figure-9">Figure 9</a>, we illustrate <a class="xref" href="#prop4">Proposition 5</a>. In particular, we visualize that the linear layer regime dominates at short context and/or low batch size.</p>
+<p>Below in <a class="xref" href="#figure-9">Figure 9</a>, we illustrate <a class="xref" href="#prop4">Proposition 5</a>. In particular, we visualise that the linear layer regime dominates at short context and/or low batch size.</p>
   <div class="bdr-fig wide" id="fig-linmap">
     <div class="fig-k" id="figure-9">Figure 9 · interactive</div>
     <p class="fig-title">Short context and low batch size benefit the linear layer regime.</p>
@@ -443,8 +446,8 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
   <h4 id="attn-kinds">Dense, windowed and sparse attention</h4>
 
   <p>The case of attention layers is maybe more subtle and interesting.
-  In fact, attention layers are really where TD shines above AR. Indeed, in order to maximize the arithmetic intensity of linear layers for AR (or TD) one can simply increase the batch size \(B\). And therefore, we can have \(\calI^{X}_\lin \geq \calI^\star\) for \(X \in \{\AR, \TD\}\) which means that if \(\calI^{X} \approx \calI^{X}_\lin\) then both models are in the compute-bound regime and TD is not needed, as per <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>.
-  On the other hand, for attention layers, the KV cache is <em>not</em> shared by the batch and therefore increasing the batch size cannot ensure \(\calI^{X}_\attn \geq \calI^\star\) for \(X \in \{\AR, \TD\}\). However, we will show that the <strong>canvas size</strong> plays the role of the <strong>batch size</strong>.</p>
+  In fact, attention layers are really where TD shines above AR. Indeed, in order to maximise the arithmetic intensity of linear layers for AR (or TD) one can simply increase the batch size \(B\). And therefore, we can have \(\calI^{X}_\lin \geq \calI^\star\) for \(X \in \{\AR, \TD\}\) which means that if \(\calI^{X} \approx \calI^{X}_\lin\) then both models are in the compute-bound regime and TD is not needed, as per <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>.
+  On the other hand, for attention layers, the KV cache is <em>not</em> shared by the batch and therefore increasing the batch size cannot ensure \(\calI^{X}_\attn \geq \calI^\star\) for \(X \in \{\AR, \TD\}\). However, we will show that the <strong>canvas length</strong> plays the role of the <strong>batch size</strong>.</p>
 
   <p>Before diving into the throughput gain in the attention layer case, we will first investigate what the equivalent of the MoE sparsity in the attention case is.
   It turns out that sparse attention layers (like DeepSeek Sparse Attention) are the MoE sparsity equivalent. We start by recalling how DSA works.</p>
@@ -523,6 +526,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     <div class="eq eq-narrow">\[ \begin{gathered} \class{mj-td}{\calI^\TD_\attn} = \frac{b\,\class{mj-ar}{\calI^\AR_\attn}}{\Pi_\attn(C)},\qquad 1 \le \Pi_\attn(C) \le b,\\[4pt] \Pi_\attn(C) = 1 + \frac{\nu_\rmS\,[\,U_{C,m}(b) - \min(C, m)\,]}{\class{mj-ar}{Q^\AR_\attn}(C)}. \end{gathered} \]</div>
     <details class="proof"><summary>Proof</summary><p>The identity is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def2">Definitions 2</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def4">4</a> on the attention part: \(\class{mj-td}{Q^\TD_\attn} - \class{mj-ar}{Q^\AR_\attn} = \nu_\rmS[U_{C,m}(b) - \min(C,m)]\). \(U_{C,m}\) is increasing and concave with \(U_{C,m}(0) = 0\) and \(U_{C,m}(1) = \min(C, m)\), so \(\min(C,m) \le U_{C,m}(b) \le b\min(C,m)\), and \(\nu_\rmS \min(C,m) \le \class{mj-ar}{Q^\AR_\attn}\). \(\blacksquare\)</p></details>
   </div>
+  <p><a class="xref" href="#figure-10">Figure 10</a> shows the cached tokens that a canvas reads in a dense, a window and a sparse layer.</p>
   <div class="bdr-fig" id="fig-attnread">
     <div class="fig-k" id="figure-10">Figure 10 · interactive</div>
     <p class="fig-title">A canvas reads the cache once for all its queries, except for the tokens that a sparse layer selects.</p>
@@ -544,15 +548,16 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     </ol>
     <details class="proof"><summary>Proof</summary><p>(1) For \(C \le m\), \(U_{C,m}(b) = C = \min(C,m)\). (2) For \(C \ge m\), \(0 \le (1-m/C)^b \le \eul^{-bm/C}\), so \(C(1 - \eul^{-bm/C}) \le U_{C,m}(b) \le C\) and \((\nu_\rmI + \nu_\rmS)C(1 - \eul^{-bm/C}) \le \class{mj-td}{Q^\TD_\attn} \le (\nu_\rmI + \nu_\rmS)C\), while \(\class{mj-ar}{Q^\AR_\attn} = \nu_\rmI C + \nu_\rmS m\). (3) As \(C \to \infty\), \(C\,[1-(1-m/C)^b] \to bm\), a constant, while \(\nu_\rmI C\) grows. (4) A dense or windowed layer reads the same cached bytes for one query and for \(b\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def2">Definition 2</a>). \(\blacksquare\)</p></details>
   </div>
+  <p><a class="xref" href="#figure-11">Figure 11</a> plots \(\Pi_\attn\) against the context: 1 up to \(m\), largest for \(m \lt C \lesssim bm\), and back to 1 as \(C \to \infty\) (<a class="xref" href="#prop-attn-limits">Proposition 7</a>).</p>
   <div class="bdr-fig wide" id="fig-sparse">
     <div class="fig-k" id="figure-11">Figure 11 · interactive</div>
     <p class="fig-title">Penalty as a function of context.</p>
     <div data-fig="sparse"></div>
   </div>
-  <h4 id="attn-dominate">When are we in the attention layer regime?</h4>
+  <h4 id="attn-dominate">The attention layer regime</h4>
 
   <p>When is the attention layer regime all that matters? The following proposition (<a class="xref" href="#prop6">Proposition 8</a>) answers that question.
-  While <a class="xref" href="#prop6">Proposition 8</a> can be seen as a rephrasing of <a class="xref" href="#prop4">Proposition 5</a>, we still state it to highlight the impact of the large context \(C\).</p>
+  While <a class="xref" href="#prop6">Proposition 8</a> can be seen as a rephrasing of <a class="xref" href="#prop4">Proposition 5</a>, we still state it to highlight the impact of the long context \(C\).</p>
 
   <div class="box prop" id="prop6">
     <div class="bdr-title">
@@ -592,7 +597,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
 
   <div class="bdr-fig wide" id="fig-context">
     <div class="fig-k" id="figure-12">Figure 12 · interactive</div>
-    <p class="fig-title">Arithmetic intensities at large context</p>
+    <p class="fig-title">Arithmetic intensities at long context</p>
     <div data-fig="context"></div>
   </div>
   <div class="table-wrap breakout"><table class="cls t6">
@@ -631,7 +636,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
 
 
   <h4 id="saturate">Optimal batch size</h4>
-  <p>Finally, in this last paragraph, specifically in <a class="xref" href="#prop7">Proposition 9</a>, we show that the minimal batch size at which the model becomes compute bound can have two extremely different behaviors for TD and AR at long context. In particular, at long context a TD pass is compute-bound at every batch while AR is memory-bound at every batch, so the gain tends to \(\calI^\star/(\omega\,\calI_\attn)\) (<a class="xref" href="#cor3">Corollary 3</a>), which is above 1 only when \(\omega\,\calI_\attn \lt \calI^\star\) (1.72 for DiffusionGemma on an H200).</p>
+  <p>Finally, in this last paragraph, specifically in <a class="xref" href="#prop7">Proposition 9</a>, we show that the minimal batch size at which the model becomes compute-bound can have two extremely different behaviours for TD and AR at long context. In particular, at long context a TD pass is compute-bound at every batch while AR is memory-bound at every batch, so the gain tends to \(\calI^\star/(\omega\,\calI_\attn)\) (<a class="xref" href="#cor3">Corollary 3</a>), which is above 1 only when \(\omega\,\calI_\attn \lt \calI^\star\) (1.72 for DiffusionGemma on an H200). <a class="xref" href="#figure-13">Figure 13</a> plots both batches against the context for DiffusionGemma on an H200 (BF16 datasheet rates, linear and attention layers only).</p>
   <div class="box prop" id="prop7">
     <div class="bdr-title">
 <span class="tag">Proposition 9</span>The batch needed to saturate compute</div>
