@@ -277,7 +277,7 @@ m
   rank: 380
 
 n_{\rmI,\ell}
-  what: heads of the indexer of sparse layer \(\ell\), \(n_\rmI\) when the layer is clear (8 in the sparse DiffusionGemma variant; 64 in DeepSeek-V3.2)
+  what: heads of the indexer of sparse layer \(\ell\), \(n_\rmI\) when the layer is clear (64 in the sparse DiffusionGemma variant, as in DeepSeek-V3.2)
   in: Definition 1
   match: (?<![A-Za-z\\])n_\{\\mathrm\{I\}
   rank: 517
@@ -313,7 +313,7 @@ q^\rmI_{i,a},\ k^\rmI_j
 F,\ Q
   what: FLOPs and bytes of one pass; per sequence when written \(F^X, Q^X\), of the whole batch in (A1), in the proof of Proposition 1 and in Exercises 7–8
   in: Definition 2
-  match: (?<!\\Delta )(?<!\\Delta \\class\{mj-ar\}\{)(?<!\\Delta \\class\{mj-td\}\{)[FQ]\^(\{(\\mathrm\{(AR|TD|SD)\}|X)\}|X)(?!_\{\\mathrm\{(lin|attn|chip)\}\})|(^|[^\\A-Za-z_^])(?<!\\Delta )(?<!\\mathbf\{)(?<!\\mathrm\{)(?<!\^\{)[FQ](?![A-Za-z_^])
+  match: (?<!\\Delta )(?<!\\Delta \\class\{mj-ar\}\{)(?<!\\Delta \\class\{mj-td\}\{)[FQ]\^(\{(\\mathrm\{(AR|TD|SD)\}|X)\}|X)(?!_\{\\mathrm\{(lin|attn|GPU)\}\})|(^|[^\\A-Za-z_^])(?<!\\Delta )(?<!\\mathbf\{)(?<!\\mathrm\{)(?<!\^\{)[FQ](?![A-Za-z_^])
   rank: 250
 
 F^X_\lin,\ Q^X_\attn
@@ -322,10 +322,10 @@ F^X_\lin,\ Q^X_\attn
   match: [FQ]\^(\{(\\mathrm\{(AR|TD)\}|X)\}|X)_\{\\mathrm\{(lin|attn)\}\}
   rank: 256
 
-F^X_\chip,\ Q^X_\chip
+F^X_\GPU,\ Q^X_\GPU
   what: FLOPs and bytes of one pass on one GPU under tensor parallelism (Exercise 15; linear FLOPs only in Question 3)
   in: Part 9
-  match: [FQ](\^(\{X\}|X|\{\\mathrm\{(AR|TD)\}\}))?_\{\\mathrm\{chip\}\}
+  match: [FQ](\^(\{X\}|X|\{\\mathrm\{(AR|TD)\}\}))?_\{\\mathrm\{GPU\}\}
   rank: 259
   scope: T
 
@@ -953,7 +953,7 @@ b_\SD,\ n_\SD,\ r_\SD
   rank: 491
 
 \omega_\SD
-  what: forward passes per committed token in SD, \((1+r)\,b_\SD/n_\SD\)
+  what: waste factor of SD, \((1+r_\SD)\,b_\SD/n_\SD\): forward passes per round scaled so that \(b_\SD/\omega_\SD = n_\SD/(1+r_\SD)\) is the tokens committed per forward pass, as \(b/\omega\) is for TD
   in: Part 9
   match: \\omega_\{\\mathrm\{SD\}\}
   rank: 21
@@ -1042,10 +1042,10 @@ Q_\comm,\ q_\comm,\ q_\EP
   match: [Qq]_\{\\mathrm\{(comm|EP)\}\}
   rank: 265
 
-t_\comm
-  what: communication time a pass adds under TP; \(t_{\mathrm{ideal}}\) is the step time without communication and \(t_{\mathrm{total}} = t_{\mathrm{ideal}} + t_\comm\)
+\tau_\comm
+  what: communication time a pass adds under TP; \(\tau_{\mathrm{ideal}}\) is the step time without communication and \(\tau_{\mathrm{total}} = \tau_{\mathrm{ideal}} + \tau_\comm\)
   in: Part 9
-  match: (^|[^\\A-Za-z_])t(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{(comm|ideal|total)\}\}
+  match: \\tau(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{(comm|ideal|total)\}\}|\\tau_\{\\mathrm\{(comm|ideal|total)\}\}\^
   rank: 247
 
 \calI_\TP
@@ -1054,22 +1054,22 @@ t_\comm
   match: \\mathcal\{I\}_\{\\mathrm\{TP\}\}
   rank: 95
 
-\calI^X_\chip
+\calI^X_\GPU
   what: arithmetic intensity of each GPU for decoder \(X\) under data or tensor parallelism
   in: Part 9
-  match: \\mathcal\{I\}(\^(\{X\}|X)_\{\\mathrm\{chip\}\}|_\{\\mathrm\{chip\}\}\^(\{X\}|X))
+  match: \\mathcal\{I\}(\^(\{X\}|X)_\{\\mathrm\{GPU\}\}|_\{\\mathrm\{GPU\}\}\^(\{X\}|X))
   rank: 89
 
-\calI_{\attn,\chip}
+\calI_{\attn,\GPU}
   what: attention intensity per GPU under tensor parallelism
   in: Part 9
-  match: \\mathcal\{I\}(\^\{\\mathrm\{(AR|TD|MLA)\}\})?_\{\\mathrm\{attn\},\s*\\mathrm\{chip\}\}
+  match: \\mathcal\{I\}(\^\{\\mathrm\{(AR|TD|MLA)\}\})?_\{\\mathrm\{attn\},\s*\\mathrm\{GPU\}\}
   rank: 91
 
-t^X(B)
-  what: time of one AR step or TD commit pass over \(B\) sequences, under the roofline
+\tau^X(B)
+  what: time of one AR step or TD commit pass over \(B\) sequences, under the roofline (the measured time is \(t^X\))
   in: Part 9
-  match: (^|[^\\A-Za-z_])t\^(?!\{\\mathrm\{(AR|TD)\}\}_\{\\mathrm\{(comm|ideal|total)\}\})
+  match: \\tau\^(?!\{F\}|F_)(?!\{\\mathrm\{(AR|TD)\}\}_\{\\mathrm\{(comm|ideal|total)\}\})
   rank: 245
   scope: T
 

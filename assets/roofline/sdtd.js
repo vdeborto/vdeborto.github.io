@@ -41,21 +41,21 @@
     const Wd = 640, H = 404, ml = 50, mr = 34, top = 58, ph = 270, pw = Wd - ml - mr, yb = top + ph;
     const X = (B) => ml + pw * B / Bmax, Y = (g) => yb - ph * g / ymax;
     const s = [];
-    const text = (x, y, t, col, anc = 'start', w = 400, fs = 11.5) =>
+    const text = (x, y, t, col, anc = 'start', w = 400, fs = 12) =>
       `<text x="${f(x)}" y="${f(y)}" text-anchor="${anc}" style="fill:${col};font-size:${fs}px;font-weight:${w}">${t}</text>`;
     // the two curves, named above the plot
-    const names = [[C.td, `TD: canvas b = ${p.b}, S = ${p.S} steps, ω = ${M.om}`],
+    const names = [[C.td, `TD: canvas b = ${p.b}, S = ${p.S} passes, ω = ${M.om}`],
       [C.sd, `SD: ${sub('b', 'SD')} = ${p.bsd}, ${sub('n', 'SD')} = ${nfmt(p.nsd)}, r = ${m.r}, ${sub('ω', 'SD')} = (1 + r)${sub('b', 'SD')}/${sub('n', 'SD')} = ${M.omSd.toFixed(2)}`]];
     names.forEach(([col, t], i) => {
       const y = 16 + 20 * i;
       s.push(`<line x1="${ml}" y1="${y - 4}" x2="${ml + 26}" y2="${y - 4}" stroke="${col}" stroke-width="2.4"/>` + text(ml + 34, y, t, col, 'start', 600));
     });
     for (let g = 0; g <= ymax; g += step) {
-      s.push(`<line x1="${ml}" y1="${f(Y(g))}" x2="${ml + pw}" y2="${f(Y(g))}" stroke="${C.rule}" stroke-width=".6"/>` + text(ml - 7, Y(g) + 4, g, C.mut, 'end', 400, 11));
+      s.push(`<line x1="${ml}" y1="${f(Y(g))}" x2="${ml + pw}" y2="${f(Y(g))}" stroke="${C.rule}" stroke-width=".6"/>` + text(ml - 7, Y(g) + 4, g, C.mut, 'end', 400, 12));
     }
     s.push(`<line x1="${ml}" y1="${f(Y(1))}" x2="${ml + pw}" y2="${f(Y(1))}" stroke="${C.mut}" stroke-width="1" stroke-dasharray="5 4"/>`);
     for (let B = 0; B <= Bmax; B += 100) {
-      s.push(`<line x1="${f(X(B))}" y1="${yb}" x2="${f(X(B))}" y2="${yb + 4}" stroke="${C.mut}"/>` + text(X(B), yb + 17, B, C.mut, 'middle', 400, 11));
+      s.push(`<line x1="${f(X(B))}" y1="${yb}" x2="${f(X(B))}" y2="${yb + 4}" stroke="${C.mut}"/>` + text(X(B), yb + 17, B, C.mut, 'middle', 400, 12));
     }
     s.push(text(ml + pw / 2, yb + 38, 'batch B (sequences)', C.ink2, 'middle', 400, 12));
     s.push(`<text transform="translate(15 ${top + ph / 2}) rotate(-90)" text-anchor="middle" style="fill:${C.ink2};font-size:12px">throughput gain over AR, Γ (dashed: parity)</text>`);
@@ -109,7 +109,7 @@
     };
     const labels = [];
     function label(ax, ay, lines, col, dmax = 120) {
-      const fs = 11.5, lh = 14, w = Math.max(...lines.map((l) => l.length)) * CW * fs, h = lines.length * lh;
+      const fs = 12, lh = 15, w = Math.max(...lines.map((l) => l.length)) * CW * fs, h = lines.length * lh;
       for (const d of [7, 16, 28, 44, 64, 90, 120].filter((d) => d <= dmax)) {
         const cands = [[ax + d, ay - h / 2], [ax + d * 0.6, ay - d - h], [ax + d * 0.6, ay + d], [ax - w / 2, ay - d - h],
           [ax - w / 2, ay + d], [ax - d - w, ay - h / 2], [ax - d * 0.6 - w, ay - d - h], [ax - d * 0.6 - w, ay + d]];

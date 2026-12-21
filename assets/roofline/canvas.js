@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
   const NX = 44, NY = 40, CX0 = 9, CX1 = 20, BY1 = 10;  // the grid of Figure 37: C from 2^9 to 2^20, B from 1 to 2^10
-  const W = 640, H = 470, MG = { l: 54, r: 150, t: 34, b: 46 };
+  const W = 676, H = 470, MG = { l: 54, r: 186, t: 34, b: 46 };
   const PW = W - MG.l - MG.r, PH = H - MG.t - MG.b, DX = PW / NX, DY = PH / NY;
   const C = { ink: 'var(--ink)', mut: 'var(--bdr-muted)', rule: 'var(--rule)', td: 'var(--bdr-td)', pos: 'var(--bdr-div-pos)', neg: 'var(--bdr-div-neg)', mid: 'var(--bdr-div-mid)', bg: 'var(--bdr-bg)' };
   const X = (lc) => MG.l + ((lc - CX0) / (CX1 - CX0)) * PW;   // lc = log2 C

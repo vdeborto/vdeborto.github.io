@@ -347,7 +347,7 @@ def fig_engine_power(d, C=1024):
     """Figure 21: board power and SM clock of the engine at the end of each timed window, on the axes of
     Figure 20 (one point per repeat). The marker's size gives the
     batch: its radius grows with log2 of the batch, and a key at the top maps sizes to batches."""
-    W, H, ml, mr, mt, mb = 660, 430, 62, 40, 94, 50
+    W, H, ml, mr, mt, mb = 672, 430, 62, 40, 94, 50
     x_lo, x_hi, y_lo, y_hi = POWER_AXES
     X = lambda w: ml + (w - x_lo) / (x_hi - x_lo) * (W - ml - mr)
     Y = lambda f: mt + (1 - (f - y_lo) / (y_hi - y_lo)) * (H - mt - mb)
@@ -373,7 +373,7 @@ def fig_engine_power(d, C=1024):
     for i, (kind, col, lab) in enumerate(legend):
         x, y = ml + i * 230, 16
         s.append(mark(kind, x + 6, y, col, 5, lab, 0.6) + f'<text x="{x + 18}" y="{y + 4}" font-size="12" fill="{INK}">{lab}</text>')
-    s.append(f'<text x="{ml + 460}" y="20" font-size="12" fill="{MUT}">context {C:,} tokens</text>')
+    s.append(f'<text x="{W - 12}" y="20" text-anchor="end" font-size="12" fill="{MUT}">context {C:,} tokens</text>')
     lab = "marker size: batch"
     s.append(f'<text x="{ml}" y="58" font-size="12" fill="{MUT}">{lab}</text>')
     x = ml + tw(lab, 12) + 16
@@ -388,72 +388,72 @@ def fig_run_protocol():
     """Figure 22: schematic of the SM clock during one case of the burst/sustained sweep (not to scale): setup,
     a burst of five timed windows W1-W5 (each after an idle gap, with an untimed pre-roll if the pilot finds a
     clock ramp-up), the sustained run (lead-in, then S1-S5 inside the tail t_tail), and the release of the inputs."""
-    W, H = 660, 272
-    xl, xr, yb = 78, 650, 196
-    yB, yS, yI = 62, 128, 180
+    W, H = 684, 280
+    xl, xr, yb = 92, 674, 200
+    yB, yS, yI = 66, 132, 184
     mix = lambda c, p: f"color-mix(in srgb, {c} {p}%, {BG})"
     s = []
     # phase headers
-    for x0, x1, lab, col in ((xl, 148, "setup", MUT), (152, 392, "burst", GEMM_C),
-                             (396, 588, "sustained", GREEN), (592, xr, "free", MUT)):
-        s.append(f'<rect x="{x0}" y="6" width="{x1 - x0}" height="22" rx="4" style="fill:{mix(col, 14)}" stroke="{col}" stroke-opacity="0.5"/>'
-                 f'<text x="{(x0 + x1) / 2}" y="21" text-anchor="middle" font-size="11.5" font-weight="600" fill="{col}">{lab}</text>')
-    for x in (150, 394, 590):
-        s.append(f'<line x1="{x}" y1="32" x2="{x}" y2="{yb}" stroke="{RULE}" stroke-dasharray="3 3"/>')
+    for x0, x1, lab, col in ((xl, 162, "setup", MUT), (166, 406, "burst", GEMM_C),
+                             (410, 602, "sustained", GREEN), (606, xr, "free", MUT)):
+        s.append(f'<rect x="{x0}" y="6" width="{x1 - x0}" height="24" rx="4" style="fill:{mix(col, 14)}" stroke="{col}" stroke-opacity="0.5"/>'
+                 f'<text x="{(x0 + x1) / 2}" y="22" text-anchor="middle" font-size="12" font-weight="600" fill="{col}">{lab}</text>')
+    for x in (164, 408, 604):
+        s.append(f'<line x1="{x}" y1="34" x2="{x}" y2="{yb}" stroke="{RULE}" stroke-dasharray="3 3"/>')
     # levels and axes
     for y, a, b, note in ((yB, "f", "boost", "1,980 MHz"), (yS, "f", "sust", "700 W cap"), (yI, "f", "idle", "")):
         s.append(f'<line x1="{xl}" y1="{y}" x2="{xr}" y2="{y}" stroke="{RULE}" stroke-dasharray="3 4"/>'
                  f'<text x="{xl - 6}" y="{y + 3}" text-anchor="end" font-size="13" fill="{INK}">{sub(a, b)}</text>')
         if note:  # below the label and its subscript, clear of both
-            s.append(f'<text x="{xl - 6}" y="{y + 25}" text-anchor="end" font-size="10.5" fill="{MUT}">{note}</text>')
-    s.append(f'<line x1="{xl}" y1="{yb}" x2="{xr}" y2="{yb}" stroke="{MUT}"/><line x1="{xl}" y1="36" x2="{xl}" y2="{yb}" stroke="{MUT}"/>')
+            s.append(f'<text x="{xl - 6}" y="{y + 25}" text-anchor="end" font-size="12" fill="{MUT}">{note}</text>')
+    s.append(f'<line x1="{xl}" y1="{yb}" x2="{xr}" y2="{yb}" stroke="{MUT}"/><line x1="{xl}" y1="38" x2="{xl}" y2="{yb}" stroke="{MUT}"/>')
     # setup: warm-up calls, then the clock falls to idle during g_sustained
-    s.append(f'<path d="M{xl},{yI} L86,{yI} L90,{yB + 18} L104,{yB + 18} L107,{yB + 48} L110,{yB} L124,{yB} L127,{yB + 40} '
-             f'L130,{yB} L142,{yB} C152,{yB} 160,{yI} 172,{yI} L200,{yI}" fill="none" stroke="{MUT}" stroke-width="2.2" stroke-linejoin="round"/>')
+    s.append(f'<path d="M{xl},{yI} L100,{yI} L104,{yB + 18} L118,{yB + 18} L121,{yB + 48} L124,{yB} L138,{yB} L141,{yB + 40} '
+             f'L144,{yB} L156,{yB} C166,{yB} 174,{yI} 186,{yI} L214,{yI}" fill="none" stroke="{MUT}" stroke-width="2.2" stroke-linejoin="round"/>')
     # burst: pre-roll (untimed), window at boost, then the idle governor (dashed) until the next pre-roll
-    x, y_prev = 200, yI
+    x, y_prev = 214, yI
     for k in range(5):
-        s.append(f'<rect x="{x}" y="36" width="6" height="{yb - 36}" style="fill:{mix(AMBER, 40)}"/>'
-                 f'<rect x="{x + 6}" y="36" width="14" height="{yb - 36}" style="fill:{mix(GEMM_C, 22)}"/>')
+        s.append(f'<rect x="{x}" y="38" width="6" height="{yb - 38}" style="fill:{mix(AMBER, 40)}"/>'
+                 f'<rect x="{x + 6}" y="38" width="14" height="{yb - 38}" style="fill:{mix(GEMM_C, 22)}"/>')
         s.append(f'<path d="M{x},{y_prev} L{x + 6},{yB}" fill="none" stroke="{AMBER}" stroke-width="2.2"/>'
                  f'<path d="M{x + 6},{yB} L{x + 20},{yB}" fill="none" stroke="{GEMM_C}" stroke-width="2.6"/>')
-        s.append(f'<text x="{x + 13}" y="{yB - 8}" text-anchor="middle" font-size="11" fill="{GEMM_C}">{sub("W", k + 1)}</text>')
+        s.append(f'<text x="{x + 13}" y="{yB - 8}" text-anchor="middle" font-size="12" fill="{GEMM_C}">{sub("W", k + 1)}</text>')
         if k < 4:
             y_prev = yS + 22
             s.append(f'<path d="M{x + 20},{yB} C{x + 30},{yB} {x + 34},{y_prev} {x + 44},{y_prev}" fill="none" stroke="{GEMM_C}" stroke-width="1.6" stroke-dasharray="3 3"/>')
         x += 44
     x_s = x - 24  # end of W5: the sustained run starts at once
     # sustained: lead-in at boost, throttling to the capped clock, S1-S5 inside the tail
-    s.append(f'<rect x="520" y="36" width="70" height="{yb - 36}" style="fill:{mix(GREEN, 16)}"/>')
-    s.append(f'<path d="M{x_s},{yB} L410,{yB} C440,{yB} 445,{yS} 475,{yS} L590,{yS}" fill="none" stroke="{GREEN}" stroke-width="2.4"/>')
-    s.append(f'<text x="452" y="{yB + 22}" font-size="11" fill="{MUT}">throttling</text>')
+    s.append(f'<rect x="534" y="38" width="70" height="{yb - 38}" style="fill:{mix(GREEN, 16)}"/>')
+    s.append(f'<path d="M{x_s},{yB} L424,{yB} C454,{yB} 459,{yS} 489,{yS} L604,{yS}" fill="none" stroke="{GREEN}" stroke-width="2.4"/>')
+    s.append(f'<text x="466" y="{yB + 22}" font-size="12" fill="{MUT}">throttling</text>')
     for k in range(5):
-        s.append(f'<rect x="{565 + 5 * k}" y="{yS}" width="5" height="{yb - yS}" style="fill:{mix(GREEN, 55)}" stroke="{BG}" stroke-width="0.6"/>')
-    s.append(f'<text x="555" y="{yS - 22}" text-anchor="middle" font-size="11" fill="{GREEN}">{sub("t", "tail")} = 200 ms</text>'
-             f'<text x="577" y="{yS - 6}" text-anchor="middle" font-size="10.5" fill="{GREEN}">{sub("S", "1")}–{sub("S", "5")}</text>')
-    s.append(f'<circle cx="590" cy="{yb}" r="3.5" fill="{GREEN}"/><text x="621" y="{yb + 16}" text-anchor="middle" font-size="11" fill="{GREEN}">end of run</text>')
+        s.append(f'<rect x="{579 + 5 * k}" y="{yS}" width="5" height="{yb - yS}" style="fill:{mix(GREEN, 55)}" stroke="{BG}" stroke-width="0.6"/>')
+    s.append(f'<text x="568" y="{yS - 23}" text-anchor="middle" font-size="12" fill="{GREEN}">{sub("t", "tail")} = 200 ms</text>'
+             f'<text x="591" y="{yS - 6}" text-anchor="middle" font-size="12" fill="{GREEN}">{sub("S", "1")}–{sub("S", "5")}</text>')
+    s.append(f'<circle cx="604" cy="{yb}" r="3.5" fill="{GREEN}"/><text x="639" y="{yb + 16}" text-anchor="middle" font-size="12" fill="{GREEN}">end of run</text>')
     # free: the clock falls back to idle; the next case's setup starts at once
-    s.append(f'<path d="M590,{yS} C605,{yS} 610,{yI} 625,{yI} L{xr},{yI}" fill="none" stroke="{MUT}" stroke-width="2.2"/>')
+    s.append(f'<path d="M604,{yS} C619,{yS} 624,{yI} 639,{yI} L{xr},{yI}" fill="none" stroke="{MUT}" stroke-width="2.2"/>')
     # the quantities the text defines: t_sustained, t_burst, t_rep, t_lead (and t_tail, above)
     def span(x0, x1, y, col):
         s.append(f'<line x1="{x0 + 2}" y1="{y}" x2="{x1 - 2}" y2="{y}" stroke="{col}" stroke-width="1.4"/>'
                  f'<path d="M{x0},{y} l5,-3.5 v7 z M{x1},{y} l-5,-3.5 v7 z" fill="{col}"/>')
-    y1, y2 = 214, 232
-    span(150, 200, y1, GEMM_C)
-    s.append(f'<text x="175" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("t", "sustained")}</text>')
-    span(220, 244, y1, GEMM_C)
-    s.append(f'<text x="232" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("t", "burst")}</text>')
-    span(294, 308, y1, GEMM_C)
-    s.append(f'<text x="301" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("t", "rep")}</text>')
-    span(x_s, 565, y1, GREEN)
-    s.append(f'<text x="{(x_s + 565) / 2}" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">lead-in ≥ {sub("t", "lead")}</text>')
+    y1, y2 = 218, 237
+    span(164, 214, y1, GEMM_C)
+    s.append(f'<text x="189" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("t", "sustained")}</text>')
+    span(234, 258, y1, GEMM_C)
+    s.append(f'<text x="246" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("t", "burst")}</text>')
+    span(308, 322, y1, GEMM_C)
+    s.append(f'<text x="315" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("t", "rep")}</text>')
+    span(x_s, 579, y1, GREEN)
+    s.append(f'<text x="{(x_s + 579) / 2}" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">lead-in ≥ {sub("t", "lead")}</text>')
     # key
-    yk = 262
+    yk = 268
     s.append(f'<rect x="{xl}" y="{yk - 10}" width="10" height="12" style="fill:{mix(AMBER, 40)}"/>'
-             f'<text x="{xl + 16}" y="{yk}" font-size="11" fill="{MUT}">untimed pre-roll, if needed</text>')
-    xk = xl + 16 + tw("untimed pre-roll, if needed", 11) + 24
+             f'<text x="{xl + 16}" y="{yk}" font-size="12" fill="{MUT}">untimed pre-roll, if needed</text>')
+    xk = xl + 16 + tw("untimed pre-roll, if needed", 12) + 24
     s.append(f'<line x1="{xk}" y1="{yk - 4}" x2="{xk + 20}" y2="{yk - 4}" stroke="{GEMM_C}" stroke-width="1.6" stroke-dasharray="3 3"/>'
-             f'<text x="{xk + 26}" y="{yk}" font-size="11" fill="{MUT}">idle: clock set</text>')
+             f'<text x="{xk + 26}" y="{yk}" font-size="12" fill="{MUT}">idle: clock set</text>')
     return svg(W, H, "Schematic of the SM clock during one case: setup, a burst of five timed windows each after an idle gap, a sustained run of a lead-in then five windows inside the 200 ms tail, and the release of the inputs", "".join(s))
 
 
@@ -743,7 +743,7 @@ def fig_run():
     xb = 431  # the boundary between the two windows
     s.append(f'<line x1="{xb}" y1="20" x2="{xb}" y2="240" stroke="{INK}" stroke-dasharray="4 3"/>')
     for name, col, y, segs, ctx in rows:
-        s.append(f'<text x="6" y="{y - 6}" font-size="12" font-weight="600" fill="{col}">{name}, graph run, three repeats</text>')
+        s.append(f'<text x="6" y="{y - 6}" font-size="12" font-weight="600" fill="{col}">{name}, graph run</text>')
         for (x, w), (t, lines) in zip(cols, segs):
             s.append(box(x, y, w, 62, t, lines, col))
         for (x, w), c in zip(cols, ctx):
@@ -762,16 +762,16 @@ def fig_labels():
     """Labelling (Part 3): a graph-mode kernel takes the module of the eager kernel with the same key
     (name, grid g, block b, occurrence #); compiler-fused kernels have no eager kernel and go to the
     other kernels by name; the vocabulary head runs outside the graph and keeps its own range."""
-    W, H = 640, 266
+    W, H = 688, 274
     s = [arrow_defs(12)]
-    X0, CW, GAP = 60, 87, 6
+    X0, CW, GAP = 66, 94, 7
     cx = [X0 + i * (CW + GAP) for i in range(5)]
     hx, hw = cx[4] + CW + 20, W - 6 - (cx[4] + CW + 20)
     def rect(x, y, w, h, dash=False, col=MUT):
         return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="4" fill="var(--bdr-surface)" stroke="{col}"'
                 + (' stroke-dasharray="4 3"' if dash else "") + "/>")
     def ctext(x, y, t, fs=12, col=INK, bold=False, w=CW):
-        fits(t, fs, w - 10, "labels")
+        fits(t, fs, w - 8, "labels")
         return (f'<text x="{x}" y="{y}" text-anchor="middle" font-size="{fs}"'
                 + (' font-weight="600"' if bold else "") + f' fill="{col}">{t}</text>')
     def key(g, b, n):
@@ -779,50 +779,50 @@ def fig_labels():
     def ltext(y, t, col=INK, bold=False, fs=12):
         return f'<text x="6" y="{y}" font-size="{fs}"' + (' font-weight="600"' if bold else "") + f' fill="{col}">{t}</text>'
     # where the kernels run
-    s.append(f'<text x="{X0}" y="14" font-size="11" fill="{MUT}">inside the CUDA graph</text>')
-    s.append(f'<text x="{hx}" y="14" font-size="11" fill="{MUT}">outside it</text>')
+    s.append(f'<text x="{X0}" y="15" font-size="12" fill="{MUT}">inside the CUDA graph</text>')
+    s.append(f'<text x="{hx}" y="15" font-size="12" fill="{MUT}">outside it</text>')
     xd = (cx[4] + CW + hx) / 2
     s.append(f'<line x1="{xd}" y1="4" x2="{xd}" y2="{H - 4}" stroke="{MUT}" stroke-dasharray="3 3"/>')
     # eager run: module ranges, then kernels with their keys
-    s.append(ltext(39, "ranges", MUT, fs=11))
-    s.append(rect(cx[0], 26, 2 * CW + GAP, 20) + ctext(cx[0] + CW + GAP / 2, 40, "qkv_proj", w=2 * CW))
-    s.append(ctext(cx[2] + CW / 2, 40, "no module", 11, MUT))
-    s.append(rect(cx[3], 26, 2 * CW + GAP, 20) + ctext(cx[3] + CW + GAP / 2, 40, "moe", w=2 * CW))
-    s.append(ltext(67, "eager", bold=True) + ltext(81, "labels", MUT, fs=11))
+    s.append(ltext(41, "ranges", MUT))
+    s.append(rect(cx[0], 26, 2 * CW + GAP, 22) + ctext(cx[0] + CW + GAP / 2, 41, "qkv_proj", w=2 * CW))
+    s.append(ctext(cx[2] + CW / 2, 41, "no module", 12, MUT))
+    s.append(rect(cx[3], 26, 2 * CW + GAP, 22) + ctext(cx[3] + CW + GAP / 2, 41, "moe", w=2 * CW))
+    s.append(ltext(69, "eager", bold=True) + ltext(84, "labels", MUT))
     eager = [(0, "fp8_quant", key("1", "1", 1)), (1, "gemm_fp8", key("2", "2", 1)),
              (3, "fp8_quant", key("1", "1", 2)), (4, "moe_gemm", key("3", "3", 1))]
     for i, name, k in eager:
-        s.append(rect(cx[i], 52, CW, 40) + ctext(cx[i] + CW / 2, 68, name) + ctext(cx[i] + CW / 2, 84, k, 11, INK2))
+        s.append(rect(cx[i], 54, CW, 42) + ctext(cx[i] + CW / 2, 70, name) + ctext(cx[i] + CW / 2, 87, k, 12, INK2))
     nw = (CW - 4) / 2
     for j, name in enumerate(("norm", "add")):
         x = cx[2] + j * (nw + 4)
-        s.append(rect(x, 52, nw, 40) + ctext(x + nw / 2, 76, name, w=nw))
+        s.append(rect(x, 54, nw, 42) + ctext(x + nw / 2, 79, name, w=nw))
     # matches: same key in both runs
     for i, _, _ in eager:
         c = cx[i] + CW / 2
-        s.append(f'<line x1="{c}" y1="93" x2="{c}" y2="136" stroke="{INK}" marker-end="url(#pa12)"/>')
-    s.append(f'<text x="{cx[0] + CW / 2 + 6}" y="119" font-size="11" fill="{MUT}">same key</text>')
+        s.append(f'<line x1="{c}" y1="97" x2="{c}" y2="140" stroke="{INK}" marker-end="url(#pa12)"/>')
+    s.append(f'<text x="{cx[0] + CW / 2 + 6}" y="123" font-size="12" fill="{MUT}">same key</text>')
     # graph run: kernels with key and duration
-    s.append(ltext(160, "graph", bold=True) + ltext(174, "timings", MUT, fs=11))
+    s.append(ltext(164, "graph", bold=True) + ltext(179, "timings", MUT))
     graph = [(0, "fp8_quant", key("1", "1", 1), sub("d", "1")), (1, "gemm_fp8", key("2", "2", 1), sub("d", "2")),
              (3, "fp8_quant", key("1", "1", 2), sub("d", "4")), (4, "moe_gemm", key("3", "3", 1), sub("d", "5"))]
     for i, name, k, d in graph:
-        s.append(rect(cx[i], 138, CW, 56) + ctext(cx[i] + CW / 2, 155, name) + ctext(cx[i] + CW / 2, 170, k, 11, INK2)
-                 + ctext(cx[i] + CW / 2, 186, d))
-    s.append(rect(cx[2], 138, CW, 56, dash=True) + ctext(cx[2] + CW / 2, 155, "triton_*") + ctext(cx[2] + CW / 2, 170, "no eager", 11, MUT)
-             + ctext(cx[2] + CW / 2, 186, sub("d", "3")))
-    s.append(rect(hx, 138, hw, 56) + ctext(hx + hw / 2, 155, "gemm_vocab", w=hw) + ctext(hx + hw / 2, 186, sub("d", "6"), w=hw))
+        s.append(rect(cx[i], 142, CW, 58) + ctext(cx[i] + CW / 2, 159, name) + ctext(cx[i] + CW / 2, 175, k, 12, INK2)
+                 + ctext(cx[i] + CW / 2, 192, d))
+    s.append(rect(cx[2], 142, CW, 58, dash=True) + ctext(cx[2] + CW / 2, 159, "triton_*") + ctext(cx[2] + CW / 2, 175, "no eager", 12, MUT)
+             + ctext(cx[2] + CW / 2, 192, sub("d", "3")))
+    s.append(rect(hx, 142, hw, 58) + ctext(hx + hw / 2, 159, "gemm_vocab", w=hw) + ctext(hx + hw / 2, 192, sub("d", "6"), w=hw))
     # graph run: ranges
-    s.append(ltext(215, "ranges", MUT, fs=11))
-    s.append(rect(cx[0], 202, 5 * CW + 4 * GAP, 20) + ctext(cx[0] + (5 * CW + 4 * GAP) / 2, 216, "rs:step: one range for the whole pass", 11, MUT, w=5 * CW))
-    s.append(rect(hx, 202, hw, 20) + ctext(hx + hw / 2, 216, "lm_head", w=hw))
+    s.append(ltext(221, "ranges", MUT))
+    s.append(rect(cx[0], 207, 5 * CW + 4 * GAP, 22) + ctext(cx[0] + (5 * CW + 4 * GAP) / 2, 222, "rs:step: one range for the whole pass", 12, MUT, w=5 * CW))
+    s.append(rect(hx, 207, hw, 22) + ctext(hx + hw / 2, 222, "lm_head", w=hw))
     # booked to
-    s.append(ltext(256, "booked", MUT, fs=11))
+    s.append(ltext(262, "booked", MUT))
     def bracket(x1, x2, t, w=None):
-        return (f'<path d="M{x1 + 2},230 V236 H{x2 - 2} V230" fill="none" stroke="{MUT}"/>'
-                + ctext((x1 + x2) / 2, 256, t, 12, INK, w=w or x2 - x1 + 16))
+        return (f'<path d="M{x1 + 2},236 V242 H{x2 - 2} V236" fill="none" stroke="{MUT}"/>'
+                + ctext((x1 + x2) / 2, 262, t, 12, INK, w=w or x2 - x1 + 16))
     s.append(bracket(cx[0], cx[1] + CW, f"{sub('d', '1')} + {sub('d', '2')} → dense"))
-    s.append(bracket(cx[2], cx[2] + CW, f"{sub('d', '3')} → other kernels", w=150))
+    s.append(bracket(cx[2], cx[2] + CW, f"{sub('d', '3')} → other kernels", w=160))
     s.append(bracket(cx[3], cx[4] + CW, f"{sub('d', '4')} + {sub('d', '5')} → experts"))
     s.append(bracket(hx, hx + hw, f"{sub('d', '6')} → head"))
     return svg(W, H, "Labelling the kernels of a graph-mode step: each kernel takes the module of the eager kernel with the same name, grid, block and occurrence number; the second fp8_quant goes to the experts because it is the second occurrence of its key; a compiler-fused triton kernel has no eager kernel and goes to the other kernels; the vocabulary head runs outside the graph under its own range", "".join(s))
@@ -837,23 +837,23 @@ def fig_launch_floor():
             "TD": (11.11, 15.63, 24.40, 43.04, 80.89, 156.84, 322.32)}
     floor_ms = {"AR": lambda B: 840 * 3e-3, "TD": lambda B: (828 + 62.5 * B) * 3e-3}
     col = {"AR": AR, "TD": TD}
-    W, H = 640, 330
-    ml, mr, top, ph = 52, 12, 64, 200
+    W, H = 680, 332
+    ml, mr, top, ph = 56, 12, 64, 200
     gw = (W - ml - mr) / len(Bs)
-    bw, gap = 26, 6
+    bw, gap = 30, 7
     yb = top + ph
     Y = lambda v: yb - ph * v / 100.0
     s = []
     # legend
     s.append(f'<rect x="{ml}" y="14" width="14" height="12" fill="{INK2}"/>'
              f'<text x="{ml + 20}" y="24" font-size="12" fill="{INK}">launch floor: launches per step \u00d7 3 \u00b5s</text>')
-    s.append(f'<rect x="{ml + 300}" y="14" width="14" height="12" fill="{INK2}" fill-opacity=".22" stroke="{INK2}" stroke-width=".8"/>'
-             f'<text x="{ml + 320}" y="24" font-size="12" fill="{INK}">rest of the step</text>')
-    s.append(f'<text x="{ml}" y="44" font-size="11.5" fill="{MUT}">above each bar: measured step time t (ms)</text>')
+    s.append(f'<rect x="{ml + 320}" y="14" width="14" height="12" fill="{INK2}" fill-opacity=".22" stroke="{INK2}" stroke-width=".8"/>'
+             f'<text x="{ml + 340}" y="24" font-size="12" fill="{INK}">rest of the step</text>')
+    s.append(f'<text x="{ml}" y="44" font-size="12" fill="{MUT}">above each bar: measured step time t (ms)</text>')
     # axis and grid
     for v in (0, 20, 40, 60, 80, 100):
         s.append(f'<line x1="{ml}" y1="{Y(v):.1f}" x2="{W - mr}" y2="{Y(v):.1f}" stroke="{RULE}" stroke-width="{1 if v == 0 else .6}"/>'
-                 f'<text x="{ml - 6}" y="{Y(v) + 4:.1f}" text-anchor="end" font-size="11" fill="{MUT}">{v}%</text>')
+                 f'<text x="{ml - 6}" y="{Y(v) + 4:.1f}" text-anchor="end" font-size="12" fill="{MUT}">{v}%</text>')
     s.append(f'<text transform="translate(14 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">share of the step time t</text>')
     for i, B in enumerate(Bs):
         cx = ml + gw * (i + .5)
@@ -866,13 +866,13 @@ def fig_launch_floor():
                      f'<title>{dec}, batch {B}: step {t:.2f} ms, launch floor {floor_ms[dec](B):.2f} ms ({f:.0f}%)</title></rect>')
             s.append(f'<rect x="{x:.1f}" y="{Y(f):.1f}" width="{bw}" height="{Y(0) - Y(f):.1f}" fill="{c}"/>')
             lab = f"{f:.0f}%"
-            if Y(0) - Y(f) >= 16:
-                s.append(f'<text x="{x + bw / 2:.1f}" y="{Y(f) + 13:.1f}" text-anchor="middle" font-size="10.5" font-weight="600" fill="{BG}">{fits(lab, 10.5, bw, "launch floor")}</text>')
+            if Y(0) - Y(f) >= 18:
+                s.append(f'<text x="{x + bw / 2:.1f}" y="{Y(f) + 14:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{BG}">{fits(lab, 12, bw, "launch floor")}</text>')
             else:
-                s.append(f'<text x="{x + bw / 2:.1f}" y="{Y(f) - 4:.1f}" text-anchor="middle" font-size="10.5" font-weight="600" fill="{c}">{lab}</text>')
+                s.append(f'<text x="{x + bw / 2:.1f}" y="{Y(f) - 4:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{c}">{lab}</text>')
             tl = f"{t:.1f}" if t < 100 else f"{t:.0f}"
-            s.append(f'<text x="{x + bw / 2:.1f}" y="{Y(100) - 5:.1f}" text-anchor="middle" font-size="10.5" fill="{MUT}">{fits(tl, 10.5, bw + gap, "launch floor")}</text>')
-            s.append(f'<text x="{x + bw / 2:.1f}" y="{yb + 14}" text-anchor="middle" font-size="10.5" font-weight="600" fill="{c}">{dec}</text>')
+            s.append(f'<text x="{x + bw / 2:.1f}" y="{Y(100) - 5:.1f}" text-anchor="middle" font-size="12" fill="{MUT}">{fits(tl, 12, bw + gap, "launch floor")}</text>')
+            s.append(f'<text x="{x + bw / 2:.1f}" y="{yb + 15}" text-anchor="middle" font-size="12" font-weight="600" fill="{c}">{dec}</text>')
         s.append(f'<text x="{cx:.1f}" y="{yb + 32}" text-anchor="middle" font-size="12" fill="{INK}">{B}</text>')
     s.append(f'<text x="{ml + (W - ml - mr) / 2:.1f}" y="{yb + 54}" text-anchor="middle" font-size="12" fill="{INK2}">batch B (context 1k)</text>')
     return svg(W, H, "Share of the timed step taken by the launch floor, for AR and TD, at batch 1 to 64 and context 1k", "".join(s))
@@ -897,7 +897,7 @@ def fig_ulaw():
         32: (59.2, 68.0, 75.4, 82.1, 88.3, 94.1, 99.1, 101.7),
         64: (69.2, 76.6, 83.2, 89.3, 95.0, 100.2, 104.9, 107.2),
     }
-    TD_U = {1: 70.8, 2: 83.0, 4: 91.9, 8: 99.5, 16: 104.5, 32: 111.5, 64: 116.5}
+    TD_U = {1: 75.4, 2: 86.5, 4: 92.7, 8: 98.6, 16: 104.5, 32: 112.8, 64: 118.0}  # 8, 5, 7, 4, 2, 2, 1 runs
     c0 = K_ * (1 - math.exp(-G_)) / (1 - math.exp(-G_ * E_))
     law = lambda N: sum(1 - (1 - c0 * math.exp(-G_ * j)) ** N for j in range(E_))
     uni = lambda N: E_ * (1 - (1 - K_ / E_) ** N)
@@ -922,12 +922,12 @@ def fig_ulaw():
     # grid and axes
     for u in (0, 32, 64, 96, 128):
         s.append(f'<line x1="{ml}" y1="{Y(u):.1f}" x2="{W - mr}" y2="{Y(u):.1f}" stroke="{RULE}" stroke-width="{1 if u == 0 else .6}"/>'
-                 f'<text x="{ml - 7}" y="{Y(u) + 4:.1f}" text-anchor="end" font-size="11" fill="{MUT}">{u}</text>')
+                 f'<text x="{ml - 7}" y="{Y(u) + 4:.1f}" text-anchor="end" font-size="12" fill="{MUT}">{u}</text>')
     for e in range(0, 14, 2):
         n = 2 ** e
         lab = f"{n // 1024}k" if n >= 1024 else str(n)
         s.append(f'<line x1="{X(n):.1f}" y1="{yb}" x2="{X(n):.1f}" y2="{yb + 4}" stroke="{MUT}"/>'
-                 f'<text x="{X(n):.1f}" y="{yb + 17}" text-anchor="middle" font-size="11" fill="{MUT}">{lab}</text>')
+                 f'<text x="{X(n):.1f}" y="{yb + 17}" text-anchor="middle" font-size="12" fill="{MUT}">{lab}</text>')
     s.append(f'<text x="{ml + pw / 2:.1f}" y="{yb + 40}" text-anchor="middle" font-size="12" fill="{INK2}">'
              f'effective tokens per pass, {sub("N", "eff")} = B b<tspan baseline-shift="super" font-size="0.75em">ξ</tspan> (log scale)</text>')
     s.append(f'<text transform="translate(16 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">distinct experts per layer, U (of 128)</text>')
@@ -956,74 +956,8 @@ def fig_ulaw():
         x, y = X(N), Y(u)
         s.append(f'<path d="M{x:.1f},{y - 6:.1f} L{x + 6:.1f},{y:.1f} L{x:.1f},{y + 6:.1f} L{x - 6:.1f},{y:.1f} Z" fill="{TD}" stroke="{BG}" stroke-width=".8">'
                  f'<title>TD, B = {B}, b = 256: measured {u:.1f}, law {p:.1f} ({100 * (p / u - 1):+.1f}%)</title></path>')
-        s.append(f'<text x="{x:.1f}" y="{y + 19:.1f}" text-anchor="middle" font-size="10.5" font-weight="600" fill="{TD}">{"B = 1" if B == 1 else B}</text>')
+        s.append(f'<text x="{x:.1f}" y="{y + 20:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{TD}">{"B = 1" if B == 1 else B}</text>')
     return svg(W, H, "Distinct experts per layer against the effective token count, for AR with b consecutive steps per sequence and TD canvases, with the fitted law and the uniform independent count", "".join(s))
-
-
-def fig_act_ratio():
-    """Exercise 9: throughput with activations over throughput without them, R = 1/(1 + min(Q_act/Q_w, I*/I_act)),
-    for the linear layers of DiffusionGemma on an H200 (FP8 weights, sustained 1,327 TFLOP/s and 4.27 TB/s),
-    independent routing (A3), b = 256. Activations of attention, the dense MLP and the routed experts only, in BF16,
-    per token and layer (window / global): the count of Exercise 9 (180,352 / 194,688 elements,
-    q_act = 10.96 MB); standard fusions, i.e. QK-norm, RoPE and the cache write in the QKV epilogue, GELU.mul in the
-    gate/up epilogues, the weighted sum in mm2 (85,376 / 101,760, 5.29 MB); and also fused MLPs, the intermediates on
-    chip (69,888 / 86,272, 4.36 MB). Parameter counts from roofscope's cost model: W_ne = 1.65695619e9,
-    W^e = 5,947,392, N_act = 3.08433027e9."""
-    L_, E_, K_, We, Wne, Nact = 30, 128, 8, 5947392, 1.65695619e9, 3.08433027e9
-    pi, beta, b = 1327e12, 4.27e12, 256
-    Is = pi / beta
-    W = lambda N: Wne + L_ * E_ * (1 - (1 - K_ / E_) ** N) * We
-    LEVELS = [  # (name, elements per token per layer: window, global; dash)
-        ("no fusion", 180352, 194688, ""),
-        ("standard fusions", 85376, 101760, "7 4"),
-        ("also fused MLPs", 69888, 86272, "1.5 3.5"),
-    ]
-    qs = [2 * (25 * w + 5 * g) for _, w, g, _ in LEVELS]
-    assert qs[0] == 10964480
-    R = lambda N, q: 1 / (1 + min(q * N / W(N), Is / (2 * Nact / q)))
-    Bstar = Is * (Wne + L_ * E_ * We) / (2 * Nact) / b
-    Wd, H = 640, 412
-    ml, mr, top, ph = 58, 152, 78, 260
-    pw, yb, y0 = Wd - ml - mr, top + ph, 0.5
-    X = lambda B: ml + pw * B / 64
-    Y = lambda r: yb - ph * (r - y0) / (1 - y0)
-    s = []
-    for r in (0.5, 0.6, 0.7, 0.8, 0.9, 1.0):
-        s.append(f'<line x1="{ml}" y1="{Y(r):.1f}" x2="{ml + pw}" y2="{Y(r):.1f}" stroke="{RULE}" stroke-width="{1 if r == 0.5 else .6}"/>'
-                 f'<text x="{ml - 7}" y="{Y(r) + 4:.1f}" text-anchor="end" font-size="11" fill="{MUT}">{r:.1f}</text>')
-    for B in (1, 8, 16, 24, 32, 40, 48, 56, 64):
-        s.append(f'<line x1="{X(B):.1f}" y1="{yb}" x2="{X(B):.1f}" y2="{yb + 4}" stroke="{MUT}"/>'
-                 f'<text x="{X(B):.1f}" y="{yb + 17}" text-anchor="middle" font-size="11" fill="{MUT}">{B}</text>')
-    s.append(f'<text x="{ml + pw / 2:.1f}" y="{yb + 38}" text-anchor="middle" font-size="12" fill="{INK2}">batch B (sequences)</text>')
-    s.append(f'<text transform="translate(16 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">R, throughput with / without activations</text>')
-    # key: one line style per activation count (two rows), then the colours
-    for k, ((name, _, _, dash), q) in enumerate(zip(LEVELS, qs)):
-        kx, ky = ml + (k % 2) * 310, 16 + 20 * (k // 2)
-        s.append(f'<line x1="{kx}" y1="{ky}" x2="{kx + 26}" y2="{ky}" stroke="{INK2}" stroke-width="2.2" stroke-dasharray="{dash}"/>'
-                 f'<text x="{kx + 32}" y="{ky + 4}" font-size="11.5" fill="{INK2}">{name}, {q / 1e6:.1f} MB/token</text>')
-    s.append(f'<text x="{ml + 310}" y="40" font-size="11.5" fill="{MUT}">colour: <tspan fill="{AR}" font-weight="600">AR</tspan>, '
-             f'<tspan fill="{TD}" font-weight="600">TD</tspan></text>')
-    # ridge batch, the same at every activation count (it depends on the weights only)
-    s.append(f'<line x1="{X(Bstar):.1f}" y1="{Y(1.0):.1f}" x2="{X(Bstar):.1f}" y2="{yb}" stroke="{TD}" stroke-width="1" stroke-dasharray="2 3"/>'
-             f'<text x="{X(Bstar) + 5:.1f}" y="{Y(0.53):.1f}" font-size="11" fill="{TD}">TD compute-bound from B ≈ {Bstar:.1f}</text>')
-    Bs = [1 + 63 * i / 252 for i in range(253)]
-    for (name, _, _, dash), q in zip(LEVELS, qs):
-        for dec, col, n in (("AR", AR, 1), ("TD", TD, b)):
-            pts = " ".join(f"{X(B):.1f},{Y(R(B * n, q)):.1f}" for B in Bs)
-            s.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="2.2" stroke-dasharray="{dash}"/>')
-            for B in (1, 2, 4, 8, 16, 32, 64):
-                r = R(B * n, q)
-                s.append(f'<circle cx="{X(B):.1f}" cy="{Y(r):.1f}" r="3" fill="{col}"><title>{dec}, {name}, B = {B}: R = {r:.3f}, '
-                         f'activation bytes {100 * q * B * n / W(B * n):.1f}% of weight bytes</title></circle>')
-    # right-hand labels: R at B = 64
-    xr = ml + pw + 8
-    ar = [R(64, q) for q in qs]
-    s.append(f'<text x="{xr}" y="{Y(1.0) - 20:.1f}" font-size="11" font-weight="600" fill="{AR}">AR at B = 64:'
-             f'<tspan x="{xr}" dy="15">{" → ".join(f"{v:.3f}" for v in ar)}</tspan></text>')
-    for (name, _, _, _), q, short in zip(LEVELS, qs, ("no fusion", "standard", "fused MLPs")):
-        v = R(64 * b, q)
-        s.append(f'<text x="{xr}" y="{Y(v) + 4:.1f}" font-size="11.5" font-weight="600" fill="{TD}">TD, {short}: {v:.2f}</text>')
-    return svg(Wd, H, "Throughput ratio with and without activation traffic for AR and TD against the batch, at three levels of kernel fusion", "".join(s))
 
 
 def fig_sum_one():
@@ -1148,10 +1082,10 @@ def fig_hydragen():
 def fig_parallelism():
     """Exercise 15: DP, TP and EP side by side on P GPUs, comparing weight sharding, batch/KV placement,
     and what crosses NVLink during a decode pass."""
-    W, H = 620, 382
-    xL, bw, bh = 16, 188, 74
-    xR = W - 16 - bw  # 416
-    xm = (xL + bw + xR) / 2  # 310
+    W, H = 668, 392
+    xL, bw, bh = 14, 212, 76
+    xR = W - 14 - bw  # 442
+    xm = (xL + bw + xR) / 2  # 334
     s = [
         f'<defs>'
         f'<marker id="pa-tp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
@@ -1159,25 +1093,25 @@ def fig_parallelism():
         f'<marker id="pa-ep" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
         f'<path d="M0,1 L9,5 L0,9 z" fill="{AMBER}"/></marker>'
         f'</defs>',
-        f'<text x="{xL + bw / 2:.1f}" y="14" text-anchor="middle" font-size="11.5" font-weight="600" fill="{MUT}">GPU 1</text>',
-        f'<text x="{xm:.1f}" y="14" text-anchor="middle" font-size="11.5" font-weight="600" fill="{MUT}">NVLink (between GPUs)</text>',
-        f'<text x="{xR + bw / 2:.1f}" y="14" text-anchor="middle" font-size="11.5" font-weight="600" fill="{MUT}">GPU P</text>',
-        f'<line x1="{xL}" y1="22" x2="{W - 16}" y2="22" stroke="{RULE}" stroke-width="1"/>',
+        f'<text x="{xL + bw / 2:.1f}" y="15" text-anchor="middle" font-size="12" font-weight="600" fill="{MUT}">GPU 1</text>',
+        f'<text x="{xm:.1f}" y="15" text-anchor="middle" font-size="12" font-weight="600" fill="{MUT}">NVLink (between GPUs)</text>',
+        f'<text x="{xR + bw / 2:.1f}" y="15" text-anchor="middle" font-size="12" font-weight="600" fill="{MUT}">GPU P</text>',
+        f'<line x1="{xL}" y1="23" x2="{W - 14}" y2="23" stroke="{RULE}" stroke-width="1"/>',
     ]
     rows = [
-        (32, "Data parallelism (DP)", "each GPU is an independent replica", "dp",
+        (34, "Data parallelism (DP)", "each GPU is an independent replica", "dp",
          f"all weights ({sub('W', 'tot')})", f"batch {sub('B', 'tot')}/P · local KV", None, "no link traffic", ""),
-        (148, "Tensor parallelism (TP)", "every layer sharded across P GPUs", "tp",
-         "1/P of every layer", f"all {sub('B', 'tot')} · KV repl. (P &gt; {sub('n', 'kv')})",
+        (152, "Tensor parallelism (TP)", "every layer sharded across P GPUs", "tp",
+         "1/P of every layer", f"all {sub('B', 'tot')}; KV repl. (P &gt; {sub('n', 'kv')})",
          ("pa-tp", TD), "2 all-reduces / layer", f"hidden states ({sub('q', 'comm')} / tok)"),
-        (264, "Expert parallelism (EP)", "attention local, experts sharded", "ep",
+        (270, "Expert parallelism (EP)", "attention local, experts sharded", "ep",
          f"{sub('W', 'ne')} + E/P experts", f"batch {sub('B', 'tot')}/P · local KV",
          ("pa-ep", AMBER), "all-to-all dispatch &amp; combine", f"routed tokens ({sub('q', 'EP')} / tok)"),
     ]
     for oy, title, note, kind, mid_txt, bot_txt, arr, top_m, bot_m in rows:
         s.append(f'<text x="{xL}" y="{oy + 13}" font-size="12.5" font-weight="600" fill="{INK}">{title}</text>')
-        s.append(f'<text x="{W - 16}" y="{oy + 13}" text-anchor="end" font-size="11.5" fill="{MUT}">{note}</text>')
-        by = oy + 24
+        s.append(f'<text x="{W - 14}" y="{oy + 13}" text-anchor="end" font-size="12" fill="{MUT}">{note}</text>')
+        by = oy + 25
         for idx, gx in enumerate((xL, xR)):
             s.append(f'<rect x="{gx}" y="{by}" width="{bw}" height="{bh}" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>')
             # Slim schematic weight-shard strip (no text over bar edges)
@@ -1190,33 +1124,33 @@ def fig_parallelism():
                 s.append(f'<rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="3" fill="none" stroke="{RULE}" stroke-dasharray="3 2"/>'
                          f'<rect x="{sx:.1f}" y="{wy}" width="{sw:.1f}" height="{wh}" rx="3" fill="{TD}" fill-opacity="0.82"/>')
             else:
-                ne_w = 24
+                ne_w = 26
                 rem_x, rem_w = wx + ne_w + 3, ww - ne_w - 3
                 ex_w = rem_w / 4.0
                 ex_x = rem_x if idx == 0 else rem_x + rem_w - ex_w
                 s.append(f'<rect x="{wx}" y="{wy}" width="{ne_w}" height="{wh}" rx="3" fill="{INK2}" fill-opacity="0.55"/>'
                          f'<rect x="{rem_x}" y="{wy}" width="{rem_w}" height="{wh}" rx="3" fill="none" stroke="{RULE}" stroke-dasharray="3 2"/>'
                          f'<rect x="{ex_x:.1f}" y="{wy}" width="{ex_w:.1f}" height="{wh}" rx="3" fill="{AMBER}" fill-opacity="0.85"/>')
-            s.append(f'<text x="{gx + bw / 2:.1f}" y="{by + 40}" text-anchor="middle" font-size="11.5" font-weight="500" fill="{INK}">{mid_txt}</text>')
-            s.append(f'<text x="{gx + bw / 2:.1f}" y="{by + 59}" text-anchor="middle" font-size="11" fill="{MUT}">{bot_txt}</text>')
+            s.append(f'<text x="{gx + bw / 2:.1f}" y="{by + 41}" text-anchor="middle" font-size="12" font-weight="500" fill="{INK}">{mid_txt}</text>')
+            s.append(f'<text x="{gx + bw / 2:.1f}" y="{by + 61}" text-anchor="middle" font-size="12" fill="{MUT}">{bot_txt}</text>')
         # Middle NVLink lane
         ay = by + bh / 2
         if arr is None:
-            s.append(f'<text x="{xm:.1f}" y="{ay + 4:.1f}" text-anchor="middle" font-size="11.5" fill="{MUT}">{top_m}</text>')
+            s.append(f'<text x="{xm:.1f}" y="{ay + 4:.1f}" text-anchor="middle" font-size="12" fill="{MUT}">{top_m}</text>')
         else:
             mid, col = arr
             s.append(f'<line x1="{xL + bw + 12}" y1="{ay:.1f}" x2="{xR - 12}" y2="{ay:.1f}" stroke="{col}" stroke-width="1.7" marker-start="url(#{mid})" marker-end="url(#{mid})"/>'
-                     f'<text x="{xm:.1f}" y="{ay - 10:.1f}" text-anchor="middle" font-size="11.5" font-weight="600" fill="{col}">{top_m}</text>'
-                     f'<text x="{xm:.1f}" y="{ay + 19:.1f}" text-anchor="middle" font-size="11" fill="{MUT}">{bot_m}</text>')
+                     f'<text x="{xm:.1f}" y="{ay - 10:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{col}">{top_m}</text>'
+                     f'<text x="{xm:.1f}" y="{ay + 20:.1f}" text-anchor="middle" font-size="12" fill="{MUT}">{bot_m}</text>')
     return svg(W, H, "Comparison of data parallelism, tensor parallelism and expert parallelism across P GPUs", "".join(s))
 
 
 def fig_allreduce():
     """Exercise 15, Question 3: TP ring all-reduce across 3 GPUs. Every GPU starts from the same token x_i,
     computes a column-sharded partial vector y_i^(p), and sums + broadcasts via reduce-scatter and all-gather."""
-    W, H = 620, 252
-    xs = (24, 224, 424)
-    bw = 172
+    W, H = 668, 260
+    xs = (18, 238, 458)
+    bw = 192
     it = lambda t: f'<tspan font-style="italic">{t}</tspan>'
     sb = lambda t: f'<tspan baseline-shift="sub" font-size="0.75em">{t}</tspan>'
     sp = lambda t: f'<tspan baseline-shift="super" font-size="0.75em">{t}</tspan>'
@@ -1230,34 +1164,34 @@ def fig_allreduce():
     ]
     for p, gx in enumerate(xs, 1):
         cx = gx + bw / 2
-        s.append(f'<text x="{cx:.1f}" y="16" text-anchor="middle" font-size="11.5" font-weight="600" fill="{MUT}">GPU {p}</text>')
-        s.append(f'<rect x="{gx}" y="24" width="{bw}" height="48" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
-                 f'<text x="{cx:.1f}" y="42" text-anchor="middle" font-size="11" fill="{MUT}">same {it("x")}{sb("i")} → shard {p}</text>'
-                 f'<text x="{cx:.1f}" y="62" text-anchor="middle" font-size="12" font-weight="600" fill="{TD}">partial {it("y")}{sb("i")}{sp(f"({p})")}</text>')
-        s.append(f'<line x1="{cx:.1f}" y1="72" x2="{cx:.1f}" y2="95" stroke="{TD}" stroke-width="1.6" marker-end="url(#pa-ar-tp)"/>')
-        s.append(f'<line x1="{cx:.1f}" y1="184" x2="{cx:.1f}" y2="207" stroke="{TD}" stroke-width="1.6" marker-end="url(#pa-ar-tp)"/>')
-        s.append(f'<rect x="{gx}" y="211" width="{bw}" height="32" rx="6" fill="var(--bdr-surface)" stroke="{TD}" stroke-width="1.2"/>'
-                 f'<text x="{cx:.1f}" y="231" text-anchor="middle" font-size="11.5" font-weight="600" fill="{INK}">full {it("y")}{sb("i")} (identical)</text>')
+        s.append(f'<text x="{cx:.1f}" y="16" text-anchor="middle" font-size="12" font-weight="600" fill="{MUT}">GPU {p}</text>')
+        s.append(f'<rect x="{gx}" y="24" width="{bw}" height="50" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
+                 f'<text x="{cx:.1f}" y="43" text-anchor="middle" font-size="12" fill="{MUT}">same {it("x")}{sb("i")} → shard {p}</text>'
+                 f'<text x="{cx:.1f}" y="64" text-anchor="middle" font-size="12" font-weight="600" fill="{TD}">partial {it("y")}{sb("i")}{sp(f"({p})")}</text>')
+        s.append(f'<line x1="{cx:.1f}" y1="74" x2="{cx:.1f}" y2="97" stroke="{TD}" stroke-width="1.6" marker-end="url(#pa-ar-tp)"/>')
+        s.append(f'<line x1="{cx:.1f}" y1="190" x2="{cx:.1f}" y2="213" stroke="{TD}" stroke-width="1.6" marker-end="url(#pa-ar-tp)"/>')
+        s.append(f'<rect x="{gx}" y="217" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{TD}" stroke-width="1.2"/>'
+                 f'<text x="{cx:.1f}" y="238" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">full {it("y")}{sb("i")} (identical)</text>')
     # All-reduce band with two roomy two-line phase pills
-    s.append(f'<rect x="24" y="99" width="572" height="85" rx="8" fill="{TD}" fill-opacity="0.06" stroke="{TD}" stroke-width="1.3" stroke-dasharray="5 3"/>')
+    s.append(f'<rect x="18" y="101" width="632" height="89" rx="8" fill="{TD}" fill-opacity="0.06" stroke="{TD}" stroke-width="1.3" stroke-dasharray="5 3"/>')
     sum_lbl = f'{it("y")}{sb("i")} = {it("y")}{sb("i")}{sp("(1)")} + {it("y")}{sb("i")}{sp("(2)")} + {it("y")}{sb("i")}{sp("(3)")}'
-    s.append(f'<text x="310" y="120" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">All-reduce across NVLink: {sum_lbl}</text>')
-    s.append(f'<rect x="40" y="132" width="246" height="40" rx="5" fill="var(--bdr-bg)" stroke="{RULE}" stroke-width="1"/>'
-             f'<text x="163" y="148" text-anchor="middle" font-size="11.5" font-weight="600" fill="{INK}">1. reduce-scatter</text>'
-             f'<text x="163" y="164" text-anchor="middle" font-size="10.5" fill="{MUT}">sum slices, send ({it("P")}−1)/{it("P")}</text>')
-    s.append(f'<line x1="291" y1="152" x2="327" y2="152" stroke="{MUT}" stroke-width="1.4" marker-end="url(#pa-ar-m)"/>')
-    s.append(f'<rect x="334" y="132" width="246" height="40" rx="5" fill="var(--bdr-bg)" stroke="{RULE}" stroke-width="1"/>'
-             f'<text x="457" y="148" text-anchor="middle" font-size="11.5" font-weight="600" fill="{INK}">2. all-gather</text>'
-             f'<text x="457" y="164" text-anchor="middle" font-size="10.5" fill="{MUT}">broadcast slices, ({it("P")}−1)/{it("P")}</text>')
+    s.append(f'<text x="334" y="122" text-anchor="middle" font-size="12.5" font-weight="600" fill="{INK}">All-reduce across NVLink: {sum_lbl}</text>')
+    s.append(f'<rect x="34" y="135" width="278" height="44" rx="5" fill="var(--bdr-bg)" stroke="{RULE}" stroke-width="1"/>'
+             f'<text x="173" y="152" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">1. reduce-scatter</text>'
+             f'<text x="173" y="170" text-anchor="middle" font-size="12" fill="{MUT}">sum slices, send ({it("P")}−1)/{it("P")}</text>')
+    s.append(f'<line x1="316" y1="157" x2="350" y2="157" stroke="{MUT}" stroke-width="1.4" marker-end="url(#pa-ar-m)"/>')
+    s.append(f'<rect x="356" y="135" width="278" height="44" rx="5" fill="var(--bdr-bg)" stroke="{RULE}" stroke-width="1"/>'
+             f'<text x="495" y="152" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">2. all-gather</text>'
+             f'<text x="495" y="170" text-anchor="middle" font-size="12" fill="{MUT}">broadcast slices, ({it("P")}−1)/{it("P")}</text>')
     return svg(W, H, "Tensor-parallel ring all-reduce across three GPUs: each GPU computes a partial output y_i^(p) from the same token x_i, sums across GPUs via reduce-scatter and broadcasts via all-gather", "".join(s))
 
 
 def fig_alltoall():
     """Exercise 15, Question 5: EP all-to-all dispatch and combine across 3 GPUs. Each GPU holds disjoint
     local tokens and disjoint experts, routing tokens to chosen experts and returning outputs to the home GPU."""
-    W, H = 620, 290
-    xs = (24, 224, 424)
-    bw = 172
+    W, H = 668, 298
+    xs = (18, 238, 458)
+    bw = 192
     it = lambda t: f'<tspan font-style="italic">{t}</tspan>'
     sb = lambda t: f'<tspan baseline-shift="sub" font-size="0.75em">{t}</tspan>'
     s = [
@@ -1270,42 +1204,42 @@ def fig_alltoall():
     ]
     for p, gx in enumerate(xs, 1):
         cx = gx + bw / 2
-        s.append(f'<text x="{cx:.1f}" y="16" text-anchor="middle" font-size="11.5" font-weight="600" fill="{INK}">'
+        s.append(f'<text x="{cx:.1f}" y="16" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">'
                  f'GPU {p} <tspan font-weight="400" fill="{MUT}">(experts {it("E")}{sb(str(p))})</tspan></text>')
     # Row 1: disjoint local tokens
-    s.append(f'<rect x="{xs[0]}" y="24" width="{bw}" height="32" rx="6" fill="var(--bdr-surface)" stroke="{AMBER}" stroke-width="1.4"/>'
-             f'<text x="{xs[0] + bw / 2:.1f}" y="44" text-anchor="middle" font-size="11" font-weight="600" fill="{AMBER}">'
+    s.append(f'<rect x="{xs[0]}" y="24" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{AMBER}" stroke-width="1.4"/>'
+             f'<text x="{xs[0] + bw / 2:.1f}" y="45" text-anchor="middle" font-size="12" font-weight="600" fill="{AMBER}">'
              f'token {it("x")}{sb("1")} (picks {it("e")}{sb("2")}, {it("e")}{sb("3")})</text>')
     for p, gx in ((2, xs[1]), (3, xs[2])):
-        s.append(f'<rect x="{gx}" y="24" width="{bw}" height="32" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
-                 f'<text x="{gx + bw / 2:.1f}" y="44" text-anchor="middle" font-size="11.5" fill="{MUT}">local token {it("x")}{sb(str(p))}</text>')
+        s.append(f'<rect x="{gx}" y="24" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
+                 f'<text x="{gx + bw / 2:.1f}" y="45" text-anchor="middle" font-size="12" fill="{MUT}">local token {it("x")}{sb(str(p))}</text>')
     # Lane 1: dispatch (compact two-line label in clear top-right space)
-    s.append(f'<rect x="16" y="62" width="588" height="66" rx="6" fill="{AMBER}" fill-opacity="0.05" stroke="{RULE}" stroke-dasharray="4 3"/>'
-             f'<text x="594" y="80" text-anchor="end" font-size="11" font-weight="600" fill="{AMBER}">1. all-to-all dispatch</text>'
-             f'<text x="594" y="95" text-anchor="end" font-size="10.5" fill="{MUT}">send {it("x")}{sb("i")} to chosen experts</text>')
-    s.append(f'<line x1="295" y1="56" x2="122" y2="130" stroke="{MUT}" stroke-width="1" stroke-dasharray="3 3" opacity="0.45" marker-end="url(#pa-a2a-m)"/>')
-    s.append(f'<line x1="120" y1="56" x2="302" y2="130" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>'
-             f'<line x1="134" y1="56" x2="500" y2="130" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>')
+    s.append(f'<rect x="14" y="64" width="640" height="68" rx="6" fill="{AMBER}" fill-opacity="0.05" stroke="{RULE}" stroke-dasharray="4 3"/>'
+             f'<text x="644" y="83" text-anchor="end" font-size="12" font-weight="600" fill="{AMBER}">1. all-to-all dispatch</text>'
+             f'<text x="644" y="99" text-anchor="end" font-size="12" fill="{MUT}">send {it("x")}{sb("i")} to chosen experts</text>')
+    s.append(f'<line x1="322" y1="58" x2="120" y2="134" stroke="{MUT}" stroke-width="1" stroke-dasharray="3 3" opacity="0.45" marker-end="url(#pa-a2a-m)"/>')
+    s.append(f'<line x1="120" y1="58" x2="328" y2="134" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>'
+             f'<line x1="136" y1="58" x2="544" y2="134" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>')
     # Row 2: local expert compute
-    s.append(f'<rect x="{xs[0]}" y="134" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
-             f'<text x="{xs[0] + bw / 2:.1f}" y="155" text-anchor="middle" font-size="10.5" fill="{MUT}">runs {it("E")}{sb("1")} on routed tokens</text>')
+    s.append(f'<rect x="{xs[0]}" y="138" width="{bw}" height="36" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
+             f'<text x="{xs[0] + bw / 2:.1f}" y="160" text-anchor="middle" font-size="12" fill="{MUT}">runs {it("E")}{sb("1")} on routed tokens</text>')
     for p, gx in ((2, xs[1]), (3, xs[2])):
-        s.append(f'<rect x="{gx}" y="134" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{AMBER}" stroke-width="1.3"/>'
-                 f'<text x="{gx + bw / 2:.1f}" y="155" text-anchor="middle" font-size="11" font-weight="600" fill="{INK}">'
+        s.append(f'<rect x="{gx}" y="138" width="{bw}" height="36" rx="6" fill="var(--bdr-surface)" stroke="{AMBER}" stroke-width="1.3"/>'
+                 f'<text x="{gx + bw / 2:.1f}" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">'
                  f'{it("e")}{sb(str(p))} ∈ {it("E")}{sb(str(p))}: {it("g")}{sb(f"1,{p}")} {it("f")}{sb(f"e{p}")}({it("x")}{sb("1")})</text>')
     # Lane 2: combine (compact two-line label in clear bottom-right space)
-    s.append(f'<rect x="16" y="174" width="588" height="66" rx="6" fill="{AMBER}" fill-opacity="0.05" stroke="{RULE}" stroke-dasharray="4 3"/>'
-             f'<text x="594" y="216" text-anchor="end" font-size="11" font-weight="600" fill="{AMBER}">2. all-to-all combine</text>'
-             f'<text x="594" y="231" text-anchor="end" font-size="10.5" fill="{MUT}">return outputs to home GPU</text>')
-    s.append(f'<line x1="122" y1="168" x2="295" y2="242" stroke="{MUT}" stroke-width="1" stroke-dasharray="3 3" opacity="0.45" marker-end="url(#pa-a2a-m)"/>')
-    s.append(f'<line x1="302" y1="168" x2="120" y2="242" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>'
-             f'<line x1="500" y1="168" x2="134" y2="242" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>')
+    s.append(f'<rect x="14" y="180" width="640" height="68" rx="6" fill="{AMBER}" fill-opacity="0.05" stroke="{RULE}" stroke-dasharray="4 3"/>'
+             f'<text x="644" y="222" text-anchor="end" font-size="12" font-weight="600" fill="{AMBER}">2. all-to-all combine</text>'
+             f'<text x="644" y="238" text-anchor="end" font-size="12" fill="{MUT}">return outputs to home GPU</text>')
+    s.append(f'<line x1="120" y1="174" x2="322" y2="250" stroke="{MUT}" stroke-width="1" stroke-dasharray="3 3" opacity="0.45" marker-end="url(#pa-a2a-m)"/>')
+    s.append(f'<line x1="328" y1="174" x2="120" y2="250" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>'
+             f'<line x1="544" y1="174" x2="136" y2="250" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>')
     # Row 3: local sum on home GPU
-    s.append(f'<rect x="{xs[0]}" y="246" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{AMBER}" stroke-width="1.4"/>'
-             f'<text x="{xs[0] + bw / 2:.1f}" y="267" text-anchor="middle" font-size="11.5" font-weight="600" fill="{INK}">sum locally: {it("y")}{sb("1")}</text>')
+    s.append(f'<rect x="{xs[0]}" y="254" width="{bw}" height="36" rx="6" fill="var(--bdr-surface)" stroke="{AMBER}" stroke-width="1.4"/>'
+             f'<text x="{xs[0] + bw / 2:.1f}" y="276" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">sum locally: {it("y")}{sb("1")}</text>')
     for p, gx in ((2, xs[1]), (3, xs[2])):
-        s.append(f'<rect x="{gx}" y="246" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
-                 f'<text x="{gx + bw / 2:.1f}" y="267" text-anchor="middle" font-size="11.5" fill="{MUT}">sum locally: {it("y")}{sb(str(p))}</text>')
+        s.append(f'<rect x="{gx}" y="254" width="{bw}" height="36" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
+                 f'<text x="{gx + bw / 2:.1f}" y="276" text-anchor="middle" font-size="12" fill="{MUT}">sum locally: {it("y")}{sb(str(p))}</text>')
     return svg(W, H, "Expert-parallel all-to-all dispatch and combine across three GPUs: token x_1 is routed to its chosen experts on GPUs 2 and 3, evaluated locally, and returned to GPU 1 to be summed", "".join(s))
 
 
@@ -1327,8 +1261,8 @@ def fig_tp_gain():
 
     assert 0.76 < mult(1) < 0.79 and 0.35 < mult(64) < 0.39 and all(mult(B) < 1 for B in (1, 4, 16, 64, 128))
 
-    Wd, H = 640, 326
-    ml, mr, top, ph = 64, 24, 26, 240
+    Wd, H = 660, 330
+    ml, mr, top, ph = 68, 24, 26, 242
     pw, yb, yMax = Wd - ml - mr, top + ph, 1.0
     X = lambda B: ml + pw * math.log2(B) / 7.0  # B in [1, 128]
     Y = lambda r: yb - ph * r / yMax
@@ -1337,11 +1271,11 @@ def fig_tp_gain():
     s.append(f'<rect x="{ml}" y="{top}" width="{pw}" height="{ph}" fill="{AR}" fill-opacity="0.05"/>')
     for yv in (0.0, 0.25, 0.5, 0.75, 1.0):
         s.append(f'<line x1="{ml}" y1="{Y(yv):.1f}" x2="{ml + pw}" y2="{Y(yv):.1f}" stroke="{MUT if yv == 1.0 else RULE}" stroke-width="{1.2 if yv == 1.0 else .6}" {"stroke-dasharray=\"5 4\"" if yv == 1.0 else ""}/>'
-                 f'<text x="{ml - 7}" y="{Y(yv) + 4:.1f}" text-anchor="end" font-size="11" fill="{MUT}">{yv:.2f}×</text>')
+                 f'<text x="{ml - 7}" y="{Y(yv) + 4:.1f}" text-anchor="end" font-size="12" fill="{MUT}">{yv:.2f}×</text>')
     for B in (1, 2, 4, 8, 16, 32, 64, 128):
         s.append(f'<line x1="{X(B):.1f}" y1="{yb}" x2="{X(B):.1f}" y2="{yb + 4}" stroke="{MUT}"/>'
-                 f'<text x="{X(B):.1f}" y="{yb + 17}" text-anchor="middle" font-size="11" fill="{MUT}">{B}</text>')
-    s.append(f'<text x="{ml + pw / 2:.1f}" y="{yb + 38}" text-anchor="middle" font-size="12" fill="{INK2}">total batch {sub("B", "tot")} (sequences, log scale)</text>')
+                 f'<text x="{X(B):.1f}" y="{yb + 18}" text-anchor="middle" font-size="12" fill="{MUT}">{B}</text>')
+    s.append(f'<text x="{ml + pw / 2:.1f}" y="{yb + 40}" text-anchor="middle" font-size="12" fill="{INK2}">total batch {sub("B", "tot")} (sequences, log scale)</text>')
     s.append(f'<text transform="translate(15 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">{sub("Γ", "comm")} / {sub("Γ", "ideal")}</text>')
     s.append(f'<rect x="{ml}" y="{top}" width="{pw}" height="{ph}" fill="none" stroke="{RULE}" stroke-width="1"/>')
 
@@ -1350,10 +1284,10 @@ def fig_tp_gain():
     s.append(f'<polyline points="{pts}" fill="none" stroke="{INK}" stroke-width="2.3"/>')
 
     s.append(f'<circle cx="{X(1):.1f}" cy="{Y(mult(1)):.1f}" r="4" fill="{AR}"/>'
-             f'<text x="{X(1) + 12:.1f}" y="{Y(mult(1)) + 4:.1f}" font-size="11.5" font-weight="600" fill="{AR}">B = 1: {mult(1):.2f}× <tspan font-weight="400" font-size="11" fill="{MUT}">(TD sends 256 tokens per pass, AR 1)</tspan></text>')
+             f'<text x="{X(1) + 12:.1f}" y="{Y(mult(1)) + 4:.1f}" font-size="12" font-weight="600" fill="{AR}">B = 1: {mult(1):.2f}× <tspan font-weight="400" font-size="12" fill="{MUT}">(TD sends 256 tokens per pass, AR 1)</tspan></text>')
     s.append(f'<circle cx="{X(64):.1f}" cy="{Y(mult(64)):.1f}" r="4" fill="{AR}"/>'
-             f'<text x="{X(64):.1f}" y="{Y(mult(64)) - 14:.1f}" text-anchor="middle" font-size="11.5" font-weight="600" fill="{AR}">B = 64: {mult(64):.2f}×</text>'
-             f'<text x="{ml + pw - 10:.1f}" y="{Y(mult(64)) + 26:.1f}" text-anchor="end" font-size="11" fill="{MUT}">once TD is compute-bound, per-token NVLink volume taxes TD ω times</text>')
+             f'<text x="{X(64):.1f}" y="{Y(mult(64)) - 14:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{AR}">B = 64: {mult(64):.2f}×</text>'
+             f'<text x="{ml + pw - 10:.1f}" y="{Y(mult(64)) + 26:.1f}" text-anchor="end" font-size="12" fill="{MUT}">once TD is compute-bound, per-token NVLink volume taxes TD ω times</text>')
     return svg(Wd, H, "Ratio Gamma_comm/Gamma_ideal: multiplier of TP=8 NVLink transfer time on the TD/AR gain against total batch B_tot: below 1 at every batch, 0.78x at B=1 and 0.37x at B=64", "".join(s))
 
 SDTD = dict(E=128, k=8, Wne=1.7, LWe=0.18, Nact=3.1, Istar=989 / 4.8, r=0.3, Bmax=1000)  # fixed: model, chip, drafter cost
@@ -1428,9 +1362,9 @@ def fig_sd_td():
         return (f'<label><span>{label} <output data-sdtd="{key}-out">{out}</output></span>'
                 f'<input type="range" min="{lo}" max="{hi}" step="{step}" value="{val}" data-sdtd="{key}"{extra}></label>')
     ctl = ('<div class="fig-controls" style="display:grid;grid-template-columns:1fr 1fr">'
-           + rng("b", "TD canvas size <i>b</i>", p0["b"], 0, len(SDTD_B) - 1, 1, SDTD_B.index(p0["b"]),
-                 f' data-values="{",".join(map(str, SDTD_B))}" aria-label="TD canvas size b"')
-           + rng("S", "TD denoising steps <i>S</i>", p0["S"], 1, 64, 1, p0["S"], ' aria-label="TD denoising steps S"')
+           + rng("b", "TD canvas length <i>b</i>", p0["b"], 0, len(SDTD_B) - 1, 1, SDTD_B.index(p0["b"]),
+                 f' data-values="{",".join(map(str, SDTD_B))}" aria-label="TD canvas length b"')
+           + rng("S", "TD denoising passes <i>S</i>", p0["S"], 1, 64, 1, p0["S"], ' aria-label="TD denoising passes S"')
            + rng("bsd", "SD block size <i>b</i><sub>SD</sub>", p0["bsd"], 2, 16, 1, p0["bsd"], ' aria-label="SD block size"')
            + rng("nsd", "SD acceptance length <i>n</i><sub>SD</sub>", p0["nsd"], 1, p0["bsd"], 0.1, p0["nsd"], ' aria-label="SD acceptance length"')
            + '<div style="grid-column:1/-1"><button type="button" class="fig-btn" data-sdtd="reset">Reset to DiffusionGemma and DFlash2</button></div>'
@@ -1478,8 +1412,8 @@ def canvas_data():
 def fig_fork(threshold=False):
     """Exercise 14: the two agentic settings on one token axis of length C. Each batch has one shared trunk of
     C_sys tokens (cache read once per batch) and B = 4 private branches of C_priv tokens (read once per sequence);
-    the fork sits at the shared fraction sigma = C_sys/C, 15% for a shared system prompt, 85% for a fan-out.
-    With threshold=True (Question 4), the dashed line marks sigma = 1 - 1/Gamma_inf = 42% as C -> infinity."""
+    the fork sits at the shared fraction chi = C_sys/C, 15% for a shared system prompt, 85% for a fan-out.
+    With threshold=True (Question 4), the dashed line marks chi = 1 - 1/Gamma_inf = 42% as C -> infinity."""
     W, H = 600, 392
     x0, x1 = 20, 580
     L = x1 - x0
@@ -1487,14 +1421,14 @@ def fig_fork(threshold=False):
     sig_star = 1 - 1 / 1.72
     xs = x0 + sig_star * L
     rows = ((24, 0.15, "Shared system prompt: B independent trajectories",
-             ("σ ≈ 15%", " &lt; 42%: TD wins at every batch as C → ∞"),
+             ("χ ≈ 15%", " &lt; 42%: TD wins at every batch as C → ∞"),
              f'{sub("C", "sys")}', f'{sub("C", "priv")} per sequence'),
             (174, 0.85, "Agent fan-out: B branches forked from one trajectory",
-             ("σ ≈ 85%", " &gt; 42%: AR reaches parity at some batch"),
+             ("χ ≈ 85%", " &gt; 42%: AR reaches parity at some batch"),
              f'{sub("C", "sys")}: system prompt and parent history', f'{sub("C", "priv")}'))
     s = []
     for oy, sg, title, verdict, lsys, lpriv in rows:
-        xf = x0 + sg * L                       # the fork point, at sigma C
+        xf = x0 + sg * L                       # the fork point, at chi C
         te, bs = xf - 10, xf + 10              # trunk end, branch start
         s.append(f'<text x="{x0}" y="{oy + 12}" font-size="13" font-weight="600" fill="{INK}">{title}</text>')
         s.append(f'<text x="{x0}" y="{oy + 30}" font-size="12" fill="{MUT}">'
@@ -1532,7 +1466,7 @@ def fig_fork(threshold=False):
 def fig_mla():
     """Exercise 13: MLA at decoding time. A new token writes one cache row (c_j, k^R_j) of d_c + d_R values;
     all n_q query heads read the same rows (the up-projections are folded into the query and the output)."""
-    W, H = 460, 274
+    W, H = 490, 298
     x0, wc, wr = 120, 200, 25          # cache columns: c (d_c = 512) and k^R (d_R = 64), drawn to scale
     xr = x0 + wc                        # left edge of the k^R column
     s = [arrow_defs(41)]
@@ -1558,16 +1492,20 @@ def fig_mla():
     s.append(f'<rect x="{x0 - 3}" y="76" width="{wc + wr + 6}" height="120" rx="3" fill="none" stroke="{MUT}" stroke-dasharray="3 3"/>')
     for i, line in enumerate(("cache of one", "layer, one row", "per token")):
         s.append(f'<text x="{xr + wr + 8}" y="{132 + 15 * i}" font-size="12" fill="{MUT}">{line}</text>')
-    # the n_q query heads, all reading the same rows
-    heads = ((112, "head 1"), (190, "head 2"), (290, None))
+    # bracket spanning both columns (c_j and k^R_j) so every head reads the whole row
+    bx0, bx1 = x0 - 3, xr + wr + 3
+    s.append(f'<path d="M{bx0},201 V207 H{bx1} V201" fill="none" stroke="{INK}" stroke-width="1.2"/>'
+             f'<text x="{(bx0 + bx1) / 2:.1f}" y="223" text-anchor="middle" font-size="12" fill="{MUT}">each head reads {sub("c", "j")} and {sup("k", "R")}{sub("", "j")} of every row</text>')
+    # the n_q query heads, all pointing to the whole-row bracket
+    heads = ((116, "head 1"), (194, "head 2"), (284, None))
     for x, lab in heads:
-        s.append(f'<line x1="{x + 32}" y1="238" x2="{x + 32}" y2="200" stroke="{INK}" stroke-width="1.2" marker-end="url(#pa41)"/>'
-                 f'<rect x="{x}" y="238" width="64" height="26" rx="4" fill="none" stroke="{INK}" stroke-width="1.2"/>'
-                 f'<text x="{x + 32}" y="256" text-anchor="middle" font-size="12" fill="{INK}">{lab or "head " + sub("n", "q")}</text>')
-    s.append(f'<text x="273" y="256" text-anchor="middle" font-size="13" fill="{MUT}">⋯</text>')
-    s.append(f'<text x="362" y="216" font-size="12" fill="{MUT}">scores and</text>'
-             f'<text x="362" y="231" font-size="12" fill="{MUT}">weighted sum</text>')
-    return svg(W, H, "MLA at decoding time: every query head reads the same cached row per token", "".join(s))
+        s.append(f'<line x1="{x + 32}" y1="262" x2="{x + 32}" y2="230" stroke="{INK}" stroke-width="1.2" marker-end="url(#pa41)"/>'
+                 f'<rect x="{x}" y="262" width="64" height="26" rx="4" fill="none" stroke="{INK}" stroke-width="1.2"/>'
+                 f'<text x="{x + 32}" y="280" text-anchor="middle" font-size="12" fill="{INK}">{lab or "head " + sub("n", "q")}</text>')
+    s.append(f'<text x="271" y="280" text-anchor="middle" font-size="13" fill="{MUT}">⋯</text>')
+    s.append(f'<text x="362" y="252" font-size="12" fill="{MUT}">scores and</text>'
+             f'<text x="362" y="267" font-size="12" fill="{MUT}">weighted sum</text>')
+    return svg(W, H, "MLA at decoding time: every query head reads the same cached row (c_j and k^R_j) per token", "".join(s))
 
 
 def fig_canvas_ridge(d):
@@ -1699,7 +1637,7 @@ def mask(x, y, cell, causal):
 def fig_encdec():
     """DiffusionGemma's two modes of the same weights (technical report, Section 3): the causal encoder
     writes the KV cache, the bidirectional decoder refines the canvas against it and writes nothing."""
-    W, H, cell = 650, 336, 12
+    W, H, cell = 650, 348, 12
     s = [arrow_defs(40), arrow_defs(41, TD)]
     ex, dx, bw, by, bh = 8, 408, 176, 92, 160
     # the two passes: same weights, two masks
@@ -1866,11 +1804,11 @@ def fig_map(base=BOOK_URL):
 
 
 def fig_stack():
-    W, H = 660, 386
+    W, H = 708, 422
     s = [arrow_defs(30, INK), arrow_defs(31, MEAS), arrow_defs(32, MUT)]
     it = lambda t: f'<tspan font-style="italic">{t}</tspan>'
 
-    def hat(ch, fs=11):
+    def hat(ch, fs=12):
         """A circumflex drawn over `ch` by a raised, smaller caret (no combining characters)."""
         a, ca, k = 0.61 * fs, 0.61 * 0.8 * fs, 0.36 * fs
         return (f'<tspan font-size="{0.8 * fs:.1f}" dy="{-k:.1f}">^</tspan>'
@@ -1879,101 +1817,101 @@ def fig_stack():
     def box(x, y, w, h, title, lines, col, sw=1.3, dash=""):
         da = f' stroke-dasharray="{dash}"' if dash else ""
         r = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" fill="var(--bdr-surface)" stroke="{col}" stroke-width="{sw}"{da}/>']
-        yy = y + 18
-        r.append(f'<text x="{x + 9}" y="{yy}" font-size="11.5" font-weight="600" fill="{INK}">{fits(title, 11.5, w - 18, "stack")}</text>')
+        yy = y + 19
+        r.append(f'<text x="{x + 10}" y="{yy}" font-size="12" font-weight="600" fill="{INK}">{fits(title, 12, w - 20, "stack")}</text>')
         for line, fs, fw, fc in lines:
-            yy += 15 if fs >= 11 else 14
-            fits(line.replace("^", ""), fs, w - 18, "stack")
+            yy += 21
+            fits(line.replace("^", ""), fs, w - 20, "stack")
             fw_a = f' font-weight="{fw}"' if fw != 400 else ""
-            r.append(f'<text x="{x + 9}" y="{yy}" font-size="{fs}"{fw_a} fill="{fc}">{line}</text>')
+            r.append(f'<text x="{x + 10}" y="{yy}" font-size="{fs}"{fw_a} fill="{fc}">{line}</text>')
         return "".join(r)
 
     # Column headings
-    s.append(f'<text x="10" y="14" font-size="11" font-weight="600" letter-spacing=".06em" fill="{MUT}">SOURCES (ONE GPU)</text>')
-    s.append(f'<text x="264" y="14" font-size="11" font-weight="600" letter-spacing=".06em" fill="{MUT}">ROOFLINE NUMERATOR &amp; DEFINITION 6 RATIOS</text>')
+    s.append(f'<text x="10" y="15" font-size="12" font-weight="600" letter-spacing=".04em" fill="{MUT}">SOURCES (ONE GPU)</text>')
+    s.append(f'<text x="278" y="15" font-size="12" font-weight="600" letter-spacing=".04em" fill="{MUT}">ROOFLINE NUMERATOR &amp; DEFINITION 6 RATIOS</text>')
 
     # 1. Offline hardware calibration (Part 4, once per GPU)
-    s.append(box(10, 26, 204, 48, "GPU microbenchmarks",
-                 [("Part 4, once per GPU", 11, 400, INK2)], MUT, 1.3, "4 3"))
+    s.append(box(10, 28, 218, 52, "GPU microbenchmarks",
+                 [("Part 4, once per GPU", 12, 400, INK2)], MUT, 1.3, "4 3"))
 
     # 2. Point workload (B, C)
-    s.append(box(10, 92, 204, 48, "Workload",
-                 [(f'{it("B")} prompts of {it("C")} tokens', 11, 400, INK2)], INK, 1.3))
+    s.append(box(10, 98, 218, 52, "Workload",
+                 [(f'{it("B")} prompts of {it("C")} tokens', 12, 400, INK2)], INK, 1.3))
 
     # 3. Per-point serving run container
-    s.append(f'<rect x="2" y="168" width="220" height="210" rx="7" fill="none" stroke="{HI}" stroke-width="1.2" stroke-dasharray="5 3"/>')
-    s.append(f'<text x="12" y="183" font-size="10.5" font-weight="600" letter-spacing=".05em" fill="{HI}">{fits("SERVING RUN · vLLM OR SGLANG", 10.5, 200, "stack")}</text>')
-    s.append(box(10, 194, 204, 50, "Model · MoE counters",
-                 [("experts touched, 2 windows", 11, 400, INK2)], HI))
-    s.append(box(10, 256, 204, 50, "Kernels · profiler trace",
-                 [("profiled + eager labels", 11, 400, INK2)], HI))
-    s.append(box(10, 318, 204, 50, "Engine · wall clock",
-                 [("timed window, profiler off", 11, 400, INK2)], HI))
+    s.append(f'<rect x="2" y="178" width="234" height="234" rx="7" fill="none" stroke="{HI}" stroke-width="1.2" stroke-dasharray="5 3"/>')
+    s.append(f'<text x="12" y="196" font-size="12" font-weight="600" letter-spacing=".03em" fill="{HI}">{fits("SERVING RUN · vLLM / SGLang", 12, 214, "stack")}</text>')
+    s.append(box(10, 208, 218, 56, "Model · MoE counters",
+                 [("experts touched, 2 windows", 12, 400, INK2)], HI))
+    s.append(box(10, 276, 218, 56, "Kernels · profiler trace",
+                 [("profiled + eager labels", 12, 400, INK2)], HI))
+    s.append(box(10, 344, 218, 56, "Engine · wall clock",
+                 [("timed window, profiler off", 12, 400, INK2)], HI))
 
     # 4. Cost model (Parts 1, 2 and 5)
     Fc, Qc = sub(it("F"), "c"), sub(it("Q"), "c")
-    s.append(box(258, 92, 134, 58, "Cost model",
-                 [("Parts 1, 2 and 5", 11, 400, INK2),
-                  (f'{Fc}, {Qc} at {it("B")}, {it("C")}, {it("U")}', 11, 400, INK)], INK, 1.3))
+    s.append(box(270, 96, 148, 70, "Cost model",
+                 [("Parts 1, 2 and 5", 12, 400, INK2),
+                  (f'{Fc}, {Qc} at {it("B")}, {it("C")}, {it("U")}', 12, 400, INK)], INK, 1.3))
 
-    # 5. Roofline time (Part 5) — vertically centred inside h=124 so inputs at y=50 and y=121 enter cleanly
+    # 5. Roofline time (Part 5)
     tau_c, eta_c, tc = sub("τ", "c"), sub("η", "c"), sub(it("t"), "c")
-    pic, bet = sub(hat("π", 11), "c"), hat("β", 11)
-    s.append(f'<rect x="454" y="26" width="200" height="124" rx="5" fill="var(--bdr-surface)" stroke="{INK}" stroke-width="1.4"/>')
-    s.append(f'<text x="464" y="54" font-size="11.5" font-weight="600" fill="{INK}">{fits("Roofline time (Part 5)", 11.5, 180, "stack")}</text>')
+    pic, bet = sub(hat("π", 12), "c"), hat("β", 12)
+    s.append(f'<rect x="482" y="28" width="222" height="138" rx="5" fill="var(--bdr-surface)" stroke="{INK}" stroke-width="1.4"/>')
+    s.append(f'<text x="492" y="54" font-size="12" font-weight="600" fill="{INK}">{fits("Roofline time (Part 5)", 12, 202, "stack")}</text>')
     rt_lines = [
-        (f'{tau_c} = max({Fc}/{pic}, {Qc}/{bet})', 11, INK),
-        (f'τ = Σ{sub("", "c")} {tau_c}', 11, INK),
-        ("evaluated per window", 10.5, MUT),
+        (f'{tau_c} = max({Fc}/{pic}, {Qc}/{bet})', 12, INK),
+        (f'τ = Σ{sub("", "c")} {tau_c}', 12, INK),
+        ("evaluated per window", 12, MUT),
     ]
     for j, (line, fs, fc) in enumerate(rt_lines):
-        fits(line.replace("^", ""), fs, 180, "stack")
-        s.append(f'<text x="464" y="{76 + j * 19}" font-size="{fs}" fill="{fc}">{line}</text>')
+        fits(line.replace("^", ""), fs, 202, "stack")
+        s.append(f'<text x="492" y="{78 + j * 22}" font-size="{fs}" fill="{fc}">{line}</text>')
 
     # 6. Definition 7 outputs: Component efficiency and Step efficiency
-    s.append(box(260, 250, 170, 60, "Component efficiency",
+    s.append(box(270, 268, 194, 76, "Component efficiency",
                  [(f'{eta_c} = {tau_c} / {tc}', 12, 600, INK),
-                  ("5 model components", 10.5, 400, MUT)], INK, 1.6))
-    s.append(box(454, 314, 200, 60, "Step efficiency",
+                  ("5 model components", 12, 400, MUT)], INK, 1.6))
+    s.append(box(482, 336, 222, 76, "Step efficiency",
                  [(f'η = τ / {it("t")}', 12, 600, INK),
-                  ("whole step, idle included", 10.5, 400, MUT)], INK, 1.6))
+                  ("whole step, idle included", 12, 400, MUT)], INK, 1.6))
 
     # --- Arrows (planar, zero crossings; magenta = measured on H200, ink = analytical/derived) ---
     # H200 microbenchmarks -> Roofline time (ceilings)
-    s.append(f'<line x1="215" y1="50" x2="452" y2="50" stroke="{MEAS}" stroke-width="1.3" marker-end="url(#pa31)"/>')
-    s.append(f'<text x="334" y="43" text-anchor="middle" font-size="11" fill="{MEAS}">ceilings {pic}, {bet}</text>')
+    s.append(f'<line x1="229" y1="54" x2="480" y2="54" stroke="{MEAS}" stroke-width="1.3" marker-end="url(#pa31)"/>')
+    s.append(f'<text x="354" y="46" text-anchor="middle" font-size="12" fill="{MEAS}">ceilings {pic}, {bet}</text>')
 
     # Workload -> Cost model (B, C)
-    s.append(f'<line x1="215" y1="110" x2="256" y2="110" stroke="{INK}" stroke-width="1.3" marker-end="url(#pa30)"/>')
-    s.append(f'<text x="236" y="103" text-anchor="middle" font-size="11" fill="{INK}">{it("B")}, {it("C")}</text>')
+    s.append(f'<line x1="229" y1="116" x2="268" y2="116" stroke="{INK}" stroke-width="1.3" marker-end="url(#pa30)"/>')
+    s.append(f'<text x="249" y="108" text-anchor="middle" font-size="12" fill="{INK}">{it("B")}, {it("C")}</text>')
 
     # Workload -> Serving run container
-    s.append(f'<line x1="48" y1="141" x2="48" y2="166" stroke="{MUT}" stroke-width="1.3" marker-end="url(#pa32)"/>')
-    s.append(f'<text x="56" y="158" font-size="11" fill="{MUT}">served by</text>')
+    s.append(f'<line x1="48" y1="151" x2="48" y2="176" stroke="{MUT}" stroke-width="1.3" marker-end="url(#pa32)"/>')
+    s.append(f'<text x="56" y="169" font-size="12" fill="{MUT}">served by</text>')
 
     # Model (MoE counters) -> Cost model (U)
-    s.append(f'<path d="M215,219 H238 V134 H256" fill="none" stroke="{MEAS}" stroke-width="1.3" marker-end="url(#pa31)"/>')
-    s.append(f'<text x="245" y="182" font-size="11" fill="{MEAS}">{it("U")}</text>')
+    s.append(f'<path d="M229,236 H252 V144 H268" fill="none" stroke="{MEAS}" stroke-width="1.3" marker-end="url(#pa31)"/>')
+    s.append(f'<text x="259" y="196" font-size="12" fill="{MEAS}">{it("U")}</text>')
 
     # Cost model -> Roofline time (F_c, Q_c)
-    s.append(f'<line x1="393" y1="121" x2="452" y2="121" stroke="{INK}" stroke-width="1.3" marker-end="url(#pa30)"/>')
-    s.append(f'<text x="422" y="114" text-anchor="middle" font-size="11" fill="{INK}">{Fc}, {Qc}</text>')
+    s.append(f'<line x1="419" y1="131" x2="480" y2="131" stroke="{INK}" stroke-width="1.3" marker-end="url(#pa30)"/>')
+    s.append(f'<text x="450" y="123" text-anchor="middle" font-size="12" fill="{INK}">{Fc}, {Qc}</text>')
 
     # Roofline time -> Component efficiency (tau_c, profiled U)
-    s.append(f'<path d="M506,151 V202 H345 V248" fill="none" stroke="{INK}" stroke-width="1.3" marker-end="url(#pa30)"/>')
-    s.append(f'<text x="426" y="195" text-anchor="middle" font-size="11" fill="{INK}">{tau_c} (profiled {it("U")})</text>')
+    s.append(f'<path d="M534,167 V218 H367 V266" fill="none" stroke="{INK}" stroke-width="1.3" marker-end="url(#pa30)"/>')
+    s.append(f'<text x="451" y="210" text-anchor="middle" font-size="12" fill="{INK}">{tau_c} (profiled {it("U")})</text>')
 
     # Roofline time -> Step efficiency (tau, timed U)
-    s.append(f'<line x1="554" y1="151" x2="554" y2="312" stroke="{INK}" stroke-width="1.3" marker-end="url(#pa30)"/>')
-    s.append(f'<text x="562" y="236" font-size="11" fill="{INK}">τ (timed {it("U")})</text>')
+    s.append(f'<line x1="586" y1="167" x2="586" y2="334" stroke="{INK}" stroke-width="1.3" marker-end="url(#pa30)"/>')
+    s.append(f'<text x="594" y="256" font-size="12" fill="{INK}">τ (timed {it("U")})</text>')
 
     # Kernels -> Component efficiency (t_c)
-    s.append(f'<line x1="215" y1="281" x2="258" y2="281" stroke="{MEAS}" stroke-width="1.3" marker-end="url(#pa31)"/>')
-    s.append(f'<text x="237" y="274" text-anchor="middle" font-size="11" fill="{MEAS}">{tc}</text>')
+    s.append(f'<line x1="229" y1="304" x2="268" y2="304" stroke="{MEAS}" stroke-width="1.3" marker-end="url(#pa31)"/>')
+    s.append(f'<text x="249" y="296" text-anchor="middle" font-size="12" fill="{MEAS}">{tc}</text>')
 
     # Engine -> Step efficiency (t)
-    s.append(f'<line x1="215" y1="343" x2="452" y2="343" stroke="{MEAS}" stroke-width="1.3" marker-end="url(#pa31)"/>')
-    s.append(f'<text x="334" y="336" text-anchor="middle" font-size="11" fill="{MEAS}">step time {it("t")}</text>')
+    s.append(f'<line x1="229" y1="372" x2="480" y2="372" stroke="{MEAS}" stroke-width="1.3" marker-end="url(#pa31)"/>')
+    s.append(f'<text x="354" y="364" text-anchor="middle" font-size="12" fill="{MEAS}">step time {it("t")}</text>')
 
     return svg(W, H, "How roofscope combines offline H200 microbenchmarks, workload parameters, and three serving-run records into the roofline numerators and measured denominators of Definition 7", "".join(s))
 
@@ -2008,7 +1946,7 @@ def fig_attrib():
 
 
 def fig_defects_waterfall(d):
-    """Figure 46: step-time waterfall at TD (B = 16, C = 16k) across the Appendix B fixes,
+    """Figure 45: step-time waterfall at TD (B = 16, C = 16k) across the Appendix B fixes,
     from flags-fixed vLLM 0.28 down to the stock-kernel baseline."""
     W, H = 660, 272
     xl, xr, yt, yb = 56, 646, 66, 214
@@ -2421,7 +2359,7 @@ def fig_eta_change(comp):
     series = [("TD, vLLM's kernels", MUT, lambda c: [v.get(c) for k, v in e2["td"].items() if big(k) and k in common]),
               ("TD, new kernels", TD, lambda c: [v.get(c) for k, v in e3["td"].items() if big(k) and k in common]),
               ("AR", AR, lambda c: [v.get(c) for k, v in e3["ar"].items() if big(k)])]
-    W, label_w, mr, mt, rh, mb = 640, 178, 20, 44, 50, 40
+    W, label_w, mr, mt, rh, mb = 696, 224, 24, 44, 50, 40
     H = mt + rh * len(rows) + mb
     lo, hi = 0, 1.2
     X = lambda v: label_w + (v - lo) / (hi - lo) * (W - label_w - mr)
@@ -2434,8 +2372,8 @@ def fig_eta_change(comp):
         s.append(f'<line x1="{X(v):.1f}" x2="{X(v):.1f}" y1="{mt - 6}" y2="{H - mb}" stroke="{RULE}"/>'
                  f'<text x="{X(v):.1f}" y="{H - mb + 15}" text-anchor="middle" font-size="12" fill="{MUT}">{v:g}</text>')
     s.append(f'<line x1="{X(1):.1f}" x2="{X(1):.1f}" y1="{mt - 10}" y2="{H - mb}" stroke="{INK}" stroke-dasharray="4 3"/>'
-             f'<text x="{X(1) + 4:.1f}" y="{mt - 4}" font-size="11" fill="{INK}">at the roofline</text>')
-    s.append(f'<text x="{(label_w + W - mr) / 2}" y="{H - 8}" text-anchor="middle" font-size="12" fill="{INK}">complete efficiency, batch 8 and above: range (bar) and median (dot)</text>')
+             f'<text x="{X(1) - 6:.1f}" y="{mt - 4}" text-anchor="end" font-size="12" fill="{INK}">at the roofline</text>')
+    s.append(f'<text x="{(label_w + W - mr) / 2}" y="{H - 8}" text-anchor="middle" font-size="12" fill="{INK}">complete efficiency, batch 8+: range (bar) and median (dot)</text>')
     for i, (c, name) in enumerate(rows):
         y = mt + i * rh + rh / 2
         words = name.split(", ") if len(name) > 24 else [name]
@@ -2620,7 +2558,7 @@ def t_moe():
                  [["(8, 1k)", "15.03 → 12.23 (−19%)", "0.37 → 0.43", "43.56 → 40.07 (−8.0%)"],
                   ["(32, 1k)", "46.60 → 34.26 (−26%)", "0.40 → 0.54", "158.75 → 147.81 (−6.9%)"],
                   ["(32, 16k)", "45.59 → 33.37 (−27%)", "0.41 → 0.55", "227.44 → 217.54 (−4.4%)"],
-                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.42 → 0.58", "326.30 → 299.23 (−8.3%)"]], fold="Figure 51")
+                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.42 → 0.58", "326.30 → 299.23 (−8.3%)"]], fold="Figure 50")
 
 
 def t_attn():
@@ -2628,7 +2566,7 @@ def t_attn():
                  ["TD point (B, C)", "FA4, page 64: TFLOP/s (fraction of ceiling)", "pair kernel, page 80: TFLOP/s (fraction of ceiling)", "TD step (ms)"],
                  [["(8, 16k)", "335 (0.52)", "455 (0.70)", "58.05 → 53.27 (−8.2%)"],
                   ["(32, 16k)", "320 (0.49)", "436 (0.67)", "222.37 → 208.24 (−6.4%)"],
-                  ["(8, 64k)", "330 (0.51)", "453 (0.70)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 54")
+                  ["(8, 64k)", "330 (0.51)", "453 (0.70)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 53")
 
 
 def t_recover(d):
@@ -2741,7 +2679,7 @@ def blocks():
                       "An illustration of the inference in DiffusionGemma. The noise level \\(t\\) goes from 1 to 0 over the \\(S\\) denoising passes, in steps of \\(\\Delta t = 1/S\\), and \\(x_0\\) is the clean canvas. We briefly highlight the dependency of each step on the self-conditioning signal \\(s_t\\). We will discuss the role of self-conditioning in more detail when deriving rooflines. "),
         "map": fig("fig-map", "Figure 4 · interactive", "Parts 1 and 2 model the gain on paper; Parts 3–6 measure it on one H200.", "", fig_map(),
                    "Each box links to its chapter."),
-        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The exact roofline gain misses the measured gain by up to a factor 2.3 either way; the complete gain lies within 0.95–1.48 times it.", "Choose a context; hover over or tap a batch to read the exact roofline gain, the complete gain and the two measured gains.",
+        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The exact roofline gain misses the measured gain by up to a factor 2.3 either way; the complete gain lies within 1.09–1.48 times it.", "Choose a context; hover over or tap a batch to read the exact roofline gain, the complete gain and the two measured gains.",
                       '<div data-mfig="ladder" data-series="a,b,c,d"></div>',
                       "DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the exact roofline gain, with datasheet rates and independent routing (A3); (b) is the complete gain of Definition 6 (Part 5), with the launch counts of vLLM's kernels; (c) and (d), in magenta, are the gains measured in vLLM with its own kernels and with the new kernels of Part 6. The ratios in the title compare (a) and (b) with (c) over the 25 measured points. Logarithmic batch axis."),
         "roofline": fig("fig-eff-roofline", "Figure 19", "Empirical and datasheet rooflines.", "", fig_eff_roofline(d),
@@ -2764,7 +2702,7 @@ def blocks():
         "lorenz": fig("fig-eff-lorenz", "Figure 26 · interactive", "Expert concentration.", "Choose the batch and context.",
                       '<div data-mfig="lorenz"></div>',
                       ""),
-        "ulaw": fig("fig-eff-ulaw", "Figure 27", "Fitted on 16 AR points, one curve of the effective token count follows the other 40 AR points and lies 6–12% above TD's canvases.", "Hover over a point to read its batch, canvas size and error.", fig_ulaw(),
+        "ulaw": fig("fig-eff-ulaw", "Figure 27", "Fitted on 16 AR points, one curve of the effective token count follows the other 40 AR points and lies 6–12% above TD's canvases.", "Hover over a point to read its batch, canvas length and error.", fig_ulaw(),
                     ""),
         "terms": fig("fig-terms", "Figure 29 · interactive", "Roofline time split under the complete roofline", "",
                      '<div data-mfig="terms"></div>',
@@ -2775,7 +2713,7 @@ def blocks():
         "eager": fig("fig-eager", "Figure 15", "Difference between eager and CUDA graph modes.", "", fig_eager(),
                      ""),
         "stack": fig("fig-stack", "Figure 14", "roofscope overview.", "", fig_stack(),
-                     "roofscope runs on the H100, H200 and B200, with vLLM 0.28 or SGLang 0.5.23. The measurements of this book use one H200 and vLLM 0.28."),
+                     "roofscope runs on the H100, H200 and B200, with vLLM 0.28 or SGLang 0.5.23. The measurements of this blogpost use one H200 and vLLM 0.28."),
         "labels": fig("fig-labels", "Figure 17", "Each graph-mode kernel takes the module of the eager kernel with the same key.", "", fig_labels(),
                       ""),
         "label_shares": fig("fig-label-shares", "Figure 18", "Across all full-batch runs, how the labelling rule performs.", "", fig_label_shares(),
@@ -2787,7 +2725,7 @@ def blocks():
         "sd_td": fig("fig-sd-td", "Exercise 11, Question 2", "Comparing DiffusionGemma and DFlash2", "", fig_sd_td(),
                      "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint: \\(W(N)\\) for every pass, \\(\\calI^\\AR \\approx B/8\\) at large batch."),
         "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch and the context grow", "", fig_canvas_ridge(cvd),
-                            "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). Hatched cells do not fit TD's weights. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas size, see Question 5."),
+                            "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). Hatched cells do not fit TD's weights. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas length, see Question 5."),
         "canvas_gain": fig("fig-canvas-gain", "Exercise 12", "A larger \\(\\delta\\) raises the gain where \\(b^\\circ \\lt 256\\) and lowers it where \\(b^\\circ \\gt 256\\).", "", fig_canvas_gain(cvd),
                            "Roofline gain \\(\\Gamma^\\star\\) at the ridge canvas of the previous figure, with \\(\\omega(b^\\circ) = 15\\,(b^\\circ/256)^\\delta\\), at least 1, in the accounting of Figure 37."),
         "mla": fig("fig-mla", "Exercise 13", "Every query head reads the same cached row", "", fig_mla(),
@@ -2795,34 +2733,32 @@ def blocks():
         "fork": fig("fig-fork", "Exercise 14", "A shared system prompt forks early, spawning sub-agents can fork late.", "", fig_fork(),
                     ""),
         "parallelism": fig("fig-parallelism", "Exercise 15", "Sharding weights at a communication cost.", "", fig_parallelism(),
-                           ""),
+                           "Two of the \\(P\\) GPUs under each scheme. Strip: the share of the weights a GPU holds (TP: \\(1/P\\) of every matrix; EP: the non-expert weights and \\(E/P\\) experts). Middle: what crosses NVLink in a decode pass."),
         "allreduce": fig("fig-allreduce", "Exercise 15, Question 3", "TP all-reduce sums partial outputs of the same token across all GPUs.", "", fig_allreduce(),
                          ""),
         "alltoall": fig("fig-alltoall", "Exercise 15, Question 5", "EP all-to-all routes each token to its chosen experts and returns the outputs.", "", fig_alltoall(),
                         ""),
         "tp_gain": fig("fig-tp-gain", "Exercise 15, Question 4", "TP communication lowers TD's gain.", "", fig_tp_gain(),
                        ""),
-        "act_ratio": fig("fig-act-ratio", "Figure 43", "Activation traffic hurts TD more than AR. Fusion can salvage most of it.", "", fig_act_ratio(),
-                         ""),
-        "hw_bound": fig("fig-hw-bound", "Figure 44", "Below the break-even ridge, TD's roofline gain is at most 1 at every batch (short context).", "", fig_hw_bound(),
+        "hw_bound": fig("fig-hw-bound", "Figure 43", "Below the break-even ridge, TD's roofline gain is at most 1 at every batch (short context).", "", fig_hw_bound(),
                         "Short context, FP8 weights, \\(\\omega = 15\\). A chip's ridge is its peak FP8 rate over the bandwidth of the memory that holds the weights."),
-        "defects_waterfall": fig("fig-defects-waterfall", "Figure 45", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),
-                                 "TD step time per pass at \\(B = 16\\), \\(C = 16\\text{k}\\) in vLLM 0.28. The last bar, with all three fixes, is the stock-kernel baseline of Parts 5 and 6; the first adds back the savings of the window fix (Figure 47) and of the fused sampler (Figure 48)."),
-        "flags": fig("fig-flags", "Figure 46", "A CUDA graph replays the addresses it captured.", "", fig_flags(),
+        "defects_waterfall": fig("fig-defects-waterfall", "Figure 44", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),
+                                 "TD step time per pass at \\(B = 16\\), \\(C = 16\\text{k}\\) in vLLM 0.28. The last bar, with all three fixes, is the stock-kernel baseline of Parts 5 and 6; the first adds back the savings of the window fix (Figure 46) and of the fused sampler (Figure 47)."),
+        "flags": fig("fig-flags", "Figure 45", "A CUDA graph replays the addresses it captured.", "", fig_flags(),
                      "DiffusionGemma passes a causal flag per sequence to the attention kernel: 0 for a bidirectional denoising pass, 1 for the causal commit pass. In vLLM 0.28 the flags lived in a bool buffer converted to int32 at every step; under CUDA graphs the attention kernels kept reading the copy made at capture."),
-        "window": fig("fig-window", "Figure 47", "A window layer read the whole cache.", "", fig_window(),
+        "window": fig("fig-window", "Figure 46", "A window layer read the whole cache.", "", fig_window(),
                       "Key blocks that one window layer reads in a bidirectional pass, not to scale. The stock kernel loaded every block of the cache and masked those outside the window. Times per pass are window attention in the engine at \\(B = 16\\), \\(C = 16\\text{k}\\)."),
-        "sampler": fig("fig-sampler", "Figure 48", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
+        "sampler": fig("fig-sampler", "Figure 47", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
                        "Sweeps over one row of logits in a denoising pass, in order. Bar length is the part of the row read, bar height the bytes per logit: 4 in FP32, 2 in BF16. The short bar is the inverse-CDF draw, which reads one block of the vocabulary again."),
-        "chip": fig("fig-chip", "Figure 49 · interactive", "Both rewrites keep more data on the chip.",
+        "chip": fig("fig-chip", "Figure 48 · interactive", "Both rewrites keep more data on the chip.",
                     "Choose a kernel and a version. For the experts, press ▶ or play to go through the kernels one at a time; hover over or tap any part to read what it is.",
                     '<div data-mfig="chip"></div>',
-                    "The H200 drawn schematically. <b>Experts</b>: the kernels of one MoE layer at TD batch 32, in order, with what each writes to HBM (Figure 50). <b>Global attention</b>: what one SM holds in shared memory (Figure 53), and a timeline of three tiles of keys, drawn from the 36% busy share of FlashAttention 4's tensor cores and from the per-tile timings of the pair kernel's exchange."),
-        "moe": fig("fig-moe", "Figure 50", "The new expert path runs six kernels where vLLM's runs nine.", "", fig_moe(),
+                    "The H200 drawn schematically. <b>Experts</b>: the kernels of one MoE layer at TD batch 32, in order, with what each writes to HBM (Figure 49). <b>Global attention</b>: what one SM holds in shared memory (Figure 52), and a timeline of three tiles of keys, drawn from the 36% busy share of FlashAttention 4's tensor cores and from the per-tile timings of the pair kernel's exchange."),
+        "moe": fig("fig-moe", "Figure 49", "The new expert path runs six kernels where vLLM's runs nine.", "", fig_moe(),
                    "One MoE layer at TD batch 32 (\\(Nk = 65{,}536\\) rows, one per (token, expert) pair). Each box is one kernel unless marked, in order, with what it writes to HBM for the next step to read back. The new path pads the 704 columns of the activation and of the quantised \\(a\\) to 768, hence 101 and 50 MB against 92 and 46 MB."),
-        "pair": fig("fig-pair", "Figure 52", "The two thread blocks of the pair exchange only their partial score tiles.", "", fig_pair(),
+        "pair": fig("fig-pair", "Figure 51", "The two thread blocks of the pair exchange only their partial score tiles.", "", fig_pair(),
                     "Each thread block holds half of the head dimension for the same 128 query rows. The crossing arrows are the exchange: each block writes its \\(M_q \\times M_k\\) partial scores into the partner's shared memory and waits for the partner's before the softmax."),
-        "smem": fig("fig-smem", "Figure 53", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
+        "smem": fig("fig-smem", "Figure 52", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
                     "Shared memory per thread block against the 227 KB of one SM. FA4 holds 64 full-width query rows and one stage of 64 keys; a block of the pair holds 128 half-width query rows (the same 64 KB) and two stages of 64 keys, plus two \\(128 \\times 64\\) FP16 exchange buffers."),
         "stock_breakdown": fig("fig-stock-breakdown", "Figure 32 · interactive", "Experts and vocabulary at short context, global attention at long context.", "Choose a view and a batch; hover over or tap a bar to read its components.",
                                '<div data-mfig="breakdown"></div>',
@@ -2849,10 +2785,10 @@ def blocks():
                            "The routed experts move \\((1 + 3k)d + 6kf_\\rmE\\) elements per token.",
                            "", fig_traffic("exp"),
                            ""),
-        "moe_eff": fig("fig-moe-eff", "Figure 51", "Closer to the roofline, short of cuBLAS.", "",
+        "moe_eff": fig("fig-moe-eff", "Figure 50", "Closer to the roofline, short of cuBLAS.", "",
                        fig_moe_eff(),
                        "Complete efficiency of the expert path (Definition 7) in dedicated runs (Table 4); labels give the change in time per pass. The dashed line is the target, stacked cuBLAS at batch 32."),
-        "attn_eff": fig("fig-attn-eff", "Figure 54", "The pair kernel lifts global attention from 0.5 to 0.7 of its ceiling.", "",
+        "attn_eff": fig("fig-attn-eff", "Figure 53", "The pair kernel lifts global attention from 0.5 to 0.7 of its ceiling.", "",
                         fig_attn_eff(),
                         "Global attention in the engine at three points, one run each: FlashAttention 4 with 64-token pages against the pair kernel with 80-token pages; the label gives the change in TD's step time. The ceiling is FlashAttention 3's sustained rate (Part 4). Table 5 gives the numbers."),
         "t_stock": t_stock(d), "t_eta": t_eta(d, comp), "t_vs2": t_vs2(d),

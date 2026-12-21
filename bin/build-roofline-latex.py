@@ -595,14 +595,20 @@ class Converter:
         head = self.deferred(lambda: self.children(title)).strip() if title else ""
         if title:
             title.extract()
+        proofs = [d.extract() for d in el.find_all("details", class_="proof", recursive=False)]
         body = self.deferred(lambda: self.in_env(lambda: self.children(el)))
-        h = f"\\textbf{{{tag_t}}}" + (f" ({head})" if head else "") + "."
+        after = "".join(self.node(d) for d in proofs)
+        name = f"{tag_t} ({head})" if tag_t and head else (tag_t or head)
+        h = f"\\textbf{{{name}:}}" if tag_t else f"\\textbf{{{name}.}}"
+        italic = re.match(r"(Definition|Proposition|Lemma|Corollary|Theorem|Assumption)\b", tag_t)
         first = next((c for c in el.children if isinstance(c, Tag)), None)
         if first is not None and (first.name in ("h3", "h4", "table", "ul", "ol", "dl") or
                                   any(x in first.get("class", []) for x in ("table-wrap", "eq"))):
             h += "\\par"
         kind = "remark" if "remark" in el.get("class", []) else "stmt"
-        return f"\n\n\\begin{{{kind}}}{{{h}}}{self.anchor(el)}\n{body.strip()}\n\\end{{{kind}}}\n\n"
+        opt = "" if kind == "remark" or italic else "[\\upshape]"
+        return (f"\n\n\\begin{{{kind}}}{opt}{{{h}}}{self.anchor(el)}\n{body.strip()}\n\\end{{{kind}}}\n\n"
+                + after)
 
     def card(self, el):
         """A card of the Summary: a run-in heading, its formula, its text (the 'more' part included)."""
@@ -640,7 +646,8 @@ class Converter:
         if s and cap and re.match(r"Table\s+\d+", s.get_text(" ", strip=True)):
             return f"\n\n{self.anchor(el)}" + body + "\n\n"  # the table's caption says it
         if "proof" in cls:
-            return f"\n\n{self.anchor(el)}\\noindent\\textit{{{st or 'Proof'}.}} " + body.lstrip() + "\n\n"
+            body = re.sub(r"\s*\$\\blacksquare\$(?=(\s*\\end\{(?:enumerate|itemize)\})*\s*$)", "", body.strip())
+            return f"\n\n{self.anchor(el)}\\begin{{proof}}[{st or 'Proof'}]\n" + body + "\n\\end{proof}\n\n"
         return f"\n\n{self.anchor(el)}\\detailshead{{{st}}}\n\n" + body + "\n\n"
 
     # ---------- figures ----------
@@ -813,7 +820,7 @@ class Converter:
         body = "\n".join(lines)
         captex = f"\\tabcap{{{cap_t}}}\n" if cap_t else ""
         if in_box:
-            return f"\n\n{captex}{{{size}\\noindent\\begin{{tabular}}{{@{{}}{spec}@{{}}}}\n\\toprule\n{body}\n\\bottomrule\n\\end{{tabular}}\\par}}\n\n"
+            return f"\n\n{captex}{{{size}\\upshape\\noindent\\begin{{tabular}}{{@{{}}{spec}@{{}}}}\n\\toprule\n{body}\n\\bottomrule\n\\end{{tabular}}\\par}}\n\n"
         return f"\n\n{captex}{{{size}\\begin{{longtable}}{{@{{}}{spec}@{{}}}}\n\\toprule\n{body}\n\\bottomrule\n\\end{{longtable}}}}\n\n"
 
     # ---------- code ----------
@@ -1130,7 +1137,7 @@ PREAMBLE = r"""\documentclass[11pt,a4paper,oneside,openany]{book}
 \usepackage{lmodern}
 \usepackage[varqu,varl]{inconsolata}
 \usepackage[a4paper,margin=2.5cm,headheight=14pt]{geometry}
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath,amssymb,amsthm}
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage[table]{xcolor}
@@ -1189,10 +1196,13 @@ PREAMBLE = r"""\documentclass[11pt,a4paper,oneside,openany]{book}
   \chapter*{{\normalsize\mdseries\color{muted}#1\strut}\\[0.25em]#2}\phantomsection\label{#3}%
   \addcontentsline{toc}{chapter}{#4}\markboth{#2}{#2}\setcounter{chapter}{#5}\setcounter{section}{0}}
 % statements, cards, figures
-\newtcolorbox{stmt}[1]{enhanced,breakable,blank,borderline west={0.8pt}{0pt}{arcolor!70},left=9pt,
-  before skip=0.9em,after skip=0.9em,before upper={#1\ }}
-\newtcolorbox{remark}[1]{enhanced,breakable,blank,borderline west={0.8pt}{0pt}{rule},left=9pt,
-  before skip=0.9em,after skip=0.9em,before upper={#1\ }}
+\definecolor{thmbg}{HTML}{F0F5F8}
+\newtcolorbox{stmt}[2][\itshape]{enhanced,breakable,frame hidden,colback=thmbg,arc=0pt,boxrule=0pt,
+  left=10pt,right=10pt,top=8pt,bottom=8pt,before skip=1em,after skip=1em,fontupper=#1,
+  before upper={\let\boxhead\stmthead{\upshape#2}\ }}
+\newcommand{\stmthead}[1]{\par\smallskip\noindent\textbf{\upshape#1}\par\nopagebreak}
+\newtcolorbox{remark}[1]{enhanced,breakable,frame hidden,colback=thmbg,arc=0pt,boxrule=0pt,
+  left=10pt,right=10pt,top=8pt,bottom=8pt,before skip=1em,after skip=1em,before upper={#1\ }}
 \newcommand{\boxhead}[1]{\par\smallskip\noindent\textit{#1}\par\nopagebreak}
 \newcommand{\detailshead}[1]{\par\smallskip\noindent\textbf{#1}\par\nopagebreak}
 \newcommand{\cardhead}[1]{\par\medskip\noindent\textbf{#1}\par\nopagebreak}

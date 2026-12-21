@@ -273,14 +273,13 @@
     const sB = slider('batch <i>B</i>', BATCHES, 0, (v) => String(v));
     const sC = slider('context <i>C</i>', CONTEXTS, 0, kctx);
     ctl.append(hwControl(), sB.lab, sC.lab);
-    const pic = el('<div></div>'), out = el('<div class="readout" aria-live="polite"></div>');
-    root.append(ctl, hwNote(), pic, out);
+    const pic = el('<div></div>');
+    root.append(ctl, hwNote(), pic);
     sB.input.addEventListener('input', draw);
     sC.input.addEventListener('input', draw);
     function draw() {
       const hw = hwOf(shared.hw), B = sB.value, C = sC.value, p = prop1(DG, hw, B, C);
       pic.innerHTML = rooflineSvg({ hw, IAR: p.IAR, ITD: p.ITD, W: widthOf(pic), H: widthOf(pic) < 480 ? 260 : 300 });
-      const bound = (I) => (I >= p.Is ? 'compute-bound' : 'memory-bound');
 
     }
     shared.subs.push(draw);
@@ -987,7 +986,7 @@
     reset(); onTheme(draw); watchWidth(pic, draw);
   }
 
-  // ---------------------------------------------------------------- Figure 44: chips against the break-even ridge
+  // ---------------------------------------------------------------- Figure 43: chips against the break-even ridge
   // The figure is drawn by bin/roofline_practice.py (fig_hw_bound); this only moves the break-even diagonal
   // I* = 2 omega / s_w (s_w = 1) and its shading when the slider sets S, with omega = S + 1 (r = 1).
   function figHwBound(root) {

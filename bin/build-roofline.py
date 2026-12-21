@@ -913,7 +913,7 @@ sitemap: false
 ---
 <!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="{BASE}"><meta http-equiv="refresh" content="0; url={BASE}"></head><body><a href="{BASE}">{TITLE}</a></body></html>
 """
-    for old, to in (("gain", url_of("setup") + "#gain"), ("whole", url_of("calculator")), ("appendix", url_of("conclusion")), ("attention", url_of("linear") + "#attention")):  # pages merged into others
+    for old, to in (("gain", url_of("setup") + "#gain"), ("whole", url_of("calculator")), ("appendix", url_of("conclusion")), ("attention", url_of("linear") + "#attention"), ("related", url_of("conclusion") + "#conc-reading")):  # pages merged into others
         pages[old] = f"""---
 layout: null
 permalink: {url_of(old)}

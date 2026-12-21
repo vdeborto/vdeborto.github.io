@@ -23,7 +23,7 @@
   // one shared key per token is cached at `sI` bytes per dimension. `eta` is the
   // fraction of a canvas's queries whose selections are effectively independent (1: independent;
   // 1/b: every query selects the same blocks).
-  const SPARSE = { m: 2048, beta: 64, eta: 1, HI: 8, hI: 128, sI: 1 };
+  const SPARSE = { m: 2048, beta: 64, eta: 1, HI: 64, hI: 128, sI: 1 };
   function sparsify(m, sp) {
     return { ...m, sparse: { ...SPARSE, ...(sp || {}) }, layers: m.layers.map((l) => (l.attn === 'global' ? { ...l, attn: 'sparse' } : l)) };
   }
@@ -601,7 +601,8 @@
 
 
   function mapLegend(el) {
-    const W = 440, H = 28, x0 = 72, x1 = W - 72;
+    const cw = el.clientWidth || 440;
+    const W = Math.max(320, Math.min(440, Math.round(cw))), H = 28, x0 = 72, x1 = W - 72;
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Colour scale from AR 8 times faster to TD 8 times faster">`;
     const n = 60;
     for (let i = 0; i < n; i++) {
@@ -816,7 +817,21 @@
     if (!el.isConnected) return;
     const { hw, o, w } = st;
     const mdl = st.m || model;
-    const W = 640, H = 434, mg = { l: 54, r: 14, t: 24, b: 44 };
+    const cw = el.clientWidth;
+    const W = cw > 0 ? Math.max(400, Math.min(640, Math.round(cw))) : 640;
+    const H = W < 500 ? 360 : 434, mg = { l: W < 500 ? 44 : 54, r: 14, t: 24, b: 44 };
+    el.__mapArgs = [legendEl, st];
+    if (!el.__mapRO && typeof ResizeObserver !== 'undefined') {
+      el.__mapW = W;
+      el.__mapRO = new ResizeObserver(() => {
+        const nw = el.clientWidth > 0 ? Math.max(400, Math.min(640, Math.round(el.clientWidth))) : 640;
+        if (Math.abs(nw - el.__mapW) >= 24 && el.__mapArgs) {
+          el.__mapW = nw;
+          requestAnimationFrame(() => regimeMap(el, el.__mapArgs[0], el.__mapArgs[1]));
+        }
+      });
+      el.__mapRO.observe(el);
+    }
     const cx0 = 9, cx1 = 20, by1 = 10, nx = 44, ny = 40;
     const X = (C) => mg.l + ((Math.log2(C) - cx0) / (cx1 - cx0)) * (W - mg.l - mg.r);
     const Y = (B) => H - mg.b - (Math.log2(B) / by1) * (H - mg.t - mg.b);
@@ -900,7 +915,7 @@
         s += label(nm.x, Math.min(nm.y + 18, H - mg.b - 27), `batch of largest ${GS}`, 'middle');
         // Marked values: the largest gain at exactly C = 1k, 16k and 256k, by golden-section search over log2 B
         // between 1 and the largest batch at which TD fits.
-        for (const e of [10, 14, 18]) {
+        for (const e of (W < 460 ? [10, 18] : [10, 14, 18])) {
           const C = 2 ** e, gainAt = (u) => M.steady(mdl, { ...w, B: 2 ** u }, o, hw, C).gain;
           if (need(1, C) > hw.mem) continue;
           let lo = 0, hi = by1;
@@ -1065,11 +1080,10 @@
     const moe = (parseFloat($('m-E').value) || 0) > 0;
     document.querySelectorAll('.law-on').forEach((e) => { e.hidden = !moe; });
     document.querySelector('.law-params').hidden = !moe || !$('m-law').checked;
-    // gamma stays at most gamma_max(E, k), so that every rho_(j) is a probability (Part 4)
+    // the law uses min(gamma, gamma_max(E, k)) (withLaw); the field keeps what the reader typed
     const gm = M.gammaMax(parseFloat($('m-E').value) || 0, parseFloat($('m-k').value) || 0), gm4 = Math.floor(gm * 1e4) / 1e4;
     $('m-gamma').max = isFinite(gm) ? gm4 : '';
     $('m-gmax').textContent = isFinite(gm) ? gm4.toFixed(4) : '∞ (one active expert)';
-    if (isFinite(gm) && parseFloat($('m-gamma').value) > gm) $('m-gamma').value = gm4;
     document.querySelector('.sparse-params').hidden = !$('s-on').checked;
     document.querySelector('.kvonce').hidden = !$('m-kvs').checked;
     // with one global layer in one, the window layers do not exist: grey out their column
@@ -1376,7 +1390,10 @@
     $('m-kvs').addEventListener('change', syncScWidth);
     $('m-E').addEventListener('input', syncScWidth);
     $('m-k').addEventListener('input', syncScWidth);
-    $('m-gamma').addEventListener('change', syncScWidth);
+    $('m-gamma').addEventListener('change', () => {
+      const gm = M.gammaMax(parseFloat($('m-E').value) || 0, parseFloat($('m-k').value) || 0);
+      if (isFinite(gm) && parseFloat($('m-gamma').value) > gm) $('m-gamma').value = Math.floor(gm * 1e4) / 1e4;
+    });
     $('m-period').addEventListener('input', syncScWidth);
     $('c-share').addEventListener('click', async () => {
       writeState();

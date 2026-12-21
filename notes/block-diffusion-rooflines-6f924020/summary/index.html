@@ -13,11 +13,11 @@ sitemap: false
 <script type="application/json" id="bdr-book">{"title":"Decoding at the Ridge","home":"/notes/block-diffusion-rooflines-6f924020/","chapters":[{"slug":"","num":"0","title":"Introduction","url":"/notes/block-diffusion-rooflines-6f924020/"},{"slug":"summary","num":"","title":"Summary","url":"/notes/block-diffusion-rooflines-6f924020/summary/"},{"slug":"setup","num":"1","title":"Setup and the gain","url":"/notes/block-diffusion-rooflines-6f924020/setup/"},{"slug":"linear","num":"2","title":"Weights and cache","url":"/notes/block-diffusion-rooflines-6f924020/linear/"},{"slug":"stack","num":"3","title":"Measuring a step","url":"/notes/block-diffusion-rooflines-6f924020/stack/"},{"slug":"effective","num":"4","title":"Measured inputs","url":"/notes/block-diffusion-rooflines-6f924020/effective/"},{"slug":"bound","num":"5","title":"The complete roofline","url":"/notes/block-diffusion-rooflines-6f924020/bound/"},{"slug":"kernels","num":"6","title":"Optimised kernels","url":"/notes/block-diffusion-rooflines-6f924020/kernels/"},{"slug":"calculator","num":"7","title":"Throughput calculator","url":"/notes/block-diffusion-rooflines-6f924020/calculator/"},{"slug":"examples","num":"8","title":"Core exercises","url":"/notes/block-diffusion-rooflines-6f924020/examples/"},{"slug":"extensions","num":"9","title":"Further exercises","url":"/notes/block-diffusion-rooflines-6f924020/extensions/"},{"slug":"conclusion","num":"","title":"Conclusion","url":"/notes/block-diffusion-rooflines-6f924020/conclusion/"},{"slug":"symbols","num":"A","title":"Symbols","url":"/notes/block-diffusion-rooflines-6f924020/symbols/"},{"slug":"defects","num":"B","title":"Engine defects","url":"/notes/block-diffusion-rooflines-6f924020/defects/"},{"slug":"kernel-design","num":"C","title":"Kernel design","url":"/notes/block-diffusion-rooflines-6f924020/kernel-design/"}],"current":"summary"}</script>
 
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
-<script defer src="/assets/roofline/note.js?v=21bbb3abb8"></script>
-<script defer src="/assets/roofline/sdtd.js?v=c55d9868de"></script>
-<script defer src="/assets/roofline/canvas.js?v=90a560fba1"></script>
-<script defer src="/assets/roofline/figures.js?v=876fb4cc15"></script>
-<script defer src="/assets/roofline/symbols.js?v=484671f3e3"></script>
+<script defer src="/assets/roofline/note.js?v=d87a05fbd2"></script>
+<script defer src="/assets/roofline/sdtd.js?v=c3512d804e"></script>
+<script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
+<script defer src="/assets/roofline/figures.js?v=7cc951319d"></script>
+<script defer src="/assets/roofline/symbols.js?v=965589d44d"></script>
 <script defer src="/assets/roofline/reading.js?v=387a70c809"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -27,7 +27,7 @@ sitemap: false
   <div class="chapter-intro"><h3 id="s-our-main-throughput-result">Our main throughput result</h3>
 
 <p>We start by giving our main result, which is a compact formula for the throughput gain of TD over AR.
-Of course, this formula is <em>idealized</em>, as it holds under some critical assumptions, but we will see that it can faithfully act as a guiding north star while navigating TD and AR inference.</p>
+Of course, this formula is <em>idealised</em>, as it holds under some critical assumptions, but we will see that it can faithfully act as a guiding north star while navigating TD and AR inference.</p>
 
 <p>You can click on any formula to see a definition of the symbols it uses.</p></div>
   <div class="formula-card">
@@ -49,13 +49,13 @@ Of course, this formula is <em>idealized</em>, as it holds under some critical a
 
   <h3 id="s-the-three-possible-regimes">The three possible regimes</h3>
 
-<p>The formula above involves the ratio of two minima, which leads to four possible scenarios. Since, under reasonable assumptions, \(\class{mj-td}{\calI^\TD} \geq \class{mj-ar}{\calI^\AR}\) (\(\Pi \le b\) by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Propositions 2</a>, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop3">3</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop5">6</a>), only three regimes occur.</p>
+<p>The formula above involves the ratio of two minima, which leads to four possible scenarios. Since, under reasonable assumptions, \(\class{mj-td}{\calI^\TD} \geq \class{mj-ar}{\calI^\AR}\) (\(\Pi \le b\) by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Propositions 2</a>, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop3">3</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop5">6</a>), only three regimes occur. The numbers in the cards below are for DiffusionGemma on an H200 at datasheet BF16 rates, with canvases of \(b = 256\) positions committed in \(\omega = 15\) passes.</p>
   <div class="cards three">
     <div class="bdr-card regime lose"><div class="card-k">AR compute-bound</div><div class="card-v">\(\Gamma = 1/\omega\)</div><p>TD is then compute-bound as well. Both run at peak, and TD does \(\omega\) times the work. In that scenario, using TD is strictly worse. However, this scenario is extremely rare, as we will see.</p>
 <div class="card-more" hidden>
   <p>Both passes run at the peak, so time is FLOPs, and a canvas spends \(\omega\) times AR's FLOPs per token: \(\Gamma \le 1/\omega\), equal to it under <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>. We claim that this setting is unrealistic, but just how unrealistic is it? With \(W_\tot = 24.5\)B the parameters of all layers without the vocabulary (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>), AR becomes compute-bound at</p>
   <div class="eq">\[ \begin{gathered} \class{mj-ar}{B^\AR_\star} = \frac{\calI^\star s_wW_\tot}{2N_\act}\\[4pt] = \frac{206 \times 2 \times 24.5\text{B}}{2 \times 3.08\text{B}} \approx 1{,}640. \end{gathered} \]</div>
-  <p>This is with zero context \(C\)! The batch that AR needs grows with the context, and there is usually even a point beyond which no batch size renders AR compute-bound. For instance, beyond about 135 tokens of context no batch makes an AR step compute-bound: there, a sequence's FLOPs no longer cover what its own cache reads need at the ridge, \(D_1(C) \le 0\) in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop7">Proposition 9</a>, whose inequality holds at every context.</p>
+  <p>This is with zero context \(C\)! The batch that AR needs grows with the context, and there is usually even a point beyond which no batch size renders AR compute-bound. For instance, beyond about 135 tokens of context no batch makes an AR step compute-bound: there, a sequence's FLOPs no longer cover what its own cache reads need at the ridge, \(D_1(C) \le 0\) in the proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop7">Proposition 9</a>, whose inequality holds at every context (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#figure-13">Figure 13</a>).</p>
 </div>
 </div>
     <div class="bdr-card regime mem"><div class="card-k">Both memory-bound</div><div class="card-v">\(\Gamma = \TPF/\Pi\)</div><p>TD's extra FLOPs add no time. Each read of the weights and of the KV cache serves TPF tokens, divided by the penalty \(\Pi\): the linear penalty \(\Pi_\lin\), the attention (sparse) penalty \(\Pi_\attn\), or a byte-weighted mix of the two (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Proposition 2</a>).</p>
@@ -69,7 +69,7 @@ Of course, this formula is <em>idealized</em>, as it holds under some critical a
   <p>TD runs at the peak FLOP rate \(\pi\) and AR at \(\class{mj-ar}{\calI^\AR}\,\beta\), so TD computes \(\calI^\star/\class{mj-ar}{\calI^\AR}\) times faster than AR but does \(\omega\) times as many FLOPs per token; the ratio of the two is the formula above. At short context, \(\class{mj-ar}{\calI^\AR}\) grows with the batch. At long context, \(\class{mj-ar}{\calI^\AR} \to \calI_\attn\), and at any batch we have</p>
   <div class="eq">\[ \Gamma \to \frac{\calI^\star}{\omega\,\calI_\attn} = \frac{206}{15 \times 8} = 1.72. \]</div>
 
-  <p>For DiffusionGemma on an H200, TD is therefore better than AR at long context, whatever the batch. This needs \(\omega \calI_\attn \lt \calI^\star\), i.e., a ridge point above 120 here: it fails on the H20 (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#figure-7">Figure 7</a>), with the sparse variant (0.86, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>), and if keys equal to values were cached once (0.86, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>).</p>
+  <p>For DiffusionGemma on an H200, TD is therefore better than AR at long context, whatever the batch. This needs \(\omega \calI_\attn \lt \calI^\star\), i.e., a ridge point above 120 here: it fails on the H20 (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#figure-7">Figure 7</a>), with the sparse variant (0.11, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-sparse">Exercise 5</a>), and if keys equal to values were cached once (0.86, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>).</p>
 
 </div>
 </div>

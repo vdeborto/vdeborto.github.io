@@ -36,7 +36,7 @@
 <div class="card-more" hidden>
   <p>Both passes run at the peak, so time is FLOPs, and a canvas spends \(\omega\) times AR's FLOPs per token: \(\Gamma \le 1/\omega\), equal to it under Proposition 1. We claim that this setting is unrealistic, but just how unrealistic is it? With \(W_\tot = 24.5\)B the parameters of all layers without the vocabulary (Part 2), AR becomes compute-bound at</p>
   <div class="eq">\[ \begin{gathered} B^\AR_\star = \frac{\calI^\star s_wW_\tot}{2N_\act}\\[4pt] = \frac{206 \times 2 \times 24.5\text{B}}{2 \times 3.08\text{B}} \approx 1{,}640. \end{gathered} \]</div>
-  <p>This is with zero context \(C\)! The batch that AR needs grows with the context, and there is usually even a point beyond which no batch size renders AR compute-bound. For instance, beyond about 135 tokens of context no batch makes an AR step compute-bound: there, a sequence's FLOPs no longer cover what its own cache reads need at the ridge, \(D_1(C) \le 0\) in Proposition 9, whose inequality holds at every context.</p>
+  <p>This is with zero context \(C\)! The batch that AR needs grows with the context, and there is usually even a point beyond which no batch size renders AR compute-bound. For instance, beyond about 135 tokens of context no batch makes an AR step compute-bound: there, a sequence's FLOPs no longer cover what its own cache reads need at the ridge, \(D_1(C) \le 0\) in the proof of Proposition 9, whose inequality holds at every context (Figure 13).</p>
 </div>
 <!-- card:Both memory-bound -->
 <div class="card-more" hidden>
@@ -48,6 +48,6 @@
   <p>TD runs at the peak FLOP rate \(\pi\) and AR at \(\calI^\AR\,\beta\), so TD computes \(\calI^\star/\calI^\AR\) times faster than AR but does \(\omega\) times as many FLOPs per token; the ratio of the two is the formula above. At short context, \(\calI^\AR\) grows with the batch. At long context, \(\calI^\AR \to \calI_\attn\), and at any batch we have</p>
   <div class="eq">\[ \Gamma \to \frac{\calI^\star}{\omega\,\calI_\attn} = \frac{206}{15 \times 8} = 1.72. \]</div>
 
-  For DiffusionGemma on an H200, TD is therefore better than AR at long context, whatever the batch. This needs \(\omega \calI_\attn \lt \calI^\star\), i.e., a ridge point above 120 here: it fails on the H20 (Figure 7), with the sparse variant (0.86, Part 2), and if keys equal to values were cached once (0.86, Part 1).
+  For DiffusionGemma on an H200, TD is therefore better than AR at long context, whatever the batch. This needs \(\omega \calI_\attn \lt \calI^\star\), i.e., a ridge point above 120 here: it fails on the H20 (Figure 7), with the sparse variant (0.11, Exercise 5), and if keys equal to values were cached once (0.86, Part 1).
 
 </div>
