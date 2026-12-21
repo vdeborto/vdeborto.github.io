@@ -17,7 +17,7 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
 <script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
-<script defer src="/assets/roofline/symbols.js?v=423e123f71"></script>
+<script defer src="/assets/roofline/symbols.js?v=1da6f3b709"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -49,7 +49,7 @@ Of course, this formula is <em>idealised</em>, as it holds under some critical a
 
   <h2 id="s-the-three-possible-regimes">The three possible regimes</h2>
 
-<p>The formula above involves the ratio of two minima, which leads to four possible scenarios. Since, under reasonable assumptions, \(\class{mj-td}{\calI^\TD} \geq \class{mj-ar}{\calI^\AR}\) (\(\Pi \le b\) by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Propositions 2</a>, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop3">3</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop5">6</a>), only three regimes occur. The numbers in the cards below are for DiffusionGemma on an H200 at datasheet BF16 rates, with canvases of \(b = 256\) positions committed in \(\omega = 15\) passes.</p>
+<p>The formula above involves the ratio of two minima, which leads to four possible scenarios. Since \(\class{mj-td}{\calI^\TD} \geq \class{mj-ar}{\calI^\AR}\) (\(\Pi \le b\) by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Propositions 2</a>, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop3">3</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop5">6</a>), only three regimes occur. The numbers in the cards below are for DiffusionGemma on an H200 at datasheet BF16 rates, with canvases of \(b = 256\) positions committed in \(\omega = 15\) passes.</p>
   <div class="cards three">
     <div class="bdr-card regime lose"><div class="card-k">AR compute-bound</div><div class="card-v">\(\Gamma = 1/\omega\)</div><p>TD is then compute-bound as well. Both run at peak, and TD does \(\omega\) times the work. In that scenario, using TD is strictly worse. However, this scenario is extremely rare, as we will see.</p>
 <div class="card-more" hidden>
@@ -104,7 +104,7 @@ Of course, this formula is <em>idealised</em>, as it holds under some critical a
 </div>
     <div class="bdr-card"><div class="card-k">Attention penalty, \(\Pi_\attn\)</div><p>Similarly, when global layers are replaced by sparse ones, TD pays a larger price, i.e., it loads more of the KV cache than AR.</p>
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} \Pi_\attn(C) - 1 = \frac{\nu_\rmS\,\bigl[\,U_{C,m}(b) - m\,\bigr]}{\class{mj-ar}{Q^\AR_\attn}(C)},\\[4pt] U_{C,m}(b) = C\Bigl[1 - \bigl(1 - \tfrac{m}{C}\bigr)^{b}\Bigr] \quad (C \ge m). \end{gathered} \]</div>
+  <div class="eq">\[ \begin{gathered} \Pi_\attn(C) - 1 = \frac{\nu_\rmS\,\bigl[\,U_{C,m}(b) - \min(C,m)\,\bigr]}{\class{mj-ar}{Q^\AR_\attn}(C)},\\[4pt] U_{C,m}(b) = C\Bigl[1 - \bigl(1 - \tfrac{m}{C}\bigr)^{b}\Bigr] \quad (C \ge m). \end{gathered} \]</div>
   <p>This is the counterpart of the linear penalty on the attention side, when the attention is sparse. Each query selects its own \(m\) cached tokens. A TD step reads \(U_{C,m}(b)\) tokens (up to \(\min(bm, C)\)), while an AR step reads only \(m\) (since there is only one query). The penalty is 1 while \(C \le m\), largest for \(m \lt C \lesssim bm\), and returns to 1 as \(C \to \infty\), since the union saturates at \(bm\) while the AR attention bytes grow linearly in \(C\) because of the indexer scan.</p>
 </div>
 </div>

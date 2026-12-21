@@ -19,7 +19,7 @@
 </div>
 <!-- card:Attention penalty, -->
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} \Pi_\attn(C) - 1 = \frac{\nu_\rmS\,\bigl[\,U_{C,m}(b) - m\,\bigr]}{Q^\AR_\attn(C)},\\[4pt] U_{C,m}(b) = C\Bigl[1 - \bigl(1 - \tfrac{m}{C}\bigr)^{b}\Bigr] \quad (C \ge m). \end{gathered} \]</div>
+  <div class="eq">\[ \begin{gathered} \Pi_\attn(C) - 1 = \frac{\nu_\rmS\,\bigl[\,U_{C,m}(b) - \min(C,m)\,\bigr]}{Q^\AR_\attn(C)},\\[4pt] U_{C,m}(b) = C\Bigl[1 - \bigl(1 - \tfrac{m}{C}\bigr)^{b}\Bigr] \quad (C \ge m). \end{gathered} \]</div>
   <p>This is the counterpart of the linear penalty on the attention side, when the attention is sparse. Each query selects its own \(m\) cached tokens. A TD step reads \(U_{C,m}(b)\) tokens (up to \(\min(bm, C)\)), while an AR step reads only \(m\) (since there is only one query). The penalty is 1 while \(C \le m\), largest for \(m \lt C \lesssim bm\), and returns to 1 as \(C \to \infty\), since the union saturates at \(bm\) while the AR attention bytes grow linearly in \(C\) because of the indexer scan.</p>
 </div>
 <!-- card:Batch, -->

@@ -17,7 +17,7 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
 <script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
-<script defer src="/assets/roofline/symbols.js?v=423e123f71"></script>
+<script defer src="/assets/roofline/symbols.js?v=1da6f3b709"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -38,7 +38,7 @@ sitemap: false
       <tr><td class="l">weights outside the experts \(W_\rmne\) (attention, dense FFN with \(f_\rmD = 2{,}112\))</td><td class="l">1.7B</td></tr>
       <tr><td class="l">active parameters \(N_\act = W_\rmne + LkW^\expert\)</td><td class="l">3.1B (6.2 GB)</td></tr>
       <tr><td class="l">all parameters \(W_\tot = W_\rmne + LEW^\expert\)</td><td class="l">24.5B (49 GB; 50 GB in memory with the vocabulary)</td></tr>
-      <tr><td class="l">weights read by a pass that routes \(N\) positions, \(W(N) = W_\rmne + L\,U_{E,k}(N)\,W^\expert\) with \(U_{E,k}(N) = E\bigl[1 - (1 - k/E)^N\bigr]\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>)</td><td class="l">from \(W(1) \approx N_\act\) to \(W_\tot\)</td></tr>
+      <tr><td class="l">weights read by a pass that routes \(N\) positions, \(W(N) = W_\rmne + L\,U_{E,k}(N)\,W^\expert\) with \(U_{E,k}(N) = E\bigl[1 - (1 - k/E)^N\bigr]\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>)</td><td class="l">from \(W(1) = N_\act\) to \(W_\tot\)</td></tr>
       <tr><td class="l">vocabulary \(V\), and the tied matrix \(Vd\)</td><td class="l">262k, 0.74B parameters</td></tr>
       <tr><td class="l">global attention: 5 layers, 16 query heads, 2 KV heads of dimension 512</td><td class="l">\(\calI_\attn = 8\), cache 20 kB per token</td></tr>
       <tr><td class="l">sliding-window attention: 25 layers, 16 query heads, 8 KV heads of dimension 256, window \(w = 1{,}024\)</td><td class="l">\(\calI_\win = 2\), cache 200 kB per token, 0.2 GB per sequence once \(C \ge w\)</td></tr>
@@ -73,7 +73,7 @@ sitemap: false
           <li>Llama 3.1 8B: \(B_{\max} = 847\), 52, 13 and 3.</li>
         </ul>
         <p>DiffusionGemma fits more sequences when \(77/(0.2 + 20 \times 10^{-6}C) \gt 111/(131 \times 10^{-6}C)\), i.e., beyond \(C \approx 2.8\text{k}\). Hence, global layers can really be detrimental when the context starts increasing. </p></details></li>
-    <li><p><b>Out of memory before parity.</b> At short context, AR catches up with TD at \(B_\times = \class{mj-ar}{B^\AR_\star}/\omega \approx 110\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor2">Corollary 2</a>). Neglecting the effect of the cache on \(B_\times\), above which context \(C_{\mathrm{cap}}\) does this batch no longer fit, with BF16 and with FP8 weights?</p>
+    <li><p><b>Out of memory before parity.</b> At short context, AR catches up with TD at \(B_\times = \class{mj-ar}{B^\AR_\star}/\omega \approx 110\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor2">Corollary 2</a>). Neglecting the effect of the cache on \(B_\times\), above which context \(C_{\mathrm{cap}}\) does this batch no longer fit, with BF16 weights, and with FP8 weights and FP8 multiplications (so that \(B_\times\) stays about 110)?</p>
       <details class="answer"><summary>Solution</summary>
         <p>\(B_{\max}(C) \lt B_\times\) if and only if</p>
         <div class="eq">\[ C \gt C_{\mathrm{cap}} = \frac{1}{\nu_\rmG}\Bigl(\frac{M - s_w(W_\tot + Vd)}{B_\times} - \nu_\rmW w\Bigr). \]</div>
@@ -129,7 +129,7 @@ sitemap: false
 <p>For DFlash2 with \(n_\SD = 4.8\) and \(b_\SD=8\), with \(r=0.3\), that is \(S \approx 4\).</p></details></li>
     <li><p><b>Batch 1 and parity.</b> DFlash2 reports \(n_\SD = 4.8\) on average with \(b_\SD = 8\) for Qwen3.8-27B, a dense model. Its drafter has 5 layers (<a href="https://huggingface.co/z-lab/Qwen3.8-27B-DFlash2">checkpoint</a>) and, as in <a href="https://arxiv.org/abs/2602.06036">DFlash</a>, shares the target's LM head; we take \(r_\SD = 0.3\). At a 1k context, compare \(\Gamma_\SD\) and \(\class{mj-td}{\Gamma_\TD}\) at batch 1, then give the batch at which AR catches up with each.<br><em>Hints:</em> under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), a pass over \(N\) tokens reads</p>
       <div class="eq">\[ W(N) = W_\rmne + L\,W^\expert\,U_{E,k}(N), \qquad U_{E,k}(N) = E\Bigl(1 - \bigl(1 - \tfrac{k}{E}\bigr)^{N}\Bigr), \]</div>
-      <p>with \(W_\rmne = 1.7\,\text{B}\) and \(LW^\expert = 0.18\,\text{B}\) (<a class="xref" href="#ex-data-ext">Table 3</a>), and an AR step reads \(W(1) \approx N_\act = 3.1\,\text{B}\). For parity, use \(\class{mj-ar}{\calI^\AR} \approx B/8\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#exercise">Exercise 3</a>, Question 4).</p>
+      <p>with \(W_\rmne = 1.7\,\text{B}\) and \(LW^\expert = 0.18\,\text{B}\) (<a class="xref" href="#ex-data-ext">Table 3</a>), and an AR step reads \(W(1) = N_\act \approx 3.1\,\text{B}\). For parity, use \(\class{mj-ar}{\calI^\AR} \approx B/8\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#exercise">Exercise 3</a>, Question 4).</p>
       <details class="answer"><summary>Solution</summary>
 
       <p>At batch size \(1\) both TD and SD are memory-bound. Hence, the throughput gain is given by</p>
@@ -263,7 +263,7 @@ sitemap: false
       </details></li>
     <li><p><b>The linear case.</b> Let \(\delta = 1\). Which canvas is best, and what does TD become?</p>
       <details class="answer"><summary>Solution</summary>
-<p>If \(\delta=1\), we have that \(\TPF\) is constant and so the throughput gain is constant as a function of \(b\) for \(b \in [1, b^\circ]\). Of course, since we need to have \(\omega(b) \geq 1\) (at least one pass), this gives a lower bound on \(b\), and we have \(\omega(b)=1\) if and only if \(b = 256 /15 \approx 17\). Hence, we have that \(b= \TPF\) and TD becomes a diffusion model with a single pass. This echoes many designs in speculative decoding and MTP.</p></details></li>
+<p>If \(\delta=1\), we have that \(\TPF\) is constant and so the throughput gain is constant as a function of \(b\) for \(b \le b^\circ\). Of course, since we need to have \(\omega(b) \geq 1\) (at least one pass), this gives a lower bound on \(b\), and we have \(\omega(b)=1\) if and only if \(b = 256 /15 \approx 17\). Hence, we have that \(b= \TPF\) and TD becomes a diffusion model with a single pass. This echoes many designs in speculative decoding and MTP.</p></details></li>
   </ol>
   <div class="bdr-fig pfig" id="fig-canvas-ridge">
     <div class="fig-k">Exercise 12</div>
@@ -318,7 +318,7 @@ sitemap: false
     <li><p><b>The long-context gain.</b> Give the long-context limit of \(\Gamma\) for \(n_q = 16\), as in DiffusionGemma, and \(n_q = 128\), as in DeepSeek-V3.</p>
       <details class="answer"><summary>Solution</summary>
         <ul>
-          <li>\(n_q = 16\): \(\calI^\MLA_\attn \approx 30 \lt 206\), so AR stays memory-bound and, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>, \(\Gamma \to 206/(15 \times 30) \approx 0.46\).</li>
+          <li>\(n_q = 16\): \(\calI^\MLA_\attn \approx 30 \lt 206\), so AR stays memory-bound and, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>, \(\Gamma \to 206/(15 \times 30.2) \approx 0.45\).</li>
           <li>\(n_q = 128\): \(\calI^\MLA_\attn \approx 242 \gt 206\), so both decoders are compute-bound even at batch 1 and, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>, \(\Gamma \to 1/\omega \approx 0.07\).</li>
         </ul>
         <p>Against 1.72 with GQA, MLA removes the bandwidth bound on which TD's long-context gain rests.</p></details></li>
@@ -522,7 +522,7 @@ In the case of one GPU, we have for DiffusionGemma</p>
 
 <p>\[ \class{mj-ar}{\tau^\AR_\ideal}(64) \approx \frac{2 W_\tot}{P \beta} \approx \frac{2 \times 24.5 \times 10^9}{8 \times 4.8 \times 10^{12}} \approx 1.28\,\ms . \]</p>
 
-<p>Now for \(\TD\), the situation is slightly different since we are memory-bound at batch size \(B_\tot = 1\) but compute-bound at batch size \(B_\tot = 64\) (TD reaches the ridge at \(\class{mj-td}{B^\TD_\star} \approx 6.3\)). Hence, we get that</p>
+<p>Now for \(\TD\), the situation is slightly different since we are memory-bound at batch size \(B_\tot = 1\) but compute-bound at batch size \(B_\tot = 64\) (TD reaches the ridge at \(\class{mj-td}{B^\TD_\star} \approx 6.4\)). Hence, we get that</p>
 
 <p>\[ \class{mj-td}{\tau^\TD_\ideal}(1) \approx \frac{2 W_\tot}{P \beta} \approx \frac{2 \times 24.5 \times 10^9}{8 \times 4.8 \times 10^{12}} \approx 1.28\,\ms . \]</p>
 

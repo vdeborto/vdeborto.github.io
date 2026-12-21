@@ -93,7 +93,7 @@ window.BDR_SYMBOLS = [
   ["(^|[^\\\\A-Za-z_])(?<!\\\\mathcal\\{)L(?![A-Za-z_])", "L", "layers (30 for DiffusionGemma)", ""],
   ["(^|[^\\\\A-Za-z_])m(?![A-Za-z])", "m", "cached tokens each query selects in a sparse layer (2,048 in the sparse variant)", ""],
   ["(^|[^\\\\A-Za-z_])w(?![A-Za-z])", "w", "window of a sliding-window layer, which sees at most <span class=\"nobr\">\\(w\\)</span> earlier tokens (1,023 for DiffusionGemma, i.e., 1,024 positions including the query)", ""],
-  ["(^|[^\\\\A-Za-z_])D_\\{?[1nb]", "D_n(C)", "FLOPs per sequence left for the weights once the cache reads are compute-bound, <span class=\"nobr\">\\(n\\class{mj-ar}{F^\\AR}(C) - \\calI^\\star \\class{mj-ar}{Q^\\AR_\\attn}(C)\\)</span>", ""],
+  ["(^|[^\\\\A-Za-z_])D_\\{?[1nb]", "D_n(C)", "FLOPs per sequence left for the weights once the cache reads are covered at the ridge, <span class=\"nobr\">\\(n\\class{mj-ar}{F^\\AR}(C) - \\calI^\\star \\class{mj-ar}{Q^\\AR_\\attn}(C)\\)</span>", ""],
   ["C_F", "C_F", "context at which global attention alone matches the linear FLOPs (37.6k for DiffusionGemma)", ""],
   ["\\\\sigma", "\\sigma", "window layers' FLOPs per query over the linear FLOPs, <span class=\"nobr\">\\(\\alpha_\\rmW w/(2N_\\act)\\)</span> (6.8% for DiffusionGemma)", ""],
   ["(^|[^\\\\A-Za-z_])(?<!\\\\mathrm\\{)P(?![A-Za-z_])", "P", "GPUs over which one serving workload is spread (Exercise 15): each holds a full copy (DP), <span class=\"nobr\">\\(1/P\\)</span> of every weight matrix (TP) or <span class=\"nobr\">\\(E/P\\)</span> of the experts of each layer (EP)", ""],

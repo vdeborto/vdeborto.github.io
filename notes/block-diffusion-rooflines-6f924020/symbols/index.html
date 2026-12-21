@@ -17,7 +17,7 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
 <script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
-<script defer src="/assets/roofline/symbols.js?v=423e123f71"></script>
+<script defer src="/assets/roofline/symbols.js?v=1da6f3b709"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -132,7 +132,7 @@ sitemap: false
         <tr><td>\(x\)</td><td class="l">share of a pass's bytes carried by one part (weights in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop4">Proposition 5</a>, cache in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop6">Proposition 8</a>), or of a position's FLOPs (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>)</td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop4">Proposition 5</a></td></tr>
         <tr><td>\(\calI_n\)</td><td class="l">intensity of a pass that routes <span class="nobr">\(n\)</span> positions per sequence <span class="nobr">(\(\calI_1 = \class{mj-ar}{\calI^\AR}\),</span> <span class="nobr">\(\calI_b = \class{mj-td}{\calI^\TD}\))</span></td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop7">Proposition 9</a></td></tr>
         <tr><td>\(W_n\)</td><td class="l">weights that such a pass reads <span class="nobr">(\(W_1 = \class{mj-ar}{W^\AR}\),</span> <span class="nobr">\(W_b = \class{mj-td}{W^\TD}\))</span></td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop7">Proposition 9</a></td></tr>
-        <tr><td>\(D_n(C)\)</td><td class="l">FLOPs per sequence left for the weights once the cache reads are compute-bound, <span class="nobr">\(n\class{mj-ar}{F^\AR}(C) - \calI^\star \class{mj-ar}{Q^\AR_\attn}(C)\)</span></td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop7">Proposition 9</a></td></tr>
+        <tr><td>\(D_n(C)\)</td><td class="l">FLOPs per sequence left for the weights once the cache reads are covered at the ridge, <span class="nobr">\(n\class{mj-ar}{F^\AR}(C) - \calI^\star \class{mj-ar}{Q^\AR_\attn}(C)\)</span></td><td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop7">Proposition 9</a></td></tr>
       </tbody>
     </table></div>
   </div>
