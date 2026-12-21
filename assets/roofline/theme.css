@@ -10,17 +10,18 @@
   --bdr-muted: #6e6f77;
   --bdr-accent-soft: #e5ecf1;
   --bdr-ar: #3c6480;
-  --bdr-td: #b8582e;
+  --bdr-td: #a64c24;
   --bdr-critical: #b23a3a;
   --bdr-div-neg: #2c6391;
   --bdr-div-mid: #efece5;
   --bdr-div-pos: #c44e1b;
   --bdr-int-mem: #2f7d63;
   --bdr-int-comp: #5a4fa0;
-  --bdr-s3: #2f9a72;
+  --bdr-s3: #1f7455;
   --bdr-s4: #b98410;
+  --bdr-s4-ink: #825b00;
   /* measured quantities (Parts 0 and 5-8): their own hue, apart from TD, AR and the compute-bound purple */
-  --bdr-meas: #c453c8;
+  --bdr-meas: #9e35a1;
   /* GEMM runs by format (Figure 21): shades of the compute-bound purple */
   --bdr-gemm-bf16: #9a92d4; --bdr-gemm-fp8: #5a4fa0; --bdr-gemm-fp8f: #2f2670;
   /* neutral highlight for markers and selected points (the site's --accent equals AR blue) */
@@ -34,15 +35,15 @@
   :root:not([data-theme="light"]) {
     --bdr-bg: #16171a; --bdr-surface: #1c1e22; --bdr-ink-2: #c4c2bc; --bdr-muted: #8d8f97; --bdr-accent-soft: #1d2a35;
     --bdr-ar: #9dc6e2; --bdr-td: #e39468; --bdr-critical: #e06c6c; --bdr-div-neg: #72aee0; --bdr-div-mid: #2a2b2e;
-    --bdr-div-pos: #f0874f; --bdr-int-mem: #4cc093; --bdr-int-comp: #9a90e6; --bdr-s3: #3bbf8b; --bdr-s4: #e0a83a;
-    --bdr-meas: #c24ba1; --bdr-hi: #c4c2bc; --bdr-gemm-bf16: #d4cff7; --bdr-gemm-fp8: #9a90e6; --bdr-gemm-fp8f: #6a5fd0;
+    --bdr-div-pos: #f0874f; --bdr-int-mem: #4cc093; --bdr-int-comp: #9a90e6; --bdr-s3: #3bbf8b; --bdr-s4: #e0a83a; --bdr-s4-ink: #e0a83a;
+    --bdr-meas: #dc72be; --bdr-hi: #c4c2bc; --bdr-gemm-bf16: #d4cff7; --bdr-gemm-fp8: #9a90e6; --bdr-gemm-fp8f: #6a5fd0;
   }
 }
 html[data-theme="dark"] {
   --bdr-bg: #16171a; --bdr-surface: #1c1e22; --bdr-ink-2: #c4c2bc; --bdr-muted: #8d8f97; --bdr-accent-soft: #1d2a35;
   --bdr-ar: #9dc6e2; --bdr-td: #e39468; --bdr-critical: #e06c6c; --bdr-div-neg: #72aee0; --bdr-div-mid: #2a2b2e;
-  --bdr-div-pos: #f0874f; --bdr-int-mem: #4cc093; --bdr-int-comp: #9a90e6; --bdr-s3: #3bbf8b; --bdr-s4: #e0a83a;
-    --bdr-meas: #c24ba1; --bdr-hi: #c4c2bc; --bdr-gemm-bf16: #d4cff7; --bdr-gemm-fp8: #9a90e6; --bdr-gemm-fp8f: #6a5fd0;
+  --bdr-div-pos: #f0874f; --bdr-int-mem: #4cc093; --bdr-int-comp: #9a90e6; --bdr-s3: #3bbf8b; --bdr-s4: #e0a83a; --bdr-s4-ink: #e0a83a;
+    --bdr-meas: #dc72be; --bdr-hi: #c4c2bc; --bdr-gemm-bf16: #d4cff7; --bdr-gemm-fp8: #9a90e6; --bdr-gemm-fp8f: #6a5fd0;
 }
 
 /* ---------------------------------------------------------------- page */
@@ -50,10 +51,10 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 .bdr { font-family: var(--bdr-font-body); }
 .bdr .bdr-col { max-width: none; margin: 0; }
-.bdr h2 { padding-top: 1.1rem; border-top: 1px solid var(--rule); }
+.bdr h2.ack { padding-top: 1.1rem; border-top: 1px solid var(--rule); }
 .bdr h2.outline-title { border-top: none; padding-top: 0; font-size: 1.1rem; }
 .bdr h2 .num, .bdr h3 .num { font-family: var(--bdr-font-ui); font-weight: 400; font-size: .8em; margin-right: .5em; }
-.bdr section[id], .bdr h3[id], .bdr .box[id], .bdr [id^="fig-"] { scroll-margin-top: 80px; }
+.bdr section[id], .bdr h2[id], .bdr h3[id], .bdr .box[id], .bdr [id^="fig-"] { scroll-margin-top: 80px; }
 .bdr a { color: var(--accent); }
 .bdr .lede { font-size: 1.12rem; line-height: 1.6; color: var(--ink); }
 .bdr .hero { padding-top: 0; }
@@ -360,7 +361,7 @@ html { scroll-behavior: smooth; }
 
 /* citation, at the end of the first page */
 .bdr .book-cite { margin: 44px 0 0; padding-top: 18px; border-top: 1px solid var(--rule); }
-.bdr .book-cite h3, .bdr .book-comments h3 { margin-top: 0; }
+.bdr .book-cite h2, .bdr .book-comments h2 { margin-top: 0; }
 .bdr .cite-entry { position: relative; margin: 8px 0 14px; }
 .bdr .cite-entry pre {
   margin: 0; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 6px; background: var(--bdr-surface);
@@ -443,7 +444,7 @@ html { scroll-behavior: smooth; }
 /* a display equation that still does not fit scrolls sideways instead of being clipped */
 .bdr .eq { max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 /* display math scrolls sideways only, through .eq; never a vertical scrollbar of its own */
-.bdr mjx-container[display="true"] { overflow-y: hidden; padding: 3px 0; }
+.bdr mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 3px 0; }
 /* the current chapter's sections in the contents rail */
 .bdr-rail .rail-sub { list-style: none; margin: 4px 0 8px; padding: 0 0 0 10px; border-left: 1px solid var(--rule); }
 .bdr-rail .rail-sub li { margin: 2px 0; }
@@ -485,9 +486,13 @@ html { scroll-behavior: smooth; }
 .bdr .can-scroll:not(.at-start).at-end { -webkit-mask-image: linear-gradient(to left, #000 80%, transparent); mask-image: linear-gradient(to left, #000 80%, transparent); }
 .bdr .can-scroll:not(.at-start):not(.at-end) { -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 85%, transparent); mask-image: linear-gradient(to right, transparent, #000 12%, #000 85%, transparent); }
 @media (max-width: 600px) {
-  .bdr .mapfig .chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .bdr .mapfig .chart, .bdr #ch-thr, .bdr #ch-pareto { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .bdr .mapfig .chart > svg { min-width: 540px; touch-action: auto; }
-  .bdr .mapfig .chart.can-scroll:not(.at-end) { -webkit-mask-image: linear-gradient(to right, #000 80%, transparent); mask-image: linear-gradient(to right, #000 80%, transparent); }
+  .bdr #ch-thr > svg, .bdr #ch-pareto > svg { min-width: 460px; touch-action: auto; }
+  .bdr .mapfig .chart.can-scroll:not(.at-end), .bdr #ch-thr.can-scroll:not(.at-end), .bdr #ch-pareto.can-scroll:not(.at-end) { -webkit-mask-image: linear-gradient(to right, #000 80%, transparent); mask-image: linear-gradient(to right, #000 80%, transparent); }
+  .bdr .ctx-slider { flex-wrap: wrap; gap: 4px 10px; }
+  .bdr .ctx-slider input[type=range] { order: 3; flex: 1 0 100%; }
+  .bdr .ctx-slider output { margin-left: auto; min-width: 0; }
 }
 /* one caption style for every figure: serif, like the captions of figures.js */
 .bdr .bdr-card .fig-sub { font: .98rem/1.5 var(--bdr-font-body); color: var(--bdr-ink-2); margin: 0 0 10px; }
@@ -582,7 +587,7 @@ html { scroll-behavior: smooth; }
 .bdr sup.fn-ref.flash a { background: color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 3px; transition: background .3s; }
 .bdr section.footnotes li, .bdr-margin .sidenote { cursor: pointer; }
 .bdr section.footnotes { margin-top: 2.4rem; padding-top: .8rem; border-top: 1px solid var(--rule); font-size: .92rem; line-height: 1.55; }
-.bdr section.footnotes h3 { font-size: 1rem; margin: 0 0 .4rem; }
+.bdr section.footnotes h2 { font-size: 1rem; margin: 0 0 .4rem; }
 .bdr section.footnotes ol { padding-left: 1.4rem; margin: 0; }
 .bdr section.footnotes li { margin: .3rem 0; }
 .bdr a.fn-back { text-decoration: none; margin-left: 2px; }
@@ -614,10 +619,10 @@ html { scroll-behavior: smooth; }
 .bdr .fig-controls .ctl[hidden] { display: none; }
 
 /* ---------------------------------------------------------------- running-text headings
-   The site's custom.css gives h3 and h4 the same 1.1rem; in the book an h3 is a section and an h4
-   a subsection. Headings inside boxes, figures and the footnotes keep their own, more specific rules. */
-.bdr section h3 { font-size: 1.3125rem; margin-top: 2.5rem; margin-bottom: .6rem; }
-.bdr section h4 { font-size: 1.125rem; margin-top: 1.75rem; margin-bottom: .5rem; }
+   In the book an h2 is a section and an h3 a subsection. Headings inside boxes, figures and the
+   footnotes keep their own, more specific rules. */
+.bdr section h2 { font-size: 1.3125rem; margin-top: 2.5rem; margin-bottom: .6rem; }
+.bdr section h3 { font-size: 1.125rem; margin-top: 1.75rem; margin-bottom: .5rem; }
 
 /* "What the formulas leave out": impact stars and the assumption each item breaks */
 .bdr .lo-tag { font: 16px/1 var(--bdr-font-ui); color: var(--accent); letter-spacing: .08em; white-space: nowrap; }
