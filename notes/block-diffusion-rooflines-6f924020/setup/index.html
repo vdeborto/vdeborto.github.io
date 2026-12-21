@@ -48,7 +48,7 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
 
   <div class="bdr-fig" id="fig-reuse">
     <div class="fig-k" id="figure-5">Figure 5 · interactive</div>
-    <p class="fig-title">In \(\omega = S + 1\) passes over one canvas, AR commits \(\omega\) tokens and TD commits \(b\).</p>
+    <p class="fig-title">In \(\omega = S + 1\) passes (\(r = 1\)) over one canvas, AR commits \(\omega\) tokens and TD commits \(b\).</p>
     <div data-fig="reuse"></div>
   </div>
   <h3 id="setup-costs">Costs of a pass</h3>
@@ -147,7 +147,7 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
         <tr><td>\(\class{mj-td}{\calI^\TD}(B,C) = \dfrac{\class{mj-td}{F^\TD}(C)}{\class{mj-td}{Q^\TD}(B,C)}\)</td><td class="l">one TD pass at batch \(B\) and context \(C\), over a canvas of \(b\) positions per sequence</td><td class="num">32 · 2.1k</td></tr>
         <tr><td>\(\calI^{X}_\lin(B) = \dfrac{F^{X}_\lin}{Q^{X}_\lin(B)}\)</td><td class="l">the linear part of the same passes, \(X \in \{\AR, \TD\}\); \(\calI_\lin(B)\) denotes \(\class{mj-ar}{\calI^\AR_\lin}(B)\)</td><td class="num">AR 1.0 · 8.2<br>TD 32 · 2.1k</td></tr>
         <tr><td>\(\calI^{X}_\attn(C) = \dfrac{F^{X}_\attn(C)}{Q^{X}_\attn(C)}\)</td><td class="l">the attention part of the same passes</td><td class="num">as \(C \to \infty\):<br>AR 8, TD 2,048</td></tr>
-        <tr><td>\(\calI_\attn = \dfrac{\alpha_\rmG}{\nu_\rmG} = \dfrac{4g}{\kappa^{\mathrm{c}}_\ell s_\kv}\),<br>\(\calI_\win = \dfrac{\alpha_\rmW}{\nu_\rmW}\), \(\calI_\idx = \dfrac{\alpha_\rmI}{\nu_\rmI}\)</td><td class="l">attention FLOPs per cache byte for a single query, on a global layer, a window layer, an indexer; the form \(4g/(\kappa^{\mathrm{c}}_\ell s_\kv)\) holds when every global layer has the same \(n_{\kv,\ell}\) and \(\kappa^{\mathrm{c}}_\ell\)</td><td class="num">8, 2; 128 for the indexer of the sparse variant (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>)</td></tr>
+        <tr><td>\(\calI_\attn = \dfrac{\alpha_\rmG}{\nu_\rmG} = \dfrac{4g}{\kappa^{\mathrm{c}}_\ell s_\kv}\),<br>\(\calI_\win = \dfrac{\alpha_\rmW}{\nu_\rmW}\), \(\calI_\idx = \dfrac{\alpha_\rmI}{\nu_\rmI}\)</td><td class="l">attention FLOPs per cache byte for a single query, on a global layer, a window layer, an indexer; the form \(4g/(\kappa^{\mathrm{c}}_\ell s_\kv)\) holds when every global layer has the same \(n_{\kv,\ell}\) and \(\kappa^{\mathrm{c}}_\ell\)</td><td class="num">8, 2; 128 for the indexer of the sparse variant (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-sparse">Exercise 5</a>)</td></tr>
       </tbody>
     </table></div>
   </div>
@@ -285,7 +285,7 @@ However, we can also look at it in terms of hardware choice. In particular, unde
 
 
 
-    <details class="proof"><summary>Proof</summary><p>(1) If \(\class{mj-ar}{\calI^\AR} \ge \calI^\star\), the denominator of <a class="xref" href="#prop1">Proposition 1</a> is \(\calI^\star\) and the numerator is at most \(\calI^\star\), so \(\Gamma \le 1/\omega\). Otherwise the denominator is \(\class{mj-ar}{\calI^\AR}\), and \(\min(b\class{mj-ar}{\calI^\AR}/\Pi,\,\calI^\star)/\class{mj-ar}{\calI^\AR} = \min(b/\Pi,\,\calI^\star/\class{mj-ar}{\calI^\AR})\); dividing by \(\omega\) gives the formula. (2) By <a class="xref" href="#lemma1">Lemma 1</a>, \(\class{mj-ar}{\calI^\AR}(\cdot, C)\) is non-decreasing in \(B\). Hence, in \(\Gamma = \min(\TPF/\Pi,\ \calI^\star/(\omega \class{mj-ar}{\calI^\AR}))\), the first term is non-decreasing in \(B\) and the second is non-increasing, and the minimum is maximal where they cross, i.e., where \(\class{mj-td}{\calI^\TD} = b\,\class{mj-ar}{\calI^\AR}/\Pi = \calI^\star\) (c). If the first term is already the larger at \(B = 1\), the maximum is at \(B = 1\) (a); if it is the smaller at every batch, \(\Gamma\) is the first term, which is non-decreasing (b). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary><p>(1) If \(\class{mj-ar}{\calI^\AR} \ge \calI^\star\), the denominator of <a class="xref" href="#prop1">Proposition 1</a> is \(\calI^\star\) and the numerator is at most \(\calI^\star\), so \(\Gamma \le 1/\omega\). Otherwise the denominator is \(\class{mj-ar}{\calI^\AR}\), and \(\min(b\class{mj-ar}{\calI^\AR}/\Pi,\,\calI^\star)/\class{mj-ar}{\calI^\AR} = \min(b/\Pi,\,\calI^\star/\class{mj-ar}{\calI^\AR})\); dividing by \(\omega\) gives the formula. (2) In \(\Gamma = \min(\TPF/\Pi,\ \calI^\star/(\omega \class{mj-ar}{\calI^\AR}))\), the first term is non-decreasing in \(B\) by the assumption on \(\Pi\), and the second is non-increasing by <a class="xref" href="#lemma1">Lemma 1</a>. Hence the minimum is maximal where they cross, i.e., where \(\class{mj-td}{\calI^\TD} = b\,\class{mj-ar}{\calI^\AR}/\Pi = \calI^\star\) (c). If the first term is already the larger at \(B = 1\), the maximum is at \(B = 1\) (a); if it is the smaller at every batch, \(\Gamma\) is the first term, which is non-decreasing (b). \(\blacksquare\)</p></details>
   </div>
 
 
@@ -294,7 +294,7 @@ However, we can also look at it in terms of hardware choice. In particular, unde
   <p>So far, we have treated a TD pass and an AR step as single units. In fact, it can be easier to think of the arithmetic intensity of AR and of TD as a weighted average of the intensities of their linear and attention parts. This is shown rigorously in <a class="xref" href="#prop2">Proposition 2</a>. The next chapter analyses each setting in turn, first the linear case and then the attention case, in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 2</a>.</p>
   <div class="box prop" id="prop2">
     <div class="bdr-title"><span class="tag">Proposition 2</span>Linear and attention arithmetic intensities</div>
-    <p>Under (<a class="xref" href="#assume-a2">A2</a>), for \(X \in \{\AR, \TD\}\), let \(\theta^X_\lin = Q^X_\lin/Q^X\) and \(\theta^X_\attn = Q^X_\attn/Q^X\) as in <a class="xref" href="#def2">Definition 2</a>. Then</p>
+    <p>Under (<a class="xref" href="#assume-a2">A2</a>), for \(X \in \{\AR, \TD\}\), let \(\theta^X_\lin = Q^X_\lin/Q^X\) and \(\theta^X_\attn = Q^X_\attn/Q^X\), with \(Q^X_\lin\) and \(Q^X_\attn\) of <a class="xref" href="#def2">Definition 2</a>. Then</p>
     <div class="eq eq-wide">\[ \calI^X = \theta^X_\lin\,\calI^X_\lin + \theta^X_\attn\,\calI^X_\attn,\qquad \Pi = \class{mj-ar}{\theta^\AR_\lin}\,\Pi_\lin + \class{mj-ar}{\theta^\AR_\attn}\,\Pi_\attn. \]</div>
     <div class="eq eq-narrow">\[ \begin{gathered} \calI^X = \theta^X_\lin\,\calI^X_\lin + \theta^X_\attn\,\calI^X_\attn,\\[4pt] \Pi = \class{mj-ar}{\theta^\AR_\lin}\Pi_\lin\\ \qquad + \class{mj-ar}{\theta^\AR_\attn}\Pi_\attn . \end{gathered} \]</div>
     <details class="proof"><summary>Proof</summary><p>\(\calI^X = F^X/Q^X = \sum_c (Q^X_c/Q^X)(F^X_c/Q^X_c)\) over the two parts \(c\). For the penalty, \(\class{mj-td}{Q^\TD_c} = \Pi_c\,\class{mj-ar}{Q^\AR_c}\) by <a class="xref" href="#def4">Definition 4</a>, so \(\Pi = \sum_c \class{mj-td}{Q^\TD_c}/\class{mj-ar}{Q^\AR} = \sum_c \class{mj-ar}{\theta^\AR_c}\,\Pi_c\). \(\blacksquare\)</p></details>
