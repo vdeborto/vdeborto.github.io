@@ -15,7 +15,7 @@
 #   page:   no = in the key only
 # A symbol that is not math is written "plain A1–A3". After a change: python3 -I bin/build-roofline.py
 
-intro: This page lists every symbol of the blogpost, with its meaning and the place where it is introduced. The values in parentheses are those of DiffusionGemma 26B-A4B and of an H200. In the other chapters, a click on a formula lists the symbols that it uses.
+intro: This page lists every symbol of the blogpost, with its meaning and the place where it is introduced. The values in parentheses are those of DiffusionGemma 26B-A4B and of an H200, in BF16 unless stated. In the other chapters, a click on a formula lists the symbols that it uses.
 
 == Decoding
 
@@ -123,7 +123,7 @@ s_t
 == Accelerator and precision
 
 \pi
-  what: peak FLOPs per second of the accelerator, on matrix multiplications (989 TFLOP/s on an H200)
+  what: peak FLOPs per second of the accelerator, on matrix multiplications (989 TFLOP/s in BF16, 1,979 in FP8, on an H200)
   in: Part 1
   match: \\pi(?![A-Za-z_])
   rank: 450
@@ -147,7 +147,7 @@ s_t
   rank: 465
 
 \calI^\star = \pi/\beta
-  what: ridge point of the accelerator: a pass is compute-bound when its intensity reaches it (206 on an H200)
+  what: ridge point of the accelerator: a pass is compute-bound when its intensity reaches it (206 in BF16, 412 in FP8, on an H200)
   in: Definition 3
   match: \\mathcal\{I\}\^\\star(?!_)
   rank: 40
@@ -322,10 +322,10 @@ F^X_\lin,\ Q^X_\attn
   match: [FQ]\^(\{(\\mathrm\{(AR|TD)\}|X)\}|X)_\{\\mathrm\{(lin|attn)\}\}
   rank: 256
 
-F^X_\GPU,\ Q^X_\GPU
-  what: FLOPs and bytes of one pass on one GPU under tensor parallelism (Exercise 15; linear FLOPs only in Question 3)
+F_\GPU
+  what: linear FLOPs of one pass on one GPU under tensor parallelism (Exercise 15, Question 3)
   in: Part 9
-  match: [FQ](\^(\{X\}|X|\{\\mathrm\{(AR|TD)\}\}))?_\{\\mathrm\{GPU\}\}
+  match: F_\{\\mathrm\{GPU\}\}
   rank: 259
   scope: T
 
@@ -590,7 +590,7 @@ B^\AR_\star
 B_\times
   what: parity batch: beyond it AR is faster
   in: Corollary 2
-  match: B_\\times
+  match: B_\\times(?!\^\{\\mathrm\{DP\}\})
   rank: 160
 
 plain A1–A3
@@ -1042,10 +1042,10 @@ Q_\comm,\ q_\comm,\ q_\EP
   match: [Qq]_\{\\mathrm\{(comm|EP)\}\}
   rank: 265
 
-\tau_\comm
-  what: communication time a pass adds under TP; \(\tau_{\mathrm{ideal}}\) is the step time without communication and \(\tau_{\mathrm{total}} = \tau_{\mathrm{ideal}} + \tau_\comm\)
+\tau_\comm,\ \tau_\ideal
+  what: communication time and communication-free step time of one pass under TP (Exercise 15, Question 4)
   in: Part 9
-  match: \\tau(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{(comm|ideal|total)\}\}|\\tau_\{\\mathrm\{(comm|ideal|total)\}\}\^
+  match: \\tau(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{(comm|ideal)\}\}|\\tau_\{\\mathrm\{(comm|ideal)\}\}\^
   rank: 247
 
 \calI_\TP
@@ -1066,21 +1066,27 @@ Q_\comm,\ q_\comm,\ q_\EP
   match: \\mathcal\{I\}(\^\{\\mathrm\{(AR|TD|MLA)\}\})?_\{\\mathrm\{attn\},\s*\\mathrm\{GPU\}\}
   rank: 91
 
-\Gamma_\DP,\ \Gamma_\ideal,\ \Gamma_\comm,\ \Gamma_{\TP,\infty}
-  what: throughput gain under data parallelism, ideal tensor parallelism, tensor parallelism with communication, and its long-context limit (Exercise 15)
+\Gamma_\DP,\ \Gamma_\ideal,\ \Gamma_\comm,\ \Gamma_{\comm,\only},\ \Gamma_{\TP,\infty}
+  what: gain under DP, ideal TP, TP with communication, communication alone (\((b/\omega)\,\tau^\AR_\comm/\tau^\TD_\comm\)), and the long-context TP limit; \(c = \tau^\TD_\ideal/(\tau^\TD_\ideal + \tau^\TD_\comm)\) is the weight of \(\Gamma_\ideal\) (Exercise 15)
   in: Part 9
   match: \\Gamma_\{\\mathrm\{(DP|ideal|comm)\}\}|\\Gamma_\{\\mathrm\{(TP|comm)\},
   rank: 17
 
+B_\times^\DP
+  what: total parity batch under data parallelism across \(P\) GPUs, \(P B_\times\) (Exercise 15, Question 1)
+  in: Part 9
+  match: B_\\times\^\{\\mathrm\{DP\}\}
+  rank: 169
+
 \tau^X(B)
   what: time of one AR step or TD commit pass over \(B\) sequences, under the roofline (the measured time is \(t^X\))
   in: Part 9
-  match: \\tau\^(?!\{F\}|F_)(?!\{\\mathrm\{(AR|TD)\}\}_\{\\mathrm\{(comm|ideal|total)\}\})
+  match: \\tau\^(?!\{F\}|F_)(?!\{\\mathrm\{(AR|TD)\}\}_\{\\mathrm\{(comm|ideal)\}\})
   rank: 245
   scope: T
 
-\TPS^X(B),\ \TPS^X_{\max}
-  what: aggregate throughput, in tokens per second per GPU, and its compute roof
+\TPS^X(B)
+  what: aggregate throughput, in tokens per second per GPU
   in: Part 9
   match: \\mathrm\{TPS\}
   rank: 195

@@ -292,12 +292,15 @@
     function draw() {
       const c = colors(), W = widthOf(pic), sh = D.share.td[key(st.B, st.C)], rc = D.recoverable.td[key(st.B, st.C)];
       const rows = RCOMPS.map(([k, n]) => ({ k, n, s: sh[k] || 0, r: rc[k] || 0 })).sort((a, b) => b.r - a.r || b.s - a.s);
-      const narrow = W < 520, lw = narrow ? 128 : 200, m = { l: lw, r: 44, t: 22, b: 30 }, rh = 30, H = m.t + rows.length * rh + m.b;
+      const narrow = W < 520, lw = narrow ? 128 : 200, m = { l: lw, r: 44, t: narrow ? 38 : 24, b: 30 }, rh = 30, H = m.t + rows.length * rh + m.b;
       if (narrow) rows.forEach((x) => { x.n = x.n.replace('head, sampler, self-cond.', 'head, sampler…').replace('dense GEMMs and router', 'dense, router').replace('window attention', 'window attn.').replace('global attention', 'global attn.'); });
       const xmax = Math.max(0.2, Math.ceil(Math.max(...rows.map((x) => x.s)) * 10) / 10), X = (v) => m.l + (v / xmax) * (W - m.l - m.r);
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of TD's step by component, recoverable part highlighted">`;
       for (let t = 0; t <= xmax + 1e-9; t += narrow && xmax > 0.25 ? 0.2 : 0.1) s += `<line x1="${X(t)}" x2="${X(t)}" y1="${m.t - 4}" y2="${H - m.b}" stroke="${c.rule}"/><text x="${X(t)}" y="${H - m.b + 15}" text-anchor="middle">${pc(t)}</text>`;
-      s += `<text x="4" y="${m.t - 9}" class="ink">share of TD's step, B = ${st.B}, C = ${kc(st.C)}</text>`;
+      s += `<text x="4" y="13" class="ink">share of TD's step, B = ${st.B}, C = ${kc(st.C)}</text>`;
+      const ly = narrow ? 29 : 13, lx1 = narrow ? 4 : W - m.r - 196, lx2 = lx1 + 98;
+      s += `<rect x="${lx1}" y="${ly - 9}" width="11" height="9" rx="1.5" fill="${c.muted}" fill-opacity="0.35"/><text x="${lx1 + 15}" y="${ly}">at target</text>`;
+      s += `<rect x="${lx2}" y="${ly - 9}" width="11" height="9" rx="1.5" fill="${c.td}"/><text x="${lx2 + 15}" y="${ly}" class="td">recoverable</text>`;
       rows.forEach((x, i) => {
         const y = m.t + i * rh + 5, h = rh - 10, keep = Math.max(0, x.s - x.r);
         s += `<text x="${m.l - 8}" y="${y + h / 2 + 4}" text-anchor="end" class="ink">${x.n}</text>`;
@@ -665,7 +668,7 @@
       }
       for (let r = 0; r <= R; r += 8) s += `<text x="${X(r)}" y="${H - m.b + 16}" text-anchor="middle">${r}</text>`;
       s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">most selected experts j (of E = 128)</text>`;
-      s += `<text x="4" y="14" class="ink"></text>`;
+      s += `<text x="4" y="14" class="ink">cumulative share of routed tokens Φ(j)</text>`;
 
       // uniform routing Φ(j) = j / E and guide at j = k = 8
       s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(R)}" y2="${Y(R / E)}" stroke="${c.muted}" stroke-width="1.4" stroke-dasharray="6 4"/>`;
@@ -819,7 +822,7 @@
           if (!row) {
             const oh = Math.min(30, ph * 0.22);
             s += `<rect x="${bx.toFixed(1)}" y="${(py1 - oh).toFixed(1)}" width="${bw.toFixed(1)}" height="${oh.toFixed(1)}" rx="2" fill="none" stroke="${c.muted}" stroke-dasharray="3 3" stroke-opacity="0.65"/>`;
-            s += `<text x="${cx.toFixed(1)}" y="${(py1 - oh / 2 + 3.5).toFixed(1)}" text-anchor="middle" style="fill:${c.muted};font-size:10px">OOM</text>`;
+            s += `<text x="${cx.toFixed(1)}" y="${(py1 - oh / 2 + 4).toFixed(1)}" text-anchor="middle" style="fill:${c.muted};font-size:11.5px">OOM</text>`;
             return;
           }
           let acc = 0;
@@ -833,11 +836,11 @@
           }
           const yAll = Y(acc);
           if (isSel) s += `<rect x="${(bx - 2).toFixed(1)}" y="${(yAll - 2).toFixed(1)}" width="${(bw + 4).toFixed(1)}" height="${(py1 - yAll + 3).toFixed(1)}" rx="2" fill="none" stroke="${c.ink}" stroke-width="1.6"/>`;
-          s += `<text x="${cx.toFixed(1)}" y="${(yAll - 6).toFixed(1)}" text-anchor="middle" style="fill:${isSel ? c.ink : c.ink2};font-weight:${isSel ? 600 : 400};font-size:10.5px">${fmtMs(acc)}</text>`;
+          s += `<text x="${cx.toFixed(1)}" y="${(yAll - 6).toFixed(1)}" text-anchor="middle" style="fill:${isSel ? c.ink : c.ink2};font-weight:${isSel ? 600 : 400};font-size:11.5px">${fmtMs(acc)}</text>`;
           // transparent hit target over the full column height
           s += `<rect x="${(px + ci * colW).toFixed(1)}" y="${py0}" width="${colW.toFixed(1)}" height="${ph}" fill="transparent"/></g>`;
         });
-        s += `<text x="${px + pw / 2}" y="${py1 + 31}" text-anchor="middle" style="fill:${c.muted};font-size:10.5px">context C</text>`;
+        s += `<text x="${px + pw / 2}" y="${py1 + 32}" text-anchor="middle" style="fill:${c.muted};font-size:12px">context C</text>`;
       });
       const legend = `<div class="mlegend">${pal.map((p) => `<span><svg width="12" height="10" aria-hidden="true"><rect x="0" y="1" width="11" height="8" rx="1.5" fill="${p.col}" fill-opacity="${p.op}"/></svg>${p.lab}</span>`).join('')}</div>`;
       pic.innerHTML = `${s}</svg>${legend}`;
@@ -869,12 +872,15 @@
     const u = Math.max(0, Math.min(1, t));
     return [Math.round(a[0] + (b[0] - a[0]) * u), Math.round(a[1] + (b[1] - a[1]) * u), Math.round(a[2] + (b[2] - a[2]) * u)];
   }
-  function etaStyle(v, dark) {
+  function etaStyle(v, dark, vmax = 1.45) {
     const lo = hexToRgb(dark ? '#9e3b33' : '#c95544');
     const mid = hexToRgb(dark ? '#4c4536' : '#efe3c6');
     const hi = hexToRgb(dark ? '#2d7d60' : '#3d8f72');
-    const x = Math.max(0.15, Math.min(0.90, v));
-    const rgb = x <= 0.50 ? lerpRgb(lo, mid, (x - 0.15) / 0.35) : lerpRgb(mid, hi, (x - 0.50) / 0.40);
+    const over = hexToRgb(dark ? '#2b85a3' : '#1d6f8a');
+    const x = Math.max(0.15, Math.min(vmax, v));
+    const rgb = x <= 0.50 ? lerpRgb(lo, mid, (x - 0.15) / 0.35)
+      : x <= 1.00 || vmax <= 1.00 ? lerpRgb(mid, hi, (x - 0.50) / (Math.min(1.00, vmax) - 0.50))
+      : lerpRgb(hi, over, (x - 1.00) / (vmax - 1.00));
     const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
     const fg = lum < 0.54 ? '#faf9f5' : '#1f1e1c';
     return { bg: `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`, fg };
@@ -908,50 +914,55 @@
       const bgRgb = hexToRgb(c.bg.startsWith('#') ? c.bg : '#f6f4ef');
       const dark = (0.299 * bgRgb[0] + 0.587 * bgRgb[1] + 0.114 * bgRgb[2]) / 255 < 0.5;
       const PANELS = panels(), ncols = narrow ? 2 : 3, nrows = Math.ceil(PANELS.length / ncols);
-      const ylw = 44, colGap = 14, rowGap = 36, padR = 6, topBar = 34;
+      const ylw = 46, colGap = 14, rowGap = 38, padR = 6, topBar = 38;
       const pw = (W - ylw - (ncols - 1) * colGap - padR) / ncols;
-      const cw = pw / Cs.length, ch = 20, RB = [...Bs].reverse();  // context across, batch up
+      const cw = pw / Cs.length, ch = 23, RB = [...Bs].reverse();  // context across, batch up
       const ph = ch * RB.length;
-      const headH = 18, footH = 18;
-      const H = topBar + nrows * (headH + ph + footH) + (nrows - 1) * (rowGap - footH) + 18;
+      const headH = 20, footH = 20;
+      const H = topBar + nrows * (headH + ph + footH) + (nrows - 1) * (rowGap - footH) + 20;
+      const vmax = complete() ? 1.45 : 0.90;
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Efficiency heatmap across batch and context for each component (${st.m.toUpperCase()})">`;
       // colorbar legend
-      const cbW = 150, cbH = 9, cbX = W - padR - cbW, cbY = 8;
+      const cbW = narrow ? 130 : 170, cbH = 9, cbX = W - padR - cbW, cbY = 8;
       s += `<text x="4" y="16" class="ink">${complete() ? (narrow ? 'η̄ = complete roofline / time' : 'efficiency η̄ = complete roofline / measured time') : (narrow ? 'η = roofline / time' : 'efficiency η = roofline / measured time')}</text>`;
-      const nStops = 24;
+      const nStops = 28;
       for (let i = 0; i < nStops; i++) {
-        const v = 0.15 + (i / (nStops - 1)) * 0.75;
-        s += `<rect x="${(cbX + (i / nStops) * cbW).toFixed(1)}" y="${cbY}" width="${(cbW / nStops + 0.6).toFixed(1)}" height="${cbH}" fill="${etaStyle(v, dark).bg}"/>`;
+        const v = 0.15 + (i / (nStops - 1)) * (vmax - 0.15);
+        s += `<rect x="${(cbX + (i / nStops) * cbW).toFixed(1)}" y="${cbY}" width="${(cbW / nStops + 0.6).toFixed(1)}" height="${cbH}" fill="${etaStyle(v, dark, vmax).bg}"/>`;
       }
       s += `<rect x="${cbX}" y="${cbY}" width="${cbW}" height="${cbH}" fill="none" stroke="${c.rule}"/>`;
-      s += `<text x="${cbX}" y="${cbY + 20}" style="fill:${c.muted};font-size:9.5px">0.15</text>`;
-      s += `<text x="${cbX + cbW * (0.35 / 0.75)}" y="${cbY + 20}" text-anchor="middle" style="fill:${c.muted};font-size:9.5px">0.50</text>`;
-      s += `<text x="${cbX + cbW}" y="${cbY + 20}" text-anchor="end" style="fill:${c.muted};font-size:9.5px">0.90</text>`;
+      const ticks = complete() ? [0.15, 0.50, 1.00, 1.45] : [0.15, 0.50, 0.90];
+      ticks.forEach((tv, ti) => {
+        const tx = cbX + ((tv - 0.15) / (vmax - 0.15)) * cbW;
+        const anc = ti === 0 ? 'start' : ti === ticks.length - 1 ? 'end' : 'middle';
+        s += `<text x="${tx.toFixed(1)}" y="${cbY + 22}" text-anchor="${anc}" style="fill:${c.muted};font-size:11px">${tv.toFixed(2)}</text>`;
+      });
       const data = D[src][st.m] || {};
+      const cellFs = cw < 38 ? 10.5 : 11;
       PANELS.forEach(([comp, title], idx) => {
         const gc = idx % ncols, gr = Math.floor(idx / ncols);
         const px = ylw + gc * (pw + colGap);
         const py = topBar + gr * (headH + ph + rowGap) + headH;
         const shortTitle = title.replace('head, sampler, self-cond.', 'head & sampler').replace('dense GEMMs & router', 'dense GEMMs');
-        s += `<text x="${px}" y="${py - 6}" style="fill:${c.ink};font-weight:600;font-size:11px">${shortTitle}</text>`;
+        s += `<text x="${px}" y="${py - 6}" style="fill:${c.ink};font-weight:600;font-size:12px">${shortTitle}</text>`;
         if (comp !== 'step' && comp !== 'outside' && !complete()) {
           const tgt = TARGET(st.m, comp);
-          s += `<text x="${(px + pw).toFixed(1)}" y="${py - 6}" text-anchor="end" style="fill:${c.muted};font-size:9.5px">η<tspan baseline-shift="super" font-size="0.72em">⋆</tspan> ${tgt.toFixed(2)}</text>`;
+          s += `<text x="${(px + pw).toFixed(1)}" y="${py - 6}" text-anchor="end" style="fill:${c.muted};font-size:11px">η<tspan baseline-shift="super" font-size="0.72em">⋆</tspan> ${tgt.toFixed(2)}</text>`;
         }
         RB.forEach((B, ri) => {
           const y = py + ri * ch;
-          if (gc === 0) s += `<text x="${px - 6}" y="${(y + ch / 2 + 3.5).toFixed(1)}" text-anchor="end" style="fill:${c.muted};font-size:10px">${B}</text>`;
+          if (gc === 0) s += `<text x="${px - 6}" y="${(y + ch / 2 + 4).toFixed(1)}" text-anchor="end" style="fill:${c.muted};font-size:11.5px">${B}</text>`;
           Cs.forEach((C, ci) => {
             const x = px + ci * cw, row = data[key(B, C)], v = row ? row[comp] : null;
             const isSel = st.sel[0] === B && st.sel[1] === C;
             if (v == null) {
               s += `<rect x="${(x + 0.8).toFixed(1)}" y="${(y + 0.8).toFixed(1)}" width="${(cw - 1.6).toFixed(1)}" height="${(ch - 1.6).toFixed(1)}" rx="2" fill="${c.surface}" stroke="${c.rule}" stroke-dasharray="2 2"/>`;
-              s += `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 3.5).toFixed(1)}" text-anchor="middle" style="fill:${c.muted};font-size:9.5px">–</text>`;
+              s += `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 4).toFixed(1)}" text-anchor="middle" style="fill:${c.muted};font-size:11px">–</text>`;
             } else {
-              const stC = etaStyle(v, dark);
+              const stC = etaStyle(v, dark, vmax);
               s += `<g class="eg-cell" data-b="${B}" data-c="${C}" style="cursor:pointer">`;
-              s += `<rect x="${(x + 0.8).toFixed(1)}" y="${(y + 0.8).toFixed(1)}" width="${(cw - 1.6).toFixed(1)}" height="${(ch - 1.6).toFixed(1)}" rx="2" fill="${stC.bg}"/>`;
-              s += `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 3.5).toFixed(1)}" text-anchor="middle" style="fill:${stC.fg};font-size:9.5px;font-weight:${isSel ? 700 : 500}">${v.toFixed(2)}</text>`;
+              s += `<rect x="${(x + 0.8).toFixed(1)}" y="${(y + 0.8).toFixed(1)}" width="${(cw - 1.6).toFixed(1)}" height="${(ch - 1.6).toFixed(1)}" rx="2" fill="${stC.bg}"><title>${shortTitle}, B=${B}, C=${kc(C)}: ${v.toFixed(2)}</title></rect>`;
+              s += `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 4).toFixed(1)}" text-anchor="middle" style="fill:${stC.fg};font-size:${cellFs}px;font-weight:${isSel ? 700 : 500}">${v.toFixed(2)}</text>`;
               if (isSel) s += `<rect x="${(x + 0.8).toFixed(1)}" y="${(y + 0.8).toFixed(1)}" width="${(cw - 1.6).toFixed(1)}" height="${(ch - 1.6).toFixed(1)}" rx="2" fill="none" stroke="${c.ink}" stroke-width="1.8"/>`;
               s += `</g>`;
             }
@@ -959,11 +970,11 @@
         });
         // context ticks under each panel
         Cs.forEach((C, ci) => {
-          s += `<text x="${(px + (ci + 0.5) * cw).toFixed(1)}" y="${py + ph + 13}" text-anchor="middle" style="fill:${c.muted};font-size:9.5px">${kc(C)}</text>`;
+          s += `<text x="${(px + (ci + 0.5) * cw).toFixed(1)}" y="${py + ph + 15}" text-anchor="middle" style="fill:${c.muted};font-size:11px">${kc(C)}</text>`;
         });
       });
-      s += `<text x="${(ylw + (W - padR)) / 2}" y="${H - 3}" text-anchor="middle" style="fill:${c.muted};font-size:10.5px">context C</text>`;
-      s += `<text transform="translate(11 ${(topBar + (H - topBar) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" style="fill:${c.muted};font-size:10.5px">batch B</text>`;
+      s += `<text x="${(ylw + (W - padR)) / 2}" y="${H - 3}" text-anchor="middle" style="fill:${c.muted};font-size:12px">context C</text>`;
+      s += `<text transform="translate(13 ${(topBar + (H - topBar) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" style="fill:${c.muted};font-size:12px">batch B</text>`;
       pic.innerHTML = `${s}</svg>`;
       pic.querySelectorAll('.eg-cell').forEach((g) => {
         const pick = () => { st.sel = [+g.dataset.b, +g.dataset.c]; draw(); };
@@ -1118,46 +1129,47 @@
       const bgRgb = hexToRgb(c.bg.startsWith('#') ? c.bg : '#f6f4ef');
       const dark = (0.299 * bgRgb[0] + 0.587 * bgRgb[1] + 0.114 * bgRgb[2]) / 255 < 0.5;
       const ncols = two || narrow ? 2 : 3, nrows = Math.ceil(P.length / ncols);
-      const ylw = 44, colGap = 14, rowGap = 36, padR = 6, topBar = 34, RB = [...Bs].reverse();  // context across, batch up
-      const pw = (W - ylw - (ncols - 1) * colGap - padR) / ncols, cw = pw / Cs.length, ch = 20, ph = ch * RB.length, headH = 18;
-      const H = topBar + nrows * (headH + ph) + (nrows - 1) * rowGap + 36;
+      const ylw = 46, colGap = 14, rowGap = 38, padR = 6, topBar = 38, RB = [...Bs].reverse();  // context across, batch up
+      const pw = (W - ylw - (ncols - 1) * colGap - padR) / ncols, cw = pw / Cs.length, ch = 23, ph = ch * RB.length, headH = 20;
+      const H = topBar + nrows * (headH + ph) + (nrows - 1) * rowGap + 38;
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${two ? 'Complete and measured gain of TD over AR at each measured batch and context, with vLLM\'s kernels and with the new ones' : 'Gain of TD over AR at each measured batch and context, from Proposition 1 to the complete gain and the measurement'}, coloured by the ratio to the measured gain">`;
-      const tiny = cw < 25, cbW = tiny ? 84 : narrow ? 110 : 150, cbH = 9, cbX = W - padR - cbW, cbY = 8;
-      s += `<text x="4" y="16" class="ink">${tiny || narrow ? 'colour: gain ÷ measured' : ''}</text>`;
+      const tiny = cw < 32, cbW = tiny ? 96 : narrow ? 120 : 150, cbH = 9, cbX = W - padR - cbW, cbY = 8;
+      s += `<text x="4" y="16" class="ink">${tiny || narrow ? 'colour: bound / measured · %: mean |error|' : 'colour: bound / measured · panel %: mean |error|'}</text>`;
       for (let i = 0; i < 24; i++) {
         const r = 2 ** (-1.5 + (3 * i) / 23);
         s += `<rect x="${(cbX + (i / 24) * cbW).toFixed(1)}" y="${cbY}" width="${(cbW / 24 + 0.6).toFixed(1)}" height="${cbH}" fill="${ratioStyle(r, dark).bg}"/>`;
       }
       s += `<rect x="${cbX}" y="${cbY}" width="${cbW}" height="${cbH}" fill="none" stroke="${c.rule}"/>`;
       const tk = (r) => cbX + ((Math.log2(r) + 1.5) / 3) * cbW;
-      for (const [r, t] of [[0.5, '½'], [1, '1'], [2, '2']]) s += `<text x="${tk(r).toFixed(1)}" y="${cbY + 20}" text-anchor="middle" style="fill:${c.muted};font-size:9.5px">${t}</text>`;
+      for (const [r, t] of [[0.5, '½'], [1, '1'], [2, '2']]) s += `<text x="${tk(r).toFixed(1)}" y="${cbY + 22}" text-anchor="middle" style="fill:${c.muted};font-size:11px">${t}</text>`;
+      const cellFs = cw < 38 ? 10.5 : 11;
       P.forEach(([k, title, short, , ref], idx) => {
         const gc = idx % ncols, gr = Math.floor(idx / ncols);
         const px = ylw + gc * (pw + colGap), py = topBar + gr * (headH + ph + rowGap) + headH;
         const isMeas = !ref;
-        s += `<text x="${px}" y="${py - 6}" style="fill:${isMeas ? c.meas : c.ink};font-weight:600;font-size:11px">${narrow ? short : title}</text>`;
-        if (!isMeas) s += `<text x="${(px + pw).toFixed(1)}" y="${py - 6}" text-anchor="end" style="fill:${c.muted};font-size:9.5px">${Math.round(100 * ERR[k])}%</text>`;
+        s += `<text x="${px}" y="${py - 6}" style="fill:${isMeas ? c.meas : c.ink};font-weight:600;font-size:12px">${narrow ? short : title}</text>`;
+        if (!isMeas) s += `<text x="${(px + pw).toFixed(1)}" y="${py - 6}" text-anchor="end" style="fill:${c.muted};font-size:11px">${two && !narrow ? 'mean |err| ' : ''}${Math.round(100 * ERR[k])}%</text>`;
         RB.forEach((B, ri) => {
           const y = py + ri * ch;
-          if (gc === 0) s += `<text x="${px - 6}" y="${(y + ch / 2 + 3.5).toFixed(1)}" text-anchor="end" style="fill:${c.muted};font-size:10px">${B}</text>`;
+          if (gc === 0) s += `<text x="${px - 6}" y="${(y + ch / 2 + 4).toFixed(1)}" text-anchor="end" style="fill:${c.muted};font-size:11.5px">${B}</text>`;
           Cs.forEach((C, ci) => {
             const x = px + ci * cw, v = (D.gains[key(B, C)] || {})[k], m = meas(B, C, ref || k);
             const box = `x="${(x + 0.8).toFixed(1)}" y="${(y + 0.8).toFixed(1)}" width="${(cw - 1.6).toFixed(1)}" height="${(ch - 1.6).toFixed(1)}" rx="2"`;
             if (v == null || m == null) {
-              s += `<rect ${box} fill="${c.surface}" stroke="${c.rule}" stroke-dasharray="2 2"/><text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 3.5).toFixed(1)}" text-anchor="middle" style="fill:${c.muted};font-size:9.5px">–</text>`;
+              s += `<rect ${box} fill="${c.surface}" stroke="${c.rule}" stroke-dasharray="2 2"/><text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 4).toFixed(1)}" text-anchor="middle" style="fill:${c.muted};font-size:11px">–</text>`;
               return;
             }
             const sty = ratioStyle(v / m, dark), isSel = st.sel[0] === B && st.sel[1] === C;
-            s += `<g class="eg-cell" data-b="${B}" data-c="${C}" style="cursor:pointer"><rect ${box} fill="${sty.bg}"/>`;
-            s += `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 3.5).toFixed(1)}" text-anchor="middle" style="fill:${sty.fg};font-size:${tiny ? 9 : 9.5}px;font-weight:${isSel ? 700 : 500}">${v.toFixed(tiny ? 1 : 2)}</text>`;
+            s += `<g class="eg-cell" data-b="${B}" data-c="${C}" style="cursor:pointer"><rect ${box} fill="${sty.bg}"><title>${title}, B=${B}, C=${kc(C)}: ${v.toFixed(2)}× (${(v / m).toFixed(2)} of measured)</title></rect>`;
+            s += `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 4).toFixed(1)}" text-anchor="middle" style="fill:${sty.fg};font-size:${cellFs}px;font-weight:${isSel ? 700 : 500}">${v.toFixed(tiny ? 1 : 2)}</text>`;
             if (isSel) s += `<rect ${box} fill="none" stroke="${c.ink}" stroke-width="1.8"/>`;
             s += '</g>';
           });
         });
-        Cs.forEach((C, ci) => { s += `<text x="${(px + (ci + 0.5) * cw).toFixed(1)}" y="${py + ph + 13}" text-anchor="middle" style="fill:${c.muted};font-size:9.5px">${kc(C)}</text>`; });
+        Cs.forEach((C, ci) => { s += `<text x="${(px + (ci + 0.5) * cw).toFixed(1)}" y="${py + ph + 15}" text-anchor="middle" style="fill:${c.muted};font-size:11px">${kc(C)}</text>`; });
       });
-      s += `<text x="${(ylw + (W - padR)) / 2}" y="${H - 3}" text-anchor="middle" style="fill:${c.muted};font-size:10.5px">context C</text>`;
-      s += `<text transform="translate(11 ${(topBar + (H - topBar) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" style="fill:${c.muted};font-size:10.5px">batch B</text>`;
+      s += `<text x="${(ylw + (W - padR)) / 2}" y="${H - 3}" text-anchor="middle" style="fill:${c.muted};font-size:12px">context C</text>`;
+      s += `<text transform="translate(13 ${(topBar + (H - topBar) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" style="fill:${c.muted};font-size:12px">batch B</text>`;
       pic.innerHTML = `${s}</svg>`;
       pic.querySelectorAll('.eg-cell').forEach((g) => {
         const pick = () => { st.sel = [+g.dataset.b, +g.dataset.c]; draw(); };

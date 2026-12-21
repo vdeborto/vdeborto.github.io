@@ -14,10 +14,10 @@ sitemap: false
 
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=547bd5402b"></script>
-<script defer src="/assets/roofline/sdtd.js?v=c3512d804e"></script>
+<script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
-<script defer src="/assets/roofline/figures.js?v=a8acc154e0"></script>
-<script defer src="/assets/roofline/symbols.js?v=97969c85c9"></script>
+<script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
+<script defer src="/assets/roofline/symbols.js?v=0f9f1c53b0"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -96,8 +96,8 @@ Here, the idea is to perform some napkin maths, so the answers to those exercise
         <p>A cache belongs to one sequence, so its bytes and FLOPs per sequence do not depend on the batch. Hence, at long context, the two points, and \(\Gamma\), no longer move with the batch.</p>
         <p>Now, on a global layer, a TD pass reads the same cache as an AR step and performs \(b\) times its FLOPs. Hence, we have that</p>
         <div class="eq">\[ \Pi_\attn = 1, \qquad \class{mj-ar}{\calI^\AR} \to \calI_\attn = 8, \qquad \class{mj-td}{\calI^\TD} \to b\,\calI_\attn = 2{,}048. \]</div>
-        <p>In particular, AR stays on the slope and TD on the roof, and the height ratio tends to \(\calI^\star/\calI_\attn \approx 206/8 \approx 26\). Therefore, we get</p>
-        <div class="eq">\[ \Gamma \to \frac{\calI^\star}{\omega\, \calI_\attn} \approx \frac{26}{15} \approx 2. \]</div></details></li>
+        <p>In particular, AR stays on the slope and TD on the roof, and the height ratio tends to \(\calI^\star/\calI_\attn = 206/8 \approx 25.8\). Therefore, we get</p>
+        <div class="eq">\[ \Gamma \to \frac{\calI^\star}{\omega\, \calI_\attn} = \frac{206}{15 \times 8} \approx 1.72. \]</div></details></li>
   </ol>
 
   <h2 id="ex-precision">Exercise 2: number formats</h2>
@@ -115,7 +115,7 @@ Here, the idea is to perform some napkin maths, so the answers to those exercise
         <p>Dividing the numerator and the denominator by \(a\), we get that</p>
         <div class="eq">\[ \Gamma' = \frac{1}{\omega}\times\frac{\min(\class{mj-td}{\calI^\TD},\ \zeta\,\calI^\star)}{\min(\class{mj-ar}{\calI^\AR},\ \zeta\,\calI^\star)}, \qquad \zeta = \frac{p}{a}. \]</div>
         </details></li>
-    <li><p><b>FP8 weights and FP8 multiplications.</b> Does this favour TD or AR, compared with BF16 storage and multiplications?</p>
+    <li><p><b>Everything in FP8: weights, KV cache and every multiplication, attention included.</b> Does this favour TD or AR, compared with BF16 storage and multiplications?</p>
       <details class="answer"><summary>Solution</summary>
         <p>In FP8, every value takes 1 byte instead of 2, so every intensity doubles, \(a = 2\), at every batch and context. Since every multiplication runs at the FP8 peak, \(p = 2\). Hence, \(\zeta = 1\), and according to Question 1, \(\Gamma\) does not change: FP8 favours neither.</p></details></li>
     <li><p><b>NVFP4 weights and BF16 multiplications.</b> The weights are stored in NVFP4, about 0.56 bytes per value, on the H200, which has no FP4 multiplication and multiplies them in BF16. Does this favour TD or AR, compared with BF16 weights?</p>
@@ -277,8 +277,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
     <li><p><b>Large batch.</b> At a 1k context, can any batch make AR compute-bound?</p>
       <details class="answer"><summary>Solution</summary>
 
-      <p>First, we recall that for AR, we have that \(\class{mj-ar}{F^\AR} = 2 B N_\act\), since a step performs 2 FLOPs per active parameter and per token.
-      Regarding the bytes that need to be transferred, we have that for large batch \(\class{mj-ar}{Q^\AR} \approx 2 \times 2 \times B C L h n_\kv \).
+      <p>First, we recall that per sequence, \(\class{mj-ar}{F^\AR} = 2 N_\act\) (2 FLOPs per active parameter and per token) and, at large batch, \(\class{mj-ar}{Q^\AR} \approx 2 \times 2 \times C L h n_\kv\).
       The first 2 comes from the fact that we are storing both the keys and the values and the second 2 comes from the BF16 precision. 
       We have that</p>
 
@@ -350,9 +349,9 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
 
       <p>\[ \Psi(u) = \nu_\rmS^2 (b-1) u^b - \nu_\rmS \nu b u^{b-1} + \nu_\rmS \nu . \]</p>
 
-      <p>We have that \(g(0) \gt 0\) and</p>
+      <p>We have that \(\Psi(0) = \nu_\rmS \nu \gt 0\) and</p>
 
-      <p>\[g(1) = \nu_\rmS (\nu_\rmS - \nu) (b-1) \lt 0 .\]</p>
+      <p>\[\Psi(1) = \nu_\rmS (\nu_\rmS - \nu) (b-1) \lt 0 .\]</p>
 
       <p>In addition, we have that</p>
 
@@ -362,7 +361,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
 
       <p>\[\Psi'(u) = \nu_\rmS b(b-1)u^{b-2} [\nu_\rmS  u -\nu] \lt 0 . \]</p>
 
-      <p>Therefore, \(\Psi\) is decreasing on \((0,1)\), with \(g(0) \gt 0\) and \(g(1) \lt 0\), so it vanishes at a single \(u^\star \in (0,1)\). Hence, \(h: \ u \mapsto h(u)\) is first increasing on \([0, u^\star]\) and then decreasing on \([u^\star, 1)\). Since \( C \mapsto 1 - m/C \) is an increasing function of \(C\), we finally get that, with \(C^\star = m/(1 - u^\star)\), \(\Pi_\attn\) increases on \(C \in [m, C^\star]\) and decreases on \(C \in [C^\star, +\infty)\) (<a class="xref" href="#figure-40">Figure 40</a>).</p>
+      <p>Therefore, \(\Psi\) is decreasing on \((0,1)\), with \(\Psi(0) \gt 0\) and \(\Psi(1) \lt 0\), so it vanishes at a single \(u^\star \in (0,1)\). Hence, \(h: \ u \mapsto h(u)\) is first increasing on \([0, u^\star]\) and then decreasing on \([u^\star, 1)\). Since \( C \mapsto 1 - m/C \) is an increasing function of \(C\), we finally get that, with \(C^\star = m/(1 - u^\star)\), \(\Pi_\attn\) increases on \(C \in [m, C^\star]\) and decreases on \(C \in [C^\star, +\infty)\) (<a class="xref" href="#figure-40">Figure 40</a>).</p>
 
   <div class="bdr-fig" id="fig-sparse-h">
     <div class="fig-k" id="figure-40">Figure 40 · interactive</div>
@@ -634,7 +633,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
         <p>First, recall that \(\class{mj-ar}{\calI^\AR} \leq \class{mj-ar}{\calI^\AR_V}\) (Question 3), so that both factors are at most 1, and \(q_V \leq 1\). Now let us estimate how much we lose by including the vocabulary matrix.</p>
         <p>We recall that</p>
         <div class="eq">\[ \theta = \frac{\Delta Q}{Q + \Delta Q} \approx \frac{1.5}{50} \approx 0.03 \]</div>
-        <p>once AR reads all the weights. Finally, we have that \(\class{mj-ar}{\calI^\AR_V} \approx B\) and, from Question 3 of <a class="xref" href="#exercise">Exercise 3</a>, the following approximation</p>
+        <p>once AR reads all the weights. Finally, we have that \(\class{mj-ar}{\calI^\AR_V} \approx B\) and, from Question 4 of <a class="xref" href="#exercise">Exercise 3</a>, the following approximation</p>
         <div class="eq">\[ \class{mj-ar}{\calI^\AR} \approx \frac{2kB}{E} \approx \frac{B}{8} . \]</div>
         <p>Hence, the second factor is about \(1/(1 + 7 \times 0.03) \approx 0.83\), and, with the factor \(0.8\) of Question 4, we have</p>
         <div class="eq">\[ q_V \approx 0.8 \times 0.83 \approx 0.7 . \]</div>
@@ -672,11 +671,11 @@ Since we consider linear layers only, we only need to focus on the non-expert la
 
 <p>Let us compute the compute time of the dense layers first</p>
 
-<p>\[\tau^{F}_\rmne(B) = \frac{512 W_\rmne B}{\pi_{\mathrm{fp8}}} = \frac{512\times 1.7\times 10^9 B}{1{,}979\times 10^{12}} \approx 512 \times 10^{-6}B \approx 0.5B\,\text{ms}.\]</p>
+<p>\[\tau^{F}_\rmne(B) = \frac{512 W_\rmne B}{\pi_{\mathrm{fp8}}} = \frac{512\times 1.7\times 10^9 B}{1{,}979\times 10^{12}} \approx 440 \times 10^{-6}B \approx 0.44B\,\text{ms}.\]</p>
 
 <p>Second, we compute the memory time of the dense layers</p>
 
-<p>\[\tau^Q_\rmne = \frac{W_\rmne}{\beta} = \frac{1.7 \times 10^9}{4.8 \times 10^{12}} \approx 0.3\mathrm{ms} .\]</p>
+<p>\[\tau^Q_\rmne = \frac{W_\rmne}{\beta} = \frac{1.7 \times 10^9}{4.8 \times 10^{12}} \approx 0.35\,\text{ms} .\]</p>
 
 <p>Third, we compute the compute time of the expert layers</p>
 
@@ -684,15 +683,15 @@ Since we consider linear layers only, we only need to focus on the non-expert la
 
 <p>Finally, we compute the memory time of the expert layers</p>
 
-<p>\[\tau^Q_\rmE = \frac{W_\rmE}{\beta} = \frac{22.8 \times 10^9}{4.8 \times 10^{12}} \approx 5\mathrm{ms} .\]</p>
+<p>\[\tau^Q_\rmE = \frac{W_\rmE}{\beta} = \frac{22.8 \times 10^9}{4.8 \times 10^{12}} \approx 4.75\,\text{ms} .\]</p>
 
 <p>Hence, we get that</p>
 
-<p>\[ T_{\mathrm{sum}}(B) = \tau_\rmne^F(B) + \tau_\rmE^Q =5+0.5B \mathrm{ms}.\]</p>
+<p>\[ T_{\mathrm{sum}}(B) = \tau_\rmne^F(B) + \tau_\rmE^Q \approx 4.75 + 0.44B\,\text{ms}.\]</p>
 
 <p>In addition, the single roofline adds the times before taking the maximum,</p>
 
-<p>\[ T_{\mathrm{one}}(B) = \max\bigl(\tau_\rmne^F + \tau_\rmE^F,\ \tau_\rmne^Q + \tau_\rmE^Q\bigr) \approx \max(0.81B,\ 5.1) \mathrm{ms}.\]</p>
+<p>\[ T_{\mathrm{one}}(B) = \max\bigl(\tau_\rmne^F + \tau_\rmE^F,\ \tau_\rmne^Q + \tau_\rmE^Q\bigr) \approx \max(0.81B,\ 5.10)\,\text{ms}.\]</p>
 
 <p>Hence, at \(B=1\) we have that \(\frac{\class{mj-td}{T_{\mathrm{sum}}^\TD}}{\class{mj-td}{T_{\mathrm{one}}^\TD}} \approx 1.0\). For \(B=8\), we have that \(\frac{\class{mj-td}{T_{\mathrm{sum}}^\TD}}{\class{mj-td}{T_{\mathrm{one}}^\TD}} \approx 1.3\).</p>
 
@@ -759,7 +758,7 @@ Since we consider linear layers only, we only need to focus on the non-expert la
 \begin{aligned}
 a_\ell^{\attn,\rmG} &= 4 d + h_\ell (6 n_q + 2 \kappa^{\mathrm{p}}_\ell n_{\kv, \ell} + 2\kappa^{\mathrm{c}}_\ell n_{\kv, \ell}) \\
 &=4 \times 2{,}816 + 512 \times (6 \times 16 + 2 \times 1 \times 2 + 2 \times 2 \times 2) \\
-&\approx 12{,}000 + 512(6\times 16 + 4 + 8) \approx 63{,}000 . 
+&\approx 11{,}000 + 55{,}000 \approx 67{,}000 .
 \end{aligned}
 \]</p>
 
@@ -769,7 +768,7 @@ a_\ell^{\attn,\rmG} &= 4 d + h_\ell (6 n_q + 2 \kappa^{\mathrm{p}}_\ell n_{\kv, 
 \begin{aligned}
 a_\ell^{\attn,\rmW} &= 4 d + h_\ell (6 n_q + 2 \kappa^{\mathrm{p}}_\ell n_{\kv, \ell} + 2\kappa^{\mathrm{c}}_\ell n_{\kv, \ell}) \\
 &=4 \times 2{,}816 + 256 \times (6 \times 16 + 2 \times 2 \times 8 + 2 \times 2 \times 8) \\
-&\approx 12{,}000 + 256(6\times 16 + 32 + 32) \approx 53{,}000 . 
+&\approx 11{,}000 + 41{,}000 \approx 52{,}000 .
 \end{aligned}
 \]</p>
 
@@ -777,7 +776,7 @@ a_\ell^{\attn,\rmW} &= 4 d + h_\ell (6 n_q + 2 \kappa^{\mathrm{p}}_\ell n_{\kv, 
 
 <p>\[ 
 \begin{aligned}
-a_\ell^\rmne = 4d + 6f_\rmD = 4 \times 2{,}816 + 6 \times 2112 \approx 24{,}000 . 
+a_\ell^\rmne = 4d + 6f_\rmD = 4 \times 2{,}816 + 6 \times 2{,}112 \approx 24{,}000 . 
 \end{aligned}
 \]</p>
 
@@ -786,15 +785,15 @@ a_\ell^\rmne = 4d + 6f_\rmD = 4 \times 2{,}816 + 6 \times 2112 \approx 24{,}000 
 <p>\[
 \begin{aligned}
 a_\ell^\rmE &= (1+3k)d + 6kf_\rmE \\
-&= (1 +3 \times 8) \times 2{,}816 + 6 \times 8 \times 704 \\
-&\approx 25 \times 3000 + 48 \times 700 \\
-&\approx 75{,}000 + 35{,}000 \approx 100{,}000 .
+&= (1 + 3 \times 8) \times 2{,}816 + 6 \times 8 \times 704 \\
+&= 25 \times 2{,}816 + 48 \times 704 \\
+&\approx 70{,}000 + 34{,}000 \approx 104{,}000 .
 \end{aligned}
 \]</p>
 
 <p>So, recalling that DiffusionGemma has 30 layers, 25 of them sliding window attention ones and 5 of them global attention ones, we get that the total activation elements for the attention is</p>
 
-<p>\[ a_\act^\attn \approx 53{,}000 \times 25 + 5 \times 63{,}000 \approx 1{,}325{,}000 + 315{,}000\approx 1{,}640{,}000.\]</p>
+<p>\[ a_\act^\attn \approx 25 \times 52{,}000 + 5 \times 67{,}000 \approx 1{,}300{,}000 + 335{,}000 \approx 1{,}640{,}000 .\]</p>
 
 <p>For the dense blocks we have</p>
 
@@ -802,20 +801,20 @@ a_\ell^\rmE &= (1+3k)d + 6kf_\rmE \\
 
 <p>Finally, for the expert layers, we have</p>
 
-<p>\[ a_\act^\rmE \approx 30 \times 100{,}000 \approx 3{,}000{,}000 .\]</p>
+<p>\[ a_\act^\rmE \approx 30 \times 104{,}000 \approx 3{,}120{,}000 .\]</p>
 
 
 <p>We have</p>
 
-<p>\[a^\tot_\act \approx 1{,}640{,}000 + 720{,}000 + 3{,}000{,}000 \approx 5{,}360{,}000 . \]</p>
+<p>\[a^\tot_\act \approx 1{,}640{,}000 + 720{,}000 + 3{,}120{,}000 \approx 5{,}480{,}000 . \]</p>
 
-<p>Hence, the ratio of attention activation bytes is \(a^\attn_\act / a^\tot_\act \approx 1.64/5.36\approx 30\%\). The ratio of dense activation bytes is \(a^\rmne_\act / a^\tot_\act \approx 0.7/5.36\approx 15\%\) and the ratio of expert activation bytes is \(a^\rmE_\act / a^\tot_\act \approx 3/5.36\approx 55\%\)</p>
+<p>Hence, the ratio of attention activation bytes is \(a^\attn_\act / a^\tot_\act \approx 1.64/5.48 \approx 30\%\). The ratio of dense activation bytes is \(a^\rmne_\act / a^\tot_\act \approx 0.72/5.48 \approx 13\%\) and the ratio of expert activation bytes is \(a^\rmE_\act / a^\tot_\act \approx 3.12/5.48 \approx 57\%\).</p>
 
 <p>Hence, the expert block matters the most followed by the attention one and the dense one.</p>
 
 <p>Finally, we have that</p>
 
-<p>\[q_\act = 2 a_\act^\tot \approx 11 \MB . \]</p>
+<p>\[q_\act = 2 a_\act^\tot \approx 11.0\,\MB . \]</p>
 
 <p>We note that \(q_\act\) does not depend on the context as the KV cache bytes (which is the only part that grows with the context) is taken into account when dealing with the attention memory transfer.</p>
         </details></li>

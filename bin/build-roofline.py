@@ -68,7 +68,7 @@ CHAPTERS = [
     ("setup", "1", "Setup and the gain", "setup", "notation, costs, intensities and penalties; Proposition 1, what the formulas leave out, which side wins and the best batch, and the split of each intensity into a linear part and an attention part."),
     ("linear", "2", "Weights and cache", "linear", "the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context."),
     ("stack", "3", "Measuring a step", "stack", "the roofscope harness, and how every kernel of a CUDA-graphed step is timed and attributed to a component."),
-    ("effective", "4", "Measured inputs", "effective", "the rates one H200 sustains, the launch floor and the launches of a step, the experts each decoder touches and an exponential–effective-canvas law for them."),
+    ("effective", "4", "Measured inputs", "effective", "the rates one H200 sustains, the experts each decoder touches, an exponential–effective-canvas law for them, and the launch floor and launches of a step."),
     ("bound", "5", "The complete roofline", "gainbound", "the complete roofline of a step, its gain, and what each item that Proposition 1 leaves out changes against the measured gain."),
     ("kernels", "6", "Optimised kernels", "kernelwork", "two kernel rewrites for TD, chosen and assessed against the rooflines."),
     ("calculator", "7", "Throughput calculator", "whole", "a calculator of the complete roofline for any accelerator, model and generation."),

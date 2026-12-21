@@ -14,10 +14,10 @@ sitemap: false
 
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
 <script defer src="/assets/roofline/note.js?v=547bd5402b"></script>
-<script defer src="/assets/roofline/sdtd.js?v=c3512d804e"></script>
+<script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
-<script defer src="/assets/roofline/figures.js?v=a8acc154e0"></script>
-<script defer src="/assets/roofline/symbols.js?v=97969c85c9"></script>
+<script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
+<script defer src="/assets/roofline/symbols.js?v=0f9f1c53b0"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -199,7 +199,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
   <p><a class="xref" href="#figure-11">Figure 11</a> plots \(\Pi_\attn\) against the context: 1 up to \(m\), largest for \(m \lt C \lesssim bm\), and back to 1 as \(C \to \infty\) (<a class="xref" href="#prop-attn-limits">Proposition 7</a>).</p>
   <div class="bdr-fig wide" id="fig-sparse">
     <div class="fig-k" id="figure-11">Figure 11 · interactive</div>
-    <p class="fig-title">Penalty as a function of context.</p>
+    <p class="fig-title">A sparse layer's attention penalty peaks near \(C = bm\) and vanishes at both ends.</p>
     <div data-fig="sparse"></div>
   </div>
   <h3 id="attn-dominate">The attention layer regime</h3>
@@ -231,7 +231,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     <details class="proof"><summary>Proof</summary><p>The attention terms of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def2">Definition 2</a> are per sequence, so neither the two intensities nor \(\Pi_\attn\) depend on \(B\), and the formula is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>(1) with these intensities. (1) On a global layer, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def2">Definition 2</a> gives \(\class{mj-td}{Q^\TD_\attn} = \class{mj-ar}{Q^\AR_\attn} = \nu_\rmG C\), so \(\Pi_\attn = 1\), \(\class{mj-ar}{\calI^\AR_\attn} = \alpha_\rmG/\nu_\rmG = \calI_\attn\) and \(\class{mj-td}{\calI^\TD_\attn} = b\,\calI_\attn\). Then \(\TPF = b/\omega \le \calI^\star/(\omega \calI_\attn)\) exactly when \(b\,\calI_\attn \le \calI^\star\). Windows are the same with \(\alpha_\rmW w\) and \(\nu_\rmW w\). (2) For \(C \ge m\), <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def2">Definition 2</a> gives \(\class{mj-ar}{Q^\AR_\attn} = \nu_\rmI C + \nu_\rmS m\) and \(\class{mj-td}{Q^\TD_\attn} = \nu_\rmI C + \nu_\rmS\,U_{C,m}(b)\), hence \(\Pi_\attn\). Since \(U_{C,m}(b) \le bm\) stays bounded while \(\nu_\rmI C\) grows, \(\Pi_\attn \to 1\), \(\class{mj-ar}{\calI^\AR_\attn} \to \alpha_\rmI/\nu_\rmI = \calI_\idx\) and \(\class{mj-td}{\calI^\TD_\attn} \to b\,\calI_\idx\). When \(\calI_\idx \lt \calI^\star \lt b\,\calI_\idx\), AR is memory-bound and the second term of the minimum is the smaller. \(\blacksquare\)</p></details>
   </div>
 
-  <p><a class="xref" href="#cor3">Corollary 3</a> asks attention to carry most of the FLOPs as well as most of the bytes. By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Proposition 2</a>, \(\calI^X = \theta^X_\lin \calI^X_\lin + \theta^X_\attn \calI^X_\attn\): the byte shares are only the weights of the average, and \(\class{mj-ar}{\calI^\AR_\lin}\) grows with the batch while \(\class{mj-ar}{\calI^\AR_\attn}\) stays at \(\calI_\attn = 8\). Hence \(\calI^X \approx \calI^X_\attn\) needs \(\theta^X_\lin \calI^X_\lin \ll \theta^X_\attn \calI^X_\attn\), i.e., attention must also carry most of the FLOPs. This matters only when TD is compute-bound, where the gain \(\calI^\star/(\omega \class{mj-ar}{\calI^\AR})\) depends on \(\class{mj-ar}{\calI^\AR}\); when TD is memory-bound, \(\Gamma = \TPF/\Pi\) and the bytes suffice. With dense attention and full windows, attention carries at least a share \(x\) of a position's FLOPs, for AR and TD alike, exactly when</p>
+  <p><a class="xref" href="#cor3">Corollary 3</a> asks attention to carry most of the FLOPs as well as most of the bytes. By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop2">Proposition 2</a>, \(\calI^X = \theta^X_\lin \calI^X_\lin + \theta^X_\attn \calI^X_\attn\): the byte shares are only the weights of the average, and \(\class{mj-ar}{\calI^\AR_\lin}\) grows with the batch while \(\class{mj-ar}{\calI^\AR_\attn}(C)\) does not depend on it and stays below \(\calI_\attn = 8\), which it reaches only as \(C \to \infty\). Hence \(\calI^X \approx \calI^X_\attn\) needs \(\theta^X_\lin \calI^X_\lin \ll \theta^X_\attn \calI^X_\attn\), i.e., attention must also carry most of the FLOPs. This matters only when TD is compute-bound, where the gain \(\calI^\star/(\omega \class{mj-ar}{\calI^\AR})\) depends on \(\class{mj-ar}{\calI^\AR}\); when TD is memory-bound, \(\Gamma = \TPF/\Pi\) and the bytes suffice. With dense attention and full windows, attention carries at least a share \(x\) of a position's FLOPs, for AR and TD alike, exactly when</p>
   <div class="eq">\[ C \ge C_F\Bigl(\frac{x}{1-x} - \sigma\Bigr),\qquad C_F = \frac{2N_\act}{\alpha_\rmG},\qquad \sigma = \frac{\alpha_\rmW w}{2N_\act}. \]</div>
   <p>For DiffusionGemma, \(C_F = 37.6\)k and \(\sigma = 6.8\%\), so attention carries half of the FLOPs from 35k, while at batch 64 it carries half of an AR step's bytes from 27k. For instance, at batch 96 and context 16k, attention carries 52% of an AR step's bytes but 33% of its FLOPs, and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a> gives 1.56 where <a class="xref" href="#cor3">Corollary 3</a> gives 2.41.</p>
 
@@ -241,8 +241,9 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
 
   <div class="bdr-fig wide" id="fig-context">
     <div class="fig-k" id="figure-12">Figure 12 · interactive</div>
-    <p class="fig-title">Arithmetic intensities at long context</p>
+    <p class="fig-title">At long context, both intensities become independent of the batch.</p>
     <div data-fig="context"></div>
+    <p class="fig-cap">Arithmetic intensity of an AR step (blue) and a TD pass (orange) against context \(C\) for batches 1, 4, 16 and 64 (both axes on a logarithmic scale). Dashed segments do not fit in memory on the chosen accelerator.</p>
   </div>
   <div class="table-wrap breakout"><table class="cls t6">
     <caption id="table-2">Table 2. The attention part by kind of layer, for \(C \ge w, m\), and the gain when it dominates.</caption>

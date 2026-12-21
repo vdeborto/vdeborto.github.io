@@ -141,14 +141,23 @@
       if (!r) return;
       const g = fn(r);
       if (g <= ymax) label(X(r), Y(g), [`${name} compute-bound from B ≈ ${r10(r)}, Γ ≈ ${g1(g)}`], col);
-      else label(X(r), top, [`${name} peaks at Γ ≈ ${g1(g)} at B ≈ ${r10(r)}, above the axis`], col);
+      else {
+        const txt = `${name} peaks at Γ ≈ ${g1(g)} at B ≈ ${r10(r)}, above the axis`;
+        if (!label(X(r), top + 2, [txt], col, 120)) {
+          const w = txt.length * CW * 12;
+          const x0 = Math.min(Math.max(X(r) + 10, ml + 8), ml + pw - w - 6), y0 = top + 6;
+          boxes.push({ x0: x0 - 2, x1: x0 + w + 2, y0: y0 - 1, y1: y0 + 16 });
+          labels.push(`<rect x="${f(x0 - 3)}" y="${f(y0 - 1)}" width="${f(w + 6)}" height="16" rx="2" fill="var(--bdr-bg)" fill-opacity="0.88"/>`);
+          labels.push(text(x0, y0 + 11, txt, col));
+        }
+      }
     };
     peak(M.rTd, td, 'TD', C.td);
     if (M.parTd) label(X(M.parTd), Y(1), [`TD at parity: B ≈ ${r10(M.parTd)}`], C.td);
     if (M.parSd) label(X(M.parSd), Y(1), [`SD at parity: B ≈ ${r10(M.parSd)}`], C.sd);
     peak(M.rSd, sd, 'SD', C.sd);
-    if (td(1) <= ymax) label(X(1), Y(td(1)), [`B = 1: ${g1(td(1))}`], C.td, 28);
-    if (sd(1) <= ymax) label(X(1), Y(sd(1)), [`B = 1: ${g1(sd(1))}`], C.sd, 28);
+    if (td(1) <= ymax) label(X(1), Y(td(1)), [`B = 1: ${g1(td(1))}`], C.td, 64);
+    if (sd(1) <= ymax) label(X(1), Y(sd(1)), [`B = 1: ${g1(sd(1))}`], C.sd, 64);
     s.push(...labels, ...dots);
 
     const stats = { td1: td(1), sd1: sd(1), rTd: M.rTd, rSd: M.rSd, cross: M.cross, parTd: M.parTd, parSd: M.parSd };

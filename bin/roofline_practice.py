@@ -463,11 +463,11 @@ def fig_attn_rate(d):
     and head dimension, against the burst attention ceiling and sustained reference."""
     rows = d["attn_sweep"]
     groups = [
-        ("FlashAttention 3, d = 128", lambda r: r["kernel"] == "fa3" and r["d"] == 128),
-        ("FlashAttention 4, d = 512 (B ≥ 8)", lambda r: r["kernel"] == "fa4" and r["d"] == 512 and r["B"] >= 8),
-        ("FlashAttention 4, d = 512 (B = 1)", lambda r: r["kernel"] == "fa4" and r["d"] == 512 and r["B"] == 1),
+        (("FlashAttention 3,", "d = 128"), lambda r: r["kernel"] == "fa3" and r["d"] == 128),
+        (("FlashAttention 4,", "d = 512 (B ≥ 8)"), lambda r: r["kernel"] == "fa4" and r["d"] == 512 and r["B"] >= 8),
+        (("FlashAttention 4,", "d = 512 (B = 1)"), lambda r: r["kernel"] == "fa4" and r["d"] == 512 and r["B"] == 1),
     ]
-    W, H, ml, mr, mt, mb = 660, 250, 224, 40, 44, 50
+    W, H, ml, mr, mt, mb = 660, 260, 170, 40, 44, 50
     x_lo, x_hi = 0, 820
     X = lambda t: ml + (t - x_lo) / (x_hi - x_lo) * (W - ml - mr)
     row_h = (H - mt - mb) / len(groups)
@@ -481,9 +481,10 @@ def fig_attn_rate(d):
         pa_s /= 1e12
         s.append(f'<line x1="{X(pa_s)}" y1="{mt}" x2="{X(pa_s)}" y2="{H - mb}" stroke="{MUT}" stroke-width="1.4" stroke-dasharray="4 4"/>')
         s.append(f'<text x="{X(pa_s) - 6}" y="{H - mb - 8}" text-anchor="end" font-size="11.5" fill="{MUT}">sustained {pa_s:,.0f}</text>')
-    for i, (lab, pred) in enumerate(groups):
+    for i, (lines, pred) in enumerate(groups):
         y = mt + (i + 0.5) * row_h
-        s.append(f'<text x="{ml - 12}" y="{y + 4}" text-anchor="end" font-size="12" fill="{INK}">{lab}</text>')
+        s.append(f'<text x="{ml - 12}" y="{y - 2}" text-anchor="end" font-size="12" fill="{INK}">{lines[0]}</text>')
+        s.append(f'<text x="{ml - 12}" y="{y + 13}" text-anchor="end" font-size="12" fill="{MUT}">{lines[1]}</text>')
         for r in rows:
             if pred(r):
                 s.append(f'<circle cx="{X(r["TFLOPs"])}" cy="{y}" r="4.6" fill="{BG}" stroke="{AMBER}" stroke-width="1.8"/>')
@@ -1739,7 +1740,7 @@ MAP_TOP = [  # (x, width, [(slug, part label, title, lines)]); two entries are s
 ]
 MAP_TOOLS = 2  # MAP_TOP from this entry on: the standalone tools, after the measured half
 MAP_BOT = [("stack", "PART 3", "Measuring", ["Timing every", "kernel"]),
-           ("effective", "PART 4", "Inputs", ["Ceilings and", "routing"]),
+           ("effective", "PART 4", "Inputs", ["Rates, routing", "and launches"]),
            ("bound", "PART 5", "Roofline", ["Launches added,", "gain predicted"]),
            ("kernels", "PART 6", "Kernels", ["Closing the gap"]),
            ("conclusion", "", "Conclusion", ["What we found,", "open problems"])]
@@ -2363,7 +2364,7 @@ def fig_eta_change(comp):
     series = [("TD, vLLM's kernels", MUT, lambda c: [v.get(c) for k, v in e2["td"].items() if big(k) and k in common]),
               ("TD, new kernels", TD, lambda c: [v.get(c) for k, v in e3["td"].items() if big(k) and k in common]),
               ("AR", AR, lambda c: [v.get(c) for k, v in e3["ar"].items() if big(k)])]
-    W, label_w, mr, mt, rh, mb = 696, 224, 24, 44, 50, 40
+    W, label_w, mr, mt, rh, mb = 718, 246, 24, 44, 50, 40
     H = mt + rh * len(rows) + mb
     lo, hi = 0, 1.2
     X = lambda v: label_w + (v - lo) / (hi - lo) * (W - label_w - mr)
@@ -2727,7 +2728,7 @@ def blocks():
         "sum_one": fig("fig-sum-one", "Exercise 8, Question 2", "Single versus sum rooflines ratio.", "", fig_sum_one(),
                        ""),
         "sd_td": fig("fig-sd-td", "Exercise 11, Question 2", "Comparing DiffusionGemma and DFlash2", "", fig_sd_td(),
-                     "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint: \\(W(N)\\) for every pass, \\(\\calI^\\AR \\approx B/8\\) at large batch."),
+                     "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint: \\(W(N)\\) for every pass, \\(\\calI^\\AR \\approx B/8\\) at large batch. TD wins at small batch (2.2 against 1.1 at \\(B = 1\\)); SD overtakes TD at \\(B \\approx 30\\) and reaches parity much later (760 against 110)."),
         "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch and the context grow", "", fig_canvas_ridge(cvd),
                             "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). Hatched cells do not fit TD's weights. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas length, see Question 5."),
         "canvas_gain": fig("fig-canvas-gain", "Exercise 12", "A larger \\(\\delta\\) raises the gain where \\(b^\\circ \\lt 256\\) and lowers it where \\(b^\\circ \\gt 256\\).", "", fig_canvas_gain(cvd),
@@ -2769,7 +2770,7 @@ def blocks():
                                ""),
         "eta_stock": fig("fig-eta-stock", "Figure 31 · interactive", "Experts and global attention are below the complete roofline for TD.", "",
                          '<div data-mfig="etagrid" data-src="eta2c" data-roof="complete"></div>',
-                         ""),
+                         "Values above 1 mean the component beats its complete roofline, e.g., when a kernel runs above the sustained ceiling or below the uniform launch floor (see Figure 33)."),
         "eta_change": fig("fig-eta-change", "Figure 33", "Experts and global attention improvements", "", fig_eta_change(comp),
                           ""),
         "gain_kernels": fig("fig-gain-kernels", "Figure 34 · interactive", "Better throughput and better rooflines.", "",

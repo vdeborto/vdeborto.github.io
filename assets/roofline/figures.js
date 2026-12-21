@@ -180,13 +180,13 @@
   // ---------------------------------------------------------------- roofline renderer (Figure 6)
   // One accelerator's roofline with an AR dot and a TD dot at their intensities; the bracket on the
   // right is the ratio of their attainable FLOP rates, min(I_TD, I*) / min(I_AR, I*).
-  function rooflineSvg({ hw, IAR, ITD, W = 640, H = 300, mini = false }) {
+  function rooflineSvg({ hw, IAR, ITD, W = 640, H = 300, mini = false, fit = true }) {
     const c = colors(), Is = ridge(hw), pk = hw.peak / 1e12, rate = (I) => Math.min(pk, (I * hw.bw) / 1e12);
     const m = { l: mini ? 40 : 54, r: mini ? 58 : 92, t: 28, b: mini ? 30 : 40 };
     const xlo = 0.3, xhi = 3e4, xs = scale(xlo, xhi, m.l, W - m.r);
     const ylo = rate(xlo) / 1.6, yhi = pk * 1.9, ys = scale(ylo, yhi, H - m.b, m.t);
     const ra = rate(IAR), rt = rate(ITD), cx = (I) => xs(Math.min(Math.max(I, xlo), xhi));
-    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Roofline: AR at ${fmt(ra)} TFLOP/s, TD at ${fmt(rt)} TFLOP/s">`;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Roofline: AR at ${fmt(ra)} TFLOP/s, TD at ${fmt(rt)} TFLOP/s${fit ? '' : ' (does not fit in memory)'}">`;
     s += `<defs><marker id="rf-ah${mini ? 'm' : ''}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c.ink}"/></marker></defs>`;
     s += logGrid(ys, m.l, W - m.r, ylo, yhi, (v) => (v >= 1 ? fmt(v) : v.toPrecision(1)), c, [1]);
     for (let e = 0; e <= 4; e++) s += `<text x="${xs(10 ** e)}" y="${H - m.b + 15}" text-anchor="middle">${10 ** e >= 1000 ? `${10 ** (e - 3)}k` : 10 ** e}</text>`;
@@ -197,17 +197,23 @@
     s += `<line x1="${xs(Is)}" x2="${xs(Is)}" y1="${ys(pk)}" y2="${H - m.b}" stroke="${c.muted}" stroke-dasharray="3 4"/>`;
     s += `<text x="${xs(Is) + 5}" y="${H - m.b - 6}">${mini ? `${CALT}${STAR} ` : `ridge ${CALT}${STAR} = `}${fmt(Is)}</text>`;
     s += `<polyline fill="none" stroke="${c.ink}" stroke-width="2" points="${[xlo, Is, xhi].map((I) => `${xs(I)},${ys(rate(I))}`).join(' ')}"/>`;
-    if (!mini) s += `<text x="${xs(Is * 3)}" y="${ys(pk) - 6}" class="ink">peak π = ${fmt(pk)} TFLOP/s</text>`;
+    if (!mini) s += `<text x="${W - m.r - 4}" y="${ys(pk) - 8}" text-anchor="end" class="ink">peak π = ${fmt(pk)} TFLOP/s</text>`;
     const bx = W - m.r + (mini ? 14 : 22);
-    s += `<line x1="${cx(IAR)}" x2="${bx}" y1="${ys(ra)}" y2="${ys(ra)}" stroke="${c.ar}" stroke-dasharray="3 3"/>`;
-    s += `<line x1="${cx(ITD)}" x2="${bx}" y1="${ys(rt)}" y2="${ys(rt)}" stroke="${c.td}" stroke-dasharray="3 3"/>`;
+    const arCol = fit ? c.ar : c.muted, tdCol = fit ? c.td : c.muted;
+    s += `<line x1="${cx(IAR)}" x2="${bx}" y1="${ys(ra)}" y2="${ys(ra)}" stroke="${arCol}" stroke-dasharray="3 3"/>`;
+    s += `<line x1="${cx(ITD)}" x2="${bx}" y1="${ys(rt)}" y2="${ys(rt)}" stroke="${tdCol}" stroke-dasharray="3 3"/>`;
     if (Math.abs(ys(ra) - ys(rt)) > 10) s += `<line x1="${bx}" x2="${bx}" y1="${Math.min(ys(ra), ys(rt)) + 4}" y2="${Math.max(ys(ra), ys(rt)) - 4}" stroke="${c.ink}" stroke-width="1.5" marker-start="url(#rf-ah${mini ? 'm' : ''})" marker-end="url(#rf-ah${mini ? 'm' : ''})"/>`;
     s += `<text class="strong" x="${bx + 6}" y="${(ys(ra) + ys(rt)) / 2 + 4}">×${fmt(rt / ra, 3)}</text>`;
-    const lab = (I, r, cls, txt, below) => `<text class="${cls} halo" x="${cx(I) + (below ? 9 : -9)}" y="${ys(r) + (below ? 16 : -10)}" text-anchor="${below ? 'start' : 'end'}">${txt}</text>`;
-    s += lab(IAR, ra, 'ar', mini ? 'AR' : 'AR step', true);
-    s += lab(ITD, rt, 'td', mini ? 'TD' : 'TD pass', false);
-    s += `<circle cx="${cx(IAR)}" cy="${ys(ra)}" r="${mini ? 5 : 6.5}" fill="${c.ar}" stroke="${c.bg}" stroke-width="2"/>`;
-    s += `<circle cx="${cx(ITD)}" cy="${ys(rt)}" r="${mini ? 5 : 6.5}" fill="${c.td}" stroke="${c.bg}" stroke-width="2"/>`;
+    const tdOnRoof = ITD >= Is, arOnRoof = IAR >= Is;
+    const arAnch = arOnRoof && Math.abs(cx(ITD) - cx(IAR)) < 80 ? 'end' : 'start';
+    const tdAnch = tdOnRoof ? (cx(ITD) > W - m.r - 70 ? 'end' : 'start') : 'end';
+    const arDx = arAnch === 'end' ? -9 : 9, tdDx = tdAnch === 'end' ? -9 : 9;
+    const tdDy = tdOnRoof ? 18 : -10;
+    s += `<text class="ar halo" x="${cx(IAR) + arDx}" y="${ys(ra) + 16}" text-anchor="${arAnch}"${fit ? '' : ` style="fill:${c.muted}"`}>${mini ? 'AR' : 'AR step'}</text>`;
+    s += `<text class="td halo" x="${cx(ITD) + tdDx}" y="${ys(rt) + tdDy}" text-anchor="${tdAnch}"${fit ? '' : ` style="fill:${c.muted}"`}>${mini ? 'TD' : 'TD pass'}</text>`;
+    s += `<circle cx="${cx(IAR)}" cy="${ys(ra)}" r="${mini ? 5 : 6.5}" fill="${fit ? c.ar : c.surface}" stroke="${fit ? c.bg : c.muted}" stroke-width="2"/>`;
+    s += `<circle cx="${cx(ITD)}" cy="${ys(rt)}" r="${mini ? 5 : 6.5}" fill="${fit ? c.td : c.surface}" stroke="${fit ? c.bg : c.muted}" stroke-width="2"/>`;
+    if (!fit) s += `<text x="${m.l + 8}" y="${m.t + 16}" class="halo" style="fill:${c.bad};font-weight:600">does not fit in memory</text>`;
     return `${s}</svg>`;
   }
 
@@ -276,14 +282,16 @@
     const sB = slider('batch <i>B</i>', BATCHES, 0, (v) => String(v));
     const sC = slider('context <i>C</i>', CONTEXTS, 0, kctx);
     ctl.append(hwControl(), sB.lab, sC.lab);
-    const pic = el('<div></div>');
-    root.append(ctl, hwNote(), pic);
+    const pic = el('<div></div>'), out = el('<div class="readout" aria-live="polite"></div>');
+    root.append(ctl, hwNote(), pic, out);
     sB.input.addEventListener('input', draw);
     sC.input.addEventListener('input', draw);
     function draw() {
-      const hw = hwOf(shared.hw), B = sB.value, C = sC.value, p = prop1(DG, hw, B, C);
-      pic.innerHTML = rooflineSvg({ hw, IAR: p.IAR, ITD: p.ITD, W: widthOf(pic), H: widthOf(pic) < 480 ? 260 : 300 });
-
+      const hw = hwOf(shared.hw), B = sB.value, C = sC.value, p = prop1(DG, hw, B, C), fit = fits(DG, hw, B, C);
+      pic.innerHTML = rooflineSvg({ hw, IAR: p.IAR, ITD: p.ITD, fit, W: widthOf(pic), H: widthOf(pic) < 480 ? 260 : 300 });
+      out.innerHTML = fit
+        ? ''
+        : `At <b>B = ${B}, C = ${kctx(C)}</b>, the model and KV cache exceed the <b>${Math.round(hw.mem / 1e9)} GB</b> HBM of ${HWBYID[shared.hw].label} (does not fit in memory).`;
     }
     shared.subs.push(draw);
     draw();
@@ -340,10 +348,11 @@
       s += `<rect x="${m.l}" y="${m.t}" width="${W - m.r - m.l}" height="${ys(Is) - m.t}" fill="${c.soft}" opacity="0.7"/>`;
       s += logGrid(ys, m.l, W - m.r, ylo, yhi, (v) => (v >= 1000 ? `${v / 1000}k` : v), c, [1]);
       for (const C2 of [1024, 4096, 16384, 65536, 262144, 1 << 20]) s += `<text x="${xs(C2)}" y="${H - m.b + 15}" text-anchor="middle">${kctx(C2)}</text>`;
-      s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">${W < 480 ? 'context C, tokens' : 'context C, tokens in the KV cache'}</text>`;
-      s += `<text x="4" y="13" class="ink">arithmetic intensity, FLOP per byte</text>`;
+      s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">${W < 480 ? 'context C, tokens (log scale)' : 'context C, tokens in the KV cache (log scale)'}</text>`;
+      s += `<text x="4" y="13" class="ink">arithmetic intensity, FLOP per byte (log scale)</text>`;
       s += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys(Is)}" y2="${ys(Is)}" stroke="${c.ink}" stroke-width="1.5"/>`;
       s += `<text class="ink halo" x="${W - m.r - 4}" y="${ys(Is) - 6}" text-anchor="end">ridge ${CALT}${STAR} = ${fmt(Is)}: compute-bound above</text>`;
+      s += `<line x1="${W - m.r - 196}" x2="${W - m.r - 172}" y1="${m.t + 12}" y2="${m.t + 12}" stroke="${c.muted}" stroke-width="2" stroke-dasharray="4 3"/><text class="halo" x="${W - m.r - 166}" y="${m.t + 16}">dashed: does not fit in memory</text>`;
       const op = [0.4, 0.6, 0.8, 1];
       // AR curves start close together: lift each label at least 15px above the one of the batch below.
       const arY = [];
@@ -371,7 +380,8 @@
       const at = curves.map((pts) => pts[st.i]), ar = at.map((p) => p.IAR), td = at.map((p) => p.ITD);
       const gains = at.map((p) => Math.min(p.ITD, Is) / (OM * Math.min(p.IAR, Is)));
       const above = td.filter((v) => v >= Is).length, noFit = at.filter((p) => !ok(p)).map((p) => p.B);
-
+      const fitNote = noFit.length ? ` Batches ${noFit.join(', ')} do not fit in memory (dashed).` : '';
+      out.innerHTML = `At <b>C = ${kctx(C)}</b> on ${HWBYID[shared.hw].label}, Proposition 1 gives Γ = <b>${gains.map((g) => g2(g)).join(', ')}</b> for batches ${CBATCH.join(', ')} (${above} of 4 TD passes compute-bound).${fitNote}`;
     }
     shared.subs.push(draw);
     draw();
@@ -386,8 +396,8 @@
     const RIDGES = Object.fromEntries(ACCEL.map((id) => [id, ridge(hwOf(id))]));
     const ISCAN = [...new Set([...Array.from({ length: 31 }, (_, i) => 25 * 32 ** (i / 30)), ...Object.values(RIDGES)])].sort((a, b) => a - b);
     const st = { i: ISCAN.indexOf(RIDGES[shared.hw]) };
-    const pic = el('<div></div>');
-    root.append(hwNote(), pic);
+    const pic = el('<div></div>'), out = el('<div class="readout" aria-live="polite"></div>');
+    root.append(hwNote(), pic, out);
     let data = null;
     function compute() {
       const Ikv = M.compact(DG, W0, O0, hwOf('h200')).Ikv;
@@ -412,6 +422,7 @@
       s += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys(1)}" y2="${ys(1)}" stroke="${c.muted}" stroke-width="1.5"/><text x="${W - m.r - 4}" y="${ys(1) + 15}" text-anchor="end">parity, Γ<tspan baseline-shift="sub" font-size="75%">exact</tspan> = 1</text>`;
       const f = (Is) => Is / (OM * data.Ikv), xa = Math.max(25, ylo * OM * data.Ikv);  // the limit C → ∞, I*/(ω I_attn): dashed
       s += `<line x1="${xs(xa)}" x2="${xs(800)}" y1="${ys(f(xa))}" y2="${ys(f(800))}" stroke="${c.muted}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+      s += `<text class="halo" x="${xs(760)}" y="${ys(f(760)) + 16}" text-anchor="end">limit ${CALT}${STAR}/(ω ${sub(CALT, 'attn')})</text>`;
       s += `<polyline fill="none" stroke="${c.ink}" stroke-width="2.2" stroke-linejoin="round" points="${data.pts.map((p) => `${xs(p.Is)},${ys(val(p))}`).join(' ')}"/>`;
       // marker, under the dots so that a dot stays clickable
       s += `<g class="drag" tabindex="0" role="slider" aria-label="Ridge point" aria-valuemin="25" aria-valuemax="800" aria-valuenow="${Math.round(P.Is)}" aria-valuetext="ridge point ${fmt(P.Is)}, gain ${g2(val(P))}"><rect x="${m.l}" y="${m.t}" width="${W - m.r - m.l}" height="${H - m.b - m.t}" fill="transparent"/>`;
@@ -447,6 +458,9 @@
       s += `<circle cx="${xs(P.Is)}" cy="${ys(val(P))}" r="3.5" fill="${c.hi}" pointer-events="none"/>`;
       pic.innerHTML = `${s}</svg>`;
       st.xs = xs;
+      const hit = ACCEL.find((id) => RIDGES[id] === P.Is);
+      const who = hit ? ` (${HWBYID[hit].label}${fits(DG, hwOf(hit), 1, 1 << 20) ? '' : ', does not fit at 1M'})` : '';
+      out.innerHTML = `At ridge point <b>${HIS} = ${fmt(P.Is)}</b> FLOP/byte${who}: exact roofline gain at B = 1, C = 1M is <b>${g2(val(P))}×</b> (long-context limit ${g2(f(P.Is))}×).`;
       pic.querySelectorAll('.dot').forEach((g) => {
         const pick = () => { st.i = ISCAN.indexOf(RIDGES[g.dataset.id]); if (g.dataset.id === shared.hw) draw(); else setHw(g.dataset.id); pic.querySelector(`.dot[data-id="${g.dataset.id}"]`).focus({ preventScroll: true }); };
         g.addEventListener('click', pick);
@@ -592,7 +606,7 @@
     function draw() {
       const c = colors(), W = widthOf(pic), { C, w, m } = TOY, { kind, b } = st, sparse = kind === 'sparse';
       again.hidden = !sparse;
-      const narrow = W < 520, x0 = narrow ? 6 : 140, cw = Math.floor((W - x0 - 6) / C), ch = 13, sh = 8;
+      const narrow = W < 520, x0 = narrow ? 6 : 140, cw = Math.floor((W - x0 - 6) / C), ch = 13, sh = 10;
       const rand = rng(st.seed * 104729 + 5);
       const sel = Array.from({ length: 8 }, () => pick(rand, C, m)).slice(0, b); // the same first selections whatever b
       const reads = (q) => (kind === 'dense' ? () => true : kind === 'window' ? (s) => s >= C - w : (s) => sel[q].has(s));
@@ -610,9 +624,9 @@
         }
         yy += nq * ch + 6;
         if (sparse) {
-          g += narrow ? '' : `<text x="${x0 - 8}" y="${yy + 7}" text-anchor="end">index keys read</text>`;
+          g += narrow ? '' : `<text x="${x0 - 8}" y="${yy + 8}" text-anchor="end">index keys read</text>`;
           for (let s2 = 0; s2 < C; s2++) g += `<rect x="${x0 + s2 * cw + 0.5}" y="${yy}" width="${cw - 1}" height="${sh - 3}" fill="${col}" fill-opacity="0.35"/>`;
-          yy += sh + 2;
+          yy += sh + 6;
         }
         g += narrow ? '' : `<text x="${x0 - 8}" y="${yy + 8}" text-anchor="end">keys, values read</text>`;
         for (let s2 = 0; s2 < C; s2++) g += `<rect x="${x0 + s2 * cw + 0.5}" y="${yy}" width="${cw - 1}" height="${sh}" fill="${union.has(s2) ? c.ink : 'none'}" fill-opacity="0.8" stroke="${c.muted}" stroke-opacity="0.35" stroke-width="0.6"/>`;
@@ -678,12 +692,18 @@
       for (const v of [1 << 10, 1 << 14, 1 << 18, 1 << 22, 1 << 26]) s += `<text x="${xs(v)}" y="${H - mg.b + 15}" text-anchor="middle">${kctx(v)}</text>`;
       s += `<text x="${(mg.l + W - mg.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">${W < 480 ? 'context C, tokens (log scale)' : 'context C, tokens in the KV cache (log scale)'}</text>`;
       s += `<text x="4" y="13" class="ink">attention penalty (log scale)</text>`;
-      for (const [v, t, anchor] of [[m, 'm', 'end'], [b * m, 'bm', 'start']]) s += `<line x1="${xs(v)}" x2="${xs(v)}" y1="${mg.t}" y2="${H - mg.b}" stroke="${c.muted}" stroke-dasharray="3 4"/><text class="ink halo" x="${xs(v) + (anchor === 'end' ? -4 : 4)}" y="${H - mg.b - 6}" text-anchor="${anchor}">C = ${t}</text>`;
+      for (const [v, t, anchor] of [[m, 'm', 'end'], [b * m, 'bm', 'start']]) {
+        if (v < 1024 || v > 2 ** 28) continue;
+        const xv = xs(v), anc = anchor === 'end' && xv < mg.l + 44 ? 'start' : anchor === 'start' && xv > W - mg.r - 44 ? 'end' : anchor;
+        s += `<line x1="${xv}" x2="${xv}" y1="${mg.t}" y2="${H - mg.b}" stroke="${c.muted}" stroke-dasharray="3 4"/><text class="ink halo" x="${xv + (anc === 'end' ? -4 : 4)}" y="${H - mg.b - 6}" text-anchor="${anc}">C = ${t}</text>`;
+      }
       if (tpf >= 0.4) s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(tpf)}" y2="${ys(tpf)}" stroke="${c.muted}" stroke-dasharray="3 4"/><text class="halo" x="${W - mg.r - 4}" y="${ys(tpf) - 5}" text-anchor="end">TPF = b/ω = ${fmt(tpf)}</text>`;
       if (runs.length) {
         const wide = runs.reduce((a, r) => (xs(r.hi) - xs(r.lo) > xs(a.hi) - xs(a.lo) ? r : a));
         const xm = Math.min(Math.max((xs(wide.lo) + xs(wide.hi)) / 2, mg.l + 24), W - mg.r - 24);
-        s += `<text class="halo" x="${xm}" y="${mg.t + 26}" text-anchor="middle" fill="${c.bad}" style="fill:${c.bad}">Γ &lt; 1</text>`;
+        let yBad = mg.t + 26;
+        if (tpf >= 0.4 && Math.abs(yBad - ys(tpf)) < 20) yBad = ys(tpf) + 22;
+        s += `<text class="halo" x="${xm}" y="${yBad}" text-anchor="middle" fill="${c.bad}" style="fill:${c.bad}">Γ &lt; 1</text>`;
       }
       s += `<polyline fill="none" stroke="${c.td}" stroke-width="2.4" points="${CSP.map((x) => `${xs(x)},${ys(Pi(x))}`).join(' ')}"/>`;
       const peak = CSP.reduce((best, x) => (Pi(x) > Pi(best) ? x : best), CSP[0]);
@@ -981,7 +1001,7 @@
       const per = `${fmt(n() * MB)} MB`;
       const tail = st.mode === 'ar'
         ? `${lam} = <b>2</b>: ${per} per generated token.`
-        : `${lam} = <b>5</b>: ${per} per position and pass, i.e., ${fmt((n() * MB * W0.b) / 1e3)} GB per sequence for a canvas of ${W0.b} positions, about half of the ${fmt((DG.V * DG.d * 2) / 1e9)} GB of the vocabulary matrix that the pass reads once for the whole batch.`;
+        : `${lam} = <b>5</b>: ${per} per position and pass, i.e., ${fmt((n() * MB * W0.b) / 1e3)} GB per sequence for a canvas of ${W0.b} positions, about a quarter of the ${fmt((2 * DG.V * DG.d * 2) / 1e9)} GB that the pass's two reads of the vocabulary matrix (head and soft embedding) move for the whole batch.`;
       out.innerHTML = t === 0
         ? `<span class="${md.col}">${md.who[0].toUpperCase() + md.who.slice(1)}</span>`
         : `<b>Move ${t} of ${n()}, ${md.moves[t - 1][1] === 'w' ? 'write' : 'read'} <i>${md.moves[t - 1][2]}</i>.</b> ${md.moves[t - 1][3]}${t === n() ? `<br>${tail}` : ''}`;
