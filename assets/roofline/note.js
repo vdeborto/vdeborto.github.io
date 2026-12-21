@@ -517,7 +517,7 @@
     { id: 'thor', label: 'Jetson AGX Thor, T5000 (≈)', tflops: 258.5, tflops8: 517, tbps: 0.273, gb: 128 },
     { id: 'spark', label: 'DGX Spark, GB10 (≈)', tflops: 125, tbps: 0.273, gb: 128 },
     { id: 'rtx6000', label: 'RTX PRO 6000 Blackwell (≈)', tflops: 504, tbps: 1.79, gb: 96 },
-    { id: 'rtx4090', label: 'GeForce RTX 4090', tflops: 82.6, tflops8: 165.2, tbps: 1.008, gb: 24 },
+    { id: 'rtx4090', label: 'GeForce RTX 4090', tflops: 165.2, tflops8: 330.3, tbps: 1.008, gb: 24 },
     { id: 'rtx5090', label: 'GeForce RTX 5090', tflops: 209.5, tbps: 1.79, gb: 32 },
     { group: 'AMD' },
     { id: 'mi250x', label: 'Instinct MI250X', tflops: 383, tflops8: 383, tbps: 3.277, gb: 128 },

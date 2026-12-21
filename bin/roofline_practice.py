@@ -387,7 +387,7 @@ def fig_engine_power(d, C=1024):
 def fig_run_protocol():
     """Figure 22: schematic of the SM clock during one case of the burst/sustained sweep (not to scale): setup,
     a burst of five timed windows W1-W5 (each after an idle gap, with an untimed pre-roll if the pilot finds a
-    clock ramp-up), the sustained run (lead-in, then S1-S5 inside the tail T_tail), and the release of the inputs."""
+    clock ramp-up), the sustained run (lead-in, then S1-S5 inside the tail t_tail), and the release of the inputs."""
     W, H = 660, 272
     xl, xr, yb = 78, 650, 196
     yB, yS, yI = 62, 128, 180
@@ -429,24 +429,24 @@ def fig_run_protocol():
     s.append(f'<text x="452" y="{yB + 22}" font-size="11" fill="{MUT}">throttling</text>')
     for k in range(5):
         s.append(f'<rect x="{565 + 5 * k}" y="{yS}" width="5" height="{yb - yS}" style="fill:{mix(GREEN, 55)}" stroke="{BG}" stroke-width="0.6"/>')
-    s.append(f'<text x="555" y="{yS - 22}" text-anchor="middle" font-size="11" fill="{GREEN}">{sub("T", "tail")} = 200 ms</text>'
+    s.append(f'<text x="555" y="{yS - 22}" text-anchor="middle" font-size="11" fill="{GREEN}">{sub("t", "tail")} = 200 ms</text>'
              f'<text x="577" y="{yS - 6}" text-anchor="middle" font-size="10.5" fill="{GREEN}">{sub("S", "1")}–{sub("S", "5")}</text>')
-    s.append(f'<circle cx="590" cy="{yb}" r="3.5" fill="{GREEN}"/><text x="596" y="{yb - 6}" font-size="11" fill="{GREEN}">{sub("t", "end")}</text>')
+    s.append(f'<circle cx="590" cy="{yb}" r="3.5" fill="{GREEN}"/><text x="621" y="{yb + 16}" text-anchor="middle" font-size="11" fill="{GREEN}">end of run</text>')
     # free: the clock falls back to idle; the next case's setup starts at once
     s.append(f'<path d="M590,{yS} C605,{yS} 610,{yI} 625,{yI} L{xr},{yI}" fill="none" stroke="{MUT}" stroke-width="2.2"/>')
-    # the quantities the text defines: g_sustained, g_burst, t_w, L (and T_tail, above)
+    # the quantities the text defines: t_sustained, t_burst, t_rep, t_lead (and t_tail, above)
     def span(x0, x1, y, col):
         s.append(f'<line x1="{x0 + 2}" y1="{y}" x2="{x1 - 2}" y2="{y}" stroke="{col}" stroke-width="1.4"/>'
                  f'<path d="M{x0},{y} l5,-3.5 v7 z M{x1},{y} l-5,-3.5 v7 z" fill="{col}"/>')
     y1, y2 = 214, 232
     span(150, 200, y1, GEMM_C)
-    s.append(f'<text x="175" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("g", "sustained")}</text>')
+    s.append(f'<text x="175" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("t", "sustained")}</text>')
     span(220, 244, y1, GEMM_C)
-    s.append(f'<text x="232" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("g", "burst")}</text>')
+    s.append(f'<text x="232" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("t", "burst")}</text>')
     span(294, 308, y1, GEMM_C)
-    s.append(f'<text x="301" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("t", "w")}</text>')
+    s.append(f'<text x="301" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">{sub("t", "rep")}</text>')
     span(x_s, 565, y1, GREEN)
-    s.append(f'<text x="{(x_s + 565) / 2}" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">lead-in ≥ {sub("T", "lead")}</text>')
+    s.append(f'<text x="{(x_s + 565) / 2}" y="{y2}" text-anchor="middle" font-size="12" fill="{INK}">lead-in ≥ {sub("t", "lead")}</text>')
     # key
     yk = 262
     s.append(f'<rect x="{xl}" y="{yk - 10}" width="10" height="12" style="fill:{mix(AMBER, 40)}"/>'
@@ -1801,7 +1801,7 @@ MAP_BOT = [("stack", "PART 3", "Measuring", ["Timing every", "kernel"]),
            ("bound", "PART 5", "Roofline", ["Launches added,", "gain predicted"]),
            ("kernels", "PART 6", "Kernels", ["Closing the gap"]),
            ("conclusion", "", "Conclusion", ["What we found", "Open problems"])]
-MAP_SIDE = [("summary", "Summary", ""), ("related", "Related work", ""), ("symbols", "Symbols", ""), ("defects", "Engine defects", ""), ("kernel-design", "Kernel design", "")]
+MAP_SIDE = [("summary", "Summary", ""), ("symbols", "Symbols", ""), ("defects", "Engine defects", ""), ("kernel-design", "Kernel design", "")]
 
 
 def linkbox(x, y, w, h, href, part, title, lines, col, tip):
@@ -2620,7 +2620,7 @@ def t_moe():
                  [["(8, 1k)", "15.03 → 12.23 (−19%)", "0.37 → 0.43", "43.56 → 40.07 (−8.0%)"],
                   ["(32, 1k)", "46.60 → 34.26 (−26%)", "0.40 → 0.54", "158.75 → 147.81 (−6.9%)"],
                   ["(32, 16k)", "45.59 → 33.37 (−27%)", "0.41 → 0.55", "227.44 → 217.54 (−4.4%)"],
-                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.42 → 0.58", "326.30 → 299.23 (−8.3%)"]], fold="Figure 52")
+                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.42 → 0.58", "326.30 → 299.23 (−8.3%)"]], fold="Figure 51")
 
 
 def t_attn():
@@ -2628,7 +2628,7 @@ def t_attn():
                  ["TD point (B, C)", "FA4, page 64: TFLOP/s (fraction of ceiling)", "pair kernel, page 80: TFLOP/s (fraction of ceiling)", "TD step (ms)"],
                  [["(8, 16k)", "335 (0.52)", "455 (0.70)", "58.05 → 53.27 (−8.2%)"],
                   ["(32, 16k)", "320 (0.49)", "436 (0.67)", "222.37 → 208.24 (−6.4%)"],
-                  ["(8, 64k)", "330 (0.51)", "453 (0.70)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 55")
+                  ["(8, 64k)", "330 (0.51)", "453 (0.70)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 54")
 
 
 def t_recover(d):
@@ -2806,25 +2806,23 @@ def blocks():
                          ""),
         "hw_bound": fig("fig-hw-bound", "Figure 44", "Below the break-even ridge, TD's roofline gain is at most 1 at every batch (short context).", "", fig_hw_bound(),
                         "Short context, FP8 weights, \\(\\omega = 15\\). A chip's ridge is its peak FP8 rate over the bandwidth of the memory that holds the weights."),
-        "related_map": fig("fig-related-map", "Figure 45", "Most lines of work move one factor of the gain.", "Click a box to read the topic.", fig_related_map(),
-                           "The columns are the factors of Proposition 1, \\(\\Gamma = \\min(b\\,\\calI^\\AR/\\Pi,\\ \\calI^\\star)\\,/\\,\\bigl(\\omega\\min(\\calI^\\AR,\\ \\calI^\\star)\\bigr)\\): the passes per canvas \\(\\omega\\), the penalty \\(\\Pi\\) and the ridge point \\(\\calI^\\star\\). The dashed column is the efficiency that Proposition 1 leaves out and Definition 7 measures; the top row treats the gain as a whole."),
-        "defects_waterfall": fig("fig-defects-waterfall", "Figure 46", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),
-                                 "TD step time per pass at \\(B = 16\\), \\(C = 16\\text{k}\\) in vLLM 0.28. The last bar, with all three fixes, is the stock-kernel baseline of Parts 5 and 6; the first adds back the savings of the window fix (Figure 48) and of the fused sampler (Figure 49)."),
-        "flags": fig("fig-flags", "Figure 47", "A CUDA graph replays the addresses it captured.", "", fig_flags(),
+        "defects_waterfall": fig("fig-defects-waterfall", "Figure 45", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),
+                                 "TD step time per pass at \\(B = 16\\), \\(C = 16\\text{k}\\) in vLLM 0.28. The last bar, with all three fixes, is the stock-kernel baseline of Parts 5 and 6; the first adds back the savings of the window fix (Figure 47) and of the fused sampler (Figure 48)."),
+        "flags": fig("fig-flags", "Figure 46", "A CUDA graph replays the addresses it captured.", "", fig_flags(),
                      "DiffusionGemma passes a causal flag per sequence to the attention kernel: 0 for a bidirectional denoising pass, 1 for the causal commit pass. In vLLM 0.28 the flags lived in a bool buffer converted to int32 at every step; under CUDA graphs the attention kernels kept reading the copy made at capture."),
-        "window": fig("fig-window", "Figure 48", "A window layer read the whole cache.", "", fig_window(),
+        "window": fig("fig-window", "Figure 47", "A window layer read the whole cache.", "", fig_window(),
                       "Key blocks that one window layer reads in a bidirectional pass, not to scale. The stock kernel loaded every block of the cache and masked those outside the window. Times per pass are window attention in the engine at \\(B = 16\\), \\(C = 16\\text{k}\\)."),
-        "sampler": fig("fig-sampler", "Figure 49", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
+        "sampler": fig("fig-sampler", "Figure 48", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
                        "Sweeps over one row of logits in a denoising pass, in order. Bar length is the part of the row read, bar height the bytes per logit: 4 in FP32, 2 in BF16. The short bar is the inverse-CDF draw, which reads one block of the vocabulary again."),
-        "chip": fig("fig-chip", "Figure 50 · interactive", "Both rewrites keep more data on the chip.",
+        "chip": fig("fig-chip", "Figure 49 · interactive", "Both rewrites keep more data on the chip.",
                     "Choose a kernel and a version. For the experts, press ▶ or play to go through the kernels one at a time; hover over or tap any part to read what it is.",
                     '<div data-mfig="chip"></div>',
-                    "The H200 drawn schematically. <b>Experts</b>: the kernels of one MoE layer at TD batch 32, in order, with what each writes to HBM (Figure 51). <b>Global attention</b>: what one SM holds in shared memory (Figure 54), and a timeline of three tiles of keys, drawn from the 36% busy share of FlashAttention 4's tensor cores and from the per-tile timings of the pair kernel's exchange."),
-        "moe": fig("fig-moe", "Figure 51", "The new expert path runs six kernels where vLLM's runs nine.", "", fig_moe(),
+                    "The H200 drawn schematically. <b>Experts</b>: the kernels of one MoE layer at TD batch 32, in order, with what each writes to HBM (Figure 50). <b>Global attention</b>: what one SM holds in shared memory (Figure 53), and a timeline of three tiles of keys, drawn from the 36% busy share of FlashAttention 4's tensor cores and from the per-tile timings of the pair kernel's exchange."),
+        "moe": fig("fig-moe", "Figure 50", "The new expert path runs six kernels where vLLM's runs nine.", "", fig_moe(),
                    "One MoE layer at TD batch 32 (\\(Nk = 65{,}536\\) rows, one per (token, expert) pair). Each box is one kernel unless marked, in order, with what it writes to HBM for the next step to read back. The new path pads the 704 columns of the activation and of the quantised \\(a\\) to 768, hence 101 and 50 MB against 92 and 46 MB."),
-        "pair": fig("fig-pair", "Figure 53", "The two thread blocks of the pair exchange only their partial score tiles.", "", fig_pair(),
+        "pair": fig("fig-pair", "Figure 52", "The two thread blocks of the pair exchange only their partial score tiles.", "", fig_pair(),
                     "Each thread block holds half of the head dimension for the same 128 query rows. The crossing arrows are the exchange: each block writes its \\(M_q \\times M_k\\) partial scores into the partner's shared memory and waits for the partner's before the softmax."),
-        "smem": fig("fig-smem", "Figure 54", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
+        "smem": fig("fig-smem", "Figure 53", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
                     "Shared memory per thread block against the 227 KB of one SM. FA4 holds 64 full-width query rows and one stage of 64 keys; a block of the pair holds 128 half-width query rows (the same 64 KB) and two stages of 64 keys, plus two \\(128 \\times 64\\) FP16 exchange buffers."),
         "stock_breakdown": fig("fig-stock-breakdown", "Figure 32 · interactive", "Experts and vocabulary at short context, global attention at long context.", "Choose a view and a batch; hover over or tap a bar to read its components.",
                                '<div data-mfig="breakdown"></div>',
@@ -2851,10 +2849,10 @@ def blocks():
                            "The routed experts move \\((1 + 3k)d + 6kf_\\rmE\\) elements per token.",
                            "", fig_traffic("exp"),
                            ""),
-        "moe_eff": fig("fig-moe-eff", "Figure 52", "Closer to the roofline, short of cuBLAS.", "",
+        "moe_eff": fig("fig-moe-eff", "Figure 51", "Closer to the roofline, short of cuBLAS.", "",
                        fig_moe_eff(),
                        "Complete efficiency of the expert path (Definition 7) in dedicated runs (Table 4); labels give the change in time per pass. The dashed line is the target, stacked cuBLAS at batch 32."),
-        "attn_eff": fig("fig-attn-eff", "Figure 55", "The pair kernel lifts global attention from 0.5 to 0.7 of its ceiling.", "",
+        "attn_eff": fig("fig-attn-eff", "Figure 54", "The pair kernel lifts global attention from 0.5 to 0.7 of its ceiling.", "",
                         fig_attn_eff(),
                         "Global attention in the engine at three points, one run each: FlashAttention 4 with 64-token pages against the pair kernel with 80-token pages; the label gives the change in TD's step time. The ceiling is FlashAttention 3's sustained rate (Part 4). Table 5 gives the numbers."),
         "t_stock": t_stock(d), "t_eta": t_eta(d, comp), "t_vs2": t_vs2(d),

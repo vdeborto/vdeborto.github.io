@@ -894,7 +894,7 @@
   // logits, the sampler reads them (λ = 2). DiffusionGemma: the next pass's self-conditioning reads the logits again,
   // writes their softmax and reads it back to form the soft embedding (λ = 5).
   function figLogits(root) {
-    const V = DG.V, MB = (V * 4) / 1e6;
+    const V = DG.V, MB = (V * 2) / 1e6;
     const lE = '<tspan font-style="italic">E</tspan><tspan baseline-shift="super" font-size="0.75em">⊤</tspan>';
     const K = {
       head: { name: 'head', f: `ℓ = <tspan font-style="italic">h</tspan>${lE}` },
@@ -979,7 +979,7 @@
       const per = `${fmt(n() * MB)} MB`;
       const tail = st.mode === 'ar'
         ? `${lam} = <b>2</b>: ${per} per generated token.`
-        : `${lam} = <b>5</b>: ${per} per position and pass, i.e., ${fmt((n() * MB * W0.b) / 1e3)} GB per sequence for a canvas of ${W0.b} positions, about as much as the ${fmt((DG.V * DG.d * 2) / 1e9)} GB of the vocabulary matrix that the pass reads once for the whole batch.`;
+        : `${lam} = <b>5</b>: ${per} per position and pass, i.e., ${fmt((n() * MB * W0.b) / 1e3)} GB per sequence for a canvas of ${W0.b} positions, about half of the ${fmt((DG.V * DG.d * 2) / 1e9)} GB of the vocabulary matrix that the pass reads once for the whole batch.`;
       out.innerHTML = t === 0
         ? `<span class="${md.col}">${md.who[0].toUpperCase() + md.who.slice(1)}</span>`
         : `<b>Move ${t} of ${n()}, ${md.moves[t - 1][1] === 'w' ? 'write' : 'read'} <i>${md.moves[t - 1][2]}</i>.</b> ${md.moves[t - 1][3]}${t === n() ? `<br>${tail}` : ''}`;
