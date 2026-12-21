@@ -419,7 +419,7 @@ Here, the idea is to perform some napkin math, so the answers to those exercises
     <p class="fig-title">Roofline graph.</p>
     <div data-fig="roofline"></div>
   </div>
-  <p>In Questions 1 and 2, we focus on the case of short context, i.e., a 1k context. Hence, the network can be approximated by its linear layers.</p>
+  <p>In Questions 1 and 2, we focus on the case of short context, i.e., a 1k context, and small batch. Hence, the network can be approximated by its linear layers: at batch 6, the window cache is 7% of AR's bytes.</p>
   <ol class="exercise">
     <li>
 <p><b>Heights and throughput.</b> What is the relationship between the heights of the two points and the throughput gain \(\Gamma\)?</p>
@@ -525,26 +525,30 @@ Here, the idea is to perform some napkin math, so the answers to those exercises
       <details class="answer"><summary>Solution</summary>
         <p>
 Let's have a look at the penalty. We are working at short context so the penalty is simply the ratio of the weights.
-We have that \(\Pi(1) = \frac{\class{mj-td}{W^\TD}(1)}{\class{mj-ar}{W^\AR}(1)}\). Hence, ignoring the non-expert weights we have that
+We have that \(\Pi(1) = \frac{\class{mj-td}{W^\TD}(1)}{\class{mj-ar}{W^\AR}(1)}\), where a TD pass routes the \(b\) positions of the canvas and an AR step one. Hence, we have that
 
 </p>
-<p>\[ \Pi(1) \approx \frac{E}{k} \times \left[1 - \left(1-\frac{k}{E}\right)^b \right] . \]</p>
+<p>\[ \Pi(1) = \frac{W_\rmne + L\,U_{E,k}(b)\,W^\expert}{W_\rmne + L\,k\,W^\expert}, \qquad U_{E,k}(b) = E\left[1 - \left(1-\frac{k}{E}\right)^b \right] . \]</p>
 
 <p>When \(b=32\), we have that</p>
 
-<p>\[\left(1-\frac{k}{E}\right)^b \approx 2^{-\frac{kb}{E \log(2)}} \approx 2^{-1.5 \times 2} \approx 1/8 .\]</p>
+<p>\[\left(1-\frac{k}{E}\right)^b \approx 2^{-\frac{kb}{E \log(2)}} \approx 2^{-1.5 \times 2} \approx 1/8 ,\]</p>
 
-<p>Hence, we have a reasonable approximation with \(\Pi(1) \approx \frac{E}{k} \approx 8\) no matter if \(b=256\) or if \(b=32\).
+<p>so that \(U_{E,k}(32) \approx 112\): a canvas of 32 positions already touches 112 of the 128 experts. Hence, in billions of parameters, we have that</p>
+
+<p>\[ \Pi(1) \approx \frac{1.7 + 30 \times 112 \times 0.006}{3.1} \approx \frac{21.9}{3.1} \approx 7 , \]</p>
+
+<p>while for \(b = 256\) every expert is touched and \(\Pi(1) \approx W_\tot/N_\act \approx 24.5/3.1 \approx 7.9\).
 The penalty is not divided by \(8\) in that scenario.</p>
 
-<p>Now, let us compute the throughput gain at \(B=1\). Since AR is memory bound, we have using <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>, \[ \Gamma = \min\left(\frac{\TPF}{\Pi}, \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}}\right) . \] Since at \(B=1\) we also have that TD is memory bound, we have that \[\Gamma = \frac{\TPF}{\Pi} .\] Hence, we get that \(\Gamma \approx \frac{32}{16 \times 8} \approx 0.25 \). Contrary to the setting where \(b=256\), due to the linear penalty, in this case, AR has a throughput advantage at small batch size.</p>
+<p>Now, let us compute the throughput gain at \(B=1\). Since AR is memory bound, we have using <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>, \[ \Gamma = \min\left(\frac{\TPF}{\Pi}, \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}}\right) . \] Since at \(B=1\) we also have that TD is memory bound, we have that \[\Gamma = \frac{\TPF}{\Pi} .\] Hence, we get that \(\Gamma \approx \frac{32}{15 \times 7} \approx 0.3 \). Contrary to the setting where \(b=256\), due to the linear penalty, in this case, AR has a throughput advantage at small batch size.</p>
 </details>
 </li>
     <li>
 <p><b>TD starts winning.</b> From which batch does TD win?</p>
       <details class="answer"><summary>Solution</summary>
         <p>
-While TD is memory bound, we have that the throughput gain is given by \(\Gamma = \frac{\TPF}{\Pi}\). We recall that \(\Pi(1) \approx 8\); hence, in order to find the batch at which TD wins we need to solve for \(B\) the following equation
+While TD is memory bound, we have that the throughput gain is given by \(\Gamma = \frac{\TPF}{\Pi}\). Hence, in order to find the batch at which TD wins we need to solve for \(B\) the following equation
 
 </p>
 <p>\[ \Pi(B) = \TPF \approx 2 .\]</p>
@@ -840,7 +844,11 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
 
       <p>\[ \class{mj-ar}{Q^\AR_\lin} = 2 N_\act \approx 6.2\,\text{GB} . \]</p>
 
-      <p>Hence, \(\class{mj-ar}{Q^\AR_\attn}\) is about 6% of \(\class{mj-ar}{Q^\AR_\lin}\) and therefore most of the penalty comes from the linear layers anyway.</p>
+      <p>Hence, \(\class{mj-ar}{\theta^\AR_\attn} \approx 0.4/(0.4 + 6.2) \approx 0.06\). On the other hand, with \(U_{C,m}(256) \approx 220\text{k}\) selected tokens (Question 1), TD reads \(\class{mj-td}{Q^\TD_\attn} \approx 4.9\) GB, i.e., \(\Pi_\attn \approx 12\). Since a canvas of 256 positions touches every expert, \(\Pi_\lin = W_\tot/N_\act \approx 7.9\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#prop-lin-limits">Proposition 4</a>), so that</p>
+
+<p>\[ \Pi \approx 0.94 \times 7.9 + 0.06 \times 12 \approx 8.2 , \]</p>
+
+<p>against \(7.5\) with \(\Pi_\attn = 1\). Therefore, at batch 1, the penalty lowers \(\Gamma = \TPF/\Pi\) by about 8%, from 2.3 to 2.1. From batch 8 on, TD is compute-bound and the penalty does not change \(\Gamma\).</p>
       </details>
 </li>
     <li>
@@ -893,21 +901,11 @@ While TD is memory bound, we have that the throughput gain is given by \(\Gamma 
 
 <p>\[ \mathcal{K} = \{ \varphi(Z), \varphi(Z+1), \dots, \varphi(Z+k-1)\} .\]</p>
 
-<p>We have that \(|\mathcal{K}| = k\) and in addition, since \(Z\) is uniform we have that</p>
+<p>Since \(|I| = k\), we have \(I = [0, k)\), and for any \(\ell \in \{0, \dots, k-1\}\), \(Z + \ell\) is uniform on \([\ell, \ell+1) \subset I\). Any two of the points \(Z, Z+1, \dots, Z+k-1\) are at distance at least 1, so that, by the property above, their images by \(\varphi\) are distinct. Hence, \(|\mathcal{K}| = k\) and the events \(\{\varphi(Z+\ell) = j\}\) are disjoint, so that</p>
 
-<p>\[ \Pr[j \in \mathcal{K}] = \sum_{\ell=0}^{k-1} \Pr[\varphi(Z+\ell) = j] = \Pr[\varphi(Z+n) = j \cup \varphi(Z+n+1) = j] ,\]</p>
+<p>\[ \begin{aligned} \Pr[j \in \mathcal{K}] &amp;= \sum_{\ell=0}^{k-1} \Pr[Z+\ell \in I_j] = \sum_{\ell=0}^{k-1} |I_j \cap [\ell, \ell+1)| \\ &amp;= |I_j| = \rho_{(j)} , \end{aligned} \]</p>
 
-<p>since there exists \(n \in \{0, \dots, k-1\}\) such that \(n \leq \rho_{(j)} \leq n+2 \). Note that we extend \(\varphi\) outside of \(I\) by setting \(\varphi = 0\). We only treat the case where \(n \lt k-1\), the case \(n=k-1\) is left as an exercise. We have that</p>
-
-<p>\[ \begin{aligned}
-&amp;\Pr[\varphi(Z+n) = j \cup \varphi(Z+n+1) = j] \\
-&amp; \qquad = \Pr[\varphi(Z+n) = j]  + \Pr[\varphi(Z+n+1) = j] \\
-&amp; \qquad \qquad - \Pr[\varphi(Z+n) = j \cap \varphi(Z+n+1) = j] \\
-&amp;\qquad =\Pr[\varphi(Z+n) = j]  + \Pr[\varphi(Z+n+1) = j] \\
-&amp;\qquad = |I_j \cap [n, n+1]| + |I_j \cap [n, n+2]| = |I_j| = \rho_{(j)} , 
-\end{aligned} \]</p>
-
-<p>which concludes the proof.</p>
+<p>since the intervals \([\ell, \ell+1)\) partition \(I\). This concludes the proof.</p>
         </details>
 </li>
     <li>

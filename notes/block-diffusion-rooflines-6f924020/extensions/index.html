@@ -607,9 +607,9 @@
 
   <ol class="exercise">
     <li>
-<p><b>The best canvas.</b> Let \(\delta \lt 1\). Show that the gain is maximal at the <em>ridge canvas</em> \(b^\circ\), at which TD becomes compute-bound.</p>
+<p><b>The best canvas.</b> Let \(\delta \lt 1\). Assume that the canvases of a pass touch every expert, so that \(\Pi\) does not depend on \(b\), and that AR is memory-bound. Show that the gain is maximal at the <em>ridge canvas</em> \(b^\circ\), at which TD becomes compute-bound.</p>
       <details class="answer"><summary>Solution</summary>
-        <p>Every expert is assumed to be read, so that \(\Pi\) does not depend on \(b\), and AR is memory-bound. Hence, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>, we have that</p>
+        <p>By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>, we have that</p>
         <div class="eq">\[ \Gamma = \min\left( \frac{\TPF(b)}{\Pi}, \frac{\calI^\star}{\omega(b)\class{mj-ar}{\calI^\AR}}\right) . \]</div>
         <p>We have that</p>
         <div class="eq">\[ \TPF(b) = b/\omega(b) = \frac{256^\delta}{15} b^{1-\delta} . \]</div>
@@ -657,7 +657,7 @@
   </div>
   <div class="bdr-fig pfig" id="fig-canvas-gain">
     <div class="fig-k">Exercise 12</div>
-    <p class="fig-title">The larger \(\delta\), the larger the gains.</p>
+    <p class="fig-title">A larger \(\delta\) raises the gain where \(b^\circ \lt 256\) and lowers it where \(b^\circ \gt 256\).</p>
     <div class="fig-controls">
 <label><span>exponent <i>δ</i> of \(\omega(b) = 15\,(b/256)^\delta\) <output data-cv="delta-out">0.50</output></span><input type="range" min="0" max="0.9" step="0.05" value="0.5" data-cv="delta" aria-label="exponent delta"></label><button type="button" class="fig-btn" data-cv="reset">Reset to δ = 0.5</button>
 </div>
@@ -965,19 +965,19 @@ In the case of one GPU, we have for DiffusionGemma</p>
 
 <p>Now, let us compute \(\class{mj-ar}{t^\AR_\ideal}\). For \(B_\tot = 1\) and \(B_\tot = 64\) we have that \(\AR\) is memory bound. Hence, in the case of BF16 weights, we get that</p>
 
-<p>\[ \class{mj-ar}{t^\AR_\ideal}(1) = \frac{2 N_\act}{P \beta} \approx \frac{2 \times 3.14 \times 10^9}{8 \times 4.8 \times 10^{12}} \approx 0.16\,\ms . \]</p>
+<p>\[ \class{mj-ar}{t^\AR_\ideal}(1) = \frac{2 N_\act}{P \beta} \approx \frac{2 \times 3.1 \times 10^9}{8 \times 4.8 \times 10^{12}} \approx 0.16\,\ms . \]</p>
 
 <p>In the case where \(B_\tot = 64\), we have that we touch most of the experts and therefore we have</p>
 
-<p>\[ \class{mj-ar}{t^\AR_\ideal}(64) \approx \frac{2 W_\tot}{P \beta} \approx \frac{2 \times 24.7 \times 10^9}{8 \times 4.8 \times 10^{12}} \approx 1.29\,\ms . \]</p>
+<p>\[ \class{mj-ar}{t^\AR_\ideal}(64) \approx \frac{2 W_\tot}{P \beta} \approx \frac{2 \times 24.5 \times 10^9}{8 \times 4.8 \times 10^{12}} \approx 1.28\,\ms . \]</p>
 
 <p>Now for \(\TD\), the situation is slightly different since we are memory bound at batch size \(B_\tot = 1\) but compute bound at batch size \(B_\tot = 64\) (TD reaches the ridge at \(\class{mj-td}{B^\TD_\star} \approx 6.3\)). Hence, we get that</p>
 
-<p>\[ \class{mj-td}{t^\TD_\ideal}(1) \approx \frac{2 W_\tot}{P \beta} \approx \frac{2 \times 24.7 \times 10^9}{8 \times 4.8 \times 10^{12}} \approx 1.29\,\ms . \]</p>
+<p>\[ \class{mj-td}{t^\TD_\ideal}(1) \approx \frac{2 W_\tot}{P \beta} \approx \frac{2 \times 24.5 \times 10^9}{8 \times 4.8 \times 10^{12}} \approx 1.28\,\ms . \]</p>
 
 <p>For \(B_\tot = 64\), we have</p>
 
-<p>\[ \class{mj-td}{t^\TD_\ideal}(64) = \frac{2 B_\tot b N_\act}{P \pi} \approx \frac{2 \times 64 \times 256 \times 3.14 \times 10^9}{8 \times 989 \times 10^{12}} \approx 13.0\,\ms . \]</p>
+<p>\[ \class{mj-td}{t^\TD_\ideal}(64) = \frac{2 B_\tot b N_\act}{P \pi} \approx \frac{2 \times 64 \times 256 \times 3.1 \times 10^9}{8 \times 989 \times 10^{12}} \approx 12.8\,\ms . \]</p>
 
 <p>Now, let us compute \(\class{mj-td}{t^\TD_\comm}\) and \(\class{mj-ar}{t^\AR_\comm}\). Rounding the ring factor \(2(P - 1)/P = 7/4\) of Question 3 up to \(2\), we have</p>
 
@@ -999,7 +999,7 @@ t_\comm(N) &amp;\approx \frac{2 \times 2 \times 2 \times L N d}{\beta_\NV} \\
 
 <p>Hence, we have that</p>
 
-<p>\[ \frac{\class{mj-ar}{t_\ideal^\AR}(1)}{\class{mj-td}{t_\ideal^\TD}(1)} \approx \frac{0.16}{1.29} \approx 0.13 , \qquad \frac{\class{mj-ar}{t_\ideal^\AR}(64)}{\class{mj-td}{t_\ideal^\TD}(64)} \approx \frac{1.29}{13.0} \approx 0.10 . \]</p>
+<p>\[ \frac{\class{mj-ar}{t_\ideal^\AR}(1)}{\class{mj-td}{t_\ideal^\TD}(1)} \approx \frac{0.16}{1.28} \approx 0.13 , \qquad \frac{\class{mj-ar}{t_\ideal^\AR}(64)}{\class{mj-td}{t_\ideal^\TD}(64)} \approx \frac{1.28}{12.8} \approx 0.10 . \]</p>
 
 <p>Finally, we have that</p>
 
@@ -1015,7 +1015,11 @@ t_\comm(N) &amp;\approx \frac{2 \times 2 \times 2 \times L N d}{\beta_\NV} \\
 
 <p>\[ \Gamma_\comm = c\, \Gamma_\ideal + \frac{1-c}{\omega} \le \Gamma_\ideal \]</p>
 
-<p>at every batch. The numbers above give the size of the drop.</p>
+<p>at every batch. With the numbers above and \(b/\omega \approx 17.1\), we have that</p>
+
+<p>\[ \begin{aligned} \Gamma_\ideal(1) &amp;\approx 17.1 \times \frac{0.16}{1.28} \approx 2.1 , \\ \Gamma_\comm(1) &amp;\approx 17.1 \times \frac{0.16 + 0.0015}{1.28 + 0.38} \approx 1.7 ,\\ \Gamma_\ideal(64) &amp;\approx 17.1 \times \frac{1.28}{12.8} \approx 1.7 , \\ \Gamma_\comm(64) &amp;\approx 17.1 \times \frac{1.28 + 0.096}{12.8 + 24.6} \approx 0.63 . \end{aligned} \]</p>
+
+<p>Hence, TP communication lowers \(\Gamma\) by about 20% at \(B_\tot = 1\) and by about 60% at \(B_\tot = 64\), where AR overtakes TD.</p>
 
   <div class="bdr-fig pfig" id="fig-tp-gain">
     <div class="fig-k">Exercise 15, Question 4</div>
