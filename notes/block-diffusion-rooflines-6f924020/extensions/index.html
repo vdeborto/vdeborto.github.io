@@ -424,7 +424,7 @@
 <p><b>The largest batch.</b> Give the largest batch \(B_{\max}(C)\) that fits on one H200, for both models, at \(C = 1\text{k}\), 16k, 64k and 256k. Above which context does DiffusionGemma fit more sequences, despite three times as many weights?</p>
       <details class="answer"><summary>Solution</summary>
         <p>The cache gets the memory that the weights leave, so</p>
-        <div class="eq">\[ B_{\max}(C) = \left\lfloor \frac{M - s_wW_\tot}{\nu_\rmW w + C\,\nu_\rmG} \right\rfloor . \]</div>
+        <div class="eq">\[ B_{\max}(C) = \left\lfloor \frac{M - s_w(W_\tot + Vd)}{\nu_\rmW w + C\,\nu_\rmG} \right\rfloor . \]</div>
         <p>DiffusionGemma leaves 77 GB for the cache and Llama 3.1 8B 111 GB, which gives:</p>
         <ul>
           <li>DiffusionGemma: \(B_{\max} = 350\), 148, 52 and 14;</li>
@@ -436,7 +436,7 @@
 <p><b>Out of memory before parity.</b> At short context, AR catches up with TD at \(B_\times = \class{mj-ar}{B^\AR_\star}/\omega \approx 110\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor2">Corollary 2</a>). Neglecting the effect of the cache on \(B_\times\), above which context \(C_{\mathrm{cap}}\) does this batch no longer fit, with BF16 and with FP8 weights?</p>
       <details class="answer"><summary>Solution</summary>
         <p>\(B_{\max}(C) \lt B_\times\) if and only if</p>
-        <div class="eq">\[ C \gt C_{\mathrm{cap}} = \frac{1}{\nu_\rmG}\Bigl(\frac{M - s_wW_\tot}{B_\times} - \nu_\rmW w\Bigr). \]</div>
+        <div class="eq">\[ C \gt C_{\mathrm{cap}} = \frac{1}{\nu_\rmG}\Bigl(\frac{M - s_w(W_\tot + Vd)}{B_\times} - \nu_\rmW w\Bigr). \]</div>
         <p>In BF16, \(C_{\mathrm{cap}} = (77/110 - 0.2)/(20 \times 10^{-6}) \approx 25\text{k}\). FP8 weights free 25 GB, so \(C_{\mathrm{cap}} = (102/110 - 0.2)/(20 \times 10^{-6}) \approx 36\text{k}\). Beyond \(C_{\mathrm{cap}}\), AR cannot reach its parity batch on one H200. </p></details>
 </li>
     <li>
@@ -461,7 +461,7 @@
 
 <p>We consider block-diffusion drafters such as <a href="https://arxiv.org/abs/2602.06036" rel="external nofollow noopener" target="_blank">DFlash</a> (Chen et al., 2026) and <a href="https://inco.ai/blog/dflash2/" rel="external nofollow noopener" target="_blank">DFlash2</a> (Inco AI, 2026). In one round, the drafter predicts a block of \(b_\SD\) positions in one parallel pass. The target model then verifies the \(b_\SD\) proposed tokens and accepts \(1 \leq n_\SD \leq b_\SD\) on average.</p>
 
-<p>For simplicity, we assume that the drafter is a scaled down version of the target AR model (hence we can assume that both the FLOPs and the bytes are scaled by a factor \(r\)).</p>
+<p>For simplicity, we assume that the drafter is a scaled down version of the target AR model (hence we can assume that both the FLOPs and the bytes are scaled by a factor \(r_\SD\) with respect to the verification pass).</p>
 
 <p>The target is an AR model with DiffusionGemma's architecture on the H200 in BF16, under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>).</p>
 
@@ -495,7 +495,7 @@
 <p>For DFlash2 with \(n_\SD = 4.8\) and \(b_\SD=8\), with \(r=0.3\), that is \(S \approx 4\).</p></details>
 </li>
     <li>
-<p><b>Batch 1 and parity.</b> DFlash2 reports \(n_\SD = 4.8\) on average with \(b_\SD = 8\) for Qwen3.8-27B. Its drafter has 5 layers (<a href="https://huggingface.co/z-lab/Qwen3.8-27B-DFlash2" rel="external nofollow noopener" target="_blank">checkpoint</a>) and, as in <a href="https://arxiv.org/abs/2602.06036" rel="external nofollow noopener" target="_blank">DFlash</a>, shares the target's LM head; we take \(r_\SD = 0.3\). At a 1k context, compare \(\Gamma_\SD\) and \(\class{mj-td}{\Gamma_\TD}\) at batch 1, then give the batch at which AR catches up with each.<br><em>Hints:</em> under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), a pass over \(N\) tokens reads</p>
+<p><b>Batch 1 and parity.</b> DFlash2 reports \(n_\SD = 4.8\) on average with \(b_\SD = 8\) for Qwen3.8-27B, a dense model. Its drafter has 5 layers (<a href="https://huggingface.co/z-lab/Qwen3.8-27B-DFlash2" rel="external nofollow noopener" target="_blank">checkpoint</a>) and, as in <a href="https://arxiv.org/abs/2602.06036" rel="external nofollow noopener" target="_blank">DFlash</a>, shares the target's LM head; we take \(r_\SD = 0.3\). At a 1k context, compare \(\Gamma_\SD\) and \(\class{mj-td}{\Gamma_\TD}\) at batch 1, then give the batch at which AR catches up with each.<br><em>Hints:</em> under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), a pass over \(N\) tokens reads</p>
       <div class="eq">\[ W(N) = W_\rmne + L\,W^\expert\,U_{E,k}(N), \qquad U_{E,k}(N) = E\Bigl(1 - \bigl(1 - \tfrac{k}{E}\bigr)^{N}\Bigr), \]</div>
       <p>with \(W_\rmne = 1.7\,\text{B}\) and \(LW^\expert = 0.18\,\text{B}\) (<a class="xref" href="#ex-data-ext">Table 3</a>), and an AR step reads \(W(1) \approx N_\act = 3.1\,\text{B}\). For parity, use \(\class{mj-ar}{\calI^\AR} \approx B/8\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#exercise">Exercise 3</a>, Question 4).</p>
       <details class="answer"><summary>Solution</summary>
@@ -548,21 +548,21 @@
 
 <p>Hence, at batch size 1 we have that TD wins over SD.</p>
 
-<p>In both cases (SD and TD) we have that the throughput gain is at parity when TD (or SD) is compute-bound and AR is memory-bound.</p>
+<p>In both cases (SD and TD) we have that the throughput gain is at parity when TD (or SD) is compute-bound and AR is memory-bound, except for SD at small batch, where \(\Gamma_\SD\) stays close to 1.</p>
 
 <p>Denoting \(X \in \{\SD, \TD\}\), we have that to solve for \(B\)</p>
 
-<p>\[ 1 = \frac{\calI^\star}{\omega_X \class{mj-ar}{\calI^\AR}} \approx \frac{1{,}600}{\omega_X B_\times^X} . \]</p>
+<p>\[ 1 = \frac{\calI^\star}{\omega_X \class{mj-ar}{\calI^\AR}} \approx \frac{1{,}650}{\omega_X B_\times^X} . \]</p>
 
 <p>Hence, we have to solve for</p>
 
-<p>\[ B_\times^X = \frac{1{,}600}{\omega_X} . \]</p>
+<p>\[ B_\times^X = \frac{1{,}650}{\omega_X} . \]</p>
 
 <p>For TD, we have \(\class{mj-td}{\omega_\TD} = 15 \) and hence \(\class{mj-td}{B_\times^\TD} \approx 110\). For SD, we have</p>
 
-<p>\[ \omega_\SD = \frac{(1+r_\SD) b_\SD}{n_\SD} = \frac{(1+0.3) \times 8}{4.8} \approx \frac{10}{4.8} \approx 2 . \]</p>
+<p>\[ \omega_\SD = \frac{(1+r_\SD) b_\SD}{n_\SD} = \frac{(1+0.3) \times 8}{4.8} = \frac{10.4}{4.8} \approx 2.17 . \]</p>
 
-<p>Hence, \(B_\times^\SD \approx \frac{1{,}600}{2} \approx 800\).</p>
+<p>Hence, \(B_\times^\SD \approx \frac{1{,}650}{2.17} \approx 760\).</p>
   <div class="bdr-fig pfig" id="fig-sd-td">
     <div class="fig-k">Exercise 11, Question 2</div>
     <p class="fig-title">Comparing DiffusionGemma and DFlash2</p>
@@ -877,7 +877,7 @@ In the case of one GPU, we have for DiffusionGemma</p>
 
 <p>\[ \Gamma_{\TP,\infty} = \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR_{\attn, \GPU}}} = \frac{206}{15 \times 2} \approx 6.9 = 4 \Gamma_\infty . \]</p>
 
-<p>Hence, one can expect larger gains in the <em>ideal</em> TP setting. For MLA we only have one KV head, shared by all query heads, so the effect is to divide the arithmetic intensity by \(P\), i.e., \(\calI^\MLA_{\attn, \GPU} = \calI_\attn^\MLA/P\).</p>
+<p>Hence, one can expect larger gains in the <em>ideal</em> TP setting. For MLA we only have one KV head, shared by all query heads, so the effect is to divide the arithmetic intensity by \(P\), i.e., \(\calI^\MLA_{\attn, \GPU} = \calI_\attn^\MLA/P\), and the long-context gain is multiplied by \(P\) as long as AR stays memory-bound.</p>
 
 
 </details>
@@ -1048,7 +1048,7 @@ In the case of one GPU, we have for DiffusionGemma</p>
   <p>So far we have compared AR and TD at the same batch size \(B\). In serving, for a decoder \(X \in \{\AR, \TD\}\), one trades off two quantities as the batch size \(B\) varies:</p>
   <ul>
     <li>
-<b>Aggregate throughput \(\TPS^X(B)\) (tokens per second per GPU):</b> sets the serving cost per token, which is proportional to \(1/\TPS^X(B)\): <em>are we making money on serving?</em>
+<b>Aggregate throughput \(\TPS^X(B)\) (tokens per second):</b> sets the serving cost per token, which is proportional to \(1/\TPS^X(B)\): <em>are we making money on serving?</em>
 </li>
     <li>
 <b>Interactivity \(v^X(B) = \TPS^X(B)/B\) (tokens per second per user):</b> sets the wait time \(N_{\mathrm{resp}}/v^X(B)\) of an \(N_{\mathrm{resp}}\)-token response or reasoning trace: <em>is the customer happy with the inference speed?</em>
@@ -1069,7 +1069,7 @@ In the case of one GPU, we have for DiffusionGemma</p>
           \class{mj-ar}{\tau^\AR}(B) &amp;= \max\left(\frac{B\class{mj-ar}{F^\AR}}{\pi},\, \frac{s_w \class{mj-ar}{W^\AR}(B) + B\class{mj-ar}{Q^\AR_\attn}(C)}{\beta}\right), \\[4pt]
           \class{mj-td}{\tau^\TD}(B) &amp;= \max\left(\frac{Bb\class{mj-ar}{F^\AR}}{\pi},\, \frac{s_w \class{mj-td}{W^\TD}(B) + B\class{mj-td}{Q^\TD_\attn}(C)}{\beta}\right).
         \end{aligned} \]</div>
-        <p>We recall that \(\class{mj-ar}{F^\AR}\) does not depend on \(B\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def2">Definition 2</a>). Therefore, \(\tau^X(B)\) is non-decreasing in \(B\) for both decoders. We also have that</p>
+        <p>We recall that \(\class{mj-ar}{F^\AR}\) and \(Q^X_\attn(C)\) do not depend on \(B\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def2">Definition 2</a>) and that \(W^X(B)\) is non-decreasing in \(B\). Therefore, \(\tau^X(B)\) is non-decreasing in \(B\) for both decoders. We also have that</p>
         <div class="eq">\[ \begin{aligned}
           \frac{\class{mj-ar}{\tau^\AR}(B)}{B} &amp;= \max\left(\frac{\class{mj-ar}{F^\AR}}{\pi},\, \frac{s_w \class{mj-ar}{W^\AR}(B)/B + \class{mj-ar}{Q^\AR_\attn}(C)}{\beta}\right), \\[4pt]
           \frac{\class{mj-td}{\tau^\TD}(B)}{B} &amp;= \max\left(\frac{b\class{mj-ar}{F^\AR}}{\pi},\, \frac{s_w \class{mj-td}{W^\TD}(B)/B + \class{mj-td}{Q^\TD_\attn}(C)}{\beta}\right).
@@ -1099,13 +1099,13 @@ In the case of one GPU, we have for DiffusionGemma</p>
       <details class="answer"><summary>Solution</summary>
         <p>Let us compute \(\class{mj-ar}{v^\AR}(1)\). At batch size \(1\), AR is memory-bound and therefore</p>
         <div class="eq">\[ \class{mj-ar}{v^\AR}(1) = \frac{\beta}{s_w N_\act}, \]</div>
-        <p>since \(W(1) = N_\act\). For any \(B \gt 1\), the MoE touches more than \(k\) experts per layer, i.e., \(\class{mj-ar}{W^\AR}(B) \gt \class{mj-ar}{W^\AR}(1)\) since \(\class{mj-ar}{W^\AR}\) is strictly increasing. Hence,</p>
+        <p>since \(W(1) = N_\act\). For any \(B \gt 1\), an AR step touches more than \(k\) experts per layer, i.e., \(\class{mj-ar}{W^\AR}(B) \gt \class{mj-ar}{W^\AR}(1)\) since \(\class{mj-ar}{W^\AR}\) is strictly increasing. Hence,</p>
         <div class="eq">\[ \class{mj-ar}{v^\AR}(B) \le \frac{\beta}{s_w \class{mj-ar}{W^\AR}(B)} \lt \frac{\beta}{s_w \class{mj-ar}{W^\AR}(1)} = \class{mj-ar}{v^\AR}(1), \]</div>
         <p>and therefore \(\class{mj-ar}{B_\AR^\opt} = 1\).</p>
         <p>Now, let us compute \(\class{mj-td}{B_\TD^\opt}\), the largest batch size such that \(\class{mj-td}{v^\TD}(B) \ge \class{mj-ar}{v^\AR}(1)\), which satisfies \(\class{mj-td}{v^\TD}(\class{mj-td}{B_\TD^\opt}) = \class{mj-ar}{v^\AR}(1)\) (Question 2). Assume that this happens when TD is memory-bound. Then</p>
-        <div class="eq">\[ \class{mj-td}{v^\TD}(B) = \frac{b\beta}{\omega s_wW_\tot}, \]</div>
-        <p>since at \(B=1\), TD already touches all the experts. We have that</p>
-        <div class="eq">\[ \frac{\class{mj-td}{v^\TD}(B)}{\class{mj-ar}{v^\AR}(1)} = \frac{bN_\act}{\omega W_\tot} = \frac{b/\omega}{W_\tot/N_\act} \ge 1 \]</div>
+        <div class="eq">\[ \class{mj-td}{v^\TD}(B) = \frac{b\beta}{\omega s_w\class{mj-td}{W^\TD}(B)} \ge \frac{b\beta}{\omega s_wW_\tot}, \]</div>
+        <p>since \(\class{mj-td}{W^\TD}(B) \le W_\tot\). We have that</p>
+        <div class="eq">\[ \frac{\class{mj-td}{v^\TD}(B)}{\class{mj-ar}{v^\AR}(1)} \ge \frac{bN_\act}{\omega W_\tot} = \frac{b/\omega}{W_\tot/N_\act} \ge 1 \]</div>
         <p>by assumption. Hence, \(\class{mj-td}{B_\TD^\opt}\) cannot be obtained while TD is memory-bound. Instead, if TD is compute-bound we have that</p>
         <div class="eq">\[ \class{mj-td}{v^\TD}(B) = \frac{\pi}{2 \omega B N_\act}. \]</div>
         <p>Hence, solving \(\class{mj-td}{v^\TD}(B) = \class{mj-ar}{v^\AR}(1)\) and using \(\class{mj-ar}{\calI^\AR}(1) = 2/s_w\), we have that</p>

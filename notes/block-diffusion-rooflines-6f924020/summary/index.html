@@ -345,9 +345,9 @@ Of course, this formula is <em>idealised</em>, as it holds under some critical a
       <li>
 <b>TD trades bytes for FLOPs.</b> A canvas of \(b\) tokens costs \(\omega\) forward passes instead of one, so TD does \(\omega\) times more FLOPs per token than AR. In return, every byte it reads from HBM (the accelerator's main memory) serves \(b\) positions instead of one (up to a sparsity penalty).</li>
       <li>
-<b>The best batch is the one at which a TD pass just becomes compute-bound.</b> At smaller batches TD is still memory-bound, and the gain grows as a larger batch lowers the linear penalty. At larger batches TD already runs at peak while AR keeps speeding up, so the gain falls.</li>
+<b>The best batch is the one at which a TD pass just becomes compute-bound.</b> At smaller batches TD is still memory-bound, and the gain grows as long as a larger batch lowers the linear penalty (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>). At larger batches TD already runs at peak while AR keeps speeding up, so the gain falls.</li>
       <li>
-<b>At long context the batch stops mattering.</b> When both decoders are memory-bound, only bytes matter: once the cache bytes of a sequence far exceed its share of the weight bytes, attention dominates and the linear part can be ignored (when TD is compute-bound, attention must also dominate the FLOPs, see <a href="/notes/block-diffusion-rooflines-6f924020/linear/#attn-gain">Part 2</a>). In that case each TD pass reads the KV cache once, just like an AR step, but serves \(b\) queries instead of one, so its attention intensity is \(b\) times AR's. The gain then tends to a limit that does not depend on the batch.</li>
+<b>At long context the batch stops mattering.</b> When both decoders are memory-bound, only bytes matter: once the cache bytes of a sequence far exceed its share of the weight bytes, attention dominates and the linear part can be ignored (when TD is compute-bound, attention must also dominate the FLOPs, see <a href="/notes/block-diffusion-rooflines-6f924020/linear/#attn-gain">Part 2</a>). In that case each TD pass reads the KV cache once, just like an AR step, but serves \(b\) queries instead of one, so its attention intensity is \(b\) times AR's (up to a sparsity penalty). The gain then tends to a limit that does not depend on the batch.</li>
       <li>
 <b>A higher ridge point means more to gain.</b> Whenever TD is compute-bound and AR is not, the gain scales linearly with \(\calI^\star\). However, TD then needs more to reach the ridge: a larger batch at short context, and a canvas longer than \(\calI^\star/\calI_\attn\) at long context. </li>
     </ol>
@@ -405,10 +405,10 @@ Of course, this formula is <em>idealised</em>, as it holds under some critical a
 </div>
     <div class="bdr-card">
 <div class="card-k">Canvas length, \(b\)</div>
-<p>This is what makes TD worth it. While TD is memory-bound, the gain grows (almost) linearly with \(b\).</p>
+<p>This is what makes TD worth it. While TD is memory-bound, the gain grows with \(b\), linearly once a canvas touches every expert.</p>
 <div class="card-more" hidden>
   <div class="eq">\[ \begin{gathered} \TPF = \frac{b}{\omega},\qquad \class{mj-td}{\calI^\TD} = \frac{b}{\Pi}\,\class{mj-ar}{\calI^\AR},\\[4pt] \class{mj-td}{B^\TD_\star} \approx \frac{\calI^\star s_w\class{mj-td}{W^\TD}}{2b\,N_\act}. \end{gathered} \]</div>
-  <p>While a TD pass is memory-bound, i.e., \(\class{mj-td}{\calI^\TD} \leq \calI^\star\), we have that \(\Gamma = \TPF/\Pi\). Hence, the gain grows (almost) linearly with \(b\): TPF is linear in \(b\), and the penalty \(\Pi\) grows with \(b\) only until a canvas touches every expert. Once it is compute-bound, \(\Gamma = \calI^\star/(\omega \class{mj-ar}{\calI^\AR})\) no longer depends on \(b\). Additionally, a longer canvas reaches that regime at a smaller batch<sup class="fn-ref" id="fnref-canvas-quality"><a href="#fn-canvas-quality" title="One trade-off that we deliberately leave out of the analysis is that the longer the canvas, the harder it is for TD to reach the quality of AR.">1</a></sup>.</p>
+  <p>While a TD pass is memory-bound, i.e., \(\class{mj-td}{\calI^\TD} \leq \calI^\star\), we have that \(\Gamma = \TPF/\Pi\). Hence, the gain grows with \(b\), linearly once a canvas touches every expert: TPF is linear in \(b\), and the penalty \(\Pi\) grows with \(b\) only until then. Once it is compute-bound, \(\Gamma = \calI^\star/(\omega \class{mj-ar}{\calI^\AR})\) no longer depends on \(b\). Additionally, a longer canvas reaches that regime at a smaller batch<sup class="fn-ref" id="fnref-canvas-quality"><a href="#fn-canvas-quality" title="One trade-off that we deliberately leave out of the analysis is that the longer the canvas, the harder it is for TD to reach the quality of AR.">1</a></sup>.</p>
 
 
 
@@ -420,7 +420,7 @@ Of course, this formula is <em>idealised</em>, as it holds under some critical a
 <p>At small batches, TD has to load more experts from memory than AR. This lowers the gain.</p>
 <div class="card-more" hidden>
   <div class="eq">\[ \begin{gathered} \Pi_\lin(B) = \frac{\class{mj-td}{W^\TD}(B)}{\class{mj-ar}{W^\AR}(B)},\\[4pt] \class{mj-ar}{W^\AR}(B) = W_\rmne + L\,U_{E,k}(B)\,W^\expert,\\[2pt] \class{mj-td}{W^\TD}(B) = W_\rmne + L\,U_{E,k}(Bb)\,W^\expert,\\[4pt] U_{E,k}(N) = E\Bigl[1 - \bigl(1 - \tfrac{k}{E}\bigr)^{N}\Bigr]. \end{gathered} \]</div>
-  <p>\(U_{E,k}(N)\) is the expected number of distinct experts that \(N\) positions touch in one layer. A TD step routes \(Bb\) positions, and an AR step routes \(B\) positions and touches about \(kB\) experts. The dense part \(W_\rmne\) is read by both and dilutes the penalty incurred by TD. Dense models have \(\Pi_\lin = 1\). The penalty \(\Pi_\lin\) divides the gain when both TD and AR are memory-bound. Hence the effect is mostly felt at small batch sizes.</p>
+  <p>\(U_{E,k}(N)\) is the expected number of distinct experts that \(N\) positions touch in one layer. A TD step routes \(Bb\) positions, and an AR step routes \(B\) positions and touches at most \(kB\) experts. The dense part \(W_\rmne\) is read by both and dilutes the penalty incurred by TD. Dense models have \(\Pi_\lin = 1\). The penalty \(\Pi_\lin\) divides the gain when both TD and AR are memory-bound. Hence the effect is mostly felt at small batch sizes.</p>
 </div>
 </div>
     <div class="bdr-card">

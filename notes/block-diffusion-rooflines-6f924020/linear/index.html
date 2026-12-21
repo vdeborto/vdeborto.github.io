@@ -404,7 +404,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
   <div class="box prop" id="prop4">
     <div class="bdr-title">
 <span class="tag">Proposition 5</span>When the linear layers dominate</div>
-    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), with the windows full (\(C \ge w\)) and dense attention, let, for \(X \in \{\AR, \TD\}\) and \(x \in (0,1)\),</p>
+    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), with the windows full (\(C \ge w\)), dense attention and \(\nu_\rmG \gt 0\), let, for \(X \in \{\AR, \TD\}\) and \(x \in (0,1)\),</p>
     <div class="eq eq-wide">\[ C^X_\lin(B, x) = \frac{1}{\nu_\rmG}\Bigl(\frac{1-x}{x}\times\frac{s_wW^X(B)}{B} - \nu_\rmW\,w\Bigr). \]</div>
     <div class="eq eq-narrow">\[ \begin{gathered} C^X_\lin(B, x)\\[2pt] = \frac{1}{\nu_\rmG}\Bigl(\frac{1-x}{x}\,\frac{s_wW^X(B)}{B} - \nu_\rmW w\Bigr). \end{gathered} \]</div>
     <p>Then \(\theta^X_\lin \ge x\) exactly when \(C \le C^X_\lin(B, x)\). Moreover, \(C^X_\lin(\cdot, x)\) is non-increasing in \(B\), \(\class{mj-td}{C^\TD_\lin} \ge \class{mj-ar}{C^\AR_\lin}\), and \(\max(C^X_\lin(B, x), 0) \to 0\) as \(B \to \infty\).</p>
@@ -423,7 +423,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     <div class="bdr-title">
 <span class="tag">Corollary 2</span>The gain when the linear layers dominate</div>
     <p>Under the assumptions of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>, assume that the linear layers dominate both passes, i.e., \(\class{mj-ar}{\calI^\AR} \approx \class{mj-ar}{\calI^\AR_\lin}\), \(\class{mj-td}{\calI^\TD} \approx \class{mj-td}{\calI^\TD_\lin}\) and \(\Pi \approx \Pi_\lin\), that \(\class{mj-ar}{\calI^\AR_\lin}(B) \lt \calI^\star\), and that \(\Pi_\lin\) is non-increasing in the batch<sup class="fn-ref" id="fnref-pilin-falls"><a href="#fn-pilin-falls">3</a></sup>. Then</p>
-    <div class="eq">\[ \Gamma = \min\Bigl(\frac{\TPF}{\Pi_\lin(B)},\ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR_\lin}(B)}\Bigr), \]</div>
+    <div class="eq">\[ \Gamma \approx \min\Bigl(\frac{\TPF}{\Pi_\lin(B)},\ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR_\lin}(B)}\Bigr), \]</div>
     <p>which rises with the batch up to the batch at which a TD pass reaches the ridge,</p>
     <div class="eq">\[ \class{mj-td}{B^\TD_\star} = \frac{\calI^\star s_w\class{mj-td}{W^\TD}(\class{mj-td}{B^\TD_\star})}{2b\,N_\act}, \]</div>
     <p>and falls beyond it, as \(1/B\) once an AR step touches every expert. Moreover:</p>
@@ -562,7 +562,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
   <div class="box prop" id="prop6">
     <div class="bdr-title">
 <span class="tag">Proposition 8</span>When the attention layers dominate</div>
-    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), with the windows full (\(C \ge w\)) and dense attention, let, for \(X \in \{\AR, \TD\}\) and \(x \in (0,1)\),</p>
+    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), with the windows full (\(C \ge w\)), dense attention and \(\nu_\rmG \gt 0\), let, for \(X \in \{\AR, \TD\}\) and \(x \in (0,1)\),</p>
     <div class="eq eq-wide">\[ C^X_\attn(B, x) = \frac{1}{\nu_\rmG}\Bigl(\frac{x}{1-x}\times\frac{s_wW^X(B)}{B} - \nu_\rmW\,w\Bigr) = C^X_\lin(B, 1-x). \]</div>
     <div class="eq eq-narrow">\[ \begin{gathered} C^X_\attn(B, x) = C^X_\lin(B, 1-x)\\[2pt] = \frac{1}{\nu_\rmG}\Bigl(\frac{x}{1-x}\,\frac{s_wW^X(B)}{B} - \nu_\rmW w\Bigr). \end{gathered} \]</div>
     <p>Then \(\theta^X_\attn \ge x\) exactly when \(C \ge C^X_\attn(B, x)\). Moreover, \(C^X_\attn(\cdot, x)\) is non-increasing in \(B\), \(\class{mj-td}{C^\TD_\attn} \ge \class{mj-ar}{C^\AR_\attn}\), and \(\max(C^X_\attn(B, x), 0) \to 0\) as \(B \to \infty\).</p>
@@ -576,7 +576,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     <div class="bdr-title">
 <span class="tag">Corollary 3</span>The gain when attention dominates</div>
     <p>Under the assumptions of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#prop1">Proposition 1</a>, assume that attention carries most of the bytes and most of the FLOPs of both passes, i.e., \(\class{mj-ar}{\calI^\AR} \approx \class{mj-ar}{\calI^\AR_\attn}\), \(\class{mj-td}{\calI^\TD} \approx \class{mj-td}{\calI^\TD_\attn}\) and \(\Pi \approx \Pi_\attn\), and that \(\class{mj-ar}{\calI^\AR_\attn}(C) \lt \calI^\star\). Then</p>
-    <div class="eq">\[ \Gamma = \min\Bigl(\frac{\TPF}{\Pi_\attn(C)},\ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR_\attn}(C)}\Bigr), \]</div>
+    <div class="eq">\[ \Gamma \approx \min\Bigl(\frac{\TPF}{\Pi_\attn(C)},\ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR_\attn}(C)}\Bigr), \]</div>
     <p>which does not depend on the batch. Moreover, for a model whose attention is of one kind, with the windows full and \(C \ge m\):</p>
     <ol>
       <li>
@@ -641,7 +641,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
   <div class="box prop" id="prop7">
     <div class="bdr-title">
 <span class="tag">Proposition 9</span>The batch needed to saturate compute</div>
-    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), with dense attention and the windows full (\(C \ge w\)), let \(\class{mj-ar}{B^\AR_\star}(C)\) and \(\class{mj-td}{B^\TD_\star}(C)\) be the smallest batches at which an AR step and a TD pass are compute-bound at context \(C\), or \(\infty\) if there is none. Then:</p>
+    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>), with dense attention, \(\nu_\rmG \gt 0\) and the windows full (\(C \ge w\)), let \(\class{mj-ar}{B^\AR_\star}(C)\) and \(\class{mj-td}{B^\TD_\star}(C)\) be the smallest batches at which an AR step and a TD pass are compute-bound at context \(C\), or \(\infty\) if there is none. Then:</p>
     <ol>
       <li>
 <b>AR:</b> if \(\calI_\attn \lt \calI^\star\), \(\class{mj-ar}{B^\AR_\star}(C)\) is non-decreasing in \(C\), and infinite beyond some finite context.</li>
