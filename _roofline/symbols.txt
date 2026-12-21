@@ -20,9 +20,9 @@ intro: This page lists every symbol of the blogpost, with its meaning and the pl
 == Decoding
 
 \Gamma
-  what: throughput gain: tokens per second of TD over those of AR
+  what: roofline gain: the ratio of the TD and AR throughputs predicted by the rooflines
   in: Proposition 1
-  match: (?<!\\bar)(?<!\\bar\{)\\Gamma(?!\^\\star|_\{?\\infty|_\{\\mathrm\{(SD|iso)\}\})
+  match: (?<!\\bar)(?<!\\bar\{)\\Gamma(?!\^\\star|_\{?\\infty|_\{\\mathrm\{(SD|iso|exact)\}\})
   rank: 10
 
 \Gamma_\infty
@@ -30,6 +30,12 @@ intro: This page lists every symbol of the blogpost, with its meaning and the pl
   in: Part 9
   match: \\Gamma_\{?\\infty
   rank: 11
+
+\Gamma_\exact
+  what: exact roofline gain: the roofline gain without the simplifications of Proposition 1, every FLOP and byte of a pass at datasheet rates under (A3)
+  in: Part 1
+  match: \\Gamma_\{\\mathrm\{exact\}\}
+  rank: 16
 
 B
   what: batch: sequences decoded together on one GPU

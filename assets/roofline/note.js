@@ -854,7 +854,9 @@
     const pick = (segs, key) => segs.reduce((best, sg) => (key(sg) < key(best) ? sg : best));
     const mid = (sg) => [(sg[0][0] + sg[1][0]) / 2, (sg[0][1] + sg[1][1]) / 2];
 
-    const GS = hw.complete ? 'Γ̄' : 'Γ';  // the complete gain in the calculator, the exact bound in Figures 36 and 37
+    // the complete gain in the calculator, the exact roofline gain in Figures 36 and 37: GS in SVG text, GSh in HTML
+    const GS = hw.complete ? 'Γ̄' : 'Γ<tspan baseline-shift="sub" font-size="75%">exact</tspan>';
+    const GSh = hw.complete ? 'Γ̄' : 'Γ<sub>exact</sub>';
     const tdSegs = contour(ltd, nx, ny, 0, xc, yc);
     const gSegs = contour(lg, nx, ny, 0, xc, yc);
     const kvSegs = contour(lkv, nx, ny, 0, xc, yc);
@@ -944,7 +946,7 @@
       const j = Math.floor(((q.x - mg.l) / (W - mg.l - mg.r)) * nx), i = Math.floor(((H - mg.b - q.y) / (H - mg.t - mg.b)) * ny);
       if (j < 0 || j >= nx || i < 0 || i >= ny) { tip.hidden = true; return; }
       const cell = cells[j * ny + i];
-      tip.innerHTML = `<b>B ≈ ${fmt(cell.B, 2)}, C ≈ ${kTok(cell.C)}</b><br>${GS} = ${cell.gain.toFixed(2)}×<br>TD denoising pass: ${cell.tdCompute ? 'every kernel compute-bound' : 'some kernels memory-bound'}<br>AR step: ${cell.arCompute ? 'every kernel compute-bound' : 'some kernels memory-bound'}<br>AR: KV is ${Math.round(100 * cell.arKVshare)}% of weight + KV bytes` + (cell.overAR ? '<br><b>neither decoder fits in memory</b>' : cell.over ? '<br><b>TD does not fit in memory</b> (AR does)' : '');
+      tip.innerHTML = `<b>B ≈ ${fmt(cell.B, 2)}, C ≈ ${kTok(cell.C)}</b><br>${GSh} = ${cell.gain.toFixed(2)}×<br>TD denoising pass: ${cell.tdCompute ? 'every kernel compute-bound' : 'some kernels memory-bound'}<br>AR step: ${cell.arCompute ? 'every kernel compute-bound' : 'some kernels memory-bound'}<br>AR: KV is ${Math.round(100 * cell.arKVshare)}% of weight + KV bytes` + (cell.overAR ? '<br><b>neither decoder fits in memory</b>' : cell.over ? '<br><b>TD does not fit in memory</b> (AR does)' : '');
       tip.hidden = false;
       const box = el.getBoundingClientRect(), px = ev.clientX - box.left, py = ev.clientY - box.top;
       tip.style.left = `${Math.max(0, Math.min(px + 12, box.width - tip.offsetWidth - 4))}px`;

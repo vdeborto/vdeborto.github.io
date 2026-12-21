@@ -1861,32 +1861,8 @@ def fig_map(base=BOOK_URL):
         cx += w + 12
     if cx > W:
         FIT.append(f"map: the chips need {cx} px, have {W}")
-    wide = svg(W, H, "Map of the blogpost, each box a link to its chapter: Parts 1 and 2 bound the gain on paper; Parts 3 to 6 measure it on an H200 and compare; Parts 7 and 8 are a calculator and exercises", "".join(s), role="group")
+    wide = svg(W, H, "Map of the blogpost, each box a link to its chapter: Parts 1 and 2 model the gain on paper; Parts 3 to 6 measure it on an H200 and compare; Parts 7 and 8 are a calculator and exercises", "".join(s), role="group")
     return f'<div class="v-wide">{wide}</div><div class="v-narrow">{fig_map_narrow(base)}</div>'
-
-
-def fig_ladder(d):
-    g = d["gains"]
-    W, H, bw, gap, x0 = 664, 250, 150, 20, 4
-    rungs = [("(a) book's bound", ["datasheet π, β,", "independent routing"], "roof_ind_ds", MUT),
-             ("(b) ceilings", ["π, β measured", "on this H200"], "roof_ind", MUT),
-             ("(c) routing", ["U counted in", "the same runs"], "roof", MUT),
-             ("(d) measured", ["vLLM with fixes", "and new kernels"], "measured", MEAS)]
-    steps = ["Part 4", "Part 4", "Parts 5–6"]
-    s = [arrow_defs(2)]
-    for i, (t, l, key, col) in enumerate(rungs):
-        x = x0 + i * (bw + gap)
-        s.append(tbox(x, 30, bw, 210, l, col, t, None, "ladder"))
-        for j, B in enumerate((1, 64)):
-            v = g[f"{B},1024"][key]
-            y = 122 + j * 60
-            s.append(f'<text x="{x + 10}" y="{y}" font-size="12" fill="{MUT}">B = {B}, C = 1k</text>')
-            s.append(f'<text x="{x + 10}" y="{y + 28}" font-size="22" font-weight="600" fill="{TD if v >= 1 else AR}">Γ = {v:.2f}</text>')
-        if i < 3:
-            xa = x + bw + 2
-            s.append(f'<line x1="{xa}" y1="135" x2="{xa + gap - 4}" y2="135" stroke="currentColor" marker-end="url(#pa2)"/>')
-            s.append(f'<text x="{x + bw + gap / 2}" y="20" text-anchor="middle" font-size="12" fill="{MUT}">{steps[i]}</text>')
-    return svg(W, H, "From theoretical to measured gain", "".join(s))
 
 
 def fig_stack():
@@ -2755,9 +2731,6 @@ def blocks():
     sc_pred = gain_scale(d, ["pred", "measured"])
     cvd = canvas_data()  # Exercise 12
     sc_ratio = max(abs(math.log(r["pred_ratio"])) for r in d["gains"].values() if "pred_ratio" in r)
-    sc_dev = max(abs(math.log(r["measured"] / r["roof"])) for r in d["gains"].values())
-    dev = heat(d, lambda r: r["measured"] / r["roof"], "(e) measured / bound (c)", sc_dev,
-               color=lambda v: (TD if v >= 1 else AR, min(1, abs(math.log(v)) / sc_dev)))
     sc4 = gain_scale(d, ["roof_ind_ds", "roof_ind", "roof", "measured"])
     m4 = lambda specs: '<div class="pfig-grid">' + "".join(f"<div>{heat(d, k, t, sc4)}</div>" for k, t in specs) + "</div>"
     out = {
@@ -2766,11 +2739,11 @@ def blocks():
                         "A canvas of \\(b = 256\\) positions, \\(S = 14\\) denoising passes and one commit pass, so \\(15\\) passes per canvas and \\(\\TPF = b/(S+1) = 17.1\\) tokens per forward pass. "),
         "encdec": fig("fig-encdec", "Figure 2", "The causal encoder writes the KV cache; the bidirectional decoder only reads it.", "", fig_encdec(),
                       "An illustration of the inference in DiffusionGemma. The noise level \\(t\\) goes from 1 to 0 over the \\(S\\) denoising passes, in steps of \\(\\Delta t = 1/S\\), and \\(x_0\\) is the clean canvas. We briefly highlight the dependency of each step on the self-conditioning signal \\(s_t\\). We will discuss the role of self-conditioning in more detail when deriving rooflines. "),
-        "map": fig("fig-map", "Figure 4 · interactive", "Parts 1 and 2 bound the gain on paper; Parts 3–6 measure it on one H200.", "", fig_map(),
+        "map": fig("fig-map", "Figure 4 · interactive", "Parts 1 and 2 model the gain on paper; Parts 3–6 measure it on one H200.", "", fig_map(),
                    "Each box links to its chapter."),
-        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The datasheet bound misses the measured gain by up to a factor 2.3 either way; the complete gain lies within 0.95–1.48 times it.", "Choose a context; hover over or tap a batch to read the bound, the complete gain and the two measured gains.",
+        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The exact roofline gain misses the measured gain by up to a factor 2.3 either way; the complete gain lies within 0.95–1.48 times it.", "Choose a context; hover over or tap a batch to read the exact roofline gain, the complete gain and the two measured gains.",
                       '<div data-mfig="ladder" data-series="a,b,c,d"></div>',
-                      "DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the roofline bound of the exact accounting with datasheet rates and independent routing (A3); (b) is the complete gain of Definition 6 (Part 5), with the launch counts of vLLM's kernels; (c) and (d), in magenta, are the gains measured in vLLM with its own kernels and with the new kernels of Part 6. The ratios in the title compare (a) and (b) with (c) over the 25 measured points. Logarithmic batch axis."),
+                      "DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the exact roofline gain, with datasheet rates and independent routing (A3); (b) is the complete gain of Definition 6 (Part 5), with the launch counts of vLLM's kernels; (c) and (d), in magenta, are the gains measured in vLLM with its own kernels and with the new kernels of Part 6. The ratios in the title compare (a) and (b) with (c) over the 25 measured points. Logarithmic batch axis."),
         "roofline": fig("fig-eff-roofline", "Figure 19", "Empirical and datasheet rooflines.", "", fig_eff_roofline(d),
                         ""),
         "runs": fig("fig-eff-runs", "Figure 22", "Burst and sustained runs.", "", fig_run_protocol(),
@@ -2816,7 +2789,7 @@ def blocks():
         "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch and the context grow", "", fig_canvas_ridge(cvd),
                             "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). Hatched cells do not fit TD's weights. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas size, see Question 5."),
         "canvas_gain": fig("fig-canvas-gain", "Exercise 12", "The larger \\(\\delta\\), the larger the gains.", "", fig_canvas_gain(cvd),
-                           "Roofline bound \\(\\Gamma^\\star\\) at the ridge canvas of the previous figure, with \\(\\omega(b^\\circ) = 15\\,(b^\\circ/256)^\\delta\\), at least 1, in the accounting of Figure 37."),
+                           "Roofline gain \\(\\Gamma^\\star\\) at the ridge canvas of the previous figure, with \\(\\omega(b^\\circ) = 15\\,(b^\\circ/256)^\\delta\\), at least 1, in the accounting of Figure 37."),
         "mla": fig("fig-mla", "Exercise 13", "Every query head reads the same cached row", "", fig_mla(),
                    ""),
         "fork": fig("fig-fork", "Exercise 14", "A shared system prompt forks early, spawning sub-agents can fork late.", "", fig_fork(),
@@ -2831,8 +2804,8 @@ def blocks():
                        ""),
         "act_ratio": fig("fig-act-ratio", "Figure 43", "Activation traffic hurts TD more than AR. Fusion can salvage most of it.", "", fig_act_ratio(),
                          ""),
-        "hw_bound": fig("fig-hw-bound", "Figure 44", "Below the break-even ridge, TD loses at every batch.", "", fig_hw_bound(),
-                        ""),
+        "hw_bound": fig("fig-hw-bound", "Figure 44", "Below the break-even ridge, TD's roofline gain is at most 1 at every batch (short context).", "", fig_hw_bound(),
+                        "Short context, FP8 weights, \\(\\omega = 15\\). A chip's ridge is its peak FP8 rate over the bandwidth of the memory that holds the weights."),
         "related_map": fig("fig-related-map", "Figure 45", "Most lines of work move one factor of the gain.", "Click a box to read the topic.", fig_related_map(),
                            "The columns are the factors of Proposition 1, \\(\\Gamma = \\min(b\\,\\calI^\\AR/\\Pi,\\ \\calI^\\star)\\,/\\,\\bigl(\\omega\\min(\\calI^\\AR,\\ \\calI^\\star)\\bigr)\\): the passes per canvas \\(\\omega\\), the penalty \\(\\Pi\\) and the ridge point \\(\\calI^\\star\\). The dashed column is the efficiency that Proposition 1 leaves out and Definition 7 measures; the top row treats the gain as a whole."),
         "defects_waterfall": fig("fig-defects-waterfall", "Figure 46", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),

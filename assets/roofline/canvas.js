@@ -1,6 +1,6 @@
 /* Exercise 12 of the Rooflines book: the ridge canvas b° (the canvas at which a TD denoising pass of DiffusionGemma
    reaches the H200's ridge point in BF16, every FLOP and byte of the pass counted, as in Figure 37) over batch and
-   context, and the roofline bound Gamma* at that canvas when the passes per canvas scale as
+   context, and the roofline gain Gamma* at that canvas when the passes per canvas scale as
    omega(b) = 15 (b/256)^delta, at least 1.
    One source for both drawings: bin/roofline_practice.py runs canvasGrid under node with the book's cost model
    (BDModel of note.js) and embeds the grid in the page; canvasRidgeDraw and canvasGainDraw draw the static page at

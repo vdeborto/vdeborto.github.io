@@ -174,7 +174,7 @@
   };
   const contextSeg = (st, draw) => seg('context C', Cs.map((C) => [C, kc(C)]), st.C, (v) => { st.C = v; draw(); });
 
-  // ---------------------------------------------------------------- the gain, from the book's bound to the measurement
+  // ---------------------------------------------------------------- the gain, from the exact roofline gain to the measurement
   const LADDER = {
     a: { k: 'roof_ind_ds', label: '(a) datasheet rates,\nindependent routing', long: '(a) datasheet rates, independent routing', dash: '2 4', w: 1.8, col: 'muted' },
     b: { k: 'h', label: '(b) complete gain Γ̄', long: '(b) complete gain Γ̄ (Definition 6), vLLM\'s kernels', dash: '', w: 2.2, col: 'ink' },
@@ -200,7 +200,7 @@
           ys: Bs.map((B) => (D.gains[key(B, st.C)] || {})[L.k] ?? null) };
       });
       lineChart(pic, series, {
-        W: widthOf(pic), H: 310, y0: 0, y1, ticks: Array.from({ length: y1 + 1 }, (_, i) => i), yFmt: (v) => `${v}×`, yTitle: keys.some((k) => MEASURED.has(k)) ? 'Γ, TD over AR: roofline bound or measured' : 'roofline bound Γ, TD over AR',
+        W: widthOf(pic), H: 310, y0: 0, y1, ticks: Array.from({ length: y1 + 1 }, (_, i) => i), yFmt: (v) => `${v}×`, yTitle: keys.some((k) => MEASURED.has(k)) ? 'Γ, TD over AR: roofline gain or measured' : 'roofline gain, TD over AR',
         ref: { y: 1, label: 'parity: below it AR is faster' }, out, aria: `Gain against batch at context ${kc(st.C)}`,
         hover: (i) => {
           const r = D.gains[key(Bs[i], st.C)], head = `B = ${Bs[i]}, C = ${kc(st.C)}`;
@@ -213,7 +213,7 @@
   }
 
   // ---------------------------------------------------------------- Efficiency identity of Part 5: the two efficiencies
-  // under the empirical roofline of Part 4 (bound (c)) or the complete roofline (Definition 6, new kernels' launch counts)
+  // under the empirical roofline of Part 4 (the empirical roofline gain) or the complete roofline (Definition 6, new kernels' launch counts)
   function mEff(root) {
     const st = { C: Cs[0], roof: 'emp' };
     const { ctl, pic, out } = frame(root);
@@ -239,7 +239,7 @@
         hover: (i) => {
           const B = Bs[i], r = D.gains[key(B, st.C)], head = `B = ${B}, C = ${kc(st.C)}`;
           if (!r) return ro(head, [['not measured', '']]);
-          const et = eff('td', B), ea = eff('ar', B), q = et / ea, ref = comp ? r.pred : r.roof, name = comp ? 'complete gain' : 'bound (c)';
+          const et = eff('td', B), ea = eff('ar', B), q = et / ea, ref = comp ? r.pred : r.roof, name = comp ? 'complete gain' : 'empirical roofline gain';
           return ro(head, [[`TD step efficiency η${bar}<sup>TD</sup>`, f2(et), 'td'], [`AR step efficiency η${bar}<sup>AR</sup>`, f2(ea), 'ar'],
             [`measured gain / ${name} = η${bar}<sup>TD</sup>/η${bar}<sup>AR</sup>`, `${f2(q)} (${f2(r.measured)} against ${f2(ref)})`]]);
         },
@@ -340,7 +340,7 @@
         { label: 'Prop. 1,\nmeasured routing', color: c.ink2, width: 2, dash: '2 3', bold: true, ys: Bs.map((B) => p(B).gain_meas ?? null) },
         { label: 'measured', color: c.meas, width: 2.8, dots: true, bold: true, ys: Bs.map((B) => (D.gains[key(B, st.C)] ? g(B).measured : null)) },
       ], {
-        W: widthOf(pic), H: 300, y0: 0, y1: 8, ticks: [0, 1, 2, 3, 4, 5, 6, 7, 8], yFmt: (v) => `${v}×`, yTitle: 'Γ, TD over AR: roofline bound or measured',
+        W: widthOf(pic), H: 300, y0: 0, y1: 8, ticks: [0, 1, 2, 3, 4, 5, 6, 7, 8], yFmt: (v) => `${v}×`, yTitle: 'Γ, TD over AR: roofline gain or measured',
         ref: { y: 1, label: 'parity: below it AR is faster' }, out, aria: `Proposition 1 and the measured gain against batch at context ${kc(st.C)}`,
         hover: (i) => {
           const q = D.prop1[key(Bs[i], st.C)], r = D.gains[key(Bs[i], st.C)], head = `B = ${Bs[i]}, C = ${kc(st.C)}`;
