@@ -983,18 +983,18 @@ def fig_sum_one():
     s = []
     for r in (0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6):
         s.append(f'<line x1="{ml}" y1="{Y(r):.1f}" x2="{ml + pw}" y2="{Y(r):.1f}" stroke="{RULE}" stroke-width="{1 if r == 1.0 else .6}"/>'
-                 f'<text x="{ml - 7}" y="{Y(r) + 4:.1f}" text-anchor="end" font-size="11" fill="{MUT}">{r:.1f}</text>')
+                 f'<text x="{ml - 7}" y="{Y(r) + 4:.1f}" text-anchor="end" font-size="12" fill="{MUT}">{r:.1f}</text>')
     for B in (0, 2, 4, 6, 8, 10, 12, 14, 16):
         s.append(f'<line x1="{X(B):.1f}" y1="{yb}" x2="{X(B):.1f}" y2="{yb + 4}" stroke="{MUT}"/>'
-                 f'<text x="{X(B):.1f}" y="{yb + 17}" text-anchor="middle" font-size="11" fill="{MUT}">{B}</text>')
+                 f'<text x="{X(B):.1f}" y="{yb + 17}" text-anchor="middle" font-size="12" fill="{MUT}">{B}</text>')
     s.append(f'<text x="{ml + pw / 2:.1f}" y="{yb + 38}" text-anchor="middle" font-size="12" fill="{INK2}">batch B (sequences)</text>')
     s.append(f'<text transform="translate(16 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">T<tspan baseline-shift="sub" font-size="10">sum</tspan> / T<tspan baseline-shift="sub" font-size="10">one</tspan></text>')
     # the two batches where a regime changes: the whole pass reaches the ridge, then the experts do
     for Bx in (B_ridge, B_exp):
         s.append(f'<line x1="{X(Bx):.1f}" y1="{top}" x2="{X(Bx):.1f}" y2="{yb}" stroke="{MUT}" stroke-width="1" stroke-dasharray="6 4"/>')
-    s.append(f'<text x="{X(B_ridge) - 6:.1f}" y="{top + 12}" text-anchor="end" font-size="11.5" fill="{INK2}">B ≈ {B_ridge:.1f}: summed compute</text><text x="{X(B_ridge) - 6:.1f}" y="{top + 27}" text-anchor="end" font-size="11.5" fill="{INK2}">= summed memory</text>')
-    s.append(f'<text x="{X(B_exp) + 6:.1f}" y="{Y(1.0) - 30:.1f}" font-size="11.5" fill="{INK2}">B ≈ {B_exp:.0f}: experts</text>'
-             f'<text x="{X(B_exp) + 6:.1f}" y="{Y(1.0) - 15:.1f}" font-size="11.5" fill="{INK2}">compute-bound</text>')
+    s.append(f'<text x="{X(B_ridge) - 6:.1f}" y="{top + 12}" text-anchor="end" font-size="12" fill="{INK2}">B ≈ {B_ridge:.1f}: summed compute</text><text x="{X(B_ridge) - 6:.1f}" y="{top + 27}" text-anchor="end" font-size="12" fill="{INK2}">= summed memory</text>')
+    s.append(f'<text x="{X(B_exp) + 6:.1f}" y="{Y(1.0) - 30:.1f}" font-size="12" fill="{INK2}">B ≈ {B_exp:.0f}: experts</text>'
+             f'<text x="{X(B_exp) + 6:.1f}" y="{Y(1.0) - 15:.1f}" font-size="12" fill="{INK2}">compute-bound</text>')
     Bs = [1 + (Bmax - 1) * i / 300 for i in range(301)]
     pts = " ".join(f"{X(B):.1f},{Y(ratio(B)):.1f}" for B in Bs)
     s.append(f'<polyline points="{pts}" fill="none" stroke="{TD}" stroke-width="2.2"/>')
@@ -1003,7 +1003,7 @@ def fig_sum_one():
         name = "peak" if B == B_ridge else f"B = {B:g}"
         s.append(f'<circle cx="{X(B):.1f}" cy="{Y(r):.1f}" r="3.5" fill="{TD}"><title>B = {B:.1f}: T_sum = {T_sum(B):.2f} ms, '
                  f'T_one = {T_one(B):.2f} ms, ratio {r:.2f}</title></circle>'
-                 f'<text x="{X(B) + dx:.1f}" y="{Y(r) + dy:.1f}" text-anchor="{anchor}" font-size="11.5" font-weight="600" fill="{TD}">{name}: {r:.1f}</text>')
+                 f'<text x="{X(B) + dx:.1f}" y="{Y(r) + dy:.1f}" text-anchor="{anchor}" font-size="12" font-weight="600" fill="{TD}">{name}: {r:.1f}</text>')
     return svg(Wd, H, "Ratio of the summed per-component roofline times to the single roofline time against the batch, for TD's linear layers", "".join(s))
 
 
@@ -1287,7 +1287,7 @@ def fig_tp_gain():
     s.append(f'<polyline points="{pts}" fill="none" stroke="{INK}" stroke-width="2.3"/>')
 
     s.append(f'<circle cx="{X(1):.1f}" cy="{Y(mult(1)):.1f}" r="4" fill="{AR}"/>'
-             f'<text x="{X(1) + 12:.1f}" y="{Y(mult(1)) + 4:.1f}" font-size="12" font-weight="600" fill="{AR}">B = 1: {mult(1):.2f}× <tspan font-weight="400" font-size="12" fill="{MUT}">(TD sends 256 tokens per pass, AR 1)</tspan></text>')
+             f'<text x="{X(1) + 12:.1f}" y="{Y(mult(1)) - 10:.1f}" font-size="12" font-weight="600" fill="{AR}">B = 1: {mult(1):.2f}× <tspan font-weight="400" font-size="12" fill="{MUT}">(TD sends 256 tokens per pass, AR 1)</tspan></text>')
     s.append(f'<circle cx="{X(64):.1f}" cy="{Y(mult(64)):.1f}" r="4" fill="{AR}"/>'
              f'<text x="{X(64):.1f}" y="{Y(mult(64)) - 14:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{AR}">B = 64: {mult(64):.2f}×</text>'
              f'<text x="{ml + pw - 10:.1f}" y="{Y(mult(64)) + 26:.1f}" text-anchor="end" font-size="12" fill="{MUT}">once TD is compute-bound, per-token NVLink volume taxes TD ω times</text>')
@@ -2724,8 +2724,8 @@ def blocks():
                             "Averages over the 27 full-batch AR points and the 25 full-batch TD points with the new kernels (Part 6)."),
         "run": fig("fig-run", "Figure 16", "From prefill to timed window", "", fig_run(),
                    ""),
-        "sum_one": fig("fig-sum-one", "Exercise 8, Question 2", "Single versus sum rooflines ratio.", "", fig_sum_one(),
-                       ""),
+        "sum_one": fig("fig-sum-one", "Exercise 8, Question 2", "\\(T_{\\mathrm{sum}}\\) exceeds \\(T_{\\mathrm{one}}\\) most, by about 1.5×, at \\(B \\approx 6\\), and equals it from \\(B \\approx 13\\).", "", fig_sum_one(),
+                       "Ratio \\(T^\\TD_{\\mathrm{sum}}/T^\\TD_{\\mathrm{one}}\\) against the batch \\(B\\), from the four times above."),
         "sd_td": fig("fig-sd-td", "Exercise 11, Question 2", "Comparing DiffusionGemma and DFlash2", "", fig_sd_td(),
                      "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint: \\(W(N)\\) for every pass, \\(\\calI^\\AR \\approx B/8\\) at large batch. TD wins at small batch (2.2 against 1.1 at \\(B = 1\\)); SD overtakes TD at \\(B \\approx 30\\) and reaches parity much later (760 against 110)."),
         "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch and the context grow", "", fig_canvas_ridge(cvd),
@@ -2743,7 +2743,7 @@ def blocks():
         "alltoall": fig("fig-alltoall", "Exercise 15, Question 5", "EP all-to-all routes each token to its chosen experts and returns the outputs.", "", fig_alltoall(),
                         ""),
         "tp_gain": fig("fig-tp-gain", "Exercise 15, Question 4", "TP communication lowers TD's gain.", "", fig_tp_gain(),
-                       ""),
+                       "Ratio \\(\\Gamma_\\comm/\\Gamma_\\ideal\\) against the total batch \\(B_\\tot\\), with the times of this solution; it is below 1 at every batch."),
         "hw_bound": fig("fig-hw-bound", "Figure 43", "Below the break-even ridge, TD's roofline gain is at most 1 at every batch (short context).", "", fig_hw_bound(),
                         "Short context, FP8 weights, \\(\\omega = 15\\). A chip's ridge is its peak FP8 rate over the bandwidth of the memory that holds the weights."),
         "defects_waterfall": fig("fig-defects-waterfall", "Figure 44", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),

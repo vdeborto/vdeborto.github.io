@@ -534,8 +534,8 @@ def url_of(slug):
 # original caption as a subtitle.
 LEGACY_CLAIMS = {
     13: "Smallest compute-bound batch as a function of context.",
-    37: "",
-    38: "Roofline for a dense model",
+    37: "Exact roofline gain with a canvas of 32.",
+    38: "Exact roofline gain for a dense model",
 }
 
 
