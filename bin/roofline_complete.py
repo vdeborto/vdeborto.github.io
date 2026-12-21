@@ -80,6 +80,8 @@ def target(mode, name):
     e = TARGET_BURST[mode].get(name)
     if e is None:
         return TARGET_DEFAULT
+    if mode == "ar":  # AR's expert reference is memory-bound
+        return e * BURST["beta"] / SUST["beta"]
     cls = "attnG" if name == "attnG" else "expert"
     return e * pi(BURST, cls) / pi(SUST, cls)
 

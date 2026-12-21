@@ -2034,7 +2034,7 @@ HW_CHIPS = [  # (label, memory bandwidth that holds the weights in B/s, peak FLO
     ("B200", 8e12, 4.5e15, True, 9, 4, "start"),
     ("Groq 3 LPU", 150e12, 1.2e15, False, 9, 12, "start"),
     ("Corsair", 150e12, 2.4e15, False, 9, -2, "start"),
-    ("WSE-3|16-bit", 21e15, 125e15, False, 0, 20, "middle"),  # "|" breaks the label in two lines
+    ("WSE-3", 21e15, 125e15, False, 0, 20, "middle"),  # "|" breaks the label in two lines
 ]
 
 

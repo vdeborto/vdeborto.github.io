@@ -13,11 +13,11 @@ sitemap: false
 <script type="application/json" id="bdr-book">{"title":"Decoding at the Ridge","home":"/notes/block-diffusion-rooflines-6f924020/","chapters":[{"slug":"","num":"0","title":"Introduction","url":"/notes/block-diffusion-rooflines-6f924020/"},{"slug":"summary","num":"","title":"Summary","url":"/notes/block-diffusion-rooflines-6f924020/summary/"},{"slug":"setup","num":"1","title":"Setup and the gain","url":"/notes/block-diffusion-rooflines-6f924020/setup/"},{"slug":"linear","num":"2","title":"Weights and cache","url":"/notes/block-diffusion-rooflines-6f924020/linear/"},{"slug":"stack","num":"3","title":"Measuring a step","url":"/notes/block-diffusion-rooflines-6f924020/stack/"},{"slug":"effective","num":"4","title":"Measured inputs","url":"/notes/block-diffusion-rooflines-6f924020/effective/"},{"slug":"bound","num":"5","title":"The complete roofline","url":"/notes/block-diffusion-rooflines-6f924020/bound/"},{"slug":"kernels","num":"6","title":"Optimised kernels","url":"/notes/block-diffusion-rooflines-6f924020/kernels/"},{"slug":"calculator","num":"7","title":"Throughput calculator","url":"/notes/block-diffusion-rooflines-6f924020/calculator/"},{"slug":"examples","num":"8","title":"Core exercises","url":"/notes/block-diffusion-rooflines-6f924020/examples/"},{"slug":"extensions","num":"9","title":"Further exercises","url":"/notes/block-diffusion-rooflines-6f924020/extensions/"},{"slug":"conclusion","num":"","title":"Conclusion","url":"/notes/block-diffusion-rooflines-6f924020/conclusion/"},{"slug":"symbols","num":"A","title":"Symbols","url":"/notes/block-diffusion-rooflines-6f924020/symbols/"},{"slug":"defects","num":"B","title":"Engine defects","url":"/notes/block-diffusion-rooflines-6f924020/defects/"},{"slug":"kernel-design","num":"C","title":"Kernel design","url":"/notes/block-diffusion-rooflines-6f924020/kernel-design/"}],"current":"examples"}</script>
 
 <script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
-<script defer src="/assets/roofline/note.js?v=547bd5402b"></script>
+<script defer src="/assets/roofline/note.js?v=4c1fb35bab"></script>
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
 <script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
-<script defer src="/assets/roofline/symbols.js?v=0f9f1c53b0"></script>
+<script defer src="/assets/roofline/symbols.js?v=423e123f71"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -270,7 +270,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
         <div class="eq">\[ \class{mj-td}{\calI^\TD} = \frac{2 b B N_\act}{2 W_\tot} = bB, \]</div>
         <p>since \(N_\act = W_\tot\) for a dense model. Hence, at batch size \(B=1\) we already have \(\class{mj-td}{\calI^\TD} = 256 \geq \calI^\star = 206\). Therefore, TD is compute-bound and, with \(\class{mj-ar}{\calI^\AR}(1) = 1\), we have that</p>
         <div class="eq">\[ \Gamma = \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}(1)} = \frac{206}{15 \times 1} \approx 14 . \]</div>
-        <p>This is slightly lower than \(\TPF \approx 17\). Indeed, per committed token, TD reads 256 times fewer bytes than AR, but only up to the ridge, 206, of this can be turned into speed, hence the factor \(206/256 \approx 0.8\).</p>
+        <p>This is slightly lower than \(\TPF \approx 17\). Indeed, a TD pass serves 256 positions per weight it reads, but only up to the ridge, 206, of this can be turned into speed, hence the factor \(206/256 \approx 0.8\).</p>
         <p>Next, since \(\class{mj-td}{\calI^\TD} = 256B\) is non-decreasing in \(B\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#lemma1">Lemma 1</a>), TD stays compute-bound at every batch. Hence, recalling that \(\class{mj-ar}{\calI^\AR} = B\), we have \(\Gamma = \frac{\calI^\star}{\omega B}\), which decreases with the batch, so that the best batch is batch 1 (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a> (2a)). To find the parity batch, we solve for</p>
         <div class="eq">\[ B = \frac{\calI^\star}{\omega} = \frac{206}{15} \approx 14 . \]</div>
         <p>On the map (<a class="xref" href="#figure-38">Figure 38</a>), which also counts the 1k cache, \(\Gamma \approx 13\) at batch 1 and parity is at batch 15. Indeed, the cache, at intensity 4, raises AR's intensity at batch 1 and lowers it near batch 14.</p></details></li>

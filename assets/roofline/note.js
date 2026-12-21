@@ -1033,7 +1033,7 @@
     }
     s += `<line class="cross" x1="0" x2="0" y1="${mg.t}" y2="${H - mg.b}" stroke="${muted}" stroke-width="1" visibility="hidden"/></svg><div class="tip" hidden></div>`;
     el.innerHTML = s;
-    legendEl.innerHTML = data.map((sr) => `<span><svg width="24" height="10" aria-hidden="true" style="vertical-align:middle;margin-right:4px"><line x1="1" x2="23" y1="5" y2="5" stroke="${css(sr.color)}" stroke-width="2.25" ${sr.dash ? `stroke-dasharray="${sr.dash}"` : ''}/></svg>${sr.label}</span>`).join('') + '<span class="muted">thin vertical lines: no batch is enough beyond this context · grey: does not fit in memory</span>';
+    legendEl.innerHTML = data.map((sr) => `<span><svg width="24" height="10" aria-hidden="true" style="vertical-align:middle;margin-right:4px"><line x1="1" x2="23" y1="5" y2="5" stroke="${css(sr.color)}" stroke-width="2.25" ${sr.dash ? `stroke-dasharray="${sr.dash}"` : ''}/></svg>${sr.label}</span>`).join('') + '<span class="muted">thin vertical lines: no batch is enough beyond this context · grey: the weights and KV cache do not fit in memory</span>';
     const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), cross = el.querySelector('.cross');
     ['pointermove', 'pointerdown'].forEach((type) => svg.addEventListener(type, (ev) => {
       const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
@@ -1041,7 +1041,7 @@
       if (q.x < mg.l || q.x > W0 - mg.r) { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); return; }
       const C = 10 ** (x0 + ((q.x - mg.l) / (W0 - mg.l - mg.r)) * (x1 - x0));
       cross.setAttribute('x1', q.x); cross.setAttribute('x2', q.x); cross.setAttribute('visibility', 'visible');
-      tip.innerHTML = `<b>context ${kTok(C)}</b><br>` + data.map((sr) => { const B = sr.bstar(C); return `<span class="swatch" style="background:var(${sr.color})"></span>${sr.label}: ${isFinite(B) ? fmt(B, 3) : 'none'}`; }).join('<br>') + `<br>fits up to batch ${fmt(Math.floor(bMax(C)), 3)}`;
+      tip.innerHTML = `<b>context ${kTok(C)}</b><br>` + data.map((sr) => { const B = sr.bstar(C); return `<span class="swatch" style="background:var(${sr.color})"></span>${sr.label}: ${isFinite(B) ? fmt(B, 3) : 'none'}`; }).join('<br>') + `<br>weights and KV cache fit up to batch ${fmt(Math.floor(bMax(C)), 3)}`;
       tip.hidden = false;
       const box = el.getBoundingClientRect(), px = ev.clientX - box.left, py = ev.clientY - box.top;
       tip.style.left = `${Math.max(0, Math.min(px + 12, box.width - tip.offsetWidth - 4))}px`;
@@ -1115,7 +1115,7 @@
   }
 
   // The complete roofline (Definition 6): launch floor per kernel (Part 4), and the routing law fitted on
-  // DiffusionGemma's AR steps (Part 4), used for DiffusionGemma and its sparse variant only; other models use (A3).
+  // AR's steps (Gemma 4 26B-A4B, Part 4), used for DiffusionGemma and its sparse variant only; other models use (A3).
   const T_LAUNCH = 3e-6;  // the default launch floor, measured on the H200 (Part 4)
   const LAW = { gamma: 0.060, xi: 0.86 }, LAW_MODELS = ['dgemma', 'dgemma_sparse'];
   const withLaw = (m) => {
