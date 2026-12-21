@@ -511,12 +511,12 @@
     { id: 'h200meas', label: 'H200 SXM, sustained ceilings (Part 4)', tflops: 690, tflops8: 1327, tflopsAttn: 650, tbps: 4.27, gb: 141, prec: 'fp8' },
     { id: 'b200', label: 'B200 (HGX)', tflops: 2250, tbps: 8.0, gb: 180 },
     { id: 'gb200', label: 'GB200, per GPU', tflops: 2500, tbps: 8.0, gb: 186 },
-    { id: 'b300', label: 'B300 / GB300, per GPU (≈)', tflops: 2500, tbps: 8.0, gb: 288 },
+    { id: 'b300', label: 'GB300, per GPU (≈)', tflops: 2500, tbps: 8.0, gb: 288 },
     { id: 'l40s', label: 'L40S', tflops: 362, tbps: 0.864, gb: 48 },
     { group: 'NVIDIA desktop, workstation and edge' },
     { id: 'thor', label: 'Jetson AGX Thor, T5000 (≈)', tflops: 258.5, tflops8: 517, tbps: 0.273, gb: 128 },
     { id: 'spark', label: 'DGX Spark, GB10 (≈)', tflops: 125, tbps: 0.273, gb: 128 },
-    { id: 'rtx6000', label: 'RTX PRO 6000 Blackwell (≈)', tflops: 504, tbps: 1.79, gb: 96 },
+    { id: 'rtx6000', label: 'RTX PRO 6000 Blackwell Workstation Edition (≈)', tflops: 504, tbps: 1.79, gb: 96 },
     { id: 'rtx4090', label: 'GeForce RTX 4090', tflops: 165.2, tflops8: 330.3, tbps: 1.008, gb: 24 },
     { id: 'rtx5090', label: 'GeForce RTX 5090', tflops: 209.5, tbps: 1.79, gb: 32 },
     { group: 'AMD' },
@@ -586,7 +586,7 @@
   const memNote = (hw, any, who = 'the decoder') => (any ? `<div class="note">Faded cells, past the thin dashed line: ${who}'s weights, the batch's KV cache and one pass's logits exceed ${fmt(hw.mem / 1e9)} GB.</div>` : '');
   // Gain maps: grey where TD does not fit, hatched where neither decoder does.
   const memNoteBoth = (hw, anyTD, anyBoth) => (anyTD ? `` : '');
-  const HATCH = '<defs><pattern id="oomHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.6"/></pattern></defs>';
+  const hatchDef = (id) => `<defs><pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.6"/></pattern></defs>`;
 
 
   function hexRGB(h) { return [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)); }
@@ -856,7 +856,8 @@
       }
     }
     s += gridSvg(gridImage(colors, nx, ny), mg.l, mg.t, W - mg.r, H - mg.b);
-    if (oomBoth.length) s += HATCH + oomBoth.map(([, , ca, cb, ba, bb]) => { const x0 = X(2 ** ca), x1 = X(2 ** cb), y0 = Y(2 ** bb), y1 = Y(2 ** ba); return `<rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${(x1 - x0 + 0.4).toFixed(1)}" height="${(y1 - y0 + 0.4).toFixed(1)}" fill="url(#oomHatch)"/>`; }).join('');
+    const hatchId = `oomHatch-${el.id || 'map'}`;
+    if (oomBoth.length) s += hatchDef(hatchId) + oomBoth.map(([, , ca, cb, ba, bb]) => { const x0 = X(2 ** ca), x1 = X(2 ** cb), y0 = Y(2 ** bb), y1 = Y(2 ** ba); return `<rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${(x1 - x0 + 0.4).toFixed(1)}" height="${(y1 - y0 + 0.4).toFixed(1)}" fill="url(#${hatchId})"/>`; }).join('');
     for (const e of [10, 12, 14, 16, 18, 20]) s += `<text x="${X(2 ** e)}" y="${H - mg.b + 16}" text-anchor="middle">${e >= 20 ? `${2 ** (e - 20)}M` : `${2 ** (e - 10)}k`}</text>`;
     s += `<text class="lbl" x="${(mg.l + W - mg.r) / 2}" y="${H - 6}" text-anchor="middle">context C (tokens)</text>`;
     for (const e of [0, 2, 4, 6, 8, 10]) s += `<text x="${mg.l - 6}" y="${Y(2 ** e) + 4}" text-anchor="end">${2 ** e}</text>`;
@@ -869,7 +870,7 @@
     const pick = (segs, key) => segs.reduce((best, sg) => (key(sg) < key(best) ? sg : best));
     const mid = (sg) => [(sg[0][0] + sg[1][0]) / 2, (sg[0][1] + sg[1][1]) / 2];
 
-    // the complete gain in the calculator, the exact roofline gain in Figures 36 and 37: GS in SVG text, GSh in HTML
+    // the complete gain in the calculator, the exact roofline gain in Figures 37 and 38: GS in SVG text, GSh in HTML
     const GS = hw.complete ? 'Γ̄' : 'Γ<tspan baseline-shift="sub" font-size="75%">exact</tspan>';
     const GSh = hw.complete ? 'Γ̄' : 'Γ<sub>exact</sub>';
     const tdSegs = contour(ltd, nx, ny, 0, xc, yc);
@@ -1293,7 +1294,7 @@
 
   // Shareable links: a "#" anchor next to every section heading and proposition title.
   function initAnchors() {
-    document.querySelectorAll('section[id] > h2, section > h3[id], .box[id] > .bdr-title, section.wide[id] > .bdr-col > h2').forEach((h) => {
+    document.querySelectorAll('section[id] > h2, section > h2[id], section > h3[id], .box[id] > .bdr-title, section.wide[id] > .bdr-col > h2').forEach((h) => {
       const id = h.id || h.closest('[id]').id;
       const a = document.createElement('a');
       a.className = 'anchor'; a.href = `#${id}`; a.textContent = '#'; a.setAttribute('aria-label', 'Link to this section');

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "_roofline/practice-data.json"
 
 AR, TD, MUT, INK, RULE = "var(--bdr-ar)", "var(--bdr-td)", "var(--bdr-muted)", "var(--ink)", "var(--rule)"
-GREEN, AMBER, CRIT = "var(--bdr-s3)", "var(--bdr-s4)", "var(--bdr-critical)"
+GREEN, AMBER, AMBER_INK, CRIT = "var(--bdr-s3)", "var(--bdr-s4)", "var(--bdr-s4-ink)", "var(--bdr-critical)"
 MEAS, HI, INK2, BG = "var(--bdr-meas)", "var(--bdr-hi)", "var(--bdr-ink-2)", "var(--bdr-bg)"
 # Part 4's measurement figures (21-24) colour by kernel family: GEMMs GEMM_C, attention AMBER, memory traffic GREEN;
 # measured ceilings MEAS, datasheet values MUT.
@@ -61,8 +61,9 @@ def svg(w, h, label, body, extra="", role="img"):
     return f'<div class="pfig-scroll">{out}</div>' if w >= 560 else out
 
 
-def arrow_defs(i, color="currentColor"):
-    return (f'<defs><marker id="pa{i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+def arrow_defs(i, color="currentColor", tag=""):
+    suf = f"-{tag}" if tag else ""
+    return (f'<defs><marker id="pa{i}{suf}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
             f'<path d="M0,0 L10,5 L0,10 z" fill="{color}"/></marker></defs>')
 
 
@@ -1139,8 +1140,9 @@ def fig_parallelism():
             s.append(f'<text x="{xm:.1f}" y="{ay + 4:.1f}" text-anchor="middle" font-size="12" fill="{MUT}">{top_m}</text>')
         else:
             mid, col = arr
+            tcol = AMBER_INK if col == AMBER else col
             s.append(f'<line x1="{xL + bw + 12}" y1="{ay:.1f}" x2="{xR - 12}" y2="{ay:.1f}" stroke="{col}" stroke-width="1.7" marker-start="url(#{mid})" marker-end="url(#{mid})"/>'
-                     f'<text x="{xm:.1f}" y="{ay - 10:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{col}">{top_m}</text>'
+                     f'<text x="{xm:.1f}" y="{ay - 10:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{tcol}">{top_m}</text>'
                      f'<text x="{xm:.1f}" y="{ay + 20:.1f}" text-anchor="middle" font-size="12" fill="{MUT}">{bot_m}</text>')
     return svg(W, H, "Comparison of data parallelism, tensor parallelism and expert parallelism across P GPUs", "".join(s))
 
@@ -1208,14 +1210,14 @@ def fig_alltoall():
                  f'GPU {p} <tspan font-weight="400" fill="{MUT}">(experts {it("E")}{sb(str(p))})</tspan></text>')
     # Row 1: disjoint local tokens
     s.append(f'<rect x="{xs[0]}" y="24" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{AMBER}" stroke-width="1.4"/>'
-             f'<text x="{xs[0] + bw / 2:.1f}" y="45" text-anchor="middle" font-size="12" font-weight="600" fill="{AMBER}">'
+             f'<text x="{xs[0] + bw / 2:.1f}" y="45" text-anchor="middle" font-size="12" font-weight="600" fill="{AMBER_INK}">'
              f'token {it("x")}{sb("1")} (picks {it("e")}{sb("2")}, {it("e")}{sb("3")})</text>')
     for p, gx in ((2, xs[1]), (3, xs[2])):
         s.append(f'<rect x="{gx}" y="24" width="{bw}" height="34" rx="6" fill="var(--bdr-surface)" stroke="{RULE}" stroke-width="1.1"/>'
                  f'<text x="{gx + bw / 2:.1f}" y="45" text-anchor="middle" font-size="12" fill="{MUT}">local token {it("x")}{sb(str(p))}</text>')
     # Lane 1: dispatch (compact two-line label in clear top-right space)
     s.append(f'<rect x="14" y="64" width="640" height="68" rx="6" fill="{AMBER}" fill-opacity="0.05" stroke="{RULE}" stroke-dasharray="4 3"/>'
-             f'<text x="644" y="83" text-anchor="end" font-size="12" font-weight="600" fill="{AMBER}">1. all-to-all dispatch</text>'
+             f'<text x="644" y="83" text-anchor="end" font-size="12" font-weight="600" fill="{AMBER_INK}">1. all-to-all dispatch</text>'
              f'<text x="644" y="99" text-anchor="end" font-size="12" fill="{MUT}">send {it("x")}{sb("i")} to chosen experts</text>')
     s.append(f'<line x1="322" y1="58" x2="120" y2="134" stroke="{MUT}" stroke-width="1" stroke-dasharray="3 3" opacity="0.45" marker-end="url(#pa-a2a-m)"/>')
     s.append(f'<line x1="120" y1="58" x2="328" y2="134" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>'
@@ -1229,7 +1231,7 @@ def fig_alltoall():
                  f'{it("e")}{sb(str(p))} ∈ {it("E")}{sb(str(p))}: {it("g")}{sb(f"1,{p}")} {it("f")}{sb(f"e{p}")}({it("x")}{sb("1")})</text>')
     # Lane 2: combine (compact two-line label in clear bottom-right space)
     s.append(f'<rect x="14" y="180" width="640" height="68" rx="6" fill="{AMBER}" fill-opacity="0.05" stroke="{RULE}" stroke-dasharray="4 3"/>'
-             f'<text x="644" y="222" text-anchor="end" font-size="12" font-weight="600" fill="{AMBER}">2. all-to-all combine</text>'
+             f'<text x="644" y="222" text-anchor="end" font-size="12" font-weight="600" fill="{AMBER_INK}">2. all-to-all combine</text>'
              f'<text x="644" y="238" text-anchor="end" font-size="12" fill="{MUT}">return outputs to home GPU</text>')
     s.append(f'<line x1="120" y1="174" x2="322" y2="250" stroke="{MUT}" stroke-width="1" stroke-dasharray="3 3" opacity="0.45" marker-end="url(#pa-a2a-m)"/>')
     s.append(f'<line x1="328" y1="174" x2="120" y2="250" stroke="{AMBER}" stroke-width="1.8" marker-end="url(#pa-a2a-ep)"/>'
@@ -1486,7 +1488,7 @@ def fig_mla():
                  f'<text x="{x0 - 8}" y="{y + h / 2 + 4}" text-anchor="end" font-size="12" fill="{INK if op > 0.5 else MUT}">{lab}</text>')
     s.append(f'<text x="{x0 + wc / 2}" y="97" text-anchor="middle" font-size="12.5" style="fill:var(--bdr-bg)">'
              f'{sub("c", "j")}, {sub("d", "c")} = 512 values</text>'
-             f'<text x="{xr + wr / 2}" y="97" text-anchor="middle" font-size="12" style="fill:var(--bdr-bg)">{sup("k", "R")}</text>')
+             f'<text x="{xr + wr / 2}" y="97" text-anchor="middle" font-size="12" fill="{INK}">{sup("k", "R")}</text>')
     s.append(f'<text x="{x0 + (wc + wr) / 2}" y="164" text-anchor="middle" font-size="13" fill="{MUT}">⋮</text>')
     s.append(f'<text x="{xr + wr + 8}" y="97" font-size="12" fill="{INK}">{sub("d", "R")} = 64</text>')
     s.append(f'<rect x="{x0 - 3}" y="76" width="{wc + wr + 6}" height="120" rx="3" fill="none" stroke="{MUT}" stroke-dasharray="3 3"/>')
@@ -1582,7 +1584,7 @@ def fig_label_shares():
         s.append(f'<text x="524" y="{ry}" text-anchor="end" font-size="12" fill="{INK}">{ar_v:.{prec}f}%</text>')
         s.append(f'<text x="{x0 + bw}" y="{ry}" text-anchor="end" font-size="12" fill="{INK}">{td_v:.{prec}f}%</text>')
 
-    return svg(W, H, "Share of GPU kernel time by attribution path averaged across all full-batch AR (27 points) and TD (25 points) runs: full four-part key accounts for 75.9% in AR and 67.5% in TD; own profiler ranges account for 7.9% in AR and 21.7% in TD; compiler-fused triton kernels 11.7% and 9.9%; fallbacks and memcpy 4.4% and 0.4%; ambiguous or unmatched 0.05% and 0.49%", "".join(s))
+    return svg(W, H, "Share of GPU kernel time by attribution path averaged across all full-batch AR (27 points) and TD (25 points, new kernels) runs: full four-part key accounts for 75.9% in AR and 67.5% in TD; own profiler ranges account for 7.9% in AR and 21.7% in TD; compiler-fused triton kernels 11.7% and 9.9%; fallbacks and memcpy 4.4% and 0.4%; ambiguous or unmatched 0.05% and 0.49%", "".join(s))
 
 
 def fig_decoders():
@@ -1717,12 +1719,14 @@ def fig_map_narrow(base=BOOK_URL):
     """Figure 4 for a phone: the parts as a list of links."""
     top = [p for _, _, parts in MAP_TOP for p in parts]
     paper, tools = top[:2], top[2:]
-    li = lambda slug, part, title, lines: (f'<li><a href="{base}{slug}/"><span class="mn-p">{part.title()}</span>{" " if part else ""}'
+    li = lambda slug, part, title, lines: (f'<li><a href="{base}{slug}/">'
+                                           f'{(f"<span class=\"mn-p\">{part.title()}</span> ") if part else ""}'
                                            f'<b>{title}</b>{(" · " + " ".join(lines)) if lines else ""}</a></li>')
+    side = ", ".join(f'<a href="{base}{slug}/">{t}</a>' + (f' ({w})' if w else '') for slug, t, w in MAP_SIDE)
     return ('<div class="map-narrow"><div class="mn-h">On paper · Parts 1–2</div><ol>' + "".join(li(*p) for p in paper) + '</ol>'
             '<div class="mn-h">On an H200 · Parts 3–6</div><ol class="mn-h200">' + "".join(li(*p) for p in MAP_BOT) + '</ol>'
             '<div class="mn-h">Tools · Parts 7–9</div><ol>' + "".join(li(*p) for p in tools) + '</ol>'
-            '<div class="mn-also">Also: ' + ", ".join(f'<a href="{base}{slug}/">{t}</a> ({w})' for slug, t, w in MAP_SIDE) + '</div></div>')
+            f'<div class="mn-also">Also: {side}</div></div>')
 
 
 # The book map: one box per part, every box a link to its chapter.
@@ -1730,15 +1734,15 @@ MAP_TOP = [  # (x, width, [(slug, part label, title, lines)]); two entries are s
     (10, 150, [("setup", "PART 1", "Setup and the gain", ["Costs, penalties,", "main result"])]),
     (172, 140, [("linear", "PART 2", "Weights and cache", ["Linear part,", "attention part"])]),
     (330, 172, [("calculator", "PART 7", "Throughput calculator", ["Model × Hardware"])]),
-    (514, 136, [("examples", "PART 8", "Core exercises", []),
-                ("extensions", "PART 9", "Extensions", [])]),
+    (514, 146, [("examples", "PART 8", "Core exercises", []),
+                ("extensions", "PART 9", "Further exercises", [])]),
 ]
 MAP_TOOLS = 2  # MAP_TOP from this entry on: the standalone tools, after the measured half
 MAP_BOT = [("stack", "PART 3", "Measuring", ["Timing every", "kernel"]),
            ("effective", "PART 4", "Inputs", ["Ceilings and", "routing"]),
            ("bound", "PART 5", "Roofline", ["Launches added,", "gain predicted"]),
            ("kernels", "PART 6", "Kernels", ["Closing the gap"]),
-           ("conclusion", "", "Conclusion", ["What we found", "Open problems"])]
+           ("conclusion", "", "Conclusion", ["What we found,", "open problems"])]
 MAP_SIDE = [("summary", "Summary", ""), ("symbols", "Symbols", ""), ("defects", "Engine defects", ""), ("kernel-design", "Kernel design", "")]
 
 
@@ -1758,7 +1762,7 @@ def linkbox(x, y, w, h, href, part, title, lines, col, tip):
 
 
 def fig_map(base=BOOK_URL):
-    W, H, y1, h1, y2, h2 = 660, 322, 30, 86, 190, 78
+    W, H, y1, h1, y2, h2 = 670, 322, 30, 86, 190, 78
     s = [arrow_defs(1)]
     s.append(f'<text x="10" y="18" font-size="11" font-weight="600" letter-spacing=".06em" fill="{MUT}">ON PAPER · PARTS 1–2</text>')
     s.append(f'<text x="{MAP_TOP[MAP_TOOLS][0]}" y="18" font-size="11" font-weight="600" letter-spacing=".06em" fill="{MUT}">TOOLS · PARTS 7–9</text>')
@@ -1799,7 +1803,7 @@ def fig_map(base=BOOK_URL):
         cx += w + 12
     if cx > W:
         FIT.append(f"map: the chips need {cx} px, have {W}")
-    wide = svg(W, H, "Map of the blogpost, each box a link to its chapter: Parts 1 and 2 model the gain on paper; Parts 3 to 6 measure it on an H200 and compare; Parts 7 and 8 are a calculator and exercises", "".join(s), role="group")
+    wide = svg(W, H, "Map of the blogpost, each box a link to its chapter: Parts 1 and 2 model the gain on paper; Parts 3 to 6 measure it on an H200 and compare; Parts 7 to 9 are a calculator, core exercises and extensions", "".join(s), role="group")
     return f'<div class="v-wide">{wide}</div><div class="v-narrow">{fig_map_narrow(base)}</div>'
 
 
@@ -1973,7 +1977,7 @@ def fig_defects_waterfall(d):
     cols = [
         ("Flags fixed only", "vLLM 0.28", 0.0, t_start, MUT, 0.28, MUT, f"{t_start:.1f} ms", "", INK),
         ("Window bounds", "52.2 → 5.1 ms", t_mid, t_start, GREEN, 0.80, GREEN, f"−{dw:.1f} ms", "", GREEN),
-        ("Fused sampler", "21 → 7 ms", t_base, t_mid, AMBER, 0.85, AMBER, f"−{ds:.1f} ms", "", AMBER),
+        ("Fused sampler", "21 → 7 ms", t_base, t_mid, AMBER, 0.85, AMBER, f"−{ds:.1f} ms", "", AMBER_INK),
         ("Baseline", "stock kernels", 0.0, t_base, TD, 0.84, TD, f"{t_base:.1f} ms", f"−{pct}%", TD),
     ]
     cw = (xr - xl) / len(cols)
@@ -1991,7 +1995,7 @@ def fig_defects_waterfall(d):
         s.append(f'<rect x="{bx:.1f}" y="{y_top:.1f}" width="{bw}" height="{bh:.1f}" rx="3" fill="{col}" fill-opacity="{op}" stroke="{sc}" stroke-opacity="0.7"/>')
         s.append(f'<text x="{cx:.1f}" y="{y_top - 7:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{tcol}">{top_txt}</text>')
         if in_txt:
-            s.append(f'<text x="{cx:.1f}" y="{(y_top + y_bot) / 2 + 4:.1f}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#faf9f5">{in_txt}</text>')
+            s.append(f'<text x="{cx:.1f}" y="{(y_top + y_bot) / 2 + 4:.1f}" text-anchor="middle" font-size="12" font-weight="600" style="fill:var(--bdr-bg)">{in_txt}</text>')
         s.append(f'<text x="{cx:.1f}" y="{yb + 18}" text-anchor="middle" font-size="11.5" font-weight="600" fill="{INK}">{l1}</text>')
         s.append(f'<text x="{cx:.1f}" y="{yb + 34}" text-anchor="middle" font-size="10.5" fill="{MUT}">{l2}</text>')
     return svg(W, H, "Step-time waterfall at TD batch 16, context 16k across the Appendix B fixes: 171.7 ms with flags fixed only, minus 47.1 ms from window bounds and minus 14.0 ms from the fused sampler, to the 110.6 ms stock-kernel baseline", "".join(s))
@@ -2065,7 +2069,7 @@ def fig_hw_bound(omega=15, s_w=1):
     s.append(f'<text x="{(X(u0) + X(u1)) / 2:.1f}" y="{H - 8:.1f}" text-anchor="middle" font-size="12" fill="{INK}">bandwidth of the memory that holds the weights (TB/s, log scale)</text>')
     yc = (Y(v0) + Y(v1)) / 2
     s.append(f'<text x="16" y="{yc:.1f}" text-anchor="middle" font-size="12" fill="{INK}" transform="rotate(-90 16 {yc:.1f})">peak rate (PFLOP/s, log scale)</text>')
-    for i, lab in ((10, "ℐ★ = 10"), (100, "100"), (1000, "1,000 FLOP/byte")):
+    for i, lab in ((10, "ℐ⋆ = 10"), (100, "100"), (1000, "1,000 FLOP/byte")):
         (a_, b_) = diag(i)
         s.append(f'<line x1="{X(a_[0]):.1f}" y1="{Y(a_[1]):.1f}" x2="{X(b_[0]):.1f}" y2="{Y(b_[1]):.1f}" stroke="{MUT}" stroke-dasharray="1.5 3"/>')
         top = b_[1] >= v1 - 1e-9
@@ -2078,7 +2082,7 @@ def fig_hw_bound(omega=15, s_w=1):
         fill = INK if hbm else "var(--bdr-bg)"
         lines = lab.split("|")
         lines[-1] += f": {ridge:,.0f}"
-        s.append(f'<circle cx="{X(u):.1f}" cy="{Y(v):.1f}" r="5" fill="{fill}" stroke="{INK}" stroke-width="1.6"><title>{" ".join(lab.split("|"))}: ℐ★ = {ridge:,.0f} FLOP/byte</title></circle>')
+        s.append(f'<circle cx="{X(u):.1f}" cy="{Y(v):.1f}" r="5" fill="{fill}" stroke="{INK}" stroke-width="1.6"><title>{" ".join(lab.split("|"))}: ℐ⋆ = {ridge:,.0f} FLOP/byte</title></circle>')
         for k, ln in enumerate(lines):
             s.append(f'<text x="{X(u) + dx:.1f}" y="{Y(v) + dy + 14 * k:.1f}" text-anchor="{anc}" font-size="12" fill="{INK}">{ln}</text>')
     ty = Y(15.9)
@@ -2088,7 +2092,7 @@ def fig_hw_bound(omega=15, s_w=1):
     s.append(f'<circle cx="{X(u0) + 6:.1f}" cy="{ly:.1f}" r="5" fill="{INK}" stroke="{INK}" stroke-width="1.6"/><text x="{X(u0) + 16:.1f}" y="{ly + 4:.1f}" font-size="12" fill="{INK}">weights in HBM</text>'
              f'<circle cx="{X(u0) + 146:.1f}" cy="{ly:.1f}" r="5" fill="var(--bdr-bg)" stroke="{INK}" stroke-width="1.6"/><text x="{X(u0) + 156:.1f}" y="{ly + 4:.1f}" font-size="12" fill="{INK}">weights in SRAM</text>'
              f'<line x1="{X(u0) + 292:.1f}" x2="{X(u0) + 320:.1f}" y1="{ly:.1f}" y2="{ly:.1f}" stroke="{INK}" stroke-width="1.5" stroke-dasharray="6 4"/>'
-             f'<text x="{X(u0) + 326:.1f}" y="{ly + 4:.1f}" font-size="12" fill="{INK}">break-even ℐ★ = 2ω/{sub("s", "w")} = <tspan data-hw="even-val">{even:g}</tspan></text>')
+             f'<text x="{X(u0) + 326:.1f}" y="{ly + 4:.1f}" font-size="12" fill="{INK}">break-even ℐ⋆ = 2ω/{sub("s", "w")} = <tspan data-hw="even-val">{even:g}</tspan></text>')
     # geometry for figures.js (figHwBound), which moves the break-even line when the slider changes omega
     s.append(f'<g data-hw="geom" data-u0="{u0}" data-u1="{u1}" data-v0="{v0}" data-v1="{v1}" data-pxd="{pxd}" data-ml="{ml}" data-mt="{mt}"></g>')
     S0 = omega - 1  # r = 1: a canvas costs S + 1 passes
@@ -2495,7 +2499,7 @@ def fig_traffic(block):
     scale = (P - 12) / _TMAX
     serif = 'style="font-family:var(--bdr-font-body)"'
     flow = f'fill="none" stroke="{INK2}" stroke-width="1.3" stroke-linecap="round"'
-    s = [arrow_defs(11, INK2), arrow_defs(12, MUT),
+    s = [arrow_defs(11, INK2, block), arrow_defs(12, MUT, block),
          f'<text x="10" y="13" font-size="12" fill="{MUT}">kernels, in execution order</text>',
          f'<rect x="10" y="{BT}" width="{P * len(kernels)}" height="{BB - BT}" rx="8" fill="{GREEN}" fill-opacity="0.07"/>',
          f'<text x="18" y="{BT + 15}" font-size="12" fill="{MUT}">HBM</text>']
@@ -2516,7 +2520,7 @@ def fig_traffic(block):
         if lane == 1:
             x = bx(w)
             a, b = x - 16, x + 16
-            s.append(f'<path d="M{a},{KB} V{BY - r} Q{a},{BY} {a + r},{BY} H{b - r} Q{b},{BY} {b},{BY - r} V{KB + 3}" {flow} marker-end="url(#pa11)"/>')
+            s.append(f'<path d="M{a},{KB} V{BY - r} Q{a},{BY} {a + r},{BY} H{b - r} Q{b},{BY} {b},{BY - r} V{KB + 3}" {flow} marker-end="url(#pa11-{block})"/>')
             s.append(bar(x, BY, L))
             s.append(f'<text x="{x}" y="{BY + 22}" text-anchor="middle" font-size="13" fill="{INK}" {serif}>{label}</text>')
             if block == "exp" and w == 0:  # mm1 gathers the input once per selected expert
@@ -2524,7 +2528,7 @@ def fig_traffic(block):
         else:  # the keys and values: written by norms and RoPE, read by the cache store under the band
             x = cx(w) + 12
             cy = BB + 14
-            s.append(f'<path d="M{x},{KB} V{cy - 3}" {flow} marker-end="url(#pa11)"/>')
+            s.append(f'<path d="M{x},{KB} V{cy - 3}" {flow} marker-end="url(#pa11-{block})"/>')
             s.append(bar(x, BY2, L))
             s.append(f'<text x="{x - max(L, 6) / 2 - 8:.1f}" y="{BY2 + 5}" text-anchor="end" font-size="13" fill="{INK}" {serif}>{label}</text>')
             s.append(kernel(x, cy, "cache store"))
@@ -2532,7 +2536,7 @@ def fig_traffic(block):
             xa = cx(w + 1) + 12
             ym = cy + KH / 2
             s.append(f'<path d="M{x + KW / 2},{ym} H{xa - 8} Q{xa},{ym} {xa},{ym - 8} V{KB + 3}" fill="none" stroke="{MUT}" '
-                     f'stroke-dasharray="4 3" stroke-width="1.1" marker-end="url(#pa12)"/>')
+                     f'stroke-dasharray="4 3" stroke-width="1.1" marker-end="url(#pa12-{block})"/>')
             s.append(f'<text x="{xa + 8}" y="{ym + 4}" font-size="12" fill="{MUT}">KV cache</text>')
     return svg(W, H, TRAFFIC_LABEL[block], "".join(s))
 
@@ -2679,7 +2683,7 @@ def blocks():
                       "An illustration of the inference in DiffusionGemma. The noise level \\(t\\) goes from 1 to 0 over the \\(S\\) denoising passes, in steps of \\(\\Delta t = 1/S\\), and \\(x_0\\) is the clean canvas. We briefly highlight the dependency of each step on the self-conditioning signal \\(s_t\\). We will discuss the role of self-conditioning in more detail when deriving rooflines. "),
         "map": fig("fig-map", "Figure 4 · interactive", "Parts 1 and 2 model the gain on paper; Parts 3–6 measure it on one H200.", "", fig_map(),
                    "Each box links to its chapter."),
-        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The exact roofline gain misses the measured gain by up to a factor 2.3 either way; the complete gain lies within 1.09–1.48 times it.", "Choose a context; hover over or tap a batch to read the exact roofline gain, the complete gain and the two measured gains.",
+        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The exact roofline gain misses the measured gain by up to a factor 2.3 below and 2.2 above; the complete gain lies within 1.09–1.48 times it.", "Choose a context; hover over or tap a batch to read the exact roofline gain, the complete gain and the two measured gains.",
                       '<div data-mfig="ladder" data-series="a,b,c,d"></div>',
                       "DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the exact roofline gain, with datasheet rates and independent routing (A3); (b) is the complete gain of Definition 6 (Part 5), with the launch counts of vLLM's kernels; (c) and (d), in magenta, are the gains measured in vLLM with its own kernels and with the new kernels of Part 6. The ratios in the title compare (a) and (b) with (c) over the 25 measured points. Logarithmic batch axis."),
         "roofline": fig("fig-eff-roofline", "Figure 19", "Empirical and datasheet rooflines.", "", fig_eff_roofline(d),
@@ -2702,7 +2706,7 @@ def blocks():
         "lorenz": fig("fig-eff-lorenz", "Figure 26 · interactive", "Expert concentration.", "Choose the batch and context.",
                       '<div data-mfig="lorenz"></div>',
                       ""),
-        "ulaw": fig("fig-eff-ulaw", "Figure 27", "Fitted on 16 AR points, one curve of the effective token count follows the other 40 AR points and lies 6–12% above TD's canvases.", "Hover over a point to read its batch, canvas length and error.", fig_ulaw(),
+        "ulaw": fig("fig-eff-ulaw", "Figure 27", "Fitted on 16 AR points, one curve of the effective token count follows the other 40 AR points and lies 1–12% above TD's canvases.", "", fig_ulaw(),
                     ""),
         "terms": fig("fig-terms", "Figure 29 · interactive", "Roofline time split under the complete roofline", "",
                      '<div data-mfig="terms"></div>',
@@ -2713,11 +2717,11 @@ def blocks():
         "eager": fig("fig-eager", "Figure 15", "Difference between eager and CUDA graph modes.", "", fig_eager(),
                      ""),
         "stack": fig("fig-stack", "Figure 14", "roofscope overview.", "", fig_stack(),
-                     "roofscope runs on the H100, H200 and B200, with vLLM 0.28 or SGLang 0.5.23. The measurements of this blogpost use one H200 and vLLM 0.28."),
+                     'roofscope runs on the H100, H200 and B200, with vLLM 0.28 or SGLang 0.5.23 (<a href="https://arxiv.org/abs/2312.07104">Zheng et al., 2024</a>). The measurements of this blogpost use one H200 and vLLM 0.28.'),
         "labels": fig("fig-labels", "Figure 17", "Each graph-mode kernel takes the module of the eager kernel with the same key.", "", fig_labels(),
                       ""),
         "label_shares": fig("fig-label-shares", "Figure 18", "Across all full-batch runs, how the labelling rule performs.", "", fig_label_shares(),
-                            ""),
+                            "Averages over the 27 full-batch AR points and the 25 full-batch TD points with the new kernels (Part 6)."),
         "run": fig("fig-run", "Figure 16", "From prefill to timed window", "", fig_run(),
                    ""),
         "sum_one": fig("fig-sum-one", "Exercise 8, Question 2", "Single versus sum rooflines ratio.", "", fig_sum_one(),

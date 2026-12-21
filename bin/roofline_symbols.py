@@ -137,7 +137,8 @@ def section(intro, groups, entries):
         if not rows:
             continue
         s.append('  <div class="box def widebox sym-box">')
-        s.append(f'    <div class="title">{g}</div>')
+        slug = re.sub(r"[^a-z0-9]+", "-", g.lower()).strip("-")
+        s.append(f'    <h3 class="title" id="sym-{slug}">{g}</h3>')
         s.append('    <div class="table-wrap"><table class="defs sym-defs">')
         s.append("      <tbody>")
         for e in rows:

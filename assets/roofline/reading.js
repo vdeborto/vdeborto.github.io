@@ -15,11 +15,12 @@
       // Old single-page links carried the calculator's state in the query (?B=64); forward those, and
       // only those, so that tracking or sign-in parameters (utm_*, giscus) leave the reader where they are.
       const CALC_KEY = /^(hw|peak8?|bw|mem|prec|kern|model|route|P|G|b|S|r|B|lt|la|bl|rho|actl2|kvonce|win|s-\w+|m-\w+)$/;
-      if (calc && [...new URLSearchParams(location.search).keys()].some((k) => CALC_KEY.test(k))) { location.replace(calc.url + location.search + (location.hash || '#calc')); return; }
       if (id && !document.getElementById(id) && meta.ids[id] !== undefined) {
-        const to = meta.chapters.find((c) => c.slug === meta.ids[id]);
-        if (to) { location.replace(to.url + location.hash); return; }
+        const [slug, targetHash] = meta.ids[id].split('#');
+        const to = meta.chapters.find((c) => c.slug === slug);
+        if (to) { location.replace(to.url + (targetHash ? `#${targetHash}` : location.hash)); return; }
       }
+      if (calc && [...new URLSearchParams(location.search).keys()].some((k) => CALC_KEY.test(k))) { location.replace(calc.url + location.search + (location.hash || '#calc')); return; }
     }
   } catch (e) { /* no book data */ }
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -42,14 +43,14 @@
     ol.appendChild(li);
   }
   // The current chapter lists its sections, and the one being read is highlighted.
-  // Subsections (h4 in the running text, not inside a box, a figure, a card, a fold or the calculator)
+  // Subsections (h3 in the running text, not inside a box, a figure, a card, a fold or the calculator)
   // are listed one level down, under their section.
   const NOT_SUB = '.box, .bdr-fig, .pfig, .bdr-card, .card-more, details, .calc, .book-comments, .book-cite';
-  const heads = [...page.querySelectorAll('section h3[id], section h4')].filter((h) => h.textContent.trim() && !h.closest('.book-comments, .book-cite, .footnotes') && (h.tagName === 'H3' || !h.closest(NOT_SUB)));
+  const heads = [...page.querySelectorAll('section h2[id], section h3')].filter((h) => h.textContent.trim() && !h.closest('.book-comments, .book-cite, .footnotes') && (h.tagName === 'H2' || !h.closest(NOT_SUB)));
   const used = new Set([...document.querySelectorAll('[id]')].map((e) => e.id));
   const slugOf = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'sub';
   let subLinks = [];
-  if (here && heads.filter((h) => h.tagName === 'H3').length > 1) {
+  if (here && heads.filter((h) => h.tagName === 'H2').length > 1) {
     const sub = el('<ol class="rail-sub"></ol>');
     let parent = null, inner = null;
     for (const h of heads) {
@@ -58,7 +59,7 @@
       if (!h.id) { let id = slugOf(text), k = 2; while (used.has(id)) id = `${slugOf(text)}-${k++}`; h.id = id; used.add(id); }
       const li = el(`<li><a href="#${h.id}"></a></li>`);
       li.firstChild.textContent = text;
-      if (h.tagName === 'H3' || !parent) {
+      if (h.tagName === 'H2' || !parent) {
         sub.appendChild(li); parent = li; inner = null;
         subLinks.push([h, li.firstChild, null]);
       } else {
@@ -146,10 +147,11 @@
   let mjQueue = Promise.resolve();
   function show(node, html) {
     const MJ = window.MathJax;
+    const t = node.__showTurn = (node.__showTurn || 0) + 1;
     try { MJ.typesetClear([node]); } catch (e) { /* nothing typeset there yet */ }
     node.innerHTML = html;
     if (!MJ || !MJ.typesetPromise) return Promise.resolve();
-    mjQueue = mjQueue.then(() => MJ.typesetPromise([node])).catch(() => {});
+    mjQueue = mjQueue.then(() => (t === node.__showTurn ? MJ.typesetPromise([node]) : null)).catch(() => {});
     return mjQueue;
   }
   function texOf(container) {
@@ -531,11 +533,15 @@
   let remark = 0;
   const sizeWatch = window.ResizeObserver ? new ResizeObserver(() => { if (!remark) remark = requestAnimationFrame(() => { remark = 0; markScrollers(); }); }) : null;
   function markScrollers() {
-    page.querySelectorAll('.pfig-scroll, .mapfig .chart, .table-wrap, pre.envelope, .code-body').forEach((box) => {
+    page.querySelectorAll('.pfig-scroll, .mapfig .chart, #ch-thr, #ch-pareto, .table-wrap, pre.envelope, .code-body, mjx-container[display="true"]').forEach((box) => {
       const over = box.scrollWidth > box.clientWidth + 4;
       box.classList.toggle('can-scroll', over);
       let hint = box.previousElementSibling;
-      if (!hint || !hint.classList.contains('scroll-hint')) { hint = el(`<div class="scroll-hint">scroll sideways to see ${box.classList.contains('code-body') ? 'whole lines' : 'the whole figure'} →</div>`); box.before(hint); }
+      if (!hint || !hint.classList.contains('scroll-hint')) {
+        const what = box.classList.contains('code-body') ? 'whole lines' : box.classList.contains('table-wrap') ? 'the whole table' : box.tagName === 'MJX-CONTAINER' ? 'the whole equation' : 'the whole figure';
+        hint = el(`<div class="scroll-hint">scroll sideways to see ${what} →</div>`);
+        box.before(hint);
+      }
       hint.hidden = !over;
       const edge = () => {
         const end = box.scrollLeft + box.clientWidth >= box.scrollWidth - 4;
@@ -552,7 +558,7 @@
   }
   markScrollers();
   addEventListener('resize', () => requestAnimationFrame(markScrollers));
-  page.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('details.code-card') && e.target.open) requestAnimationFrame(markScrollers); }, true);
+  page.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('details') && e.target.open) requestAnimationFrame(markScrollers); }, true);
 
   // ---------------------------------------------------------------- equations that do not fit
   // A display equation written in two forms (.eq-wide, then .eq-narrow) shows the wide one only
@@ -570,7 +576,7 @@
   const whenTypeset = () => (window.MathJax && MathJax.startup && MathJax.startup.promise) || null;
   (function waitTypeset(k) {
     const p = whenTypeset();
-    if (p) p.then(() => { fitEquations(); addEventListener('resize', () => requestAnimationFrame(fitEquations)); page.addEventListener('toggle', fitEquations, true); page.addEventListener('click', () => setTimeout(fitEquations, 0)); });
+    if (p) p.then(() => { fitEquations(); markScrollers(); addEventListener('resize', () => requestAnimationFrame(fitEquations)); page.addEventListener('toggle', () => { fitEquations(); requestAnimationFrame(markScrollers); }, true); page.addEventListener('click', () => setTimeout(() => { fitEquations(); markScrollers(); }, 0)); });
     else if (k < 50) setTimeout(() => waitTypeset(k + 1), 100);
   })(0);
 

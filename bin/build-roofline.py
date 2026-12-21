@@ -211,7 +211,8 @@ _TOK = r"(?:\\bar\\[a-zA-Z]+|\\mathcal\{[A-Za-z]\}|\\[a-zA-Z]+|[A-Za-z])(?:\^\\s
 _SUB = r"(?:_\{(?:[^{}]|\{[^{}]*\})*\}|_\\[A-Za-z]+|_[A-Za-z0-9])"
 _SIDE_SUB = r"(?:_\{(?:\\mathrm\{(AR|TD)\}|\\?(AR|TD))\}|_\\(AR|TD)(?![A-Za-z]))"
 _SIDE_SUP = r"(?:\^\{(?:\\mathrm\{(AR|TD)\}|\\?(AR|TD))\}|\^\\(AR|TD)(?![A-Za-z]))"
-QTY = re.compile(_TOK + r"(?:" + _SIDE_SUB + r"|" + _SUB + r"?" + _SIDE_SUP + _SUB + r"?)")
+_SUP = r"(?:\^\{(?:[^{}]|\{[^{}]*\})*\}|\^\\[A-Za-z]+|\^[A-Za-z0-9])"
+QTY = re.compile(_TOK + r"(?:" + _SUP + r"?" + _SIDE_SUB + _SUP + r"?|" + _SUB + r"?" + _SIDE_SUP + _SUB + r"?)")
 MATH = re.compile(r"\\\((.*?)\\\)|\\\[(.*?)\\\]", re.S)
 
 
@@ -559,7 +560,7 @@ def card_legacy_figures(body):
 
 
 def name_headings(html):
-    """Give every h3 without an id one made from its text, so that the rail lists it and it can be linked."""
+    """Give every h2 without an id one made from its text, so that the rail lists it and it can be linked."""
     used = set(re.findall(r'id="([^"]+)"', html))
     def one(m):
         text = re.sub(r"<[^>]+>|\\\(.*?\\\)", "", m.group(2))
@@ -568,8 +569,8 @@ def name_headings(html):
         while k in used:
             k, i = f"{base}-{i}", i + 1
         used.add(k)
-        return f'<h3{m.group(1)} id="{k}">{m.group(2)}</h3>'
-    return re.sub(r'<h3((?:\s+(?!id=)[\w-]+="[^"]*")*)>(.*?)</h3>', one, html)
+        return f'<h2{m.group(1)} id="{k}">{m.group(2)}</h2>'
+    return re.sub(r'<h2((?:\s+(?!id=)[\w-]+="[^"]*")*)>(.*?)</h2>', one, html)
 
 
 ASSUME = re.compile(r'\((\s*)A([123])\)')
@@ -579,7 +580,7 @@ def link_appendices(pages):
     """Link each "Appendix A" or "Appendix B" in the prose to its page, outside links, headings,
     scripts, SVG, code and the "Appendix B of" line at the top of a page."""
     urls = {ch[1]: url_of(ch[0]) for ch in CHAPTERS if ch[1].isalpha()}
-    skip = re.compile(r'<(a|script|svg|style|h1|h2|nav|pre|title|summary|button)\b|<p class="book-part"', re.I)
+    skip = re.compile(r'<(a|script|svg|style|h1|h2|h3|nav|pre|title|summary|button)\b|<p class="book-part"', re.I)
     for slug, html in pages.items():
         out, depth = [], []
         for part in re.split(r'(<[^>]+>)', html):
@@ -620,7 +621,7 @@ def link_references(pages):
         for m in re.finditer(r'id="(assume-a(\d))"', pages[slug]):
             where[("Assumption", int(m.group(2)))] = (slug, m.group(1))
     for slug in pages:
-        for m in re.finditer(r'<h3[^>]*id="([\w-]+)"[^>]*>Exercise (\d+):', pages[slug]):
+        for m in re.finditer(r'<h2[^>]*id="([\w-]+)"[^>]*>Exercise (\d+):', pages[slug]):
             where[("Exercise", int(m.group(2)))] = (slug, m.group(1))
     for ch in CHAPTERS:
         if ch[1].isdigit():
@@ -755,7 +756,7 @@ def bibtex(url):
 def cite_block():
     """How to cite the book, at the end of its first page: the BibTeX entry, with a Copy button.
     (A plain-text citation above it was removed on 2026-11-16 at his request.)"""
-    return (f'<section class="book-cite" id="cite">\n  <h3>Citation</h3>\n'
+    return (f'<section class="book-cite" id="cite">\n  <h2>Citation</h2>\n'
             f'  <div class="cite-entry"><button type="button" class="cite-copy">Copy</button><pre class="cite-bib">{html.escape(bibtex(SITE + BASE))}</pre></div>\n'
             f'</section>\n')
 
@@ -767,7 +768,7 @@ def comments_block(ch):
     g = GISCUS
     return (f'<section class="book-comments" id="bdr-comments" data-repo="{g["repo"]}" data-repo-id="{g["repo-id"]}" data-category="{g["category"]}" '
             f'data-category-id="{g["category-id"]}" data-term="{html.escape(term, quote=True)}">\n'
-            f'  <h3>Comments</h3>\n'
+            f'  <h2>Comments</h2>\n'
             f'  <div class="comments-frame"></div>\n'
             f'  <noscript><p class="small">The comment thread needs JavaScript.</p></noscript>\n'
             f'</section>\n')
@@ -859,7 +860,7 @@ def split_book(body):
         # one line for the book, one for the previous chapter, one for the next
         links = "".join(f'<span class="bl-row">{w}: <a href="{url_of(c[0])}" rel="{r}">{label_of(c)}</a></span>' for c, r, w in ((prev, "prev", "Previous"), (nxt, "next", "Next")) if c)
         if slug:
-            part = f"Part {num} of" if num.isdigit() else {"A": "The symbols of", "B": "Appendix B of", "C": "Appendix C of"}.get(num, {"conclusion": "The conclusion of"}.get(slug, "The summary of"))
+            part = f"Part {num} of" if num.isdigit() else {"A": "Appendix A of", "B": "Appendix B of", "C": "Appendix C of"}.get(num, {"conclusion": "The conclusion of"}.get(slug, "The summary of"))
             head = f'<p class="book-part">{part} <a href="{BASE}">{TITLE}</a><span class="book-links">{links}</span></p>\n'
             desc = ""
         else:
@@ -874,6 +875,7 @@ def split_book(body):
         meta = dict(book, current=slug)
         if not slug:  # forwards old single-page anchors and calculator links
             meta["ids"] = {i: c[0] for i, c in home.items() if c[0]}
+            meta["ids"]["attention"] = "linear#attn-layers"
         front = f"""---
 layout: page
 title: {json.dumps(title if slug else TITLE, ensure_ascii=False)}
@@ -900,6 +902,9 @@ sitemap: false
         # Footnotes: numbered per page; a note may be defined anywhere in the book.
         used.update(re.findall(r'<sup class="fn-ref" data-fn="([\w-]+)">', text))
         text = mdlite.footnotes(text, book_defs, missing)
+        # Promote section headings h3 -> h2 and subsections h4 -> h3 so each chapter is h1 -> h2 -> h3.
+        text = re.sub(r"<(/?)h3(\b[^>]*)>", r"<\1h2\2>", text)
+        text = re.sub(r"<(/?)h4(\b[^>]*)>", r"<\1h3\2>", text)
         cite = cite_block() if CITATION and not slug else ""
         pages[slug] = front + head + text.strip() + "\n" + cite + foot + comments_block(ch) + "</div>\n{% endraw %}\n"
     for lab in sorted(set(missing)):
@@ -913,13 +918,13 @@ sitemap: false
 ---
 <!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="{BASE}"><meta http-equiv="refresh" content="0; url={BASE}"></head><body><a href="{BASE}">{TITLE}</a></body></html>
 """
-    for old, to in (("gain", url_of("setup") + "#gain"), ("whole", url_of("calculator")), ("appendix", url_of("conclusion")), ("attention", url_of("linear") + "#attention"), ("related", url_of("conclusion") + "#conc-reading")):  # pages merged into others
+    for old, to in (("gain", url_of("setup") + "#gain"), ("whole", url_of("calculator")), ("appendix", url_of("conclusion")), ("attention", url_of("linear") + "#attn-layers"), ("related", url_of("conclusion") + "#conc-reading")):  # pages merged into others
         pages[old] = f"""---
 layout: null
 permalink: {url_of(old)}
 sitemap: false
 ---
-<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="{to}"><meta http-equiv="refresh" content="0; url={to}"></head><body><a href="{to}">{TITLE}</a></body></html>
+<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="{to}"><script>if(location.hash||location.search)location.replace('{BASE}'+location.search+location.hash)</script><meta http-equiv="refresh" content="0; url={to}"></head><body><a href="{to}">{TITLE}</a></body></html>
 """
     return pages
 

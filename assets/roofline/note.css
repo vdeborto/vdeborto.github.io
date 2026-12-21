@@ -284,6 +284,7 @@
 .bdr table.sym-defs td:nth-child(2) { color: var(--bdr-ink-2); }
 .bdr table.sym-defs td.sym-in { white-space: nowrap; font: 13px var(--bdr-font-ui); color: var(--bdr-ink-2); text-align: right; padding-left: 16px; }
 .bdr .sym-box { margin: 18px 0; }
+.bdr .sym-box h3.bdr-title, .bdr .sym-box h2.bdr-title { margin: 0 0 8px; font-size: 1rem; font-weight: 600; }
 @media (max-width: 620px) {
 .bdr table.sym-defs tr { display: grid; grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--rule); padding: 4px 0; }
 .bdr table.sym-defs td { border: 0; padding: 2px 10px; }
@@ -302,8 +303,8 @@
 .bdr table.stages td:first-child { white-space: nowrap; }
 .bdr td.cb { color: var(--bdr-int-comp); }
 .bdr td.mb { color: var(--bdr-int-mem); }
-.bdr .box h4 { font: 700 13px var(--bdr-font-ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--bdr-ink-2); margin: 14px 0 2px; }
-.bdr .box h4:first-of-type { margin-top: 6px; }
+.bdr .box h4, .bdr .box h3 { font: 700 13px var(--bdr-font-ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--bdr-ink-2); margin: 14px 0 2px; }
+.bdr .box h4:first-of-type, .bdr .box h3:first-of-type { margin-top: 6px; }
 .bdr details.remark { padding: 10px 20px 12px; }
 .bdr details.remark > summary { cursor: pointer; font-family: var(--bdr-font-ui); font-weight: 600; font-size: 15.5px; color: var(--ink); display: flex; align-items: baseline; gap: 10px; list-style: none; }
 .bdr details.remark > summary::-webkit-details-marker { display: none; }

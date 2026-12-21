@@ -254,7 +254,7 @@ def footnotes(html: str, defs=None, missing=None) -> str:
         missing += [lab for lab in order if lab not in d]
     items = "".join(f'<li id="fn-{lab}">{d.get(lab, "<em>missing note</em>")} <a href="#fnref-{lab}" class="fn-back" '
                     f'aria-label="Back to the text">↩</a></li>' for lab in order)
-    notes = f'<section class="footnotes" aria-label="Notes"><h3>Notes</h3><ol>{items}</ol></section>\n'
+    notes = f'<section class="footnotes" aria-label="Notes"><h2>Notes</h2><ol>{items}</ol></section>\n'
     body = html.rstrip()
     if body.endswith("</section>"):  # inside the chapter's own section, so that it keeps the text column
         return body[:-len("</section>")] + notes + "</section>"

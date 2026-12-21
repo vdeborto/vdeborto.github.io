@@ -70,10 +70,13 @@
   }
   const nearestIndex = (arr, v) => arr.reduce((best, x, i) => (Math.abs(Math.log(x / v)) < Math.abs(Math.log(arr[best] / v)) ? i : best), 0);
   function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+  let sliderId = 0;
   function slider(label, values, i, show) {
-    const lab = el(`<label><span>${label} <output></output></span><input type="range" min="0" max="${values.length - 1}" step="1" value="${i}"></label>`);
+    const id = `bdr-sl-${++sliderId}`;
+    const plain = label.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const lab = el(`<label for="${id}"><span>${label} <output></output></span><input id="${id}" type="range" min="0" max="${values.length - 1}" step="1" value="${i}" aria-label="${plain.replace(/"/g, '&quot;')}"></label>`);
     const input = lab.querySelector('input'), out = lab.querySelector('output');
-    const sync = () => { out.textContent = show(values[+input.value]); };
+    const sync = () => { const s = show(values[+input.value]); out.textContent = s; input.setAttribute('aria-valuetext', s); };
     input.addEventListener('input', sync); sync();
     return { lab, input, get value() { return values[+input.value]; }, get index() { return +input.value; }, set(v) { input.value = nearestIndex(values, v); sync(); } };
   }
@@ -831,10 +834,10 @@
       const line = (f) => Bs.map((B) => `${xs(B).toFixed(2)},${ys(f(B)).toFixed(2)}`).join(' ');
       s += `<polyline fill="none" stroke="${c.ink}" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round" points="${line((B) => a3(B * b))}"/>`;
       s += `<polyline fill="none" stroke="${c.td}" stroke-width="2.4" points="${line((B) => law(rho, B * beff))}"/>`;
-      // legend, top right
-      const lx = mg.l, ly = 32;
+      // legend, top left
+      const lx = mg.l, ly = 32, lx2 = Math.min(lx + 210, W - mg.r - 68);
       s += `<line x1="${lx}" x2="${lx + 26}" y1="${ly - 4}" y2="${ly - 4}" stroke="${c.td}" stroke-width="2.4"/><text x="${lx + 32}" y="${ly}" class="td">${sub('U', 'exp')}(B, b), the law</text>`;
-      s += `<line x1="${lx + 210}" x2="${lx + 236}" y1="${ly - 4}" y2="${ly - 4}" stroke="${c.ink}" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/><text x="${lx + 242}" y="${ly}" class="ink">(A3)</text>`;
+      s += `<line x1="${lx2}" x2="${lx2 + 26}" y1="${ly - 4}" y2="${ly - 4}" stroke="${c.ink}" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/><text x="${lx2 + 32}" y="${ly}" class="ink">(A3)</text>`;
       pic.innerHTML = `${s}</svg>`;
       const u1 = law(rho, beff), r1 = rho[0];
       const warn = ` <i>ρ</i><sub>(1)</sub> = ${r1.toFixed(3)}, at most 1 since <i>γ</i> ≤ <i>γ</i><sub>max</sub> = ${GMAX.toFixed(4)}.`;
@@ -1010,9 +1013,9 @@
       shade.setAttribute('points', pts.join(' '));
       if (val) val.textContent = String(even);
       if (sOut) sOut.textContent = `${S}  (ω = ${om})`;
-      const below = chips.filter((ch) => ch.ridge < 2 * om / ch.sw), above = chips.filter((ch) => ch.ridge >= 2 * om / ch.sw);
+      const below = chips.filter((ch) => ch.ridge <= 2 * om / ch.sw), above = chips.filter((ch) => ch.ridge > 2 * om / ch.sw);
       out.textContent = `ω = ${om}: the break-even ridge is ${even} FLOP/byte with 1-byte weights and ${om} with 2-byte weights. `
-        + (below.length ? `Below it, TD loses at every batch: ${list(below, om)}.` : 'Every chip lies above it.')
+        + (below.length ? `At or below it, TD cannot beat AR: ${list(below, om)}.` : 'Every chip lies above it.')
         + (below.length && above.length ? ` Above it: ${list(above, om)}.` : '');
     }
     input.addEventListener('input', draw);

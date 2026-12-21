@@ -21,8 +21,8 @@ intro: This page lists every symbol of the blogpost, with its meaning and the pl
 
 \Gamma
   what: roofline gain: the ratio of the TD and AR throughputs predicted by the rooflines
-  in: Proposition 1
-  match: (?<!\\bar)(?<!\\bar\{)\\Gamma(?!\^\\star|_\{?\\infty|_\{\\mathrm\{(SD|iso|exact)\}\})
+  in: Part 0
+  match: (?<!\\bar)(?<!\\bar\{)\\Gamma(?!\^\\star|_\{?\\infty|_\{\\mathrm\{(SD|iso|exact|DP|ideal|comm|TP)\}\}|_\{\\mathrm\{(TP|comm)\},)
   rank: 10
 
 \Gamma_\infty
@@ -39,31 +39,31 @@ intro: This page lists every symbol of the blogpost, with its meaning and the pl
 
 B
   what: batch: sequences decoded together on one GPU
-  in: Part 1
+  in: Part 0
   match: (^|[^\\A-Za-z_])B(?![A-Za-z^_])
   rank: 470
 
 C
   what: context: tokens already in the KV cache of each sequence
-  in: Part 1
+  in: Part 0
   match: (^|[^\\A-Za-z_])C(?![A-Za-z_^])
   rank: 480
 
 b
   what: canvas length, in tokens (256 by default; 32 in Exercise 3)
-  in: Part 1
+  in: Part 0
   match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)b(?![A-Za-z]|\^\\circ|_c|_X|_\{\\mathrm\{(SD|eff)\}\})
   rank: 490
 
 S
   what: denoising passes per canvas (14 for DiffusionGemma)
-  in: Part 1
+  in: Part 0
   match: (^|[^\\A-Za-z_])(?<!\\mathcal )(?<!\\mathcal\{)(?<!\\mathrm\{)S(?![A-Za-z_])
   rank: 500
 
 r
   what: cost of a denoising pass relative to a commit pass, i.e., a forward pass of the causal encoder (1 for DiffusionGemma)
-  in: Part 1
+  in: Part 0
   match: (^|[^\\A-Za-z_])r(?![A-Za-z_])
   rank: 510
   scope: T
@@ -76,13 +76,13 @@ r
 
 X
   what: a decoder, AR or TD; a superscript \(X\) stands for either
-  in: Lemma 1
+  in: Definition 2
   match: (^|[^\\A-Za-z_^{])X(?=\s*\\in\s*\\\{)
   rank: 15
 
 \TPF = b/\omega
   what: tokens committed per forward pass (17.07 for DiffusionGemma at \(b = 256\))
-  in: Part 1
+  in: Part 0
   match: \\mathrm\{TPF\}|\\frac\{b\}\{S\s*\+\s*1\}
   rank: 30
 
@@ -100,7 +100,7 @@ t
   scope: T
 
 \Delta t
-  what: step of the noise level from one denoising pass to the next, \(1/S\)
+  what: step of the noise level from one denoising pass to the next, \(1/S\); \(\Delta t_c\) in Definition 7 is a recoverable time
   in: Part 0
   match: \\Delta t(?![_A-Za-z])
   rank: 584
@@ -152,8 +152,8 @@ s_t
   match: \\mathcal\{I\}\^\\star(?!_)
   rank: 40
 
-\calI^\star_X
-  what: ridge point of another ceiling \(X\): its peak FLOPs per second over its bandwidth (412 for FP8 on an H200; about 2,200 over NVLink and 20,000 over InfiniBand in BF16)
+\calI^\star_c
+  what: ridge point of ceiling \(c\) (a number format or a link): its peak FLOPs per second over its bandwidth (412 for FP8 on an H200; about 2,200 over NVLink and 20,000 over InfiniBand in BF16)
   in: Part 8
   match: \\mathcal\{I\}\^\\star_
   rank: 45
@@ -204,7 +204,7 @@ V
   scope: T
 
 w
-  what: window of a sliding-window layer, which sees at most \(w\) earlier tokens (1,024 for DiffusionGemma)
+  what: window of a sliding-window layer, which sees at most \(w\) earlier tokens (1,023 for DiffusionGemma, i.e., 1,024 positions including the query)
   in: Definition 1
   match: (^|[^\\A-Za-z_])w(?![A-Za-z])
   rank: 390
@@ -372,7 +372,7 @@ W^\TD
   rank: 200
 
 U_{E,k}(N)
-  what: expected number of distinct experts that \(N\) positions touch in a layer (for DiffusionGemma, \(E = 128\) experts, \(k = 8\) per token)
+  what: expected number of distinct experts that \(N\) positions touch in a layer: the coverage function \(U_{n,k}\) of Definition 1 with \(n = E\) (for DiffusionGemma, \(E = 128\) experts, \(k = 8\) per token)
   in: Definition 2
   match: U_\{(E,k|\d+,\d+)\}
   rank: 210
@@ -463,7 +463,7 @@ U_{n,k}(N)
 
 \sigma
   what: window layers' FLOPs per query over the linear FLOPs, \(\alpha_\rmW w/(2N_\act)\) (6.8% for DiffusionGemma)
-  in: Corollary 3
+  in: Part 2
   match: \\sigma
   rank: 410
 
@@ -499,8 +499,8 @@ T_\mathrm{pass},\ T_\mathrm{one},\ T_\mathrm{sum}
   scope: T
 
 N
-  what: positions of one pass that share a selected resource (Definition 4): \(B\) for AR and \(Bb\) for TD for the experts, 1 or \(b\) for the cached tokens of a sparse layer; in Exercises 10 and 15, the tokens of one pass
-  in: Definition 4
+  what: number of independent selections in \(U_{n,k}(N)\) (Definition 1): positions of one pass that share a selected resource (Definition 4), \(B\) for AR and \(Bb\) for TD for the experts, 1 or \(b\) for the cached tokens of a sparse layer; in Exercises 10 and 15, the tokens of one pass
+  in: Definition 1
   match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)(?<!\\mathbb\{)N(?![A-Za-z_])
   rank: 212
 
@@ -1060,11 +1060,17 @@ Q_\comm,\ q_\comm,\ q_\EP
   match: \\mathcal\{I\}(\^(\{X\}|X)_\{\\mathrm\{GPU\}\}|_\{\\mathrm\{GPU\}\}\^(\{X\}|X))
   rank: 89
 
-\calI_{\attn,\GPU}
-  what: attention intensity per GPU under tensor parallelism
+\calI^X_{\attn,\GPU}
+  what: attention intensity per GPU of decoder \(X\) under tensor parallelism
   in: Part 9
   match: \\mathcal\{I\}(\^\{\\mathrm\{(AR|TD|MLA)\}\})?_\{\\mathrm\{attn\},\s*\\mathrm\{GPU\}\}
   rank: 91
+
+\Gamma_\DP,\ \Gamma_\ideal,\ \Gamma_\comm,\ \Gamma_{\TP,\infty}
+  what: throughput gain under data parallelism, ideal tensor parallelism, tensor parallelism with communication, and its long-context limit (Exercise 15)
+  in: Part 9
+  match: \\Gamma_\{\\mathrm\{(DP|ideal|comm)\}\}|\\Gamma_\{\\mathrm\{(TP|comm)\},
+  rank: 17
 
 \tau^X(B)
   what: time of one AR step or TD commit pass over \(B\) sequences, under the roofline (the measured time is \(t^X\))

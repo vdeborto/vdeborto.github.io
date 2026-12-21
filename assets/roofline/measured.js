@@ -1049,8 +1049,8 @@
           (x1 - x0 > 7.5 * lab.length + 6 ? `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${yb - 4}" text-anchor="middle" style="fill:${c.ink};font-size:13px">${lab}</text>` : '');
         s += br(xb, xe, 'overhead');
         const lbl = `${us(sp.tot)} µs`;
-        if (narrow) s += `<text x="${(W - mr).toFixed(1)}" y="${y + bh + 15}" text-anchor="end" style="fill:${c.ink};font-size:11px">${lbl}</text>`;
-        else s += `<text x="${(xe + 8).toFixed(1)}" y="${y + bh / 2 + 4}" style="fill:${c.ink};font-size:11px">${us(sp.tot)} µs</text>`;
+        if (narrow) s += `<text x="${(W - mr).toFixed(1)}" y="${y + bh + 15}" text-anchor="end" style="fill:${c.ink};font-size:12px">${lbl}</text>`;
+        else s += `<text x="${(xe + 8).toFixed(1)}" y="${y + bh / 2 + 4}" style="fill:${c.ink};font-size:12px">${us(sp.tot)} µs</text>`;
       });
       const legend = `<div class="mlegend">${TERMS.map(([k, lab, fn, op, plus]) => `<span><svg width="12" height="10" aria-hidden="true"><rect x="0" y="1" width="11" height="8" rx="1.5" fill="${plus ? `url(#bdr-terms-${k})` : fn()}" fill-opacity="${plus ? 1 : op}"/></svg>${lab}</span>`).join('')}</div>`;
       pic.innerHTML = `${s}</svg>${legend}`;
