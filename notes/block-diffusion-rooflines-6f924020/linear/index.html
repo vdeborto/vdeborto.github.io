@@ -316,7 +316,7 @@
 <script defer src="/assets/roofline/note.js?v=ecf2ca0f60"></script>
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
-<script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
+<script defer src="/assets/roofline/figures.js?v=c952f1eba1"></script>
 <script defer src="/assets/roofline/symbols.js?v=1da6f3b709"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 
@@ -413,7 +413,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
 <p>Below in <a class="xref" href="#figure-9">Figure 9</a>, we illustrate <a class="xref" href="#prop4">Proposition 5</a>. In particular, we visualise that the linear layer regime dominates at short context and/or low batch size.</p>
   <div class="bdr-fig wide" id="fig-linmap">
     <div class="fig-k" id="figure-9">Figure 9 · interactive</div>
-    <p class="fig-title">Short context and low batch size benefit the linear layer regime.</p>
+    <p class="fig-title">The linear layer regime dominates at short context and low batch size.</p>
     <div data-fig="linmap"></div>
   </div>
 
@@ -446,7 +446,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
   <h3 id="attn-kinds">Dense, windowed and sparse attention</h3>
 
   <p>The case of attention layers is maybe more subtle and interesting.
-  In fact, attention layers are really where TD shines above AR. Indeed, in order to maximise the arithmetic intensity of linear layers for AR (or TD) one can simply increase the batch size \(B\). And therefore, we can have \(\calI^{X}_\lin \geq \calI^\star\) for \(X \in \{\AR, \TD\}\) which means that if \(\calI^{X} \approx \calI^{X}_\lin\) then both models are in the compute-bound regime and TD is not needed, as per <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>.
+  In fact, attention layers are where TD shines above AR. Indeed, in order to maximise the arithmetic intensity of linear layers for AR (or TD) one can increase the batch size \(B\). And therefore, we can have \(\calI^{X}_\lin \geq \calI^\star\) for \(X \in \{\AR, \TD\}\) which means that if \(\calI^{X} \approx \calI^{X}_\lin\) then both models are in the compute-bound regime and TD is not needed, as per <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>.
   On the other hand, for attention layers, the KV cache is <em>not</em> shared by the batch and therefore increasing the batch size cannot ensure \(\calI^{X}_\attn \geq \calI^\star\) for \(X \in \{\AR, \TD\}\). However, we will show that the <strong>canvas length</strong> plays the role of the <strong>batch size</strong>.</p>
 
   <p>Before diving into the throughput gain in the attention layer case, we will first investigate what the equivalent of the MoE sparsity in the attention case is.
@@ -480,7 +480,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
 
 
 
-    <p>The selection procedure is what hurts TD over AR, since for a canvas \(b\) we will request more cached tokens.</p>
+    <p>The selection procedure is what hurts TD over AR, since for a canvas of length \(b\) we will request more cached tokens.</p>
   </details>
   <div class="table-wrap breakout"><table class="cls">
     <caption id="table-1">Table 1. The attention part by kind of layer, per sequence. A TD pass reads each cached byte once for its \(b\) queries, except the tokens that a sparse layer selects, of which it reads the union of \(b\) selections, \(U_{C,m}(b)\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#def1">Definition 1</a>). A sparse layer's cost is a scan over the cache plus the selected tokens; its row is written for \(C \ge m\), and for \(C \lt m\) the selected tokens are the \(C\) cached ones.</caption>
@@ -668,7 +668,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
 </li>
 <li id="fn-pilin-falls">\(\Pi_\lin\) need not fall, since the expert share \(\theta_\rmE\) grows with the batch. For DiffusionGemma it falls over integer batches for every canvas length \(b \ge 11\), and as a function of a real batch for every \(b \ge 20\); for \(b = 8\) it first rises (see the footnote to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a>). <a href="#fnref-pilin-falls" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
-<li id="fn-dsa-latent">In the original DSA, the indexer computes its queries \(q^\rmI\) from the original query projection's low-rank latent rather than from \(x_i\). We simplify this in our case by simply considering \(q^\rmI\) a projection of \(x_i\). <a href="#fnref-dsa-latent" class="fn-back" aria-label="Back to the text">↩</a>
+<li id="fn-dsa-latent">In the original DSA, the indexer computes its queries \(q^\rmI\) from the original query projection's low-rank latent rather than from \(x_i\). We simplify this in our case by considering \(q^\rmI\) a projection of \(x_i\). <a href="#fnref-dsa-latent" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
 <li id="fn-dsa-scale">DeepSeek-V3.2's index cache also holds one FP32 scale per key, so a token costs \(h_\rmI s_\rmI + 4 = 132\) bytes and \(\calI_\idx = 2 \times 64 \times 128/132 \approx 124\) (<a href="https://github.com/deepseek-ai/DeepSeek-V3.2-Exp/blob/main/inference/model.py" rel="external nofollow noopener" target="_blank">reference code</a>). <a href="#fnref-dsa-scale" class="fn-back" aria-label="Back to the text">↩</a>
 </li>

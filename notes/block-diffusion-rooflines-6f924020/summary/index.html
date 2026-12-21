@@ -316,7 +316,7 @@
 <script defer src="/assets/roofline/note.js?v=ecf2ca0f60"></script>
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=dd31aa2ffd"></script>
-<script defer src="/assets/roofline/figures.js?v=56cbf8db5b"></script>
+<script defer src="/assets/roofline/figures.js?v=c952f1eba1"></script>
 <script defer src="/assets/roofline/symbols.js?v=1da6f3b709"></script>
 <script defer src="/assets/roofline/reading.js?v=a6820d9075"></script>
 
@@ -384,7 +384,7 @@ Of course, this formula is <em>idealised</em>, as it holds under some critical a
   <p>TD runs at the peak FLOP rate \(\pi\) and AR at \(\class{mj-ar}{\calI^\AR}\,\beta\), so TD computes \(\calI^\star/\class{mj-ar}{\calI^\AR}\) times faster than AR but does \(\omega\) times as many FLOPs per token; the ratio of the two is the formula above. At short context, \(\class{mj-ar}{\calI^\AR}\) grows with the batch. At long context, \(\class{mj-ar}{\calI^\AR} \to \calI_\attn\), and at any batch we have</p>
   <div class="eq">\[ \Gamma \to \frac{\calI^\star}{\omega\,\calI_\attn} = \frac{206}{15 \times 8} = 1.72. \]</div>
 
-  <p>For DiffusionGemma on an H200, TD is therefore better than AR at long context, whatever the batch. This needs \(\omega \calI_\attn \lt \calI^\star\), i.e., a ridge point above 120 here: it fails on the H20 (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#figure-7">Figure 7</a>), with the sparse variant (0.11, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-sparse">Exercise 5</a>), and if keys equal to values were cached once (0.86, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>).</p>
+  <p>For DiffusionGemma on an H200, TD is therefore better than AR at long context, whatever the batch. This needs \(\omega \calI_\attn \lt \calI^\star\), i.e., a ridge point above 120 here: it fails on the H20 (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#figure-7">Figure 7</a>), with the sparse variant (limit 0.11, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-sparse">Exercise 5</a>), and if keys equal to values were cached once (limit 0.86, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/">Part 1</a>).</p>
 
 </div>
 </div>
