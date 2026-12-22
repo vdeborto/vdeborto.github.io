@@ -1193,6 +1193,28 @@
   const keyOf = (id) => id.replace(/^c-/, '');
   const valOf = (el) => (el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value);
   let DEFAULTS = null;
+  const TAB_BY_KEY = { map: 'c-m-gain', thr: 'c-c-thr', pareto: 'c-c-pareto' };
+  const KEY_BY_TAB = { 'c-m-gain': 'map', 'c-c-thr': 'thr', 'c-c-pareto': 'pareto' };
+  function setCalcTab(panelId) {
+    const group = document.querySelector('.calc-results .tabs');
+    if (!group || !panelId || !$(panelId)) return;
+    for (const b of group.querySelectorAll('button[data-tab]')) {
+      const on = b.dataset.tab === panelId;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      $(b.dataset.tab).hidden = !on;
+    }
+  }
+  function activeCalcTabKey() {
+    const btn = document.querySelector('.calc-results .tabs button[aria-selected="true"]');
+    return (btn && KEY_BY_TAB[btn.dataset.tab]) || 'map';
+  }
+  function applyModelSparse(m) {
+    $('s-on').checked = !!(m && m.sparse);
+    if (m && m.sparse) {
+      $('s-m').value = m.sparse.m; $('s-beta').value = m.sparse.beta;
+      $('s-HI').value = m.sparse.HI; $('s-hI').value = m.sparse.hI; $('s-sI').value = m.sparse.sI;
+    }
+  }
   function writeState() {
     if (!DEFAULTS) return;
     // Keep parameters that are not calculator state (for example giscus's sign-in session).
@@ -1202,6 +1224,7 @@
     q.delete('kern'); // the timing rule is no longer an option
     q.delete('B'); // the batch is no longer an input: the map and the chart range over it
     q.delete('P'); q.delete('G'); // the prompt and generation lengths were replaced by the context C
+    q.delete('tab');
     for (const id of STATE_IDS) {
       if (HW_FIELDS.includes(id) && $('c-hw').value !== 'custom') continue;
       if (id.startsWith('m-') && $('c-model').value !== 'custom') continue;
@@ -1209,18 +1232,35 @@
       const presetDependent = id === 'c-prec' && (valOf($('c-hw')) !== DEFAULTS['c-hw'] || valOf($('c-model')) !== DEFAULTS['c-model']);
       if (v !== DEFAULTS[id] || presetDependent) q.set(keyOf(id), v);
     }
+    const tabKey = activeCalcTabKey();
+    if (tabKey !== 'map') q.set('tab', tabKey);
     const qs = q.toString();
     try { history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`); } catch (e) { /* sandboxed */ }
   }
-  function readState() {
+  function readState(searchStr = location.search, resetFirst = false) {
     let q;
-    try { q = new URLSearchParams(location.search); } catch (e) { return; }
-    if (![...q.keys()].length) return;
+    try { q = new URLSearchParams(searchStr); } catch (e) { return; }
+    if (!resetFirst && ![...q.keys()].length) return;
+    if (resetFirst && DEFAULTS) {
+      for (const id of STATE_IDS) {
+        const el = $(id);
+        if (el.type === 'checkbox') el.checked = DEFAULTS[id] === '1';
+        else el.value = DEFAULTS[id];
+      }
+      applyPreset();
+      if (M.MODELS[$('c-model').value]) {
+        const m0 = M.MODELS[$('c-model').value].build();
+        fillSpecs(m0); applyModelSparse(m0);
+      }
+    }
     const set = (id) => { const k = keyOf(id); if (!q.has(k)) return; const el = $(id); if (el.type === 'checkbox') el.checked = q.get(k) === '1'; else el.value = q.get(k); };
     set('c-hw'); if ($('c-hw').value !== 'custom') applyPreset();
-    set('c-model'); if (M.MODELS[$('c-model').value]) { const m = M.MODELS[$('c-model').value].build(); fillSpecs(m); }
+    set('c-model'); if (M.MODELS[$('c-model').value]) { const m = M.MODELS[$('c-model').value].build(); fillSpecs(m); applyModelSparse(m); }
     for (const id of STATE_IDS) if (id !== 'c-hw' && id !== 'c-model') set(id);
     syncScWidth();
+    const tab = q.get('tab');
+    if (tab && TAB_BY_KEY[tab]) setCalcTab(TAB_BY_KEY[tab]);
+    else if (resetFirst) setCalcTab('c-m-gain');
   }
 
   function applyPreset() {
@@ -1245,6 +1285,7 @@
           b.setAttribute('aria-selected', on ? 'true' : 'false');
           $(b.dataset.tab).hidden = !on;
         }
+        if (group.closest('.calc-results')) writeState();
       }));
     });
   }
@@ -1385,7 +1426,23 @@
     $('c-hw').addEventListener('change', () => { if ($('c-hw').value !== 'custom') { lastHw = $('c-hw').value; resetLabels(); } });
     $('c-model').addEventListener('change', () => { if (M.MODELS[$('c-model').value]) { lastModel = $('c-model').value; resetLabels(); } });
     $('c-reset').addEventListener('click', () => { $('c-hw').value = lastHw; applyPreset(); render(); });
-    $('m-reset').addEventListener('click', () => { $('c-model').value = lastModel; const m = M.MODELS[lastModel].build(); fillSpecs(m); render(); });
+    $('m-reset').addEventListener('click', () => { $('c-model').value = lastModel; const m = M.MODELS[lastModel].build(); fillSpecs(m); applyModelSparse(m); render(); });
+    document.querySelectorAll('.scenario-chip[href^="?"]').forEach((chip) => chip.addEventListener('click', (ev) => {
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+      ev.preventDefault();
+      const url = new URL(chip.getAttribute('href'), location.href);
+      readState(url.search, true);
+      const logC = Math.log2(Math.max(1, +$('c-C').value || 8192));
+      $('c-Cr').value = logC;
+      if ($('c-Cr-p')) $('c-Cr-p').value = logC;
+      showC();
+      if ($('c-hw').value !== 'custom') lastHw = $('c-hw').value;
+      if (M.MODELS[$('c-model').value]) lastModel = $('c-model').value;
+      resetLabels();
+      document.querySelectorAll('.scenario-chip').forEach((c) => c.classList.toggle('active', c === chip));
+      render(true);
+      $('calc').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }));
     $('m-sc').addEventListener('change', syncScWidth);
     $('m-law').addEventListener('change', syncScWidth);
     $('s-on').addEventListener('change', syncScWidth);

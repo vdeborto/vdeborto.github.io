@@ -827,6 +827,8 @@ def split_book(body):
                 return m.group(0)
             return f'href="{url_of(t[0])}' + ("" if i == t[3] else f"#{i}") + '"'
         chunks[src] = re.sub(r'href="#([\w-]+)"', relink, chunks[src])
+        if ch[0] != "calculator":
+            chunks[src] = re.sub(r'href="\?([^"]*#calc)"', rf'href="{url_of("calculator")}?\1"', chunks[src])
 
     def intro_html(t):
         """The intro in Markdown or HTML (bin/mdlite.py): one paragraph is <p class="chapter-intro">,
@@ -886,10 +888,15 @@ def split_book(body):
         if not slug:  # forwards old single-page anchors and calculator links
             meta["ids"] = {i: c[0] for i, c in home.items() if c[0]}
             meta["ids"]["attention"] = "linear#attn-layers"
+        og_title = f"{title} · {TITLE}" if slug else TITLE
         front = f"""---
 layout: page
 title: {json.dumps(title if slug else TITLE, ensure_ascii=False)}
-{desc_line}permalink: {url_of(slug)}
+{desc_line}og_title: {json.dumps(og_title, ensure_ascii=False)}
+og_image: /assets/roofline/og.png
+og_image_width: 1200
+og_image_height: 630
+permalink: {url_of(slug)}
 robots: noindex, nofollow
 sitemap: false
 ---

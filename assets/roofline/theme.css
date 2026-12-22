@@ -661,3 +661,184 @@ html { scroll-behavior: smooth; }
 .bdr .eq-groups mjx-container .grp-dense, .bdr .eq-groups mjx-container .lab-dense { --g: var(--g-dense); }
 .bdr .eq-groups mjx-container .grp-exp, .bdr .eq-groups mjx-container .lab-exp { --g: var(--g-exp); }
 .bdr .eq-groups mjx-container .grp-rt, .bdr .eq-groups mjx-container .lab-rt { --g: var(--g-rt); }
+
+/* ---------------------------------------------------------------- one-click calculator scenario chips */
+.bdr .scenario-bar {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  margin: 12px 0 18px;
+}
+.bdr .scenario-bar .sc-label {
+  grid-column: 1 / -1; font: 500 11.5px/1.3 var(--bdr-font-ui); letter-spacing: .07em;
+  text-transform: uppercase; color: var(--bdr-muted);
+}
+@media (max-width: 520px) { .bdr .scenario-bar { grid-template-columns: 1fr; } }
+.bdr .scenario-chip {
+  display: flex; flex-direction: column; gap: 2px; padding: 7px 12px;
+  border: 1px solid var(--rule); border-radius: 6px; background: var(--bdr-surface);
+  text-decoration: none; color: var(--ink); transition: border-color .15s, background-color .15s;
+}
+.bdr .scenario-chip .sc-title { font: 500 12.5px/1.35 var(--bdr-font-ui); color: var(--ink); }
+.bdr .scenario-chip .sc-sub { font: 400 11.5px/1.3 var(--bdr-font-ui); color: var(--bdr-muted); }
+.bdr .scenario-chip:hover, .bdr .scenario-chip.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bdr-surface));
+  text-decoration: none;
+}
+.bdr .scenario-chip:hover .sc-title, .bdr .scenario-chip.active .sc-title { color: var(--accent); }
+
+/* ---------------------------------------------------------------- conclusion cheat sheet card */
+.bdr .cheat-sheet {
+  margin: 14px 0 24px;
+  background: var(--bdr-surface);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  overflow: hidden;
+  color: var(--ink);
+}
+.bdr .cheat-sheet .cs-topbar {
+  height: 3px;
+  background: linear-gradient(90deg, var(--bdr-td) 0%, var(--bdr-td) calc(50% + 41px), var(--bdr-ar) calc(50% + 41px), var(--bdr-ar) 100%);
+}
+.bdr .cheat-sheet .cs-head {
+  padding: 10px 16px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.bdr .cheat-sheet .cs-meta {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px;
+  font: 500 10.5px/1.3 var(--bdr-font-ui); letter-spacing: .09em; text-transform: uppercase;
+  color: var(--bdr-muted);
+}
+.bdr .cheat-sheet .cs-src { letter-spacing: .03em; text-transform: none; }
+.bdr .cheat-sheet .cs-eq {
+  text-align: center;
+  margin: 6px 0 10px;
+  font-size: 1.12rem;
+}
+.bdr .cheat-sheet .cs-eq mjx-container { margin: 0 !important; }
+.bdr .cheat-sheet .cs-regimes {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+}
+.bdr .cheat-sheet .cs-reg {
+  padding: 7px 10px 8px;
+  background: var(--bdr-bg);
+  border: 1px solid var(--rule);
+  border-top: 2px solid var(--rule);
+  border-radius: 3px;
+}
+.bdr .cheat-sheet .cs-reg-td { border-top-color: var(--bdr-td); }
+.bdr .cheat-sheet .cs-reg-ar { border-top-color: var(--bdr-ar); }
+.bdr .cheat-sheet .cs-reg-k {
+  font: 500 10px/1.25 var(--bdr-font-ui); letter-spacing: .05em; text-transform: uppercase;
+  color: var(--bdr-muted);
+}
+.bdr .cheat-sheet .cs-reg-v {
+  margin: 2px 0 3px;
+  font-size: .92rem; color: var(--ink);
+}
+.bdr .cheat-sheet .cs-reg p {
+  margin: 0; font-size: .8rem; line-height: 1.35; color: var(--bdr-ink-2);
+}
+
+.bdr table.cs-table {
+  width: 100%; border-collapse: collapse; table-layout: fixed;
+  margin: 0; font-size: .84rem; line-height: 1.38;
+}
+.bdr table.cs-table th,
+.bdr table.cs-table td {
+  text-align: left;
+}
+.bdr table.cs-table thead th {
+  padding: 7px 13px;
+  vertical-align: middle;
+  font: 600 10.5px/1.25 var(--bdr-font-ui); letter-spacing: .08em; text-transform: uppercase;
+  border-bottom: 1px solid var(--rule);
+}
+.bdr table.cs-table th.cs-dim-h {
+  width: 82px;
+  background: var(--bdr-surface);
+  border-right: 1px solid var(--rule);
+}
+.bdr table.cs-table th.cs-col-td {
+  color: var(--bdr-td);
+  background: color-mix(in srgb, var(--bdr-td) 7%, var(--bdr-surface));
+  border-right: 1px solid var(--rule);
+}
+.bdr table.cs-table th.cs-col-ar {
+  color: var(--bdr-ar);
+  background: color-mix(in srgb, var(--bdr-ar) 7%, var(--bdr-surface));
+}
+.bdr table.cs-table .cs-dot {
+  display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor; margin-right: 6px; vertical-align: 1px;
+}
+.bdr table.cs-table tbody tr + tr th,
+.bdr table.cs-table tbody tr + tr td {
+  border-top: 1px solid var(--rule);
+}
+.bdr table.cs-table tbody th.cs-dim {
+  padding: 7px 10px 7px 14px;
+  vertical-align: top;
+  font: 500 10px/1.5 var(--bdr-font-ui); letter-spacing: .07em; text-transform: uppercase;
+  color: var(--bdr-muted);
+  border-right: 1px solid var(--rule);
+  background: var(--bdr-surface);
+  white-space: nowrap;
+}
+.bdr table.cs-table tbody td {
+  padding: 7px 13px;
+  vertical-align: top;
+  color: var(--bdr-ink-2);
+  white-space: normal;
+}
+.bdr table.cs-table tbody td:first-of-type {
+  border-right: 1px solid var(--rule);
+}
+.bdr table.cs-table tbody td b {
+  color: var(--ink); font-weight: 600;
+}
+
+.bdr .cheat-sheet .cs-foot {
+  display: grid; grid-template-columns: 82px 1fr; align-items: baseline;
+  border-top: 1px solid var(--rule);
+  background: var(--bdr-bg);
+}
+.bdr .cheat-sheet .cs-foot-k {
+  padding: 8px 10px 8px 14px;
+  font: 600 10px/1.4 var(--bdr-font-ui); letter-spacing: .07em; text-transform: uppercase;
+  color: var(--ink);
+  border-right: 1px solid var(--rule);
+  align-self: stretch; display: flex; align-items: center;
+}
+.bdr .cheat-sheet .cs-foot p {
+  margin: 0; padding: 8px 14px 8px 13px;
+  font-size: .84rem; line-height: 1.4; color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .bdr .cheat-sheet .cs-topbar {
+    background: linear-gradient(90deg, var(--bdr-td) 0%, var(--bdr-td) 50%, var(--bdr-ar) 50%, var(--bdr-ar) 100%);
+  }
+  .bdr .cheat-sheet .cs-head { padding: 12px 14px 14px; }
+  .bdr .cheat-sheet .cs-regimes { grid-template-columns: 1fr; gap: 6px; }
+  .bdr table.cs-table thead { display: none; }
+  .bdr table.cs-table, .bdr table.cs-table tbody, .bdr table.cs-table tr,
+  .bdr table.cs-table th, .bdr table.cs-table td { display: block; width: auto !important; text-align: left; }
+  .bdr table.cs-table tbody th.cs-dim {
+    padding: 8px 14px 3px; border-right: 0; background: var(--bdr-bg);
+    border-top: 1px solid var(--rule);
+  }
+  .bdr table.cs-table tbody tr:first-child th.cs-dim { border-top: 0; }
+  .bdr table.cs-table tbody td {
+    padding: 6px 14px 8px; border-top: 0 !important; border-right: 0 !important;
+  }
+  .bdr table.cs-table tbody td::before {
+    content: attr(data-side);
+    display: block; margin-bottom: 1px;
+    font: 600 10px/1.3 var(--bdr-font-ui); letter-spacing: .08em; text-transform: uppercase;
+  }
+  .bdr table.cs-table tbody td:first-of-type::before { color: var(--bdr-td); }
+  .bdr table.cs-table tbody td:last-of-type::before { color: var(--bdr-ar); }
+  .bdr .cheat-sheet .cs-foot { display: block; padding: 10px 14px; }
+  .bdr .cheat-sheet .cs-foot-k { padding: 0 0 3px; border-right: 0; display: block; }
+  .bdr .cheat-sheet .cs-foot p { padding: 0; }
+}

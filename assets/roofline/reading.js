@@ -14,7 +14,7 @@
       const id = decodeURIComponent(location.hash.slice(1)), calc = meta.chapters.find((c) => c.slug === 'calculator');
       // Old single-page links carried the calculator's state in the query (?B=64); forward those, and
       // only those, so that tracking or sign-in parameters (utm_*, giscus) leave the reader where they are.
-      const CALC_KEY = /^(hw|peak8?|bw|mem|prec|kern|model|route|P|G|b|S|r|B|lt|la|bl|rho|actl2|kvonce|win|s-\w+|m-\w+)$/;
+      const CALC_KEY = /^(hw|peak8?|bw|mem|prec|kvp|kern|model|route|P|G|C|b|S|r|B|lt|la|bl|rho|actl2|kvonce|win|t0|tab|s-\w+|m-\w+)$/;
       if (id && !document.getElementById(id) && meta.ids[id] !== undefined) {
         const [slug, targetHash] = meta.ids[id].split('#');
         const to = meta.chapters.find((c) => c.slug === slug);
