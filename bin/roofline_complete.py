@@ -1,9 +1,9 @@
-"""The complete roofline of Part 5 (Definition 6) at the measured points: writes _roofline/complete-data.json.
+"""The complete roofline of Part 6 (Definition 6) at the measured points: writes _roofline/complete-data.json.
 
 Run with roofscope's environment (it imports roofscope's cost model and the book campaign's data):
     cd ~/code/roofscope-library && .venv/bin/python -I ~/code/vdeborto.github.io/bin/roofline_complete.py
 
-The complete roofline of a step adds four things to the empirical roofline of Part 4:
+The complete roofline of a step adds four things to the empirical roofline of Part 5:
   - a latency floor t0 per kernel launch (from the ceiling sweep), times the launches per step;
   - activation bytes of the layers (2 B per element), as memory time of the other kernels;
   - the head's activation, logit and probability bytes added to its memory time, not inside its max;
@@ -14,15 +14,15 @@ component rooflines exactly (checked below).
 Output:
   eta2c: per decoder, efficiency of each component, of the other kernels and of the step
          under the complete roofline, vLLM's kernels (the grid of Figure 31);
-  eta3c: the same with the kernels of Part 6 for TD;
-  gains: per measured point, the gain under each rung of the ladder of Part 5, at datasheet rates and under
+  eta3c: the same with the kernels of Part 7 for TD;
+  gains: per measured point, the gain under each rung of the ladder of Part 6, at datasheet rates and under
          independent routing (A3) up to bound (a): sum (Proposition 1 with one roofline per component at its own
          rate in place of one per pass), masks (+ exact attention pairs, embedding rows and KV writes), vocab
          (+ vocabulary head), then bound (a) (+ self-conditioning, practice-data's roof_ind_ds); law (+ exponential
          routing law), act (+ activation and logit bytes), floor (+ launch floor), h (+ sustained ceilings: the
-         complete roofline); and pred, the complete roofline with the kernels of Part 6;
+         complete roofline); and pred, the complete roofline with the kernels of Part 7;
   routing: per decoder and B, the experts per layer under the exponential-effective-canvas law;
-  recoverable: per decoder and point (TD with the kernels of Part 6), the recoverable share of the step of each
+  recoverable: per decoder and point (TD with the kernels of Part 7), the recoverable share of the step of each
          component, of the other kernels and of the idle time (Definition 7, complete roofline); recoverable2: the same
          with vLLM's kernels (Figure 32); targets: eta*_c;
   launches, t0, gamma, xi: the constants.
@@ -174,7 +174,7 @@ def roofline(mode, B, C, U, kern, floor=True, added=True, ceil=SUST):
 
 
 def breakdown(mode, B, C, U, kern):
-    """Complete roofline time of a step, split into the terms that Figure 30 of Part 5 adds: the sustained roofline
+    """Complete roofline time of a step, split into the terms that Figure 30 of Part 6 adds: the sustained roofline
     max(F/pi, Q/beta) of each component (the vocabulary head without self-conditioning), the time that self-conditioning
     adds to the head's max, the activation, logit and probability bytes, and the launch floor. Sums to roofline()."""
     global book_model
@@ -240,7 +240,7 @@ def main():
     if worst > 1e-9:
         raise SystemExit("the cost model no longer reproduces the book")
 
-    # the ladder of Part 5, from Proposition 1 to the complete roofline, at the measured points
+    # the ladder of Part 6, from Proposition 1 to the complete roofline, at the measured points
     P1 = json.loads((SITE / "_roofline" / "prop1-data.json").read_text())
     worst_p1 = 0.0
     tps = {k: v["tokens_per_step"] for k, v in grids["new"].items()}
@@ -278,7 +278,7 @@ def main():
         raise SystemExit("Proposition 1 is not reproduced")
     if worst > 1e-6:
         raise SystemExit("bound (a) or (c) is not reproduced")
-    # the complete roofline of a step per generated token, term by term (Figure 29 of Part 5), in microseconds
+    # the complete roofline of a step per generated token, term by term (Figure 29 of Part 6), in microseconds
     out["breakdown"] = {}
     for C, rows in D["gains"].items():
         for r in rows:

@@ -1,7 +1,7 @@
 // Interactive figures for the Block Diffusion Rooflines page. Every number comes from the note's own
 // cost model (window.BDModel) and helpers (window.BDR, exposed by note.js).
 //
-// The figures of Part 2 on weights, the KV cache and sparse attention (figWeights ... figSparse)
+// The figures of Part 3 on weights, the KV cache and sparse attention (figWeights ... figSparse)
 // use the model as the propositions do: no vocabulary, independent uniform routing (A3) and
 // independent uniform selections in sparse layers.
 // Their toy grids (experts of one layer, cached tokens of one sequence) show one random draw; the
@@ -473,7 +473,7 @@
     watchWidth(pic, draw);
   }
 
-  // ---------------------------------------------------------------- helpers of the figures of Parts 2-3 below
+  // ---------------------------------------------------------------- helpers of the figures of Parts 3-4 below
   const gx = (x) => (x >= 100 ? String(Math.round(x)) : x >= 10 ? x.toFixed(1) : x.toFixed(2));
   const gbs = (x) => (x / 1e9 >= 10 ? (x / 1e9).toFixed(1) : (x / 1e9).toFixed(2));
   const segLabel = (text, s) => groupOf(text, s);
@@ -554,7 +554,7 @@
     const pic = el('<div></div>'), out = el('<div class="readout" aria-live="polite"></div>');
     root.append(pic, out);
     const ar = (B, x) => clin(C0.WAR(B) / B, x), td = (B, x) => clin(C0.WTD(B) / B, x);
-    // Context on the horizontal axis, as in the maps of Part 3; the batch marker is dragged vertically.
+    // Context on the horizontal axis, as in the maps of Part 4; the batch marker is dragged vertically.
     draggable(pic, () => st.ys, BMARK, () => st.i, (i) => { st.i = i; draw(); }, 'y');
     function draw() {
       const c = colors(), W = widthOf(pic), H = 354, m = { l: 50, r: 16, t: 28, b: 42 }, B = BMARK[st.i];
@@ -825,7 +825,7 @@
 
   // ---------------------------------------------------------------- Exercise 6: the exponential–effective-canvas law against the batch
   // U_exp(B, b) = sum_j [1 − (1 − rho_(j))^(B b^xi)] with rho_(j) = k(1 − e^−γ)/(1 − e^−γE) e^−γ(j−1), against (A3), E[1 − (1 − k/E)^(Bb)].
-  // γ runs from 0 to γ_max(E, k) = 0.1335, where rho_(1) = 1: beyond it the rho_(j) are not probabilities (Part 4).
+  // γ runs from 0 to γ_max(E, k) = 0.1335, where rho_(1) = 1: beyond it the rho_(j) are not probabilities (Part 5).
   function figExpLaw(root) {
     const E = 128, K = 8, BMAX = 64;
     const GMAX = Math.floor(M.gammaMax(E, K) * 1e4) / 1e4, GAM = [...Array.from({ length: 27 }, (_, i) => i / 200), GMAX], XI = Array.from({ length: 101 }, (_, i) => i / 100);

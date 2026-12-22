@@ -23,7 +23,7 @@ Similarly, we need to compute how many bytes are moved during a forward pass of 
 By doing so, we will be able to establish the arithmetic intensities of both models, i.e., to answer the question: "how many FLOPs are used for each byte that is moved by the model?".
 <!-- intro:linear -->
 <!-- intro:calculator -->
-In Parts 5 and 6, we have evaluated the complete roofline at the points \((B,C)\) we measured, for DiffusionGemma on one H200. In this part, we provide a calculator that evaluates it at any other setting: for a chosen (singular) accelerator[^parallelism], model and generation specifications, it gives the gain of TD over AR as a function of batch and context.
+In Parts 6 and 7, we have evaluated the complete roofline at the points \((B,C)\) we measured, for DiffusionGemma on one H200. In this part, we provide a calculator that evaluates it at any other setting: for a chosen (singular) accelerator[^parallelism], model and generation specifications, it gives the gain of TD over AR as a function of batch and context.
 
 [^parallelism]: We do not consider any parallelism at this stage. We will discuss the influence of parallelism in the context of serving in Exercise 15.
 <!-- intro:introduction -->
@@ -55,26 +55,26 @@ In this part, we discuss some of the assumptions of Proposition 1. In particular
 
 [^expert-sel]: We do not discuss any other sparsity selection issue such as sparse attention indexing in the case of DSA, since DiffusionGemma and Gemma 4 do not use such kernels. 
 <!-- intro:stack -->
-Parts 1 and 2 conclude our theoretical investigations of rooflines. We have derived theoretical throughput gains in Proposition 1. This proposition and all the adjacent theory are an *ideal scenario*. In Parts 3–6, we confront our theory with the reality of inference engineering: 
+Parts 2 and 3 conclude our theoretical investigations of rooflines. We have derived theoretical throughput gains in Proposition 1. This proposition and all the adjacent theory are an *ideal scenario*. In Parts 4–7, we confront our theory with the reality of inference engineering: 
 
-1. Part 3: How do we measure the time of every component of a step?
-2. Part 4: How do our assumptions hold against reality? More precisely, we measure empirical ceilings on hardware and discuss expert routing assumptions. 
-3. Part 5: What does Proposition 1 leave out, and how close is the complete gain to the measured gain?
-4. Part 6: How far is each kernel from its complete roofline, and can better kernels close the gap?
+1. Part 4: How do we measure the time of every component of a step?
+2. Part 5: How do our assumptions hold against reality? More precisely, we measure empirical ceilings on hardware and discuss expert routing assumptions. 
+3. Part 6: What does Proposition 1 leave out, and how close is the complete gain to the measured gain?
+4. Part 7: How far is each kernel from its complete roofline, and can better kernels close the gap?
 
 A measured step can be slower than what the theory covers for many *(many)* reasons, from hardware limitations to kernel deficiencies. We will go through most of them and update our rooflines through these parts. We begin by describing the roofscope tool which will be the main framework through which we understand those gains and deficiencies. 
 <!-- intro:kernels -->
-In the previous part, we have shown how we could update Proposition 1 into a throughput gain predictor which matches the reality of serving better. In this part, we analyse TD and AR kernel by kernel. We first show how to compute the *efficiency* of a given kernel. Then, we analyse each kernel and show that while most AR kernels run close to their roofline derived in Part 5, this is not the case for TD. In particular, global attention and expert layers suffer. We briefly present two kernel designs (see also Appendix C for more details) which help us recover some of the lost performance.
+In the previous part, we have shown how we could update Proposition 1 into a throughput gain predictor which matches the reality of serving better. In this part, we analyse TD and AR kernel by kernel. We first show how to compute the *efficiency* of a given kernel. Then, we analyse each kernel and show that while most AR kernels run close to their roofline derived in Part 6, this is not the case for TD. In particular, global attention and expert layers suffer. We briefly present two kernel designs (see also Appendix C for more details) which help us recover some of the lost performance.
 <!-- intro:bound -->
-So far, we have shown that some of the assumptions of Proposition 1 have to be challenged. In particular, in Part 4, we have shown that:
+So far, we have shown that some of the assumptions of Proposition 1 have to be challenged. In particular, in Part 5, we have shown that:
 * the datasheet rates should in fact be replaced by the sustained ceilings we measured, which take into account the power cap and the clock rate.
 * MoE routing cannot be modelled as independent and uniform. In fact, we come up with a much better approximation relying on an *effective* canvas length and an exponential law for the popularity of experts.
 * Finally, launch floors for kernels cannot be ignored.
 
-Combining those observations with what Proposition 1 leaves out, we obtain a non-negligible gap between what Proposition 1 derives and the measured throughput gain. In order to close this gap, in this part we incorporate what we derived in Part 4 and what Proposition 1 leaves out, which gives the complete gain of Definition 6: a model of the measured gain, not a bound. Of course, it comes at the cost of readability, and we still recommend understanding Proposition 1 deeply in order to get a better grasp of the asymptotics (in \(B\) and \(C\)) which govern the expected gains.  
+Combining those observations with what Proposition 1 leaves out, we obtain a non-negligible gap between what Proposition 1 derives and the measured throughput gain. In order to close this gap, in this part we incorporate what we derived in Part 5 and what Proposition 1 leaves out, which gives the complete gain of Definition 6: a model of the measured gain, not a bound. Of course, it comes at the cost of readability, and we still recommend understanding Proposition 1 deeply in order to get a better grasp of the asymptotics (in \(B\) and \(C\)) which govern the expected gains.  
 <!-- intro:defects -->
-Our first runs of DiffusionGemma in stock vLLM 0.28.0 left TD far below its roofline. Tracing the largest components to their kernels revealed three defects of the engine and one of our harness, all fixed in every measurement of Parts 3–6. The sampler fix also replaces the stock sampler with a kernel of our own, the custom sampler that Part 6 counts among TD's tuning.
+Our first runs of DiffusionGemma in stock vLLM 0.28.0 left TD far below its roofline. Tracing the largest components to their kernels revealed three defects of the engine and one of our harness, all fixed in every measurement of Parts 4–7. The sampler fix also replaces the stock sampler with a kernel of our own, the custom sampler that Part 7 counts among TD's tuning.
 <!-- intro:kernel-design -->
-Part 6 replaces two of vLLM's kernels for TD: the routed experts, and global attention at head dimension 512. Both rewrites keep more data on the chip, and we time each alone and in the engine.
+Part 7 replaces two of vLLM's kernels for TD: the routed experts, and global attention at head dimension 512. Both rewrites keep more data on the chip, and we time each alone and in the engine.
 <!-- intro:conclusion -->
 A synthesis of where TD wins, how sparsity and serving engineering qualify that picture, and what inference-specific hardware changes.

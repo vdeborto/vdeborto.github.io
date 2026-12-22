@@ -101,10 +101,10 @@
   // Expected number of distinct experts a layer touches when N tokens each pick a
   // uniformly random k-subset of the E experts.
   const distinctExperts = (m, N) => (m.E > 0 ? m.E * (1 - Math.pow(1 - m.k / m.E, N)) : 0);
-  // Exponential–effective-canvas law (Part 4), for a model with m.law = { gamma, xi } fitted on its routing:
+  // Exponential–effective-canvas law (Part 5), for a model with m.law = { gamma, xi } fitted on its routing:
   // B sequences of n positions act as N_eff = B·n^xi independent tokens, each choosing the rank-j expert with
   // probability rho_(j) = k(1 − e^−gamma)/(1 − e^−gamma·E)·e^−gamma(j−1). Without m.law, routing is (A3).
-  // The largest decay at which every rho_(j) is a probability (Part 4): rho_(1) = k(1 − e^−γ)/(1 − e^−γE) = 1.
+  // The largest decay at which every rho_(j) is a probability (Part 5): rho_(1) = k(1 − e^−γ)/(1 − e^−γE) = 1.
   // rho_(1) increases with γ from k/E, so the root is unique; with one active expert every γ is admissible.
   function gammaMax(E, k) {
     if (!(E > 0) || k <= 1) return Infinity;
@@ -122,7 +122,7 @@
   }
   const experts = (m, B, n) => (m.E > 0 && m.law ? lawExperts(m, B, n) : distinctExperts(m, B * n));
 
-  // Kernel launches of a pass (Part 4), counted in vLLM's CUDA-graph traces of DiffusionGemma and applied per layer
+  // Kernel launches of a pass (Part 5), counted in vLLM's CUDA-graph traces of DiffusionGemma and applied per layer
   // to any model: 2.5 for attention, 6 dense GEMMs, 11 on the expert path and 244/30 (AR) or 7.8 (TD) other kernels
   // per layer; per pass, 11 head kernels for AR, and 9 + 46B head kernels and 16.5B other kernels for TD.
   // TD's counts are averages over the passes of a canvas.
@@ -374,7 +374,7 @@
     };
   }
 
-  // ------------------------------------------------------------ compact per-token model (Parts 1, 2 and 7)
+  // ------------------------------------------------------------ compact per-token model (Parts 2, 3 and 8)
 
   // Costs per generated token (batch-amortised): FLOPs f, bytes q. TD costs are per committed token.
   function compact(m, w, o, hw) {
@@ -423,7 +423,7 @@
     return { om, Nact, Vd, aG, aS, nuG, nuS, aSp, nuSp, aI, nuI, msel, sp, unionRead, r, TPF, Istar, phi, qkv, qkvTD, WAR, WTD, Wtot, muAR, muTD, fAR, fTD, qAR, qTD, gain, Pi, CF, Ikv, BTD, Bx, CQ, Cx };
   }
 
-  // Per-kernel-class version of the compact model, for the kernel-by-kernel rule (Part 1): FLOPs per position and
+  // Per-kernel-class version of the compact model, for the kernel-by-kernel rule (Part 2): FLOPs per position and
   // bytes per pass by class, the per-class intensities, and the harmonic-mean gain.
   function split(m, w, o, hw) {
     const L = m.layers.length, We = expertParams(m), r = isFinite(m.window) ? m.window - 1 : 0;
@@ -497,7 +497,7 @@
   // chips without an FP8 matrix rate above BF16's (A100, MI250X, TPU v4, v5e, v5p, v6e, Gaudi 3) dequantise FP8 weights or run FP8 at the BF16 rate, so tflops8 = tflops.
   // Jetson AGX Thor: NVIDIA gives 517 dense FP8 TFLOP/s; BF16 is taken as half. Gaudi 3: Intel has given both 1,835 and 1,678.
   // Memory in GB (10^9 bytes): Google lists TPU HBM in GiB (32, 16, 95, 32, 192) and AWS Trainium2 in GiB (96), converted here.
-  // tflopsAttn: the attention ceiling (Part 4, Attention), used in place of the BF16 peak for attention kernels.
+  // tflopsAttn: the attention ceiling (Part 5, Attention), used in place of the BF16 peak for attention kernels.
   const HW = [
     { group: 'NVIDIA data centre' },
     { id: 'a100', label: 'A100 SXM 80 GB', tflops: 312, tflops8: 312, tbps: 2.039, gb: 80 },
@@ -508,7 +508,7 @@
     { id: 'h20', label: 'H20', tflops: 148, tbps: 4.0, gb: 96 },
     { id: 'h200nvl', label: 'H200 NVL', tflops: 835, tbps: 4.8, gb: 141 },
     { id: 'h200', label: 'H200 SXM', tflops: 989, tbps: 4.8, gb: 141 },
-    { id: 'h200meas', label: 'H200 SXM, sustained ceilings (Part 4)', tflops: 690, tflops8: 1327, tflopsAttn: 650, tbps: 4.27, gb: 141, prec: 'fp8' },
+    { id: 'h200meas', label: 'H200 SXM, sustained ceilings (Part 5)', tflops: 690, tflops8: 1327, tflopsAttn: 650, tbps: 4.27, gb: 141, prec: 'fp8' },
     { id: 'b200', label: 'B200 (HGX)', tflops: 2250, tbps: 8.0, gb: 180 },
     { id: 'gb200', label: 'GB200, per GPU', tflops: 2500, tbps: 8.0, gb: 186 },
     { id: 'b300', label: 'GB300, per GPU (≈)', tflops: 2500, tbps: 8.0, gb: 288 },
@@ -1071,7 +1071,7 @@
     for (const key of SPEC_NUM) $(`m-${key}`).value = v[key];
     $('m-kvs').checked = !!g.kvShared; $('m-sc').checked = !!m.selfCond; $('m-tied').checked = !!m.tied;
     $('m-fSC').value = m.fSC || Math.round(0.75 * m.d);
-    // the routing law was fitted on DiffusionGemma only (Part 4): its presets use it, the others (A3)
+    // the routing law was fitted on DiffusionGemma only (Part 5): its presets use it, the others (A3)
     $('m-law').checked = LAW_MODELS.includes($('c-model').value) && m.E > 0;
     $('m-gamma').value = LAW.gamma; $('m-xi').value = LAW.xi;
     syncScWidth();
@@ -1115,9 +1115,9 @@
     return M.sparsify(m, { m: Math.round(v('s-m', 1)), beta: Math.round(v('s-beta', 1)), eta: 1, HI: Math.round(v('s-HI', 1)), hI: Math.round(v('s-hI', 1)), sI: +$('s-sI').value });
   }
 
-  // The complete roofline (Definition 6): launch floor per kernel (Part 4), and the routing law fitted on
-  // AR's steps (Gemma 4 26B-A4B, Part 4), used for DiffusionGemma and its sparse variant only; other models use (A3).
-  const T_LAUNCH = 3e-6;  // the default launch floor, measured on the H200 (Part 4)
+  // The complete roofline (Definition 6): launch floor per kernel (Part 5), and the routing law fitted on
+  // AR's steps (Gemma 4 26B-A4B, Part 5), used for DiffusionGemma and its sparse variant only; other models use (A3).
+  const T_LAUNCH = 3e-6;  // the default launch floor, measured on the H200 (Part 5)
   const LAW = { gamma: 0.060, xi: 0.86 }, LAW_MODELS = ['dgemma', 'dgemma_sparse'];
   const withLaw = (m) => {
     if (!(m.E > 0) || !$('m-law').checked) return m;
@@ -1370,7 +1370,7 @@
       else opts += `<option value="${h.id}">${h.label}</option>`;
     }
     $('c-hw').innerHTML = `${opts}</optgroup><option value="custom">Custom</option>`;
-    $('c-hw').value = 'h200meas';  // the measured ceilings of Part 4: the defaults stay as close as possible to the measurements
+    $('c-hw').value = 'h200meas';  // the measured ceilings of Part 5: the defaults stay as close as possible to the measurements
     $('c-model').innerHTML = [['Diffusion', 'Text diffusion'], ['MoE', 'Mixture of experts'], ['Dense', 'Dense']].map(([g, gl]) => `<optgroup label="${gl}">${Object.entries(M.MODELS).filter(([, s]) => s.group === g).map(([id, s]) => `<option value="${id}">${s.label}</option>`).join('')}</optgroup>`).join('') + '<option value="custom">Custom</option>';
     $('c-model').value = 'dgemma';
     fillSpecs(M.MODELS.dgemma.build());

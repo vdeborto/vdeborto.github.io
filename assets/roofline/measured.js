@@ -1,10 +1,10 @@
-// Interactive charts of the measurements of Parts 3-6 (DiffusionGemma against Gemma 4 26B-A4B on
+// Interactive charts of the measurements of Parts 4-7 (DiffusionGemma against Gemma 4 26B-A4B on
 // one H200, vLLM, FP8). Every value comes from the JSON that bin/build-roofline.py writes into the
 // page (#bdr-practice), itself exported from the campaign data by roofscope's pages/book/export.py.
 // Nothing is computed here beyond ratios of those values.
 //
 // Mounts on [data-mfig]: prop1, routing, lorenz, ladder (data-series="a,b,c,d"), eff, comp (data-src="eta2" or
-// "eta3"), breakdown, etagrid, terms and gaingrid (Part 5: a step term by term, the gain ladder), recover, vs2, chip (Part 6: the H200 and the two kernels).
+// "eta3"), breakdown, etagrid, terms and gaingrid (Part 6: a step term by term, the gain ladder), recover, vs2, chip (Part 7: the H200 and the two kernels).
 (function () {
   'use strict';
   const node = document.getElementById('bdr-practice');
@@ -179,7 +179,7 @@
     a: { k: 'roof_ind_ds', label: '(a) datasheet rates,\nindependent routing', long: '(a) datasheet rates, independent routing', dash: '2 4', w: 1.8, col: 'muted' },
     b: { k: 'h', label: '(b) complete gain Γ̄', long: '(b) complete gain Γ̄ (Definition 6), vLLM\'s kernels', dash: '', w: 2.2, col: 'ink' },
     c: { k: 'measured2', label: '(c) measured,\nvLLM\'s kernels', long: '(c) measured with vLLM\'s kernels', dash: '6 4', w: 2.4, col: 'meas', dots: true },
-    d: { k: 'measured', label: '(d) measured,\nnew kernels', long: '(d) measured with the new kernels of Part 6', dash: '', w: 2.8, col: 'meas', dots: true },
+    d: { k: 'measured', label: '(d) measured,\nnew kernels', long: '(d) measured with the new kernels of Part 7', dash: '', w: 2.8, col: 'meas', dots: true },
     m: { k: 'measured2', label: 'measured,\nvLLM kernels', long: 'measured with vLLM kernels', dash: '', w: 2.8, col: 'meas', dots: true },
     x: { k: 'pred', label: 'complete gain Γ̄,\nnew kernels', long: 'complete gain Γ̄ (Definition 6), new kernels', dash: '7 4', w: 2.2, col: 'ink', dots: true },
   };
@@ -212,12 +212,12 @@
     draw(); watch(pic, draw);
   }
 
-  // ---------------------------------------------------------------- Efficiency identity of Part 5: the two efficiencies
-  // under the empirical roofline of Part 4 (the empirical roofline gain) or the complete roofline (Definition 6, new kernels' launch counts)
+  // ---------------------------------------------------------------- Efficiency identity of Part 6: the two efficiencies
+  // under the empirical roofline of Part 5 (the empirical roofline gain) or the complete roofline (Definition 6, new kernels' launch counts)
   function mEff(root) {
     const st = { C: Cs[0], roof: 'emp' };
     const { ctl, pic, out } = frame(root);
-    ctl.append(seg('roofline', [['emp', 'empirical (Part 4)'], ['comp', 'complete (Definition 6)']], st.roof, (v) => { st.roof = v; draw(); }));
+    ctl.append(seg('roofline', [['emp', 'empirical (Part 5)'], ['comp', 'complete (Definition 6)']], st.roof, (v) => { st.roof = v; draw(); }));
     ctl.append(contextSeg(st, () => draw()));
     const EC = D.eta3c || { td: {}, ar: {} };
     function eff(dec, B) {
@@ -382,7 +382,7 @@
     draw(); watch(pic, draw);
   }
 
-  // ---------------------------------------------------------------- the chip, and what the two kernels of Part 6 change
+  // ---------------------------------------------------------------- the chip, and what the two kernels of Part 7 change
   // Written for readers who do not write kernels. Every number is stated in Appendix C (or, for the chip,
   // elsewhere in the text): the bytes each expert kernel writes per MoE layer at TD batch 32 (Figure 63),
   // shared memory per thread block (Figure 66), the busy share of FlashAttention 4's tensor cores, and
@@ -891,7 +891,7 @@
     const st = { m: 'td', sel: [16, 16384] };
     const { ctl, pic, out } = frame(root);
     ctl.append(seg('decoder', [['td', 'TD'], ['ar', 'AR']], st.m, (v) => { st.m = v; draw(); }));
-    if (src2) ctl.append(seg('roofline', [[src1, 'empirical (Part 4)'], [src2, 'complete (Definition 6)']], src, (v) => { src = v; draw(); }));
+    if (src2) ctl.append(seg('roofline', [[src1, 'empirical (Part 5)'], [src2, 'complete (Definition 6)']], src, (v) => { src = v; draw(); }));
     const complete = () => root.dataset.roof === 'complete' || src !== src1;  // data-roof="complete": one source, the complete efficiencies
     const panels = () => (complete() ? [...EGRID_PANELS.slice(0, 5), ['outside', 'other kernels'], EGRID_PANELS[5]] : EGRID_PANELS);
     function renderReadout() {
@@ -986,7 +986,7 @@
     draw(); watch(pic, draw);
   }
 
-  // ---------------------------------------------------------------- Part 5: the complete roofline of a step, term by term
+  // ---------------------------------------------------------------- Part 6: the complete roofline of a step, term by term
   // Per generated token, in microseconds (bin/roofline_complete.py, breakdown): the sustained roofline max of each
   // component, then the two terms outside the maxima (activation and logit bytes, launches), drawn as the overhead.
   const TERMS = [
@@ -1075,7 +1075,7 @@
     draw(); watch(pic, draw);
   }
 
-  // ---------------------------------------------------------------- Part 5: from Proposition 1 to the complete gain
+  // ---------------------------------------------------------------- Part 6: from Proposition 1 to the complete gain
   // One panel per step of the ladder, each changing one input of the previous one. A cell shows the gain at (B, C);
   // its colour is the ratio of that gain to the gain measured with vLLM's kernels, on a log scale, pale at 1.
   const GLADDER = [
@@ -1090,7 +1090,7 @@
     ['h', 'sustained ceilings', 'sustained', '+ sustained ceilings: complete gain'],
     ['measured2', 'measured, vLLM kernels', 'measured', 'measured with vLLM kernels'],
   ].map((r) => [...r, r[0] === 'measured2' ? null : 'measured2']);
-  // Part 6: the complete and the measured gain with each set of kernels; each complete panel is compared with the measured one beside it.
+  // Part 7: the complete and the measured gain with each set of kernels; each complete panel is compared with the measured one beside it.
   const GKERN = [
     ['h', "complete, vLLM's kernels", 'complete, vLLM', "complete gain Γ̄, vLLM's kernels", 'measured2'],
     ['measured2', "measured, vLLM's kernels", 'measured, vLLM', "measured gain, vLLM's kernels", null],

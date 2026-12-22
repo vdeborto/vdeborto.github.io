@@ -134,7 +134,7 @@
   // ---------------------------------------------------------------- symbol key
   // [pattern on a formula's TeX, symbol in TeX, meaning, scope]: assets/roofline/symbols.js, which the
   // build makes from _roofline/symbols.txt, the file behind the Symbols page as well.
-  // A scope keeps a letter that means two things to its chapters: P is Parts 3-6, the Conclusion and Appendices B-C, T the others.
+  // A scope keeps a letter that means two things to its chapters: P is Parts 4-7, the Conclusion and Appendices B-C, T the others.
   const SYMBOLS = (window.BDR_SYMBOLS || []).map(([re, sym, what, scope]) => [new RegExp(re), sym, what, scope]);
   const sheet = chapters.find((c) => c.slug === 'symbols');
   const PRACTICE = new Set(['effective', 'stack', 'gainbound', 'kernelwork', 'conclusion', 'kerneldesign', 'defects']);
