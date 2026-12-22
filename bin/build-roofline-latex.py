@@ -1121,8 +1121,18 @@ async def shoot(page, i, figdir, name, pad, extra_hide=""):
     if path.stat().st_size > 1_000_000:
         # Heat maps print as one rectangle per cell: a 300-dpi picture is lighter and faster to display.
         png = path.with_suffix(".png")
-        subprocess.run(["magick", "-density", "300", str(path), "-background", "white", "-alpha", "remove",
-                        "-define", "png:compression-level=9", str(png)], check=True)
+        # Ghostscript occasionally fails mid-page ("Page drawing error", exit 0) and leaves a blank white
+        # picture (2026-12-22, examples-01): retry, and stop the build rather than ship a blank figure.
+        for attempt in range(3):
+            subprocess.run(["magick", "-density", "300", str(path), "-background", "white", "-alpha", "remove",
+                            "-define", "png:compression-level=9", str(png)], check=True)
+            sd = subprocess.run(["magick", "identify", "-format", "%[fx:standard_deviation]", str(png)],
+                                capture_output=True, text=True, check=True).stdout.strip()
+            if float(sd) > 0:
+                break
+            print(f"note: {png.name} rasterised blank (attempt {attempt + 1}), retrying", file=sys.stderr)
+        else:
+            raise RuntimeError(f"{png.name}: rasterised blank three times from {path.name}")
         path.unlink()
         path = png
     return {"file": path.name, "w": size["w"], "h": size["h"]}
