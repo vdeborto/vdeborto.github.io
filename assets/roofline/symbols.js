@@ -43,7 +43,7 @@ window.BDR_SYMBOLS = [
   ["C_\\{\\\\mathrm\\{(sys|priv)\\}\\}", "C_\\sys,\\ C_\\priv", "shared-prefix tokens (the system prompt, cached once for the batch) and private-suffix tokens of each sequence", ""],
   ["\\\\chi(?![A-Za-z])", "\\chi", "shared fraction of the context, <span class=\"nobr\">\\(C_\\sys/C\\)</span>", "T"],
   ["(^|[^\\\\A-Za-z_])B_0(?![0-9])", "B_0", "batch at which TD's compute roof reaches AR's batch-1 interactivity, <span class=\"nobr\">\\(\\calI^\\star/(\\omega\\,\\class{mj-ar}{\\calI^\\AR}(1))\\)</span> (Exercise 16)", "T"],
-  ["B\\^\\{\\\\mathrm\\{opt\\}\\}", "B^{\\mathrm{opt}}_X", "largest batch at which decoder <span class=\"nobr\">\\(X\\)</span> still meets the interactivity target <span class=\"nobr\">\\(v_{\\min}\\),</span> the cheapest per token", ""],
+  ["B(\\^\\{\\\\mathrm\\{opt\\}\\}|_\\{\\\\mathrm\\{(TD|AR)\\}\\}\\^\\{\\\\mathrm\\{opt\\}\\})", "B^{\\mathrm{opt}}_X", "largest batch at which decoder <span class=\"nobr\">\\(X\\)</span> still meets the interactivity target <span class=\"nobr\">\\(v_{\\min}\\),</span> the cheapest per token", ""],
   ["N_\\{\\\\mathrm\\{resp\\}\\}", "N_{\\mathrm{resp}}", "tokens of a response or reasoning trace", ""],
   ["(^|[^\\\\A-Za-z_])(?<!\\\\mathcal\\{)(?<!\\\\mathbf\\{)M(?![A-Za-z_])", "M", "HBM left for weights and caches (127 GB on an H200)", "T"],
   ["B_\\\\times\\^\\{\\\\mathrm\\{DP\\}\\}", "B_\\times^\\DP", "total parity batch under data parallelism across <span class=\"nobr\">\\(P\\)</span> GPUs, <span class=\"nobr\">\\(P B_\\times\\)</span> (Exercise 15, Question 1)", ""],

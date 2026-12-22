@@ -709,7 +709,8 @@
         s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${big ? 6 : 4}" fill="${p.oom ? surface : col}" stroke="${p.oom ? col : surface}" stroke-width="2"/>`;
       }
       const last = se.points[se.points.length - 1];
-      if (se.label) s += `<text class="lbl" x="${X(last.x) - 4}" y="${Y(last.y) - 9}" text-anchor="end">${se.label}</text>`;
+      const top = series.every((t) => t.points[t.points.length - 1].y <= last.y);  // the higher end is labelled above, the lower below
+      if (se.label) s += `<text class="lbl" x="${X(last.x) - 4}" y="${Y(last.y) + (top ? -9 : 18)}" text-anchor="end" style="fill: ${col}">${se.label}</text>`;
     }
     xs.forEach((x, i) => {
       const left = i === 0 ? m.l : (X(xs[i - 1]) + X(x)) / 2;
@@ -1159,8 +1160,8 @@
     });
     const thrFmt = (v) => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : `${Math.round(v)}`);
     lineChart($('ch-thr'), [
-      { color: '--bdr-ar', label: '', points: pts.map((p) => ({ x: p.B, y: p.ar, oom: p.oomA })) },
-      { color: '--bdr-td', label: '', points: pts.map((p) => ({ x: p.B, y: p.td, oom: p.oomT })) },
+      { color: '--bdr-ar', label: 'AR', points: pts.map((p) => ({ x: p.B, y: p.ar, oom: p.oomA })) },
+      { color: '--bdr-td', label: 'TD', points: pts.map((p) => ({ x: p.B, y: p.td, oom: p.oomT })) },
     ], { aria: 'Decode throughput of AR and TD against batch size', yFmt: thrFmt, yLabel: 'decode throughput, tokens per second',
       tip: (i) => `<b>batch ${pts[i].B}</b><br><span class="swatch" style="background:var(--bdr-td)"></span>TD ${comma(pts[i].td)} tok/s${pts[i].oomT ? ' <span class="oom">over memory</span>' : ''}<br><span class="swatch" style="background:var(--bdr-ar)"></span>AR ${comma(pts[i].ar)} tok/s${pts[i].oomA ? ' <span class="oom">over memory</span>' : ''}<br>TD / AR = ${pts[i].gain.toFixed(2)}×` });
     paretoChart($('ch-pareto'), [
@@ -1392,9 +1393,14 @@
     $('m-E').addEventListener('input', syncScWidth);
     $('m-k').addEventListener('input', syncScWidth);
     $('m-gamma').addEventListener('change', () => {
-      const gm = M.gammaMax(parseFloat($('m-E').value) || 0, parseFloat($('m-k').value) || 0);
-      if (isFinite(gm) && parseFloat($('m-gamma').value) > gm) $('m-gamma').value = Math.floor(gm * 1e4) / 1e4;
+      const gm = M.gammaMax(parseFloat($('m-E').value) || 0, parseFloat($('m-k').value) || 0), g = parseFloat($('m-gamma').value);
+      if (!(g >= 0)) $('m-gamma').value = LAW.gamma;
+      else if (isFinite(gm) && g > gm) $('m-gamma').value = Math.floor(gm * 1e4) / 1e4;
     });
+    // b, S, r and xi: an out-of-range entry is replaced in the field by the value settings() and withLaw use
+    ['c-b', 'c-S'].forEach((id) => $(id).addEventListener('change', () => { $(id).value = Math.max(1, Math.round(parseFloat($(id).value)) || 1); }));
+    $('c-r').addEventListener('change', () => { $('c-r').value = Math.max(0.01, parseFloat($('c-r').value) || 1); });
+    $('m-xi').addEventListener('change', () => { const x = parseFloat($('m-xi').value); $('m-xi').value = x > 0 ? Math.min(1, x) : LAW.xi; });
     $('m-period').addEventListener('input', syncScWidth);
     $('c-share').addEventListener('click', async () => {
       writeState();
