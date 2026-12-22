@@ -871,7 +871,7 @@
     const pick = (segs, key) => segs.reduce((best, sg) => (key(sg) < key(best) ? sg : best));
     const mid = (sg) => [(sg[0][0] + sg[1][0]) / 2, (sg[0][1] + sg[1][1]) / 2];
 
-    // the complete gain in the calculator, the exact roofline gain in Figures 37 and 38: GS in SVG text, GSh in HTML
+    // the complete gain in the calculator, the exact roofline gain in Figures 38 and 39: GS in SVG text, GSh in HTML
     const GS = hw.complete ? 'Γ̄' : 'Γ<tspan baseline-shift="sub" font-size="75%">exact</tspan>';
     const GSh = hw.complete ? 'Γ̄' : 'Γ<sub>exact</sub>';
     const tdSegs = contour(ltd, nx, ny, 0, xc, yc);
@@ -946,7 +946,7 @@
     if (gSegs.length) { const p = mid(pick(gSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, `${GS} = 1`); }
     if (!st.best && kvSegs.length) { const yT = Y(24); const p = mid(pick(kvSegs, (sg) => Math.abs(mid(sg)[1] - yT))); s += label(Math.min(p[0] + 10, W - mg.r - 4), p[1] + 4, 'AR: KV bytes &gt; weight bytes →', p[0] > W - 230 ? 'end' : 'start'); }
     s += '</svg><div class="tip" hidden></div>';
-    el.innerHTML = s + (st.noNote ? '' : memNoteBoth(hw, anyOver, anyBoth));  // noNote: a map shown without the note under it (Figure 37)
+    el.innerHTML = s + (st.noNote ? '' : memNoteBoth(hw, anyOver, anyBoth));  // noNote: a map shown without the note under it (Figure 38)
     mapLegend(legendEl);
     // The calculator's map has no caption: a key under the colour scale names its memory limits.
     if (st.best && (anyOver || anyBoth)) {

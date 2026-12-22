@@ -421,7 +421,7 @@ def main():
     # Each figure of _roofline/figures.html goes where the text has its <!-- figure:NAME --> line.
     body = place_figures(body, figs)
     body = link_takeaways(body)
-    body = sub_once(body, "<figcaption>Figure 3.", "<figcaption>Figure 13.", "Figure 13 caption")
+    body = sub_once(body, "<figcaption>Figure 3.", "<figcaption>Figure 14.", "Figure 14 caption")
     body = card_legacy_figures(body)
     body = repeat_data_table(body)
     body = add_practice(body)
@@ -544,9 +544,9 @@ def url_of(slug):
 # of figures.js: a kicker with the number, a title that states the figure's claim, and the
 # original caption as a subtitle.
 LEGACY_CLAIMS = {
-    13: "Smallest compute-bound batch as a function of context.",
-    37: "Exact roofline gain with a canvas of 32.",
-    38: "Exact roofline gain for a dense model",
+    14: "Smallest compute-bound batch as a function of context.",
+    38: "Exact roofline gain with a canvas of 32.",
+    39: "Exact roofline gain for a dense model",
 }
 
 
@@ -688,7 +688,7 @@ def link_references(pages):
                 word = m.group(1)
                 kind = next(k for k in ("Figure", "Table", "Proposition", "Definition", "Corollary", "Remark", "Lemma", "Part", "Exercise") if word.startswith(k))
                 nums = num.findall(m.group(2))
-                if len(nums) == 1:  # "Figure 16": the whole reference is the link
+                if len(nums) == 1:  # "Figure 17": the whole reference is the link
                     h = href_of(kind, int(nums[0]))
                     return f'<a class="xref" href="{h}">{m.group(0)}</a>' if h else m.group(0)
                 def one(mm):
@@ -746,7 +746,7 @@ def practice_json(slug=None):
         out["terms"] = comp["breakdown"]
     if slug in (None, "kernels"):  # complete efficiencies with the new kernels, kept for the Part 7 figures
         out["eta3c"] = comp["eta3c"]
-        out["recoverable2"] = comp["recoverable2"]  # recoverable time with vLLM's kernels (Figure 32)
+        out["recoverable2"] = comp["recoverable2"]  # recoverable time with vLLM's kernels (Figure 33)
     if slug == "effective":
         out["lorenz"] = {m: {k: {"mean": v["mean"][:65], "sd": v["sd"][:65]} for k, v in d["lorenz"][m].items()} for m in d["lorenz"]}
     cleaned = clean(out)

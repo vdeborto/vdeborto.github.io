@@ -13,7 +13,7 @@ component rooflines exactly (checked below).
 
 Output:
   eta2c: per decoder, efficiency of each component, of the other kernels and of the step
-         under the complete roofline, vLLM's kernels (the grid of Figure 31);
+         under the complete roofline, vLLM's kernels (the grid of Figure 32);
   eta3c: the same with the kernels of Part 7 for TD;
   gains: per measured point, the gain under each rung of the ladder of Part 6, at datasheet rates and under
          independent routing (A3) up to bound (a): sum (Proposition 1 with one roofline per component at its own
@@ -24,7 +24,7 @@ Output:
   routing: per decoder and B, the experts per layer under the exponential-effective-canvas law;
   recoverable: per decoder and point (TD with the kernels of Part 7), the recoverable share of the step of each
          component, of the other kernels and of the idle time (Definition 7, complete roofline); recoverable2: the same
-         with vLLM's kernels (Figure 32); targets: eta*_c;
+         with vLLM's kernels (Figure 33); targets: eta*_c;
   launches, t0, gamma, xi: the constants.
 """
 import json
@@ -174,7 +174,7 @@ def roofline(mode, B, C, U, kern, floor=True, added=True, ceil=SUST):
 
 
 def breakdown(mode, B, C, U, kern):
-    """Complete roofline time of a step, split into the terms that Figure 30 of Part 6 adds: the sustained roofline
+    """Complete roofline time of a step, split into the terms that Figure 31 of Part 6 adds: the sustained roofline
     max(F/pi, Q/beta) of each component (the vocabulary head without self-conditioning), the time that self-conditioning
     adds to the head's max, the activation, logit and probability bytes, and the launch floor. Sums to roofline()."""
     global book_model
@@ -226,7 +226,7 @@ def main():
             tgt = "eta2c" if run in ("stock", "ar") else "eta3c"
             out[tgt][mode][key] = {k: round(v, 4) for k, v in row.items()}
             # recoverable time of Definition 7 as a share of the step: max(0, t_c - taubar_c / eta*_c) / t, idle in full;
-            # "recoverable" after the rewrites (Figure 35), "recoverable2" with vLLM's kernels (Figure 32)
+            # "recoverable" after the rewrites (Figure 36), "recoverable2" with vLLM's kernels (Figure 33)
             rec = {name: max(0.0, book["comp"][name]["t"] - tau[name] / target(mode, name)) / book["t"] for name in tau}
             rec["idle"] = book["comp"]["idle"]["t"] / book["t"]
             rec = {k: round(v, 5) for k, v in rec.items()}
@@ -278,7 +278,7 @@ def main():
         raise SystemExit("Proposition 1 is not reproduced")
     if worst > 1e-6:
         raise SystemExit("bound (a) or (c) is not reproduced")
-    # the complete roofline of a step per generated token, term by term (Figure 29 of Part 6), in microseconds
+    # the complete roofline of a step per generated token, term by term (Figure 30 of Part 6), in microseconds
     out["breakdown"] = {}
     for C, rows in D["gains"].items():
         for r in rows:

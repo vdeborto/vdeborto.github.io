@@ -2,83 +2,83 @@
      figures.js fills each [data-fig] element. Static math here is typeset by MathJax at load. -->
 <!-- fig:reuse -->
   <div class="bdr-fig" id="fig-reuse">
-    <div class="fig-k">Figure 5 · interactive</div>
+    <div class="fig-k">Figure 6 · interactive</div>
     <p class="fig-title">In \(\omega = S + 1\) passes (\(r = 1\)) over one canvas, AR commits \(\omega\) tokens and TD commits \(b\).</p>
     <div data-fig="reuse"></div>
   </div>
 <!-- fig:roofline -->
   <div class="bdr-fig wide" id="fig-roofline">
-    <div class="fig-k">Figure 6 · interactive</div>
+    <div class="fig-k">Figure 7 · interactive</div>
     <p class="fig-title">The gain is TD's height on the roofline over AR's, divided by \(\omega\).</p>
     <div data-fig="roofline"></div>
     <p class="fig-cap">The roofline is \(\min(\pi,\ \calI\beta)\), and the bracket is \(\min(\calI^\TD, \calI^\star)/\min(\calI^\AR, \calI^\star)\). </p>
   </div>
 <!-- fig:roofline-ex -->
   <div class="bdr-fig wide" id="fig-roofline-ex">
-    <div class="fig-k">Figure 36 · interactive</div>
+    <div class="fig-k">Figure 37 · interactive</div>
     <p class="fig-title">Roofline graph.</p>
     <div data-fig="roofline"></div>
     <p class="fig-cap">An AR step and a TD pass of DiffusionGemma on the roofline of the chosen accelerator, at the chosen batch and context.</p>
   </div>
 <!-- fig:context -->
   <div class="bdr-fig wide" id="fig-context">
-    <div class="fig-k">Figure 12 · interactive</div>
+    <div class="fig-k">Figure 13 · interactive</div>
     <p class="fig-title">At long context, both intensities become independent of the batch.</p>
     <div data-fig="context"></div>
     <p class="fig-cap">Arithmetic intensity of an AR step (blue) and a TD pass (orange) against context \(C\) for batches 1, 4, 16 and 64 (both axes on a logarithmic scale). Dashed segments do not fit in memory on the chosen accelerator.</p>
   </div>
 <!-- fig:accel -->
   <div class="bdr-fig wide" id="fig-accel">
-    <div class="fig-k">Figure 7 · interactive</div>
+    <div class="fig-k">Figure 8 · interactive</div>
     <p class="fig-title">Higher ridge, higher gains</p>
     <div data-fig="accel"></div>
     <p class="fig-cap">Solid: the exact roofline gain \(\Gamma_\exact\) at batch 1 and context 1M against the ridge point. Dashed: its limit as the context grows, \(\calI^\star/(\omega \calI_\attn)\). Filled dots: accelerators on which the model and a 1M-token cache fit.</p>
   </div>
 <!-- fig:weights -->
   <div class="bdr-fig" id="fig-weights">
-    <div class="fig-k">Figure 8 · interactive</div>
+    <div class="fig-k">Figure 9 · interactive</div>
     <p class="fig-title">The penalty disappears at large batch size.</p>
     <div data-fig="weights"></div>
   </div>
 <!-- fig:linmap -->
   <div class="bdr-fig wide" id="fig-linmap">
-    <div class="fig-k">Figure 9 · interactive</div>
+    <div class="fig-k">Figure 10 · interactive</div>
     <p class="fig-title">The linear layer regime dominates at short context and low batch size.</p>
     <div data-fig="linmap"></div>
   </div>
 <!-- fig:attnread -->
   <div class="bdr-fig" id="fig-attnread">
-    <div class="fig-k">Figure 10 · interactive</div>
+    <div class="fig-k">Figure 11 · interactive</div>
     <p class="fig-title">A canvas reads the cache once for all its queries, except for the tokens that a sparse layer selects.</p>
     <div data-fig="attnread"></div>
   </div>
 <!-- fig:sparse -->
   <div class="bdr-fig wide" id="fig-sparse">
-    <div class="fig-k">Figure 11 · interactive</div>
+    <div class="fig-k">Figure 12 · interactive</div>
     <p class="fig-title">A sparse layer's attention penalty peaks near \(C = bm\) and vanishes at both ends.</p>
     <div data-fig="sparse"></div>
   </div>
 <!-- fig:logits -->
   <div class="bdr-fig wide" id="fig-logits">
-    <div class="fig-k">Figure 42 · interactive</div>
+    <div class="fig-k">Figure 43 · interactive</div>
     <p class="fig-title">Logit and vocabulary matrix memory transfer.</p>
     <div data-fig="logits"></div>
   </div>
 <!-- fig:sparse-ex -->
   <div class="bdr-fig wide" id="fig-sparse-ex">
-    <div class="fig-k">Figure 39 · interactive</div>
+    <div class="fig-k">Figure 40 · interactive</div>
     <p class="fig-title">Roofline gain at batch 1 with sparse and with dense global layers.</p>
     <div data-fig="sparse-ex"></div>
   </div>
 <!-- fig:explaw -->
   <div class="bdr-fig wide" id="fig-explaw">
-    <div class="fig-k">Figure 41 · interactive</div>
+    <div class="fig-k">Figure 42 · interactive</div>
     <p class="fig-title">Uneven popularity and the effective canvas lower the experts a pass touches.</p>
     <div data-fig="explaw"></div>
   </div>
 <!-- fig:sparse-h -->
   <div class="bdr-fig" id="fig-sparse-h">
-    <div class="fig-k">Figure 40 · interactive</div>
+    <div class="fig-k">Figure 41 · interactive</div>
     <p class="fig-title">The penalty as a function of \(u\).</p>
     <div data-fig="sparse-h"></div>
   </div>

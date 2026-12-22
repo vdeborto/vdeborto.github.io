@@ -1,5 +1,5 @@
 /* Exercise 12 of the Rooflines book: the ridge canvas b° (the canvas at which a TD denoising pass of DiffusionGemma
-   reaches the H200's ridge point in BF16, every FLOP and byte of the pass counted, as in Figure 37) over batch and
+   reaches the H200's ridge point in BF16, every FLOP and byte of the pass counted, as in Figure 38) over batch and
    context, and the roofline gain Gamma* at that canvas when the passes per canvas scale as
    omega(b) = 15 (b/256)^delta, at least 1.
    One source for both drawings: bin/roofline_practice.py runs canvasGrid under node with the book's cost model
@@ -7,7 +7,7 @@
    build time, and figures.js calls canvasGainDraw again when the delta slider moves. */
 (function (root) {
   'use strict';
-  const NX = 44, NY = 40, CX0 = 9, CX1 = 20, BY1 = 10;  // the grid of Figure 37: C from 2^9 to 2^20, B from 1 to 2^10
+  const NX = 44, NY = 40, CX0 = 9, CX1 = 20, BY1 = 10;  // the grid of Figure 38: C from 2^9 to 2^20, B from 1 to 2^10
   const W = 676, H = 470, MG = { l: 54, r: 186, t: 34, b: 46 };
   const PW = W - MG.l - MG.r, PH = H - MG.t - MG.b, DX = PW / NX, DY = PH / NY;
   const C = { ink: 'var(--ink)', mut: 'var(--bdr-muted)', rule: 'var(--rule)', td: 'var(--bdr-td)', pos: 'var(--bdr-div-pos)', neg: 'var(--bdr-div-neg)', mid: 'var(--bdr-div-mid)', bg: 'var(--bdr-bg)' };

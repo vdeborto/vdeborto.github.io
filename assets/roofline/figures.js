@@ -147,10 +147,10 @@
   const rerenders = [];
   const onTheme = (f) => rerenders.push(f);
 
-  // The accelerator is shared by Figures 6, 12 and 7: choosing one in a figure sets it in all.
+  // The accelerator is shared by Figures 7, 13 and 8: choosing one in a figure sets it in all.
   const ACCEL = ['h20', 'rtx5090', 'a100', 'h200', 'v5e', 'b200', 'mi355x', 'h100pcie', 'spark', 'v6e'];
   const SHORT = { h20: 'H20', rtx5090: 'RTX 5090', a100: 'A100', h200: 'H200', v5e: 'TPU v5e', b200: 'B200', mi355x: 'MI355X', h100pcie: 'H100 PCIe', spark: 'DGX Spark', v6e: 'TPU v6e' };
-  // labels of Figure 7's dots on narrow screens
+  // labels of Figure 8's dots on narrow screens
   const NARROW = { rtx5090: 'RTX5090', v5e: 'v5e', h100pcie: 'H100P', spark: 'Spark', v6e: 'v6e' };
   // The choice is shared within the page only: every page opens on the H200, the accelerator the text quotes.
   const shared = { hw: 'h200', subs: [] };
@@ -177,7 +177,7 @@
   const BATCHES = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024];
   const CONTEXTS = Array.from({ length: 11 }, (_, i) => 1024 * 2 ** i);
 
-  // ---------------------------------------------------------------- roofline renderer (Figure 6)
+  // ---------------------------------------------------------------- roofline renderer (Figure 7)
   // One accelerator's roofline with an AR dot and a TD dot at their intensities; the bracket on the
   // right is the ratio of their attainable FLOP rates, min(I_TD, I*) / min(I_AR, I*).
   function rooflineSvg({ hw, IAR, ITD, W = 640, H = 300, mini = false, fit = true }) {
@@ -217,7 +217,7 @@
     return `${s}</svg>`;
   }
 
-  // ---------------------------------------------------------------- Figure 5: byte reuse (dense model)
+  // ---------------------------------------------------------------- Figure 6: byte reuse (dense model)
   function figReuse(root) {
     const st = { b: 256, S: 14, t: 0, timer: 0 };
     const ctl = el('<div class="fig-controls"></div>');
@@ -276,7 +276,7 @@
     watchWidth(pic, draw);
   }
 
-  // ---------------------------------------------------------------- Figure 6: live roofline (Proposition 1)
+  // ---------------------------------------------------------------- Figure 7: live roofline (Proposition 1)
   function figRoofline(root) {
     const ctl = el('<div class="fig-controls"></div>');
     const sB = slider('batch <i>B</i>', BATCHES, 0, (v) => String(v));
@@ -328,7 +328,7 @@
     if (url === '#calc') return url;
     return `${url}?${new URLSearchParams({ hw: hwId, kern: rule, B: String(B) })}#calc`;
   }
-  // ---------------------------------------------------------------- Figure 12: both intensities become independent of the batch (Proposition 1)
+  // ---------------------------------------------------------------- Figure 13: both intensities become independent of the batch (Proposition 1)
   const CSCAN = Array.from({ length: 41 }, (_, i) => Math.round(1024 * 2 ** (i / 4)));
   const CBATCH = [1, 4, 16, 64];
   function figContext(root) {
@@ -389,7 +389,7 @@
     watchWidth(pic, draw);
   }
 
-  // ---------------------------------------------------------------- Figure 7: the gain is a function of the ridge point (exact)
+  // ---------------------------------------------------------------- Figure 8: the gain is a function of the ridge point (exact)
   // Scaling peak and bandwidth together scales every pass time alike, so the gain depends on the
   // accelerator only through I* = peak / bandwidth. The curve is drawn for a chip with unlimited memory.
   function figAccel(root) {
@@ -1009,7 +1009,7 @@
     reset(); onTheme(draw); watchWidth(pic, draw);
   }
 
-  // ---------------------------------------------------------------- Figure 56: chips against the break-even ridge
+  // ---------------------------------------------------------------- Figure 57: chips against the break-even ridge
   // The figure is drawn by bin/roofline_practice.py (fig_hw_bound); this only moves the break-even diagonal
   // I* = 2 omega / s_w (s_w = 1) and its shading when the slider sets S, with omega = S + 1 (r = 1).
   function figHwBound(root) {
