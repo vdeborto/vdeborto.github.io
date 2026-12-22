@@ -581,7 +581,7 @@ In the case of one GPU, we have for DiffusionGemma</p>
       <details class="answer"><summary>Solution</summary>
         <p>A fraction \((P - 1)/P\) of the \(k\) dispatches of a token targets another GPU, and each sends one BF16 hidden state out and one back in each of the \(L\) layers:</p>
         <div class="eq">\[ q_\EP = L \times 2 \times \frac{P - 1}{P} \times k \times 2d = 30 \times 2 \times 7 \times 5.6\,\kB \approx 2.4\,\MB/\text{tok}. \]</div>
-        <p>This traffic is proportional to the number of tokens of a pass, so the argument of Question 4 applies with \(q_\comm\) replaced by \(q_\EP\): \(\Gamma_{\comm,\only} = 1/\omega\), and EP communication favours AR, more than TP does since \(q_\EP\) is about four times \(q_\comm\).</p></details></li>
+        <p>This traffic is proportional to the number of tokens of a pass, so the argument of Question 4 applies with \(q_\comm\) replaced by \(q_\EP\): \(\Gamma_{\comm,\only} = 1/\omega\), and EP communication favours AR, less than TP does: a GPU sends \(Nq_\EP/P\) bytes per pass, half of TP's \(Nq_\comm\) at \(P = 8\).</p></details></li>
   </ol>
 
   <h2 id="ex-pareto">Exercise 16: interactivity and the Pareto frontier</h2>
