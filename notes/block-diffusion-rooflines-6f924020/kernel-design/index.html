@@ -436,7 +436,7 @@
   </table></div>
   </details>
   <p>The expert path takes about a quarter less time per pass at large batch (<a class="xref" href="#figure-64">Figure 64</a>). We use the kernel for TD only: for AR at batch 32 it was 9% slower than vLLM's.</p>
-  <p>The target of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/#def7">Definition 7</a> for TD's experts is cuBLAS, NVIDIA's matrix-product library, on the layer's two expert GEMMs at TD batch 32, each run as one dense FP8 GEMM over all \(Nk = 65{,}536\) stacked rows (the second with its inner dimension \(f_\rmE = 704\) padded to 768), i.e., without grouping by expert: timed alone, they run at 0.90 of the sustained FP8 ceiling. For AR's experts, the target is vLLM's kernel timed alone at AR batch 32; it is memory-bound and runs at 0.58 of the sustained bandwidth. Nsight Compute, NVIDIA's kernel profiler, locates TD's remaining gap in our two GEMMs, each against a technique of cuBLAS that our kernels lack:</p>
+  <p>The target of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernels/#def7">Definition 7</a> for TD's experts is cuBLAS, NVIDIA's matrix-product library, on the layer's two expert GEMMs at TD batch 32, each run as one dense FP8 GEMM over all \(Nk = 65{,}536\) stacked rows (the second with its inner dimension \(f_\rmE = 704\) padded to 768), i.e., without grouping by expert: timed alone, they run at 0.90 of the sustained FP8 ceiling. For AR's experts, the target is vLLM's kernel timed alone at AR batch 32; it is memory-bound and runs at 0.58 of the sustained bandwidth. Nsight Compute, NVIDIA's kernel profiler, locates TD's remaining gap in our two GEMMs, each of which lacks a technique of cuBLAS:</p>
 
 <ul>
 <li>

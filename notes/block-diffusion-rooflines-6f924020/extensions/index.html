@@ -785,7 +785,7 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
         <div class="eq">\[ B_\times \le \frac{(\calI^\star/\omega)\,(2W_\tot + \nu_\rmG C_\sys)}{\class{mj-ar}{\class{mj-ar}{F^\AR}} - (\calI^\star/\omega)\,(\nu_\rmG C_\priv + \nu_\rmW w)} . \]</div>
         <p>The three ingredients of this bound are the following.</p>
         <ul>
-          <li>Ridge over waste: \(\calI^\star/\omega = 206/15 \approx 13.7\).</li>
+          <li>Ridge point divided by \(\omega\): \(\calI^\star/\omega = 206/15 \approx 13.7\).</li>
           <li>Private bytes per sequence: \(q_{\mathrm{seq}} = \nu_\rmW w + \nu_\rmG C_\priv = 0.20 + 0.08 = 0.28\,\text{GB}\), so that \((\calI^\star/\omega)\,q_{\mathrm{seq}} \approx 3.8\,\text{GFLOP}\).</li>
           <li>FLOPs per token: \(\class{mj-ar}{F^\AR} = (2N_\act + \alpha_\rmW w) + \calI_\attn\,\nu_\rmG C = 6.6 + 8\,\nu_\rmG C\) GFLOP, with \(\nu_\rmG C\) in GB.</li>
         </ul>
@@ -818,7 +818,7 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
 </tr>
           </tbody>
         </table></div>
-        <p>Without sharing, \(\class{mj-ar}{\calI^\AR}(\infty) = \class{mj-ar}{F^\AR}/(\nu_\rmG C + \nu_\rmW w) \lt 13.7\) at all three lengths, so TD wins at every batch. With sharing, the prefix acts like weights.</p></details>
+        <p>Without sharing, \(\class{mj-ar}{\calI^\AR}(\infty) = \class{mj-ar}{F^\AR}/(\nu_\rmG C + \nu_\rmW w) \lt 13.7\) at all three lengths, so TD wins at every batch. With sharing, the prefix is read once per batch, like the weights.</p></details>
 </li>
     <li>
 <p><b>Shared fraction at long context.</b> Write \(C_\sys = \chi C\) and \(C_\priv = (1 - \chi)C\). As \(C \to \infty\), above which shared fraction \(\chi\) can AR reach parity at some batch?<br><em>Hint:</em> the bound of Question 3 is finite if and only if its denominator is positive.</p>
