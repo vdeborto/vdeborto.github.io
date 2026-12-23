@@ -422,7 +422,7 @@
       s += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys(1)}" y2="${ys(1)}" stroke="${c.muted}" stroke-width="1.5"/><text x="${W - m.r - 4}" y="${ys(1) + 15}" text-anchor="end">parity, Γ<tspan baseline-shift="sub" font-size="75%">exact</tspan> = 1</text>`;
       const f = (Is) => Is / (OM * data.Ikv), xa = Math.max(25, ylo * OM * data.Ikv);  // the limit C → ∞, I*/(ω I_attn): dashed
       s += `<line x1="${xs(xa)}" x2="${xs(800)}" y1="${ys(f(xa))}" y2="${ys(f(800))}" stroke="${c.muted}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-      s += `<text class="halo" x="${xs(760)}" y="${ys(f(760)) + 16}" text-anchor="end">limit ${CALT}${STAR}/(ω ${sub(CALT, 'attn')})</text>`;
+      s += `<text class="halo" x="${xs(52)}" y="${ys(f(52)) + 18}">limit ${CALT}${STAR}/(ω ${sub(CALT, 'attn')})</text>`;
       s += `<polyline fill="none" stroke="${c.ink}" stroke-width="2.2" stroke-linejoin="round" points="${data.pts.map((p) => `${xs(p.Is)},${ys(val(p))}`).join(' ')}"/>`;
       // marker, under the dots so that a dot stays clickable
       s += `<g class="drag" tabindex="0" role="slider" aria-label="Ridge point" aria-valuemin="25" aria-valuemax="800" aria-valuenow="${Math.round(P.Is)}" aria-valuetext="ridge point ${fmt(P.Is)}, gain ${g2(val(P))}"><rect x="${m.l}" y="${m.t}" width="${W - m.r - m.l}" height="${H - m.b - m.t}" fill="transparent"/>`;

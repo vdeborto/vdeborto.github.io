@@ -18,7 +18,7 @@
       if (id && !document.getElementById(id) && meta.ids[id] !== undefined) {
         const [slug, targetHash] = meta.ids[id].split('#');
         const to = meta.chapters.find((c) => c.slug === slug);
-        if (to) { location.replace(to.url + (targetHash ? `#${targetHash}` : location.hash)); return; }
+        if (to) { location.replace(to.url + (slug === 'calculator' ? location.search : '') + (targetHash ? `#${targetHash}` : location.hash)); return; }
       }
       if (calc && [...new URLSearchParams(location.search).keys()].some((k) => CALC_KEY.test(k))) { location.replace(calc.url + location.search + (location.hash || '#calc')); return; }
     }

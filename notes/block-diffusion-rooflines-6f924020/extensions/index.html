@@ -20,9 +20,9 @@ sitemap: false
 <script defer src="/assets/roofline/note.js?v=e17298bb4d"></script>
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=daa1657bc0"></script>
-<script defer src="/assets/roofline/figures.js?v=70978cd3c3"></script>
-<script defer src="/assets/roofline/symbols.js?v=09745a90f8"></script>
-<script defer src="/assets/roofline/reading.js?v=24a6e15ac1"></script>
+<script defer src="/assets/roofline/figures.js?v=a9e4407367"></script>
+<script defer src="/assets/roofline/symbols.js?v=8cca440b1c"></script>
+<script defer src="/assets/roofline/reading.js?v=5ed66f6690"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
@@ -39,7 +39,7 @@ sitemap: false
       <tr><td class="l">layers \(L\), width \(d\)</td><td class="l">30, 2,816</td></tr>
       <tr><td class="l">experts per MoE layer \(E\), active per token \(k\)</td><td class="l">128, 8</td></tr>
       <tr><td class="l">one expert, \(W^\expert = 3df_\rmE\) with \(f_\rmE = 704\)</td><td class="l">6M parameters</td></tr>
-      <tr><td class="l">weights outside the experts \(W_\rmne\) (attention, dense FFN with \(f_\rmD = 2{,}112\))</td><td class="l">1.7B</td></tr>
+      <tr><td class="l">weights outside the experts \(W_\rmne\) (attention, dense MLP with \(f_\rmD = 2{,}112\))</td><td class="l">1.7B</td></tr>
       <tr><td class="l">active parameters \(N_\act = W_\rmne + LkW^\expert\)</td><td class="l">3.1B (6.2 GB)</td></tr>
       <tr><td class="l">all parameters \(W_\tot = W_\rmne + LEW^\expert\)</td><td class="l">24.5B (49 GB; 50 GB in memory with the vocabulary)</td></tr>
       <tr><td class="l">weights read by a pass that routes \(N\) positions, \(W(N) = W_\rmne + L\,U_{E,k}(N)\,W^\expert\) with \(U_{E,k}(N) = E\bigl[1 - (1 - k/E)^N\bigr]\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 3</a>)</td><td class="l">from \(W(1) = N_\act\) to \(W_\tot\)</td></tr>
@@ -96,7 +96,7 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
 
 <p>Speculative decoding (SD) is a common technique in AR serving workloads to make inference <em>more parallel</em>. We won't dive here into how speculative decoding works and why it is lossless (see <a href="https://arxiv.org/abs/2211.17192">Leviathan et al., 2023</a>, for instance). Here we will only compare the gains of SD with respect to AR with the gains of TD with respect to AR.</p>
 
-<p>We consider block-diffusion drafters such as <a href="https://arxiv.org/abs/2602.06036">DFlash</a> (Chen et al., 2026) and <a href="https://inco.ai/blog/dflash2/">DFlash2</a> (Inco AI, 2026). In one round, the drafter predicts a block of \(b_\SD\) positions in one parallel pass. The target model then verifies the \(b_\SD\) proposed tokens and accepts \(1 \leq n_\SD \leq b_\SD\) on average.</p>
+<p>We consider block-diffusion drafters such as <a href="https://arxiv.org/abs/2602.06036">DFlash</a> (Chen et al., 2026b) and <a href="https://inco.ai/blog/dflash2/">DFlash2</a> (Inco AI, 2026). In one round, the drafter predicts a block of \(b_\SD\) positions in one parallel pass. The target model then verifies the \(b_\SD\) proposed tokens and accepts \(1 \leq n_\SD \leq b_\SD\) on average.</p>
 
 <p>For simplicity, we assume that the drafter is a scaled down version of the target AR model (hence we can assume that both the FLOPs and the bytes are scaled by a factor \(r_\SD\) with respect to the verification pass).</p>
 
@@ -184,17 +184,17 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
 
 <p>For \(X \in \{\SD, \TD\}\), we have to solve for \(B\)</p>
 
-<p>\[ 1 = \frac{\calI^\star}{\omega_X \class{mj-ar}{\calI^\AR}} \approx \frac{1{,}650}{\omega_X B_\times^X} . \]</p>
+<p>\[ 1 = \frac{\calI^\star}{\omega_X \class{mj-ar}{\calI^\AR}} \approx \frac{1{,}640}{\omega_X B_\times^X} . \]</p>
 
 <p>Hence,</p>
 
-<p>\[ B_\times^X = \frac{1{,}650}{\omega_X} . \]</p>
+<p>\[ B_\times^X = \frac{1{,}640}{\omega_X} . \]</p>
 
 <p>For TD, we have \(\class{mj-td}{\omega_\TD} = 15 \) and hence \(\class{mj-td}{B_\times^\TD} \approx 110\). For SD, we have</p>
 
 <p>\[ \omega_\SD = \frac{(1+r_\SD) b_\SD}{n_\SD} = \frac{(1+0.3) \times 8}{4.8} = \frac{10.4}{4.8} \approx 2.17 . \]</p>
 
-<p>Hence, \(B_\times^\SD \approx \frac{1{,}650}{2.17} \approx 760\).</p>
+<p>Hence, \(B_\times^\SD \approx \frac{1{,}640}{2.17} \approx 760\).</p>
   <div class="bdr-fig pfig" id="fig-sd-td">
     <div class="fig-k" id="figure-48">Figure 48</div>
     <p class="fig-title">Comparing DiffusionGemma and DFlash2</p>
@@ -282,7 +282,7 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 3</a> · Weights and cache</p>
   <p>Different attention designs can affect our conclusion regarding the throughput superiority of TD at long context.</p>
 
-<p>GQA caches one key and one value per KV head, so its cache grows with the number of KV heads. Multi-head latent attention (MLA), introduced in <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a> (DeepSeek-AI, 2024a) and used in <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a> (DeepSeek-AI, 2024b), instead stores, per layer and token \(j\), one latent vector \(c_j = W^{\mathrm{DKV}} x_j \in \mathbb{R}^{d_c}\), shared by all \(n_q\) query heads, where \(x_j \in \mathbb{R}^{d}\) is the hidden state of token \(j\) and \(W^{\mathrm{DKV}} \in \mathbb{R}^{d_c \times d}\).</p>
+<p>Grouped-query attention (GQA; <a href="https://arxiv.org/abs/2305.13245">Ainslie et al., 2023</a>) caches one key and one value per KV head, so its cache grows with the number of KV heads. Multi-head latent attention (MLA), introduced in <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2</a> (DeepSeek-AI, 2024a) and used in <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a> (DeepSeek-AI, 2024b), instead stores, per layer and token \(j\), one latent vector \(c_j = W^{\mathrm{DKV}} x_j \in \mathbb{R}^{d_c}\), shared by all \(n_q\) query heads, where \(x_j \in \mathbb{R}^{d}\) is the hidden state of token \(j\) and \(W^{\mathrm{DKV}} \in \mathbb{R}^{d_c \times d}\).</p>
 
 <p>Each query head \(i\) recovers its key and value with the up-projections \(k_{j,i} = W^{\mathrm{UK}}_i c_j\) and \(v_{j,i} = W^{\mathrm{UV}}_i c_j\), where \(W^{\mathrm{UK}}_i, W^{\mathrm{UV}}_i \in \mathbb{R}^{d_h \times d_c}\) and \(d_h\) is the head dimension. MLA also caches one RoPE key \(k^R_j \in \mathbb{R}^{d_R}\), shared by all heads, and splits each query into \(q_i \in \mathbb{R}^{d_h}\) and \(q^R_i \in \mathbb{R}^{d_R}\). Moving each up-projection onto the query, \(q_i^\top k_{j,i} = \bigl((W^{\mathrm{UK}}_i)^\top q_i\bigr)^\top c_j\), or onto the output, every head reads \(c_j\) directly. Hence, when we compute the attention we perform the following operations for all \(i \in \{1, \dots, n_q\}\)</p>
   <div class="eq">\[ s_{j,i} = \bigl((W^{\mathrm{UK}}_i)^\top q_i\bigr)^\top c_j + (q^R_i)^\top k^R_j, \qquad o_i = W^{\mathrm{UV}}_i \sum_j p_{j,i}\, c_j , \]</div>
@@ -328,7 +328,7 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 3</a> · Weights and cache</p>
   <p>In agentic serving, the \(B\) sequences of a batch often share a prefix of \(C_\sys\) tokens followed by private suffixes of \(C_\priv\) tokens. <a href="https://arxiv.org/abs/2402.05099">Hydragen</a> (Juravsky et al., 2024) splits exact attention into a prefix and a suffix part, merged via log-sum-exp, so the prefix KV cache is read once per batch rather than once per sequence. 
 
-<p>We take DiffusionGemma on one H200 in BF16 with the numbers of <a class="xref" href="#ex-data-ext">Table 3</a>, write \(\nu_\rmG = 20\,\text{kB/tok}\) for its global cache per token and \(\nu_\rmW w = 0.2\,\text{GB}\) for its window cache per sequence, and take \(C_\priv = 4\text{k}\) (so \(C_\priv \ge w\)). Without sharing, \(\Gamma \to \Gamma_\infty = \calI^\star/(\omega\,\calI_\attn) \approx 1.7\) as \(C \to \infty\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>).</p>
+<p>We take DiffusionGemma on one H200 in BF16 with the numbers of <a class="xref" href="#ex-data-ext">Table 3</a>, write \(\nu_\rmG = 20\,\text{kB/tok}\) for its global cache per token and \(\nu_\rmW w = 0.2\,\text{GB}\) for its window cache per sequence, and take \(C_\priv = 4\text{k}\) (so \(C_\priv \ge w\)). Without sharing, \(\Gamma \to \Gamma_\infty = \calI^\star/(\omega\,\calI_\attn) \approx 1.72\) as \(C \to \infty\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/#cor3">Corollary 3</a>).</p>
   <div class="bdr-fig pfig" id="fig-fork">
     <div class="fig-k" id="figure-52">Figure 52</div>
     <p class="fig-title">A shared system prompt forks early, spawning sub-agents can fork late.</p>
@@ -397,7 +397,7 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
   <p>So far we have served every model on a single GPU. In practice, large models require spreading the workload across \(P\) GPUs. We (very briefly) introduce three possible parallelisms during a decode step:</p>
   <ul>
     <li><b>Data parallelism (DP):</b> each GPU holds a full copy of the model and serves \(B_\tot/P\) sequences independently, with no communication during a pass.</li>
-    <li><b>Tensor parallelism (TP):</b> each GPU holds \(1/P\) of every weight matrix (including \(1/P\) of each expert) and sums partial results across GPUs via an <em>all-reduce</em> after attention and after the FFN (two all-reduces per layer; <a href="https://arxiv.org/abs/1909.08053">Shoeybi et al., 2019</a>). Each GPU processes all \(B_\tot\) sequences.</li>
+    <li><b>Tensor parallelism (TP):</b> each GPU holds \(1/P\) of every weight matrix (including \(1/P\) of each expert) and sums partial results across GPUs via an <em>all-reduce</em> after attention and after the MLP (two all-reduces per layer; <a href="https://arxiv.org/abs/1909.08053">Shoeybi et al., 2019</a>). Each GPU processes all \(B_\tot\) sequences.</li>
     <li><b>Expert parallelism (EP):</b> each GPU holds the non-expert weights and \(E/P\) of the \(E\) experts per layer, runs attention locally on its \(B_\tot/P\) sequences, and sends each token's hidden state to the GPUs holding its \(k\) selected experts and back (<em>all-to-all</em>; <a href="https://arxiv.org/abs/2006.16668">Lepikhin et al., 2020</a>).</li>
   </ul>
   <p>We take DiffusionGemma in BF16 on \(P \in \{2, 4, 8\}\) H200 GPUs of one node with the numbers of <a class="xref" href="#ex-data-ext">Table 3</a>, at short context unless stated otherwise. Inside the node, NVLink gives each GPU \(\beta_\NV = 450\,\GB/\text{s}\) per direction (<a href="https://docs.nvidia.com/cuda/hopper-tuning-guide/index.html">NVIDIA</a>); across nodes, InfiniBand gives \(\beta_{\mathrm{IB}} \approx 50\,\GB/\text{s}\) per GPU (<a href="https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html">NVIDIA</a>).</p>
@@ -442,7 +442,7 @@ In the case of one GPU, we have for DiffusionGemma</p>
 
 <p>Now, under TP, we have that the number of query heads per GPU is divided by \(P\) while the number of KV heads per GPU is divided by \(\min(P, n_{\kv})\). Hence, in our case, we get that with \(P=8\), we have</p>
 
-<p>\[ \class{mj-ar}{\calI^\AR_{\attn, \GPU}} = \frac{\min(P, n_\kv)}{P}\,\frac{4 g }{\kappa^{\mathrm{c}} s_\kv} = \frac{2}{8} \times 8 = 2 , \qquad \class{mj-td}{\calI^\TD_{\attn, \GPU}} = b\,\class{mj-ar}{\calI^\AR_{\attn, \GPU}} = 512 . \]</p>
+<p>\[ \begin{aligned} \class{mj-ar}{\calI^\AR_{\attn, \GPU}} &= \frac{\min(P, n_\kv)}{P}\,\frac{4 g }{\kappa^{\mathrm{c}} s_\kv} = \frac{2}{8} \times 8 = 2 , \\ \class{mj-td}{\calI^\TD_{\attn, \GPU}} &= b\,\class{mj-ar}{\calI^\AR_{\attn, \GPU}} = 512 . \end{aligned} \]</p>
 
 <p>Hence, we have that \(\class{mj-ar}{\calI^\AR_{\attn, \GPU}} = 2 \lt \calI^\star\) but we still have \(\class{mj-td}{\calI^\TD_{\attn, \GPU}} = 512 \gt \calI^\star\). Therefore TD is compute-bound and AR is memory-bound. The gain is given by</p>
 

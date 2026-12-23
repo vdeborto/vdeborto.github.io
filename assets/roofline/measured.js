@@ -840,7 +840,7 @@
           // transparent hit target over the full column height
           s += `<rect x="${(px + ci * colW).toFixed(1)}" y="${py0}" width="${colW.toFixed(1)}" height="${ph}" fill="transparent"/></g>`;
         });
-        s += `<text x="${px + pw / 2}" y="${py1 + 32}" text-anchor="middle" style="fill:${c.muted};font-size:12px">context C</text>`;
+        s += `<text x="${px + pw / 2}" y="${py1 + 32}" text-anchor="middle" style="fill:${c.muted};font-size:12px">context C (tokens)</text>`;
       });
       const legend = `<div class="mlegend">${pal.map((p) => `<span><svg width="12" height="10" aria-hidden="true"><rect x="0" y="1" width="11" height="8" rx="1.5" fill="${p.col}" fill-opacity="${p.op}"/></svg>${p.lab}</span>`).join('')}</div>`;
       pic.innerHTML = `${s}</svg>${legend}`;
@@ -931,7 +931,7 @@
         s += `<rect x="${(cbX + (i / nStops) * cbW).toFixed(1)}" y="${cbY}" width="${(cbW / nStops + 0.6).toFixed(1)}" height="${cbH}" fill="${etaStyle(v, dark, vmax).bg}"/>`;
       }
       s += `<rect x="${cbX}" y="${cbY}" width="${cbW}" height="${cbH}" fill="none" stroke="${c.rule}"/>`;
-      const ticks = complete() ? [0.15, 0.50, 1.00, 1.45] : [0.15, 0.50, 0.90];
+      const ticks = complete() ? (narrow ? [0.15, 1.00, 1.45] : [0.15, 0.50, 1.00, 1.45]) : [0.15, 0.50, 0.90];
       ticks.forEach((tv, ti) => {
         const tx = cbX + ((tv - 0.15) / (vmax - 0.15)) * cbW;
         const anc = ti === 0 ? 'start' : ti === ticks.length - 1 ? 'end' : 'middle';
@@ -1083,7 +1083,7 @@
     ['sum', 'per-component rooflines', 'per component', '+ per-component rooflines'],
     ['masks', 'masks, embeddings, KV', 'masks', '+ masks, embeddings and KV writes'],
     ['vocab', 'vocabulary head', 'vocabulary', '+ vocabulary head'],
-    ['roof_ind_ds', 'self-conditioning', 'self-cond.', '+ self-conditioning: bound (a) of Figure 3'],
+    ['roof_ind_ds', 'self-conditioning', 'self-cond.', '+ self-conditioning: exact roofline gain, (a) of Figure 3'],
     ['law', 'routing law', 'law', '+ routing law'],
     ['act', 'activations, logits', 'bytes', '+ activation and logit bytes'],
     ['floor', 'launch floor', 'floor', '+ launch floor'],
@@ -1134,7 +1134,7 @@
       const H = topBar + nrows * (headH + ph) + (nrows - 1) * rowGap + 38;
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${two ? 'Complete and measured gain of TD over AR at each measured batch and context, with vLLM\'s kernels and with the new ones' : 'Gain of TD over AR at each measured batch and context, from Proposition 1 to the complete gain and the measurement'}, coloured by the ratio to the measured gain">`;
       const tiny = cw < 32, cbW = tiny ? 96 : narrow ? 120 : 150, cbH = 9, cbX = W - padR - cbW, cbY = 8;
-      s += `<text x="4" y="16" class="ink">${tiny || narrow ? 'colour: bound / measured · %: mean |error|' : 'colour: bound / measured · panel %: mean |error|'}</text>`;
+      s += `<text x="4" y="16" class="ink">${tiny || narrow ? 'colour: gain / measured · %: mean |error|' : 'colour: gain / measured · panel %: mean |error|'}</text>`;
       for (let i = 0; i < 24; i++) {
         const r = 2 ** (-1.5 + (3 * i) / 23);
         s += `<rect x="${(cbX + (i / 24) * cbW).toFixed(1)}" y="${cbY}" width="${(cbW / 24 + 0.6).toFixed(1)}" height="${cbH}" fill="${ratioStyle(r, dark).bg}"/>`;

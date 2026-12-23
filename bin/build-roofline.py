@@ -75,7 +75,7 @@ CHAPTERS = [
     ("calculator", "8", "Throughput calculator", "whole", "a calculator of the complete roofline for any accelerator, model and generation."),
     ("examples", "9", "Core exercises", "examples", "nine core exercises with folded solutions covering Parts 2–6."),
     ("extensions", "10", "Further exercises", "extensions", "seven exercises extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes, multi-GPU parallelism and the Pareto frontier."),
-    ("conclusion", "", "Conclusion", "conclusion", "where TD wins, how sparsity and serving engineering qualify the roofline gain, what inference hardware changes and further reading."),
+    ("conclusion", "", "Conclusion", "conclusion", "where TD wins, how sparsity and serving engineering qualify the roofline gain, what inference hardware changes, a cheat sheet and further reading."),
     ("symbols", "A", "Symbols", "symbols", "every symbol, its meaning and where it is defined."),  # made by add_symbols
     ("defects", "B", "Engine defects", "defects", "three defects of the stock engine and one of the harness, fixed in every measurement."),
     ("kernel-design", "C", "Kernel design", "kerneldesign", "the expert kernel and the global-attention pair kernel of Part 7: their design, their profiles and their timings."),

@@ -20,9 +20,9 @@ sitemap: false
 <script defer src="/assets/roofline/note.js?v=e17298bb4d"></script>
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=daa1657bc0"></script>
-<script defer src="/assets/roofline/figures.js?v=70978cd3c3"></script>
-<script defer src="/assets/roofline/symbols.js?v=09745a90f8"></script>
-<script defer src="/assets/roofline/reading.js?v=24a6e15ac1"></script>
+<script defer src="/assets/roofline/figures.js?v=a9e4407367"></script>
+<script defer src="/assets/roofline/symbols.js?v=8cca440b1c"></script>
+<script defer src="/assets/roofline/reading.js?v=5ed66f6690"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
@@ -75,7 +75,7 @@ Another specific setting in which the penalty disappears is for dense models whe
     <div data-fig="weights"></div>
   </div>
 
-  <p>Measured canvases do not follow this count of experts<sup class="fn-ref" id="fnref-moesd"><a href="#fn-moesd" title="We still use this theoretical count. Indeed, the same count, under independent uniform routing, underlies the analysis of speculative decoding for MoE models in MoESD (Huang et al., 2025).">1</a></sup> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 5</a>): their positions share experts, as <a href="https://arxiv.org/abs/2602.08404">Wei et al. (2026)</a> and <a href="https://arxiv.org/abs/2605.30876">Feng et al. (2026)</a> also observe for MoE diffusion models. Finally, we highlight that specific MoE techniques have been developed in the context of TD (<a href="https://arxiv.org/abs/2602.08404">Wei et al., 2026</a>; <a href="https://arxiv.org/abs/2605.30876">Feng et al., 2026</a>; <a href="https://arxiv.org/abs/2602.00879">Chen et al., 2026</a>). In particular, dMoE<sup class="fn-ref" id="fnref-clover"><a href="#fn-clover" title="Notably, Clover-35B-A3B (DiffuSpace Technical Team, 2026) uses dMoE: in every layer and denoising pass, the coreset is the smallest set of experts that holds 90% of the block's routing mass, and its causal pass keeps token-level routing.">2</a></sup> first defines an <em>expert coreset</em> for the whole block. Then the expert selection occurs as usual for a MoE but within the expert coreset.</p>
+  <p>Measured canvases do not follow this count of experts<sup class="fn-ref" id="fnref-moesd"><a href="#fn-moesd" title="We still use this theoretical count. Indeed, the same count, under independent uniform routing, underlies the analysis of speculative decoding for MoE models in MoESD (Huang et al., 2025).">1</a></sup> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/effective/">Part 5</a>): their positions share experts, as <a href="https://arxiv.org/abs/2602.08404">Wei et al. (2026)</a> and <a href="https://arxiv.org/abs/2605.30876">Feng et al. (2026)</a> also observe for MoE diffusion models. Finally, we highlight that specific MoE techniques have been developed in the context of TD (<a href="https://arxiv.org/abs/2602.08404">Wei et al., 2026</a>; <a href="https://arxiv.org/abs/2605.30876">Feng et al., 2026</a>; <a href="https://arxiv.org/abs/2602.00879">Chen et al., 2026a</a>). In particular, dMoE<sup class="fn-ref" id="fnref-clover"><a href="#fn-clover" title="Notably, Clover-35B-A3B (DiffuSpace Technical Team, 2026) uses dMoE: in every layer and denoising pass, the coreset is the smallest set of experts that holds 90% of the block's routing mass, and its causal pass keeps token-level routing.">2</a></sup> first defines an <em>expert coreset</em> for the whole block. Then the expert selection occurs as usual for a MoE but within the expert coreset.</p>
 
 
 

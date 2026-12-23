@@ -342,7 +342,7 @@ W^X
   rank: 205
 
 W(N)
-  what: weights, in parameters, that a pass routing \(N\) positions reads, \(W_\rmne + L\,U_{E,k}(N)\,W^\expert\): from \(W(1) \approx N_\act\) to \(W_\tot\); \(W^\AR = W(B)\), \(W^\TD = W(Bb)\)
+  what: weights, in parameters, that a pass routing \(N\) positions reads, \(W_\rmne + L\,U_{E,k}(N)\,W^\expert\): from \(W(1) = N_\act\) to \(W_\tot\); \(W^\AR = W(B)\), \(W^\TD = W(Bb)\)
   in: Part 9
   match: (^|[^\\A-Za-z_])W\(
   rank: 207
@@ -646,7 +646,7 @@ t^X
 
 t_c
   what: measured time of component \(c\) per step
-  in: Definition 7
+  in: Part 4
   match: (^|[^\\A-Za-z_])(?<!\\Delta )t_c
   rank: 581
 
@@ -1087,13 +1087,13 @@ B_\times^\DP
 
 \TPS^X(B)
   what: aggregate throughput, in tokens per second per GPU
-  in: Part 10
+  in: Part 1
   match: \\mathrm\{TPS\}
   rank: 195
 
 v^X(B)
   what: interactivity, \(\TPS^X(B)/B\) tokens per second per sequence
-  in: Part 10
+  in: Part 8
   match: (^|[^\\A-Za-z_])v(?![A-Za-z]|_j|_\{t|_\{j|_\{\\min\}|_\\times)
   rank: 254
 

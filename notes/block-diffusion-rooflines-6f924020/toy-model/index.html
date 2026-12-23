@@ -20,9 +20,9 @@ sitemap: false
 <script defer src="/assets/roofline/note.js?v=e17298bb4d"></script>
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=daa1657bc0"></script>
-<script defer src="/assets/roofline/figures.js?v=70978cd3c3"></script>
-<script defer src="/assets/roofline/symbols.js?v=09745a90f8"></script>
-<script defer src="/assets/roofline/reading.js?v=24a6e15ac1"></script>
+<script defer src="/assets/roofline/figures.js?v=a9e4407367"></script>
+<script defer src="/assets/roofline/symbols.js?v=8cca440b1c"></script>
+<script defer src="/assets/roofline/reading.js?v=5ed66f6690"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
@@ -47,7 +47,7 @@ sitemap: false
 
 <p>Under the simplification that there is overlap between communication and computation, there are two main ways a model can lose time:</p>
 
-<ul><li><strong>compute-bound</strong>: the model spends most of its time performing actual floating point operations (FLOPs). The speed at which they operate is dictated by the peak rate of the hardware \(\pi\) given in TFLOPs/s.</li><li><strong>memory-bound</strong>: the model spends most of its time exchanging bytes between HBM and the on-chip memory. The speed at which they operate is dictated by the bandwidth of the hardware \(\beta\) given in TB/s. </li></ul>
+<ul><li><strong>compute-bound</strong>: the model spends most of its time performing actual floating point operations (FLOPs). The speed at which they operate is dictated by the peak rate of the hardware \(\pi\) given in TFLOP/s.</li><li><strong>memory-bound</strong>: the model spends most of its time exchanging bytes between HBM and the on-chip memory. The speed at which they operate is dictated by the bandwidth of the hardware \(\beta\) given in TB/s. </li></ul>
 
 <p>We now count the bytes and the FLOPs of one pass of each model (AR or TD). Let's start with the bytes. For each step, again neglecting the KV cache, the logits, the activation bytes, any MoE sparsity, etc., we only need to transfer the weights. Therefore, denoting \(\class{mj-ar}{Q^\AR}\), respectively \(\class{mj-td}{Q^\TD}\), the bytes to be transferred for AR, respectively for TD, we get that</p>
 
@@ -55,7 +55,7 @@ sitemap: false
 
 <p>where \(s_w\) is the precision of the weights. For instance \(s_w = 2 \) in BF16 precision, as one parameter is represented by two bytes.</p>
 
-<p>Now, for the FLOPs, we recall that a matrix multiplication between \(M_1 \in \rset^{d_1 \times d_2}\) and \(M_2 \in \rset^{d_2 \times d_3}\) counts for \(2 d_1 d_2 d_3 \) FLOPs, i.e., two FLOPs per weight and per token. Hence, again neglecting all complexities that arise when taking into account the attention blocks, we denote \(\class{mj-ar}{F^\AR}\), respectively \(\class{mj-td}{F^\TD}\), the FLOPs performed for AR, respectively for TD, we get that</p>
+<p>Now, for the FLOPs, we recall that a matrix multiplication between \(M_1 \in \rset^{d_1 \times d_2}\) and \(M_2 \in \rset^{d_2 \times d_3}\) counts for \(2 d_1 d_2 d_3 \) FLOPs, i.e., two FLOPs per weight and per token. Hence, again neglecting all complexities that arise when taking into account the attention blocks, denoting \(\class{mj-ar}{F^\AR}\), respectively \(\class{mj-td}{F^\TD}\), the FLOPs performed for AR, respectively for TD, we get that</p>
 
 <p>\[ \class{mj-ar}{F^\AR} = 2 B W , \qquad \class{mj-td}{F^\TD} = 2 B b W . \]</p>
 
@@ -69,7 +69,7 @@ sitemap: false
 
 <p>\[ \calI^\star = \frac{\pi}{\beta} , \qquad \calI^X = \frac{F^X}{Q^X} . \]</p>
 
-<p>Both are expressed in FLOPs/byte. The arithmetic intensity of a model represents how many operations it can do per byte loaded, whereas the hardware ridge represents how many operations per byte the accelerator supports. With those two definitions, we have that</p>
+<p>Both are expressed in FLOP/byte. The arithmetic intensity of a model represents how many operations it can do per byte loaded, whereas the hardware ridge represents how many operations per byte the accelerator supports. With those two definitions, we have that</p>
 
 <p>\[t^X = \frac{F^X}{\beta} \max\left( \frac{1}{\calI^X}, \frac{1}{\calI^\star}\right) . \]</p>
 
@@ -81,20 +81,20 @@ sitemap: false
 
 <p>\[ \class{mj-ar}{\calI^\AR} = \frac{2}{s_w} B , \qquad \class{mj-td}{\calI^\TD} = \frac{2}{s_w} Bb = b \class{mj-ar}{\calI^\AR} . \]</p>
 
-<p>Two observations: (i) both arithmetic intensities grow linearly with the batch size, (ii) the TD arithmetic intensity is always larger than the one of AR by a factor \(b\).</p>
+<p>Two observations: (i) both arithmetic intensities grow linearly with the batch size, (ii) the TD arithmetic intensity is always larger than that of AR by a factor \(b\).</p>
 
   <h2 id="toy-regimes">The three regimes</h2>
 
 <p>This means that the three regimes that we need to investigate to obtain the throughput gains are:</p>
-<ul><li>Both AR and TD memory bound.</li><li>AR memory bound and TD compute bound.</li><li>Both AR and TD compute bound.</li></ul>
+<ul><li>Both AR and TD memory-bound.</li><li>AR memory-bound and TD compute-bound.</li><li>Both AR and TD compute-bound.</li></ul>
 
   <h3 id="toy-both-memory">Both memory-bound</h3>
 
-<p>If both AR and TD are memory bound, then a pass takes the same time for both, since they read the same weights, and we have that</p>
+<p>If both AR and TD are memory-bound, then a pass takes the same time for both, since they read the same weights, and we have that</p>
 
 <p>\[ \Gamma = \frac{b}{\omega} = \TPF , \]</p>
 
-<p>where \(\TPF\) is the token-per-forward, i.e., the number of tokens we can expect to decode with one pass of TD. This regime holds between \(1 \leq B \leq \class{mj-td}{B^\star_\TD}\), where</p>
+<p>where \(\TPF\) is the token-per-forward, i.e., the number of tokens we can expect to decode with one pass of TD. This regime holds for \(1 \leq B \leq \class{mj-td}{B^\star_\TD}\), where</p>
 
 <p>\[ \class{mj-td}{B_\TD^\star} = \frac{s_w \calI^\star}{2 b} . \]</p>
 
@@ -102,11 +102,11 @@ sitemap: false
 
   <h3 id="toy-td-compute">AR memory-bound, TD compute-bound</h3>
 
-<p>If AR is memory bound and TD is compute bound, then we have that</p>
+<p>If AR is memory-bound and TD is compute-bound, then we have that</p>
 
 <p>\[ \Gamma = \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}} = \frac{s_w \calI^\star}{2 \omega B}.\]</p>
 
-<p>Note that contrary to the previous case, the gain falls with the batch size \(B\), emphasizing that an obvious case where TD shines is at low batch size. Using the same numbers as before, we get that \( \Gamma =\frac{20.6}{B}\). Hence, TD only beats AR for \(B < s_w \calI^\star / (2 \omega) = 20.6\), well before AR becomes compute-bound. The regime is valid between \(\class{mj-td}{B_\TD^\star} \leq B \leq \class{mj-ar}{B_\AR^\star}\). Here, \(\class{mj-ar}{B_\AR^\star} = s_w \calI^\star / 2 = 206\) is the batch size at which AR becomes compute-bound.</p>
+<p>Note that contrary to the previous case, the gain falls with the batch size \(B\), emphasising that an obvious case where TD shines is at low batch size. Using the same numbers as before, we get that \( \Gamma =\frac{20.6}{B}\). Hence, TD only beats AR for \(B < s_w \calI^\star / (2 \omega) = 20.6\), well before AR becomes compute-bound. The regime is valid for \(\class{mj-td}{B_\TD^\star} \leq B \leq \class{mj-ar}{B_\AR^\star}\). Here, \(\class{mj-ar}{B_\AR^\star} = s_w \calI^\star / 2 = 206\) is the batch size at which AR becomes compute-bound.</p>
 
   <h3 id="toy-both-compute">Both compute-bound</h3>
 
