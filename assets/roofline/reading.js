@@ -580,6 +580,53 @@
     else if (k < 50) setTimeout(() => waitTypeset(k + 1), 100);
   })(0);
 
+  // ---------------------------------------------------------------- the Symbols page: search and letters
+  // Each row carries the letters of its symbol (data-l) and the words to search (data-q), written by
+  // bin/roofline_symbols.py. A filter hides the other rows and the groups left empty.
+  (function symbolFinder() {
+    const boxes = [...page.querySelectorAll('.sym-box')];
+    if (!boxes.length) return;
+    const rows = [...page.querySelectorAll('.sym-defs tr[data-l][data-q]')].map((tr) => ({ tr, l: tr.dataset.l.split(' '), q: tr.dataset.q.split(' ') }));
+    if (!rows.length) return; // a cached page from before the search box
+    const all = [...new Set(rows.flatMap((r) => r.l))].sort((a, b) => a.localeCompare(b, 'el'));
+    const latin = all.filter((c) => /[a-z]/.test(c)), greek = all.filter((c) => !/[a-z]/.test(c));
+    // Greek letters with a capital in the book are shown with it: Γ γ
+    const caps = new Set(['γ', 'δ', 'λ', 'π', 'φ']);
+    const btn = (c) => `<button type="button" data-c="${c}" aria-pressed="false" aria-label="Symbols with the letter ${c}">${/[a-z]/.test(c) ? c.toUpperCase() : (caps.has(c) ? c.toUpperCase() : '') + c}</button>`;
+    const bar = el(`<div class="sym-find" role="search">
+      <div class="sym-line"><input type="search" placeholder="Search a symbol or a word: omega, batch, bandwidth…" aria-label="Search the symbols" autocomplete="off" spellcheck="false"><span class="sym-count" aria-live="polite"></span><button type="button" class="sym-clear" hidden>Show all</button></div>
+      <div class="sym-letters">${latin.map(btn).join('')}</div><div class="sym-letters">${greek.map(btn).join('')}</div></div>`);
+    boxes[0].before(bar);
+    const none = el('<p class="sym-none" hidden>No symbol matches.</p>');
+    bar.after(none);
+    const input = bar.querySelector('input'), count = bar.querySelector('.sym-count'), clear = bar.querySelector('.sym-clear');
+    const buttons = [...bar.querySelectorAll('.sym-letters button')];
+    let letter = '';
+    function apply() {
+      // a single letter looks for that symbol; words match from their start, numbers in full ("part 1" is not Part 10)
+      const words = input.value.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+      const one = words.length === 1 && [...words[0]].length === 1 && !/\d/.test(words[0]) ? words[0] : '';
+      let n = 0;
+      for (const r of rows) {
+        const ok = letter ? r.l.includes(letter) : one ? r.l.includes(one) : words.every((w) => r.q.some((x) => (/^\d+$/.test(w) ? x === w : x.startsWith(w))));
+        r.tr.hidden = !ok; if (ok) n++;
+      }
+      boxes.forEach((b) => { b.hidden = !b.querySelector('tr:not([hidden])'); });
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === letter)));
+      const on = !!(letter || words.length);
+      count.textContent = on ? `${n} of ${rows.length}` : `${rows.length} symbols`;
+      clear.hidden = !on; none.hidden = n > 0;
+    }
+    const reset = () => { letter = ''; input.value = ''; apply(); };
+    input.addEventListener('input', () => { letter = ''; apply(); });
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') reset(); });
+    clear.addEventListener('click', () => { reset(); input.focus(); });
+    buttons.forEach((b) => b.addEventListener('click', () => { letter = letter === b.dataset.c ? '' : b.dataset.c; input.value = ''; apply(); }));
+    // a link to a group (the contents) shows every symbol again, so that its target is there
+    document.addEventListener('click', (ev) => { if (ev.target.closest('a[href^="#sym-"]')) reset(); }, true);
+    apply();
+  })();
+
   // ---------------------------------------------------------------- start
   update();
 })();

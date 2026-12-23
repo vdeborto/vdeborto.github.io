@@ -1,5 +1,5 @@
 <!-- Opening paragraph of each chapter page, inserted by bin/build-roofline.py under the "Part N of" line.
-     One <!-- intro:SLUG --> block per chapter; "examples" keeps the note's own first paragraph. -->
+     One <!-- intro:SLUG --> block per chapter; "core-exercises" keeps the note's own first paragraph. -->
 <!-- intro:summary -->
 
   <h3>Our main throughput result</h3>
@@ -8,7 +8,7 @@ We start by giving our main result, which is a compact formula for the throughpu
 Of course, this formula is *idealised*, as it holds under some critical assumptions, but we will see that it can faithfully act as a guiding north star while navigating TD and AR inference.
 
 You can click on any formula to see a definition of the symbols it uses.
-<!-- intro:setup -->
+<!-- intro:setup-and-gain -->
 
   In this part, we first lay down the setup and discuss the concept of arithmetic intensities; see [Pope et al., 2022](https://arxiv.org/abs/2211.05102) for a more thorough introduction to the topic. Next, we derive the throughput gains of TD versus AR and discuss a few consequences of our main result. 
 
@@ -21,7 +21,7 @@ These quantities determine whether moving bytes (weights and KV cache) or perfor
 In order to do so, we need to compute the FLOPs of a forward pass of an AR model and those of a TD model.
 Similarly, we need to compute how many bytes are moved during a forward pass of the AR and TD models.
 By doing so, we will be able to establish the arithmetic intensities of both models, i.e., to answer the question: "how many FLOPs are used for each byte that is moved by the model?".
-<!-- intro:linear -->
+<!-- intro:weights-and-cache -->
 <!-- intro:calculator -->
 In Parts 6 and 7, we have evaluated the complete roofline at the points \((B,C)\) we measured, for DiffusionGemma on one H200. In this part, we provide a calculator that evaluates it at any other setting: for a chosen (singular) accelerator[^parallelism], model and generation specifications, it gives the gain of TD over AR as a function of batch and context.
 
@@ -50,11 +50,11 @@ Therefore, in the rest of this blogpost, *we do not concern ourselves with a dis
   The blogpost is intended for researchers and engineers who are curious about the differences between TD and AR when it comes to serving.
   I am not an expert on these topics myself, and I hope that this blogpost serves as a gentle introduction for the curious reader.
 
-<!-- intro:effective -->
+<!-- intro:measured-inputs -->
 In this part, we discuss some of the assumptions of Proposition 1. In particular, we compare the hardware ceilings announced in the datasheet with the ones we measure. Then, we discuss expert routing in practice instead of assuming uniform and independent expert selection[^expert-sel], and fit a law to it. Finally, we measure the minimum time of a kernel launch and count the launches of a step.
 
 [^expert-sel]: We do not discuss any other sparsity selection issue such as sparse attention indexing in the case of DSA, since DiffusionGemma and Gemma 4 do not use such kernels. 
-<!-- intro:stack -->
+<!-- intro:measuring-a-step -->
 Parts 2 and 3 conclude our theoretical investigations of rooflines. We have derived theoretical throughput gains in Proposition 1. This proposition and all the adjacent theory are an *ideal scenario*. In Parts 4–7, we confront our theory with the reality of inference engineering: 
 
 1. Part 4: How do we measure the time of every component of a step?
@@ -63,16 +63,16 @@ Parts 2 and 3 conclude our theoretical investigations of rooflines. We have deri
 4. Part 7: How far is each kernel from its complete roofline, and can better kernels close the gap?
 
 A measured step can be slower than what the theory covers for many *(many)* reasons, from hardware limitations to kernel deficiencies. We will go through most of them and update our rooflines through these parts. We begin by describing the roofscope tool which will be the main framework through which we understand those gains and deficiencies. 
-<!-- intro:kernels -->
+<!-- intro:optimised-kernels -->
 In the previous part, we have shown how we could update Proposition 1 into a throughput gain predictor which matches the reality of serving better. In this part, we analyse TD and AR kernel by kernel. We first show how to compute the *efficiency* of a given kernel. Then, we analyse each kernel and show that while most AR kernels run close to their roofline derived in Part 6, this is not the case for TD. In particular, global attention and expert layers suffer. We briefly present two kernel designs (see also Appendix C for more details) which help us recover some of the lost performance.
-<!-- intro:bound -->
+<!-- intro:complete-roofline -->
 So far, we have shown that some of the assumptions of Proposition 1 have to be challenged. In particular, in Part 5, we have shown that:
 * The datasheet rates should in fact be replaced by the sustained ceilings we measured, which take into account the power cap and the clock rate.
 * MoE routing cannot be modelled as independent and uniform. In fact, we come up with a much better approximation relying on an *effective* canvas length and an exponential law for the popularity of experts.
 * Launch floors for kernels cannot be ignored.
 
 These observations, together with what Proposition 1 leaves out, create a non-negligible gap between Proposition 1 and the measured throughput gain. We incorporate both here, which gives the complete gain of Definition 6: a model of the measured gain, not a bound. Of course, it comes at the cost of readability, and we still recommend understanding Proposition 1 deeply in order to get a better grasp of the asymptotics (in \(B\) and \(C\)) which govern the expected gains.  
-<!-- intro:defects -->
+<!-- intro:engine-defects -->
 Our first runs of DiffusionGemma in stock vLLM 0.28.0 left TD far below its roofline. Tracing the largest components to their kernels revealed three defects of the engine and one of our harness, all fixed in every measurement of Parts 4–7. The sampler fix also replaces the stock sampler with a kernel of our own, the custom sampler that Part 7 counts among TD's tuning.
 <!-- intro:kernel-design -->
 Part 7 replaces two of vLLM's kernels for TD: the routed experts, and global attention at head dimension 512. Both rewrites keep more data on the chip, and we time each alone and in the engine.

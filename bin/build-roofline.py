@@ -66,20 +66,32 @@ CHAPTERS = [
     ("", "0", "Introduction", "intro", "why the question matters, the mental model, rooflines and gains, the measurement setting and how the blogpost is organised."),
     ("summary", "", "Summary", "tldr", "the main formula, four takeaways, the three possible regimes, and the hyperparameters that move the gain."),
     ("toy-model", "1", "A toy model", "toy", "the throughput gain of a dense model at short context, and its three regimes."),
-    ("setup", "2", "Setup and the gain", "setup", "notation, costs, intensities and penalties; Proposition 1, what the formulas leave out, which side wins and the best batch, and the split of each intensity into a linear part and an attention part."),
-    ("linear", "3", "Weights and cache", "linear", "the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context."),
-    ("stack", "4", "Measuring a step", "stack", "the roofscope harness, and how every kernel of a CUDA-graphed step is timed and attributed to a component."),
-    ("effective", "5", "Measured inputs", "effective", "the rates one H200 sustains, the experts each decoder touches, an exponential–effective-canvas law for them, and the launch floor and launches of a step."),
-    ("bound", "6", "The complete roofline", "gainbound", "the complete roofline of a step, its gain, and what each item that Proposition 1 leaves out changes against the measured gain."),
-    ("kernels", "7", "Optimised kernels", "kernelwork", "two kernel rewrites for TD, chosen and assessed against the rooflines."),
+    ("setup-and-gain", "2", "Setup and the gain", "setup", "notation, costs, intensities and penalties; Proposition 1, what the formulas leave out, which side wins and the best batch, and the split of each intensity into a linear part and an attention part."),
+    ("weights-and-cache", "3", "Weights and cache", "linear", "the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context."),
+    ("measuring-a-step", "4", "Measuring a step", "stack", "the roofscope harness, and how every kernel of a CUDA-graphed step is timed and attributed to a component."),
+    ("measured-inputs", "5", "Measured inputs", "effective", "the rates one H200 sustains, the experts each decoder touches, an exponential–effective-canvas law for them, and the launch floor and launches of a step."),
+    ("complete-roofline", "6", "The complete roofline", "gainbound", "the complete roofline of a step, its gain, and what each item that Proposition 1 leaves out changes against the measured gain."),
+    ("optimised-kernels", "7", "Optimised kernels", "kernelwork", "two kernel rewrites for TD, chosen and assessed against the rooflines."),
     ("calculator", "8", "Throughput calculator", "whole", "a calculator of the complete roofline for any accelerator, model and generation."),
-    ("examples", "9", "Core exercises", "examples", "nine core exercises with folded solutions covering Parts 2–6."),
-    ("extensions", "10", "Further exercises", "extensions", "seven exercises extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes, multi-GPU parallelism and the Pareto frontier."),
+    ("core-exercises", "9", "Core exercises", "examples", "nine core exercises with folded solutions covering Parts 2–6."),
+    ("further-exercises", "10", "Further exercises", "extensions", "seven exercises extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes, multi-GPU parallelism and the Pareto frontier."),
     ("conclusion", "", "Conclusion", "conclusion", "where TD wins, how sparsity and serving engineering qualify the roofline gain, what inference hardware changes, a cheat sheet and further reading."),
     ("symbols", "A", "Symbols", "symbols", "every symbol, its meaning and where it is defined."),  # made by add_symbols
-    ("defects", "B", "Engine defects", "defects", "three defects of the stock engine and one of the harness, fixed in every measurement."),
+    ("engine-defects", "B", "Engine defects", "defects", "three defects of the stock engine and one of the harness, fixed in every measurement."),
     ("kernel-design", "C", "Kernel design", "kerneldesign", "the expert kernel and the global-attention pair kernel of Part 7: their design, their profiles and their timings."),
 ]
+# Pages renamed on 2026-12-23 to match their titles: the old address forwards to the new one, query and anchor kept.
+RENAMED = {
+    "setup": "setup-and-gain",
+    "linear": "weights-and-cache",
+    "stack": "measuring-a-step",
+    "effective": "measured-inputs",
+    "bound": "complete-roofline",
+    "kernels": "optimised-kernels",
+    "examples": "core-exercises",
+    "extensions": "further-exercises",
+    "defects": "engine-defects",
+}
 # Citation, and the comment threads (ids from https://giscus.app for the repository and category).
 CITATION = True  # the BibTeX citation at the end of the first page
 AUTHOR = ("De Bortoli", "Valentin")
@@ -507,8 +519,8 @@ def main():
     pages = link_references(pages)
     pages = link_appendices(pages)
     # Part 10 carries its own copy of Table 3 (repeat_data_table): its "Table 3" links go to that copy, not to Part 9.
-    if 'id="ex-data-ext"' in pages.get("extensions", ""):
-        pages["extensions"] = pages["extensions"].replace(f'href="{BASE}examples/#table-3"', 'href="#ex-data-ext"')
+    if 'id="ex-data-ext"' in pages.get("further-exercises", ""):
+        pages["further-exercises"] = pages["further-exercises"].replace(f'href="{BASE}core-exercises/#table-3"', 'href="#ex-data-ext"')
     import roofline_code
     pages = {k: roofline_code.mark_mentions(v, k or 'intro') for k, v in pages.items()}
     if problems:
@@ -722,7 +734,7 @@ def label_of(ch):
     return f"{num} · {title}" if num and slug else title
 
 
-PRACTICE_SLUGS = {"", "effective", "stack", "kernels", "bound", "conclusion", "defects", "kernel-design"}
+PRACTICE_SLUGS = {"", "measured-inputs", "measuring-a-step", "optimised-kernels", "complete-roofline", "conclusion", "engine-defects", "kernel-design"}
 
 
 def practice_json(slug=None):
@@ -742,15 +754,15 @@ def practice_json(slug=None):
            "vs2": {"td": {k: {"ratio": v["ratio"]} for k, v in d["vs2"]["td"].items()}},
            "prop1": {k: {kk: v[kk] for kk in ("gain_ind", "gain_meas", "Pi_ind", "Pi_meas")} for k, v in d["prop1"]["fp8_empirical"]["pts"].items()},
            "routing": {m: {k: {kk: v[kk] for kk in ("N", "uni", "pop", "meas", "meas_lo", "meas_hi", "neff")} | {"exp": comp["routing"][m][k.split(",")[0]]} for k, v in d["routing"][m].items()} for m in d["routing"]}}
-    if slug in (None, "bound"):  # the complete roofline of a step, term by term (Part 6)
+    if slug in (None, "complete-roofline"):  # the complete roofline of a step, term by term (Part 6)
         out["terms"] = comp["breakdown"]
-    if slug in (None, "kernels"):  # complete efficiencies with the new kernels, kept for the Part 7 figures
+    if slug in (None, "optimised-kernels"):  # complete efficiencies with the new kernels, kept for the Part 7 figures
         out["eta3c"] = comp["eta3c"]
         out["recoverable2"] = comp["recoverable2"]  # recoverable time with vLLM's kernels (Figure 33)
-    if slug == "effective":
+    if slug == "measured-inputs":
         out["lorenz"] = {m: {k: {"mean": v["mean"][:65], "sd": v["sd"][:65]} for k, v in d["lorenz"][m].items()} for m in d["lorenz"]}
     cleaned = clean(out)
-    if slug in (None, "kernels") and "time2" in d:
+    if slug in (None, "optimised-kernels") and "time2" in d:
         cleaned["time2"] = {m: {k: {c: round(v, 6) for c, v in row.items()} for k, row in d["time2"][m].items()} for m in d["time2"]}
     return json.dumps(cleaned, separators=(",", ":"))
 
@@ -888,7 +900,7 @@ def split_book(body):
         meta = dict(book, current=slug)
         if not slug:  # forwards old single-page anchors and calculator links
             meta["ids"] = {i: c[0] for i, c in home.items() if c[0]}
-            meta["ids"]["attention"] = "linear#attn-layers"
+            meta["ids"]["attention"] = "weights-and-cache#attn-layers"
         og_title = f"{title} · {TITLE}" if slug else TITLE
         front = f"""---
 layout: page
@@ -936,13 +948,22 @@ sitemap: false
 ---
 <!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="{BASE}"><meta http-equiv="refresh" content="0; url={BASE}"></head><body><a href="{BASE}">{TITLE}</a></body></html>
 """
-    for old, to in (("gain", url_of("setup") + "#gain"), ("whole", url_of("calculator")), ("appendix", url_of("conclusion")), ("attention", url_of("linear") + "#attn-layers"), ("related", url_of("conclusion") + "#conc-reading")):  # pages merged into others
+    for old, to in (("gain", url_of("setup-and-gain") + "#gain"), ("whole", url_of("calculator")), ("appendix", url_of("conclusion")), ("attention", url_of("weights-and-cache") + "#attn-layers"), ("related", url_of("conclusion") + "#conc-reading")):  # pages merged into others
         pages[old] = f"""---
 layout: null
 permalink: {url_of(old)}
 sitemap: false
 ---
 <!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="{to}"><script>if(location.hash)location.replace('{BASE}'+location.search+location.hash)</script><meta http-equiv="refresh" content="0; url={to}"></head><body><a href="{to}">{TITLE}</a></body></html>
+"""
+    for old, new in RENAMED.items():
+        to = url_of(new)
+        pages[old] = f"""---
+layout: null
+permalink: {url_of(old)}
+sitemap: false
+---
+<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="{to}"><script>location.replace('{to}'+location.search+location.hash)</script><noscript><meta http-equiv="refresh" content="0; url={to}"></noscript></head><body><a href="{to}">{TITLE}</a></body></html>
 """
     return pages
 

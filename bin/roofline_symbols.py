@@ -2,7 +2,8 @@
 
 That file is read by bin/build-roofline.py, which makes two things from it:
 
-  the Symbols page          section(): one table per group (symbol, meaning, where it is defined);
+  the Symbols page          section(): one table per group (symbol, meaning, where it is defined); reading.js
+                             adds the search box and the letter strip, from each row's data-q and data-l;
   assets/roofline/symbols.js key_js(): the list behind the symbol key of assets/roofline/reading.js
                              (a click on a formula lists the symbols it uses, and so does the margin).
 
@@ -129,6 +130,44 @@ def key_js(entries, color=None):
 
 
 # ---------------------------------------------------------------- the page
+_GREEK = dict(zip("alpha beta gamma delta zeta eta theta kappa lambda mu nu xi pi rho sigma tau phi chi psi omega".split(),
+                  "αβγδζηθκλμνξπρστφχψω"))
+_WORDS = {"star": "star", "infty": "infinity", "times": "times", "circ": "circle", "calI": "I intensity", "calL": "L", "rmexp": "exp"}
+_SKIP = {"mathrm", "mathbf", "mathcal", "hat", "bar", "max", "min"}
+
+
+def letters(e):
+    """The letters under which the page's letter strip lists a symbol: that of each symbol of the entry
+    (\\hat\\pi is under π, \\calI^\\AR under I), and for a \\Delta also that of what follows it."""
+    if e["plain"]:
+        return [e["sym"][0].lower()]
+    out = []
+    for part in re.split(r",\\ ", e["sym"].split(" = ")[0]):
+        part = re.sub(r"\\(?:hat|bar|mathbf|mathcal|mathrm|cal)(?![a-z])", "", part)
+        for m in re.finditer(r"\\cal([A-Z])|\\(TPF|TPS)|\\([A-Za-z]+)|([A-Za-z])", part):
+            g = m.group(1) or (m.group(2) or "")[:1] or _GREEK.get((m.group(3) or "").lower()) or m.group(4)
+            if g and g.lower() not in out:
+                out.append(g.lower())
+            if g != "δ":
+                break
+    return out
+
+
+def search_text(e):
+    """What the page's search box looks in: the names in the symbol, the meaning without its math, the place."""
+    names = [e["sym"]] if e["plain"] else []
+    for w in [] if e["plain"] else re.findall(r"\\?[A-Za-z]+", e["sym"].split(" = ")[0]):
+        w = re.sub(r"^\\?(?:rm(?=[A-Z]))?", "", w)
+        if w in _SKIP:
+            continue
+        names.append(_WORDS.get(w, w))
+        if w.lower() in _GREEK:
+            names.append(_GREEK[w.lower()])
+    what = _html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"\\\(.*?\\\)", " ", e["what"])))
+    where = re.sub(r"<[^>]+>", " ", e["in"]).replace("Part 0", "Introduction")
+    return " ".join(re.findall(r"[^\W_]+", " ".join(names + [what, where]).lower()))
+
+
 def section(intro, groups, entries):
     """The Symbols chapter, as a section of the note (class names as in the note's source)."""
     s = ['<section class="col" id="symbols">', "  <h2>Symbols</h2>", f"  <p>{intro}</p>"]
@@ -143,7 +182,7 @@ def section(intro, groups, entries):
         s.append("      <tbody>")
         for e in rows:
             sym = _html.escape(e["sym"]) if e["plain"] else f"\\({e['sym']}\\)"
-            s.append(f'        <tr><td>{sym}</td><td class="l">{glue(e["what"])}</td><td class="l sym-in">{e["in"]}</td></tr>')
+            s.append(f'        <tr data-l="{" ".join(letters(e))}" data-q="{_html.escape(search_text(e))}"><td>{sym}</td><td class="l">{glue(e["what"])}</td><td class="l sym-in">{e["in"]}</td></tr>')
         s.append("      </tbody>")
         s.append("    </table></div>")
         s.append("  </div>")

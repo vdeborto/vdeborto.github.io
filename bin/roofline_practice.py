@@ -1733,18 +1733,18 @@ def fig_map_narrow(base=BOOK_URL):
 # The book map: one box per part, every box a link to its chapter.
 MAP_TOP = [  # (x, width, [(slug, part label, title, lines)]); several entries are stacked in one column
     (10, 112, [("toy-model", "PART 1", "A toy model", ["Dense model,", "three regimes"])]),
-    (134, 150, [("setup", "PART 2", "Setup and the gain", ["Costs, penalties,", "main result"])]),
-    (296, 142, [("linear", "PART 3", "Weights and cache", ["Linear part,", "attention part"])]),
+    (134, 150, [("setup-and-gain", "PART 2", "Setup and the gain", ["Costs, penalties,", "main result"])]),
+    (296, 142, [("weights-and-cache", "PART 3", "Weights and cache", ["Linear part,", "attention part"])]),
     (488, 172, [("calculator", "PART 8", "Throughput calculator", []),
-                ("examples", "PART 9", "Core exercises", []),
-                ("extensions", "PART 10", "Further exercises", [])]),
+                ("core-exercises", "PART 9", "Core exercises", []),
+                ("further-exercises", "PART 10", "Further exercises", [])]),
 ]
 MAP_TOOLS = 3  # MAP_TOP from this entry on: the standalone tools, after the measured half
-MAP_BOT = [("stack", "PART 4", "Measuring", ["Timing every", "kernel"]),
-           ("effective", "PART 5", "Inputs", ["Rates, routing", "and launches"]),
-           ("bound", "PART 6", "Roofline", ["Launches added,", "gain predicted"]),
-           ("kernels", "PART 7", "Kernels", ["Closing the gap"])]
-MAP_SIDE = [("summary", "Summary", ""), ("conclusion", "Conclusion", ""), ("symbols", "Symbols", ""), ("defects", "Engine defects", ""), ("kernel-design", "Kernel design", "")]
+MAP_BOT = [("measuring-a-step", "PART 4", "Measuring", ["Timing every", "kernel"]),
+           ("measured-inputs", "PART 5", "Inputs", ["Rates, routing", "and launches"]),
+           ("complete-roofline", "PART 6", "Roofline", ["Launches added,", "gain predicted"]),
+           ("optimised-kernels", "PART 7", "Kernels", ["Closing the gap"])]
+MAP_SIDE = [("summary", "Summary", ""), ("conclusion", "Conclusion", ""), ("symbols", "Symbols", ""), ("engine-defects", "Engine defects", ""), ("kernel-design", "Kernel design", "")]
 
 
 def linkbox(x, y, w, h, href, part, title, lines, col, tip):
