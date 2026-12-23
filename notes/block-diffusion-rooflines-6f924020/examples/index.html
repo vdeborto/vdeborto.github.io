@@ -337,9 +337,9 @@
 <script defer src="/assets/roofline/note.js?v=e17298bb4d"></script>
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=daa1657bc0"></script>
-<script defer src="/assets/roofline/figures.js?v=70978cd3c3"></script>
-<script defer src="/assets/roofline/symbols.js?v=09745a90f8"></script>
-<script defer src="/assets/roofline/reading.js?v=24a6e15ac1"></script>
+<script defer src="/assets/roofline/figures.js?v=a9e4407367"></script>
+<script defer src="/assets/roofline/symbols.js?v=8cca440b1c"></script>
+<script defer src="/assets/roofline/reading.js?v=5ed66f6690"></script>
 
 <div class="bdr book-chapter" id="top">
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
@@ -369,7 +369,7 @@ Here, the idea is to perform some napkin maths, so the answers to those exercise
 <td class="l">6M parameters</td>
 </tr>
       <tr>
-<td class="l">weights outside the experts \(W_\rmne\) (attention, dense FFN with \(f_\rmD = 2{,}112\))</td>
+<td class="l">weights outside the experts \(W_\rmne\) (attention, dense MLP with \(f_\rmD = 2{,}112\))</td>
 <td class="l">1.7B</td>
 </tr>
       <tr>
@@ -440,7 +440,7 @@ Here, the idea is to perform some napkin maths, so the answers to those exercise
     <div data-fig="roofline"></div>
     <p class="fig-cap">An AR step and a TD pass of DiffusionGemma on the roofline of the chosen accelerator, at the chosen batch and context.</p>
   </div>
-  <p>In Questions 1 and 2, we focus on DiffusionGemma on the H200 at short context, i.e., a 1k context, and small batch. Hence, the network can be approximated by its linear layers: at batch 6, the window cache is 7% of AR's bytes.</p>
+  <p>In Questions 1 and 2, we focus on DiffusionGemma on the H200 at short context, i.e., a 1k context, and small batch. Hence, the network can be approximated by its linear layers: at batch 6, the KV cache is 7% of AR's bytes.</p>
   <ol class="exercise">
     <li>
 <p><b>Heights and throughput.</b> What is the relationship between the heights of the two points and the throughput gain \(\Gamma\)?</p>
@@ -617,7 +617,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
 
         <p>and</p>
 
-        <p>\[ \frac{W_\rmne}{L E W^\expert} \approx \frac{1}{16}\]</p>
+        <p>\[ \frac{W_\rmne}{L E W^\expert} \approx \frac{10}{128} \approx 0.08 \]</p>
 
         <p>Hence, we have</p>
 
@@ -670,7 +670,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
       <details class="answer"><summary>Solution</summary>
         <p>First, at batch 1 and short context, AR's intensity is \(\class{mj-ar}{\calI^\AR} = 1\), far below \(\calI^\star = 206\), so AR is memory-bound. Hence, according to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#cor1">Corollary 1</a> (1), we have that</p>
         <div class="eq">\[ \Gamma = \min \left( \frac{\TPF}{\Pi}, \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}}\right) =  \min \left( \TPF, \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}}\right) . \]</div>
-        <p>Hence, \(\Gamma = \TPF\) if and only if \(\TPF \leq \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}}\), i.e., if and only if TD is memory-bound. The main flaw in the reasoning is to assume that TD is memory-bound. While it was true in <a class="xref" href="#exercise">Exercise 3</a>, it is no longer true for a dense model which is more favorable to TD. Indeed, since there is no penalty, and since we are considering the BF16 precision model, we have that</p>
+        <p>Hence, \(\Gamma = \TPF\) if and only if \(\TPF \leq \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}}\), i.e., if and only if TD is memory-bound. The main flaw in the reasoning is to assume that TD is memory-bound. While it was true in <a class="xref" href="#exercise">Exercise 3</a>, it is no longer true for a dense model which is more favourable to TD. Indeed, since there is no penalty, and since we are considering the BF16 precision model, we have that</p>
         <div class="eq">\[ \class{mj-td}{\calI^\TD} = \frac{2 b B N_\act}{2 W_\tot} = bB, \]</div>
         <p>since \(N_\act = W_\tot\) for a dense model. Hence, at batch size \(B=1\) we already have \(\class{mj-td}{\calI^\TD} = 256 \geq \calI^\star = 206\). Therefore, TD is compute-bound and, with \(\class{mj-ar}{\calI^\AR}(1) = 1\), we have that</p>
         <div class="eq">\[ \Gamma = \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}(1)} = \frac{206}{15 \times 1} \approx 14 . \]</div>
@@ -953,16 +953,16 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
 <p>Since \(\sum_{j=1}^E \rho_{(j)} = k\) we have that \(\sum_{j=1}^E \rho_{(j)}' = 0\). Since \(\rho_{(j)} \gt 0\), \(\rho_{(j)}'\) has the sign of \(c(\gamma) - (j-1)\), which decreases with \(j\). Hence \(j^\star = \lfloor c(\gamma) \rfloor + 1\) is the rank such that \(\rho_{(j)}' \ge 0\) for \(j \le j^\star\) and \(\rho_{(j)}' \le 0\) for \(j \gt j^\star\). Since \(\sum_{j=1}^E \rho_{(j)}' = 0\), both signs occur, so \(1 \le j^\star \lt E\).</p></details>
 </li>
     <li>
-<p><b>The marginal value of a rank.</b> Write \(N_{\mathrm{eff}} = B\,b^{\xi}\) and \(f(x) = 1 - (1 - x)^{N_{\mathrm{eff}}}\), so that \(U_\rmexp(B, b) = \sum_{j=1}^{E} f(\rho_{(j)})\). Show that \(f'\) is nonincreasing on \([0, 1]\), and deduce that \(f'(\rho_{(j)})\) is nondecreasing in \(j\). </p>
+<p><b>The marginal value of a rank.</b> Write \(N_{\mathrm{eff}} = B\,b^{\xi}\) and \(f(x) = 1 - (1 - x)^{N_{\mathrm{eff}}}\), so that \(U_\rmexp(B, b) = \sum_{j=1}^{E} f(\rho_{(j)})\). Show that \(f'\) is non-increasing on \([0, 1]\), and deduce that \(f'(\rho_{(j)})\) is non-decreasing in \(j\). </p>
       <details class="answer"><summary>Solution</summary>
-        <p>We have \(f'(x) = N_{\mathrm{eff}}(1 - x)^{N_{\mathrm{eff}}-1}\), which is nonincreasing on \([0, 1]\) since \(N_{\mathrm{eff}} \ge 1\), and constant when \(N_{\mathrm{eff}} = 1\). Since \(\rho_{(j)}\) decreases with \(j\), \(f'(\rho_{(j)})\) is nondecreasing in \(j\).</p></details>
+        <p>We have \(f'(x) = N_{\mathrm{eff}}(1 - x)^{N_{\mathrm{eff}}-1}\), which is non-increasing on \([0, 1]\) since \(N_{\mathrm{eff}} \ge 1\), and constant when \(N_{\mathrm{eff}} = 1\). Since \(\rho_{(j)}\) decreases with \(j\), \(f'(\rho_{(j)})\) is non-decreasing in \(j\).</p></details>
 </li>
     <li>
 <p><b>The count decreases with \(\gamma\).</b> Show that \(\mathrm{d} U_\rmexp/ \mathrm{d} \gamma \le 0\) on \([0, \gamma_{\max}]\). <br><em>Hint:</em> subtract \(f'(\rho_{(j^\star)})\sum_{j=1}^{E} \rho_{(j)}' = 0\).</p>
       <details class="answer"><summary>Solution</summary>
         <p>By the hint,</p>
         <div class="eq">\[ \frac{\mathrm{d}U_\rmexp}{\mathrm{d}\gamma} = \sum_{j=1}^{E} f'(\rho_{(j)})\,\rho_{(j)}' = \sum_{j=1}^{E} \bigl[f'(\rho_{(j)}) - f'(\rho_{(j^\star)})\bigr]\,\rho_{(j)}'. \]</div>
-        <p>For \(j \le j^\star\), the bracket is nonpositive (previous question) and \(\rho_{(j)}' \ge 0\); for \(j \gt j^\star\), the bracket is nonnegative and \(\rho_{(j)}' \le 0\). Every term is nonpositive, so \(\mathrm{d}U_\rmexp/\mathrm{d}\gamma \le 0\). For \(N_{\mathrm{eff}} = 1\), \(f'\) is constant and \(U_\rmexp = k\) at every \(\gamma\) (Question 3).</p></details>
+        <p>For \(j \le j^\star\), the bracket is non-positive (previous question) and \(\rho_{(j)}' \ge 0\); for \(j \gt j^\star\), the bracket is non-negative and \(\rho_{(j)}' \le 0\). Every term is non-positive, so \(\mathrm{d}U_\rmexp/\mathrm{d}\gamma \le 0\). For \(N_{\mathrm{eff}} = 1\), \(f'\) is constant and \(U_\rmexp = k\) at every \(\gamma\) (Question 3).</p></details>
 </li>
     <li>
 <p><b>(<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup/#assume-a3">A3</a>) is an upper bound.</b> Deduce that \(U_\rmexp(B, b) \le U_{E,k}(Bb)\) for every \(\gamma \in [0, \gamma_{\max}]\) and \(\xi \in (0, 1]\), as <a class="xref" href="#figure-42">Figure 42</a> shows.</p>
@@ -1031,7 +1031,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
         <p>which tends to \(2d/5 \approx 1{,}100\) as \(B\) grows.  
 
   </p>
-<p>Let us compute the batch size at which we have that \(\class{mj-td}{\calI^\TD} \approx 1{,}100 \). Recalling that we operate in BF16 precision and that at batch size 1 the canvas already touches all the experts, we have that</p>
+<p>Let us compute the batch size at which \(\class{mj-td}{\calI^\TD}\) crosses \(\class{mj-td}{\calI^\TD_V}\). Recalling that we operate in BF16 precision and that at batch size 1 the canvas already touches all the experts, we have that</p>
 
   <p>\[ \class{mj-td}{\calI^\TD} \approx \frac{2 N_\act bB}{2 W_\tot} \approx bB \frac{W_\rmne + L k W^\expert}{W_\rmne + L E W^\expert} . \]</p>
 
@@ -1062,7 +1062,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
         <div class="eq">\[ T_{\mathrm{pass}} = \max\left(\frac{F}{\pi}, \frac{Q}{\beta}\right) = \frac{F\,\calI^\star}{\pi \min(\calI, \calI^\star)}. \]</div>
         <p>A canvas commits \(b\) tokens per sequence in \(\omega\) passes, while an AR step commits one token per sequence. Hence, we have that</p>
         <div class="eq">\[ \Gamma = \frac{b}{\omega}\times\frac{\class{mj-ar}{T^\AR_{\mathrm{pass}}}}{\class{mj-td}{T^\TD_{\mathrm{pass}}}} = \frac{b\class{mj-ar}{F^\AR}}{\class{mj-td}{F^\TD}}\times\frac{1}{\omega}\times\frac{\min(\class{mj-td}{\calI^\TD}, \calI^\star)}{\min(\class{mj-ar}{\calI^\AR}, \calI^\star)}. \]</div>
-        <p>Usually we have that \(b\class{mj-ar}{F^\AR} = \class{mj-td}{F^\TD}\) if we neglect the vocabulary matrix. But due to the self-conditioning, the TD FLOPs are in fact about 20% larger than \(b\) times the ones from AR. We have</p>
+        <p>Usually we have that \(b\class{mj-ar}{F^\AR} = \class{mj-td}{F^\TD}\) if we neglect the vocabulary matrix. But due to the self-conditioning, the TD FLOPs are in fact about 20% larger than \(b\) times those of AR. We have</p>
         <div class="eq">\[ \frac{b\class{mj-ar}{F^\AR_V}}{\class{mj-td}{F^\TD_V}} = \frac{b\,(2N_\act + 2dV)}{b\,(2N_\act + 4dV)} = \frac{1 + \phi}{1 + 2\phi}, \qquad \phi = \frac{dV}{N_\act}. \]</div>
         <p>Therefore, we get that</p>
         <div class="eq">\[ \Gamma_V = \frac{1 + \phi}{1 + 2\phi}\times\frac{1}{\omega}\times\frac{\min(\calI'^\TD, \calI^\star)}{\min(\calI'^\AR, \calI^\star)}. \]</div>
@@ -1369,7 +1369,7 @@ a_\ell^\rmE &amp;= (1+3k)d + 6kf_\rmE \\
 
   
   
-    Last updated: December 22, 2026.
+    Last updated: December 23, 2026.
   
 
     </div>
