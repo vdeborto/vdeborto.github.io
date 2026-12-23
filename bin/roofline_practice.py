@@ -1969,11 +1969,11 @@ def fig_defects_waterfall(d):
     s.append(f'<rect x="{xl}" y="6" width="{xr - xl}" height="28" rx="4" style="fill:{mix(CRIT, 10)}" stroke="{CRIT}" stroke-opacity="0.45"/>'
              f'<text x="{(xl + xr) / 2}" y="24" text-anchor="middle" font-size="11.5" font-weight="600" fill="{CRIT}">'
              f'Prerequisite · causal flags (bool → int32): fixes attention masks (GSM8K 34% → 96%)</text>')
-    s.append(f'<text x="4" y="54" font-size="11.5" font-weight="600" fill="{INK}">TD step time at B = 16, C = 16k (ms / pass)</text>')
+    s.append(f'<text x="4" y="54" font-size="12" font-weight="600" fill="{INK}">TD step time at B = 16, C = 16k (ms / pass)</text>')
     for tick in (0, 50, 100, 150, 200):
         y = Y(tick)
         s.append(f'<line x1="{xl}" x2="{xr}" y1="{y:.1f}" y2="{y:.1f}" stroke="{RULE}"/>'
-                 f'<text x="{xl - 8}" y="{y + 4:.1f}" text-anchor="end" font-size="11" fill="{MUT}">{tick}</text>')
+                 f'<text x="{xl - 8}" y="{y + 4:.1f}" text-anchor="end" font-size="12" fill="{MUT}">{tick}</text>')
     s.append(f'<line x1="{xl}" x2="{xr}" y1="{yb}" y2="{yb}" stroke="{INK2}" stroke-opacity="0.5"/>')
     cols = [
         ("Flags fixed only", "vLLM 0.28", 0.0, t_start, MUT, 0.28, MUT, f"{t_start:.1f} ms", "", INK),
@@ -1997,8 +1997,8 @@ def fig_defects_waterfall(d):
         s.append(f'<text x="{cx:.1f}" y="{y_top - 7:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{tcol}">{top_txt}</text>')
         if in_txt:
             s.append(f'<text x="{cx:.1f}" y="{(y_top + y_bot) / 2 + 4:.1f}" text-anchor="middle" font-size="12" font-weight="600" style="fill:var(--bdr-bg)">{in_txt}</text>')
-        s.append(f'<text x="{cx:.1f}" y="{yb + 18}" text-anchor="middle" font-size="11.5" font-weight="600" fill="{INK}">{l1}</text>')
-        s.append(f'<text x="{cx:.1f}" y="{yb + 34}" text-anchor="middle" font-size="10.5" fill="{MUT}">{l2}</text>')
+        s.append(f'<text x="{cx:.1f}" y="{yb + 18}" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">{l1}</text>')
+        s.append(f'<text x="{cx:.1f}" y="{yb + 34}" text-anchor="middle" font-size="12" fill="{MUT}">{l2}</text>')
     return svg(W, H, "Step-time waterfall at TD batch 16, context 16k across the Appendix B fixes: 171.7 ms with flags fixed only, minus 47.1 ms from window bounds and minus 14.0 ms from the fused sampler, to the 110.6 ms stock-kernel baseline", "".join(s))
 
 
@@ -2773,8 +2773,8 @@ def blocks():
         "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch and the context grow", "", fig_canvas_ridge(cvd),
                             "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). Hatched cells do not fit TD's weights. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas length, see Question 5."),
         "canvas_gain": fig("fig-canvas-gain", "Exercise 12", "A larger \\(\\delta\\) raises the gain where \\(b^\\circ \\lt 256\\) and lowers it where \\(b^\\circ \\gt 256\\).", "", fig_canvas_gain(cvd),
-                           "Roofline gain \\(\\Gamma^\\star\\) at the ridge canvas of the previous figure, with \\(\\omega(b^\\circ) = 15\\,(b^\\circ/256)^\\delta\\), at least 1, in the accounting of Figure 38."),
-        "mla": fig("fig-mla", "Exercise 13", "Every query head reads the same cached row", "", fig_mla(),
+                           "Roofline gain \\(\\Gamma^\\star\\) at the ridge canvas of Figure 49, with \\(\\omega(b^\\circ) = 15\\,(b^\\circ/256)^\\delta\\), at least 1, in the accounting of Figure 38."),
+        "mla": fig("fig-mla", "Exercise 13", "Every query head reads the same cached row", "", f'<div class="pfig-scroll">{fig_mla()}</div>',
                    ""),
         "fork": fig("fig-fork", "Exercise 14", "A shared system prompt forks early, spawning sub-agents can fork late.", "", fig_fork(),
                     ""),

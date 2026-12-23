@@ -114,9 +114,11 @@ CARDS = {
                "Labelling the kernels of a graph-mode step. Instrumentation, memory operations, "
                "<code>lm_head</code> and <code>sampler</code> are handled first; each remaining kernel takes "
                "the module of the eager kernel with the same name, grid and block, counted in order of "
-               "occurrence within the eager step with the closest number of kernels. Unmatched kernels fall back by name, "
-               "<code>fused_elementwise</code> for compiler-fused <code>triton_</code> kernels (other kernels), "
-               "positional GEMM alignment, kernel-family prefix, router-before-MoE, and split-KV attention combine.", False),
+               "occurrence within the eager step with the closest number of kernels. A kernel without such a match takes "
+               "its label from the eager kernels with the same name or of the same family or, for a GEMM, from its position in the step. "
+               "An unmatched GEMM or reduction just before the experts goes to the router, and the combine kernel of a split-KV attention "
+               "goes to that attention. The <code>triton_</code> kernels fused by the compiler are labelled <code>fused_elementwise</code> "
+               "and count among the other kernels.", False),
     "accounting": ("src/roofscope/core/accounting.py",
                    [(r"^    busy_all = tr\.busy_time\(", r'^    comp\["idle"\] = max\(0\.0, idle\)$'),
                     (r"^def account_point\(", r"^    return out$")],
