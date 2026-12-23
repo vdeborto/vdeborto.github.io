@@ -1229,7 +1229,7 @@
       if (HW_FIELDS.includes(id) && $('c-hw').value !== 'custom') continue;
       if (id.startsWith('m-') && $('c-model').value !== 'custom') continue;
       const v = valOf($(id));
-      const presetDependent = id === 'c-prec' && (valOf($('c-hw')) !== DEFAULTS['c-hw'] || valOf($('c-model')) !== DEFAULTS['c-model']);
+      const presetDependent = (id === 'c-prec' && (valOf($('c-hw')) !== DEFAULTS['c-hw'] || valOf($('c-model')) !== DEFAULTS['c-model'])) || (id === 's-on' && valOf($('c-model')) !== DEFAULTS['c-model']);
       if (v !== DEFAULTS[id] || presetDependent) q.set(keyOf(id), v);
     }
     const tabKey = activeCalcTabKey();

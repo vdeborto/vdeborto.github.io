@@ -1732,7 +1732,7 @@ def fig_map_narrow(base=BOOK_URL):
 
 # The book map: one box per part, every box a link to its chapter.
 MAP_TOP = [  # (x, width, [(slug, part label, title, lines)]); several entries are stacked in one column
-    (10, 112, [("toy-model", "PART 1", "A toy model", [])]),
+    (10, 112, [("toy-model", "PART 1", "A toy model", ["Dense model,", "three regimes"])]),
     (134, 150, [("setup", "PART 2", "Setup and the gain", ["Costs, penalties,", "main result"])]),
     (296, 142, [("linear", "PART 3", "Weights and cache", ["Linear part,", "attention part"])]),
     (488, 172, [("calculator", "PART 8", "Throughput calculator", []),

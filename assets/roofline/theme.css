@@ -252,7 +252,7 @@ html { scroll-behavior: smooth; }
   .rail-dock .rail-step.prev { border-right: 1px solid color-mix(in srgb, var(--bdr-bg) 35%, transparent); }
   .rail-dock .rail-step.next { border-left: 1px solid color-mix(in srgb, var(--bdr-bg) 35%, transparent); }
   .rail-dock .rail-step:hover, .rail-dock .rail-step:active, .rail-fab:active { background: rgba(255, 255, 255, .12); }
-  .rail-fab span { opacity: .75; }
+  .rail-fab span { color: inherit; }
   .bdr-rail:not(.subs-open) .rail-sub { display: none; }
   .bdr-rail .rail-subtoggle { display: block; margin: 0 0 4px 14px; padding: 4px 0; background: none; border: none; cursor: pointer; font: 12.5px "IBM Plex Mono", ui-monospace, monospace; color: var(--accent); }
   .rail-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 1039; background: rgba(0, 0, 0, .35); }
@@ -695,6 +695,7 @@ html { scroll-behavior: smooth; }
   overflow: hidden;
   color: var(--ink);
 }
+.bdr .cheat-sheet span { color: inherit; }
 .bdr .cheat-sheet .cs-topbar {
   height: 3px;
   background: linear-gradient(90deg, var(--bdr-td) 0%, var(--bdr-td) calc(50% + 41px), var(--bdr-ar) calc(50% + 41px), var(--bdr-ar) 100%);
