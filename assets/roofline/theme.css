@@ -845,3 +845,20 @@ html { scroll-behavior: smooth; }
   .bdr .cheat-sheet .cs-foot-k { padding: 0 0 3px; border-right: 0; display: block; }
   .bdr .cheat-sheet .cs-foot p { padding: 0; }
 }
+
+/* the Symbols page: search box and letter strip (reading.js) */
+.bdr .sym-find { margin: 18px 0 22px; font-family: var(--bdr-font-ui); }
+.bdr .sym-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+.bdr .sym-line input { flex: 1 1 260px; min-width: 0; font: 15px var(--bdr-font-ui); padding: 8px 11px; border: 1px solid var(--rule); border-radius: 4px; background: var(--bdr-surface); color: var(--ink); }
+.bdr .sym-line input::placeholder { color: var(--bdr-muted); opacity: 1; }
+.bdr .sym-line input:focus-visible, .bdr .sym-find button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bdr .sym-count { font-size: 12.5px; color: var(--bdr-ink-2); white-space: nowrap; }
+.bdr .sym-find button { font: 500 13.5px var(--bdr-font-ui); border: 1px solid var(--rule); border-radius: 3px; background: transparent; color: var(--bdr-ink-2); cursor: pointer; }
+.bdr .sym-find button:hover { border-color: var(--accent); color: var(--accent); }
+.bdr .sym-find button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bdr-bg); }
+.bdr .sym-clear { padding: 5px 10px; }
+.bdr .sym-letters { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.bdr .sym-letters button { min-width: 22px; height: 28px; padding: 0 5px; }
+.bdr .sym-find [hidden], .bdr .sym-none[hidden], .bdr .sym-box[hidden], .bdr table.sym-defs tr[hidden] { display: none; }
+@media (max-width: 640px) { .bdr .sym-letters button { min-width: 34px; height: 34px; } .bdr .sym-line input { font-size: 16px; } }
+@media print { .bdr .sym-find { display: none; } }

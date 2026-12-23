@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+  <!-- Head -->
+  <head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <!-- Metadata, OpenGraph and Schema.org -->
+
+
+
+
+<!-- Standard metadata -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>
+  
+  
+    
+      Weights and cache | Valentin De Bortoli
+    
+  
+</title>
+<meta name="author" content="Valentin De Bortoli">
+<meta name="description" content="Part 3 of Decoding at the Ridge: the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context.">
+
+  <meta name="keywords" content="diffusion models, generative modelling, optimal transport, Schrodinger bridge, sampling, Markov chain Monte Carlo, machine learning">
+
+
+
+
+
+
+
+
+
+
+  <!-- Page-level OpenGraph and Twitter card -->
+  
+  
+  
+  <meta property="og:site_name" content="Valentin De Bortoli">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Weights and cache · Decoding at the Ridge">
+  <meta property="og:url" content="https://vdeborto.github.io/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">
+  <meta property="og:description" content="Part 3 of Decoding at the Ridge: the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context.">
+  <meta property="og:image" content="https://vdeborto.github.io/assets/roofline/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Weights and cache · Decoding at the Ridge">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Weights and cache · Decoding at the Ridge">
+  <meta name="twitter:description" content="Part 3 of Decoding at the Ridge: the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context.">
+  <meta name="twitter:image" content="https://vdeborto.github.io/assets/roofline/og.png">
+
+
+<!-- Security: Content Security Policy -->
+<!-- Permissive CSP suitable for academic websites. Allows external images, videos, and common embed services. -->
+<!-- To customize for your needs, see: https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; connect-src 'self' https:;">
+<style>
+  :root {
+    --max-content-width: 930px;
+  }
+</style>
+
+<!-- Tailwind-first core styles -->
+<link rel="stylesheet" href="/assets/css/tailwind.css?v=50c64c15cbb9fd1ce6056fdb8bcb4b62">
+
+
+
+
+
+
+
+<!-- Icons -->
+
+  
+<!-- Font Awesome -->
+<link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" integrity="sha256-MVopmdyC2tYTiJ8wlktf0uh0v4NgT+vNdyVFepi7Q0c=" crossorigin="anonymous">
+
+<!-- Academicons -->
+<link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css" integrity="sha256-SzrCOBJbGVFMahewkgjwnApaV2+av1DwMAA+/QGLyZw=" crossorigin="anonymous">
+
+<!-- Scholar Icons -->
+<link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/scholar-icons@1.0.3/css/scholar-icons.css" integrity="sha256-VY3hHVj/hNX3fYG6wtbA6TcKJQl7+FthzGSyIB64klY=" crossorigin="anonymous">
+
+
+
+<link defer rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&amp;display=swap">
+
+<!-- Code Syntax Highlighting -->
+<link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-github.css?v=591dab5a4e56573bf4ef7fd332894c99" media="" id="highlight_theme_light">
+
+<!-- Styles -->
+
+
+
+
+
+  <link rel="shortcut icon" href="data:image/svg+xml,&lt;svg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22&gt;&lt;text%20y=%22.9em%22%20font-size=%2290%22&gt;%F0%9F%8C%80&lt;/text&gt;&lt;/svg&gt;">
+
+
+
+
+<link rel="stylesheet" href="/assets/css/main.css?v=3116ba77db9ee1581d05bb3e86fbf7f1">
+
+<link rel="canonical" href="https://vdeborto.github.io/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">
+
+  <meta name="robots" content="noindex, nofollow">
+
+
+<!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=645e69c7ec137368293762098bbeeba8"></script>
+
+
+  <!-- Dark Mode -->
+  <script src="/assets/js/theme.js?v=5286c3e4c334d0ecb8fc0c40ff4fa7ec"></script>
+  <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-native.css?v=5847e5ed4a4568527aa6cfab446049ca" media="none" id="highlight_theme_dark">
+  <script>
+    initTheme();
+  </script>
+
+
+
+
+
+
+
+  <!-- Image Features -->
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+  <!-- Right-to-left support -->
+  
+
+
+
+
+
+
+
+
+<!-- Custom typography and theme overrides -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="/assets/css/custom.css">
+
+  </head>
+
+  <!-- Body -->
+  <body class="fixed-top-nav sticky-bottom-footer">
+    <!-- Header -->
+    <header>
+  <!-- Nav Bar -->
+  <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top" role="navigation">
+    <div class="container">
+      
+        <a class="navbar-brand title font-weight-lighter" href="/">
+          
+            
+              <span class="font-weight-bold">Valentin</span>
+            
+            
+            De Bortoli
+          
+        </a>
+      
+      <!-- Navbar Toggle -->
+      <button class="navbar-toggler collapsed navbar-toggler-main" type="button" data-nav-toggle="navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="sr-only">Toggle navigation</span>
+        <span class="icon-bar top-bar"></span>
+        <span class="icon-bar middle-bar"></span>
+        <span class="icon-bar bottom-bar"></span>
+      </button>
+
+      <div class="collapse navbar-collapse navbar-collapse-main" id="navbarNav">
+        <ul class="navbar-nav navbar-menu-list flex-nowrap">
+          
+
+          <!-- About -->
+          <li class="nav-item ">
+            <a class="nav-link" href="/">about
+              
+            </a>
+          </li>
+
+          <!-- Other pages -->
+          
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+              
+                
+                <li class="nav-item ">
+                  <a class="nav-link" href="/publications/">publications
+                    
+                  </a>
+                </li>
+              
+            
+          
+            
+              
+                
+                <li class="nav-item ">
+                  <a class="nav-link" href="/teaching/">teaching
+                    
+                  </a>
+                </li>
+              
+            
+          
+          
+            <!-- Search -->
+            <li class="nav-item">
+              <button id="search-toggle" type="button" title="Search" aria-label="Open search">
+                <span class="nav-link">ctrl k <i class="fa-solid fa-magnifying-glass"></i></span>
+              </button>
+            </li>
+          
+          
+            <!-- Toogle theme mode -->
+            <li class="toggle-container">
+              <button id="light-toggle" type="button" title="Change theme" aria-label="Change color theme">
+                <i class="fa-half-sun-moon" id="light-toggle-system"></i>
+                <i class="fa-solid fa-moon" id="light-toggle-dark"></i>
+                <i class="fa-solid fa-sun" id="light-toggle-light"></i>
+              </button>
+            </li>
+          
+        </ul>
+      </div>
+    </div>
+  </nav>
+  
+    <!-- Scrolling Progress Bar -->
+    <progress id="progress" value="0">
+      <div class="progress-container">
+        <span class="progress-bar"></span>
+      </div>
+    </progress>
+  
+</header>
+
+
+    <!-- Content -->
+    <div class="container mt-5" role="main">
+      
+        
+  <!-- Page/Post style -->
+  <style type="text/css">
+    .post-header .post-description { display: none; }
+  </style>
+
+
+<div class="post">
+  <header class="post-header">
+    <h1 class="post-title">Weights and cache</h1>
+    <p class="post-description">Part 3 of Decoding at the Ridge: the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context.</p>
+  </header>
+
+  <article>
+    <!-- Generated by bin/build-roofline.py. Do not edit by hand. -->
+<link rel="stylesheet" href="/assets/roofline/note.css?v=76e3eda810">
+<link rel="stylesheet" href="/assets/roofline/theme.css?v=985abbde95">
+<script type="application/json" id="bdr-book">{"title":"Decoding at the Ridge","home":"/notes/block-diffusion-rooflines-6f924020/","chapters":[{"slug":"","num":"0","title":"Introduction","url":"/notes/block-diffusion-rooflines-6f924020/"},{"slug":"summary","num":"","title":"Summary","url":"/notes/block-diffusion-rooflines-6f924020/summary/"},{"slug":"toy-model","num":"1","title":"A toy model","url":"/notes/block-diffusion-rooflines-6f924020/toy-model/"},{"slug":"setup-and-gain","num":"2","title":"Setup and the gain","url":"/notes/block-diffusion-rooflines-6f924020/setup-and-gain/"},{"slug":"weights-and-cache","num":"3","title":"Weights and cache","url":"/notes/block-diffusion-rooflines-6f924020/weights-and-cache/"},{"slug":"measuring-a-step","num":"4","title":"Measuring a step","url":"/notes/block-diffusion-rooflines-6f924020/measuring-a-step/"},{"slug":"measured-inputs","num":"5","title":"Measured inputs","url":"/notes/block-diffusion-rooflines-6f924020/measured-inputs/"},{"slug":"complete-roofline","num":"6","title":"The complete roofline","url":"/notes/block-diffusion-rooflines-6f924020/complete-roofline/"},{"slug":"optimised-kernels","num":"7","title":"Optimised kernels","url":"/notes/block-diffusion-rooflines-6f924020/optimised-kernels/"},{"slug":"calculator","num":"8","title":"Throughput calculator","url":"/notes/block-diffusion-rooflines-6f924020/calculator/"},{"slug":"core-exercises","num":"9","title":"Core exercises","url":"/notes/block-diffusion-rooflines-6f924020/core-exercises/"},{"slug":"further-exercises","num":"10","title":"Further exercises","url":"/notes/block-diffusion-rooflines-6f924020/further-exercises/"},{"slug":"conclusion","num":"","title":"Conclusion","url":"/notes/block-diffusion-rooflines-6f924020/conclusion/"},{"slug":"symbols","num":"A","title":"Symbols","url":"/notes/block-diffusion-rooflines-6f924020/symbols/"},{"slug":"engine-defects","num":"B","title":"Engine defects","url":"/notes/block-diffusion-rooflines-6f924020/engine-defects/"},{"slug":"kernel-design","num":"C","title":"Kernel design","url":"/notes/block-diffusion-rooflines-6f924020/kernel-design/"}],"current":"weights-and-cache"}</script>
+
+<script defer src="/assets/roofline/mathjax.js?v=c05227cd68"></script>
+<script defer src="/assets/roofline/note.js?v=6d7fac2685"></script>
+<script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
+<script defer src="/assets/roofline/canvas.js?v=daa1657bc0"></script>
+<script defer src="/assets/roofline/figures.js?v=3f6a86f163"></script>
+<script defer src="/assets/roofline/symbols.js?v=2cf3b8b233"></script>
+<script defer src="/assets/roofline/reading.js?v=b750b99330"></script>
+
+<div class="bdr book-chapter" id="top">
+<noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
+<p class="book-part">Part 3 of <a href="/notes/block-diffusion-rooflines-6f924020/">Decoding at the Ridge</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/" rel="prev">2 · Setup and the gain</a></span><span class="bl-row">Next: <a href="/notes/block-diffusion-rooflines-6f924020/measuring-a-step/" rel="next">4 · Measuring a step</a></span></span></p>
+<section class="bdr-col" id="linear">
+ <p class="chapter-intro">In this part, we go into the details of the results of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a>. In fact, we are going to analyse two specific regimes:</p>
+
+<ul>
+<li>At <em>short context</em>, the network can be approximated by its linear layers only. </li>
+<li>At <em>long context</em>, the network can be approximated by its attention layers only.</li>
+</ul>
+
+<p>One of our main conclusions will be that the canvas length \(b\) is for the attention layers what the batch size \(B\) is for the linear layers, i.e., the critical hyperparameter which maximises the arithmetic intensity of that specific operation.</p>
+
+<p>Finally, we look at each operation independently, as some operations might be memory-bound while others might be compute-bound.</p>
+
+<p>Each section is split into the following categories:</p>
+
+<ul>
+<li>What are the sparsity penalty and main quantities in that regime (linear or attention)? </li>
+<li>When does the regime dominate?</li>
+<li>What is the throughput gain in that regime limit?</li>
+</ul>
+
+
+    <h2 id="lin-layers">Linear layers</h2>
+
+  <h3 id="lin-penalty">The expert and linear penalties</h3>
+
+  <p>The main result of this section is to compare the arithmetic intensity of TD against that of AR in <a class="xref" href="#prop3">Proposition 3</a>, in the case where the model can be approximated by its linear layers only. In particular, we show that \(\class{mj-td}{\calI^\TD_\lin} = \frac{b\,\class{mj-ar}{\calI^\AR_\lin}}{\Pi_\lin(B)}\).
+  Since \(\Pi_\lin(B) \le b\) (<a class="xref" href="#prop3">Proposition 3</a>), a forward pass of TD always has the higher linear intensity. However, while both passes are memory-bound, looking only at the linear layers, the gain is \(\TPF/\Pi_\lin(B)\), so TD wins only if \(\Pi_\lin(B) \lt \TPF = b/\omega\). For this to happen, we need to control the <em>sparsity penalty</em> that is due to the MoE in linear layers. This is the purpose of <a class="xref" href="#prop-lin-limits">Proposition 4</a>, in which we show that the penalty disappears as \(B\) grows since then both AR and TD pay the price of loading most of the experts. 
+Another specific setting in which the penalty disappears is for dense models where there is no sparsity.</p>
+
+  <div class="box prop" id="prop3">
+    <div class="bdr-title">
+<span class="tag">Proposition 3</span>Linear layer arithmetic intensity</div>
+    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), let \(\Pi_\lin(B) = \class{mj-td}{W^\TD}(B)/\class{mj-ar}{W^\AR}(B)\) be the linear penalty (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def4">Definition 4</a>), which depends on \(b\) through \(\class{mj-td}{W^\TD}\), \(\theta_\rmE = L\,U_{E,k}(B)\,W^\expert/\class{mj-ar}{W^\AR}(B) \in (0,1)\) the expert share of the weights an AR step reads, and \(\Pi_\rmE = U_{E,k}(Bb)/U_{E,k}(B)\) the expert penalty. Then</p>
+    <div class="eq eq-wide">\[ \class{mj-td}{\calI^\TD_\lin} = \frac{b\,\class{mj-ar}{\calI^\AR_\lin}}{\Pi_\lin(B)},\qquad \Pi_\lin = 1 + \theta_\rmE\,(\Pi_\rmE - 1),\qquad 1 \le \Pi_\rmE \le \min\Bigl(b,\ \frac{E}{k}\Bigr). \]</div>
+    <div class="eq eq-narrow">\[ \begin{gathered} \class{mj-td}{\calI^\TD_\lin} = \frac{b\,\class{mj-ar}{\calI^\AR_\lin}}{\Pi_\lin(B)},\qquad \Pi_\lin - 1 = \theta_\rmE\,(\Pi_\rmE - 1),\\[4pt] 1 \le \Pi_\rmE \le \min\Bigl(b,\ \frac{E}{k}\Bigr). \end{gathered} \]</div>
+    <details class="proof"><summary>Proof</summary><p>The first identity is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def4">Definition 4</a> restricted to the linear part; the split of \(\Pi_\lin - 1\) is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop2">Proposition 2</a>'s argument applied to the dense and expert parts of the weights, the dense part having penalty 1. \(U_{E,k}\) is non-decreasing and concave with \(U_{E,k}(0) = 0\) and \(U_{E,k}(N) \le \min(kN, E)\), so \(U_{E,k}(Bb)/U_{E,k}(B) \le b\) by concavity and \(\le E/U_{E,k}(B) \le E/k\). \(\blacksquare\)</p></details>
+  </div>
+  <div class="box prop" id="prop-lin-limits">
+    <div class="bdr-title">
+<span class="tag">Proposition 4</span>The linear penalty at the extremes</div>
+    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>):</p>
+    <ol>
+      <li>
+<b>Large batch:</b> \(\Pi_\rmE\) is non-increasing in \(B\), with<div class="eq">\[ \Pi_\rmE  \le 1 + \frac{E}{k}\,\eul^{-kB/E}, \]</div>so \(\Pi_\rmE \to 1\) and \(\Pi_\lin \to 1\) as \(B \to \infty\).</li>
+      <li>
+<b>Long canvas:</b> as \(b \to \infty\), a canvas touches every expert: \(\Pi_\rmE \to E/U_{E,k}(B)\), which at batch 1 is \(E/k\), and the linear penalty at batch 1 tends to the ratio of total to active parameters,<div class="eq">\[ \Pi_\lin(1) \to \frac{W_\tot}{N_\act},\qquad W_\tot = W_\rmne + L\,E\,W^\expert. \]</div>
+</li>
+      <li>
+<b>Dense model</b> (\(k = E\)): \(\Pi_\lin \equiv 1\).</li>
+    </ol>
+    <details class="proof"><summary>Proof</summary><p>(1) With \(q = (1-k/E)^B\), \(\Pi_\rmE = (1-q^b)/(1-q) = 1 + q + \dots + q^{b-1}\), which is increasing in \(q\), and \(q\) decreases with \(B\); and \(U_{E,k}(Bb) - U_{E,k}(B) \le E(1-k/E)^B \le E\eul^{-kB/E}\) with \(U_{E,k}(B) \ge k\). Since \(\theta_\rmE \le 1\), \(\Pi_\lin - 1 = \theta_\rmE(\Pi_\rmE - 1) \to 0\) as well (<a class="xref" href="#prop3">Proposition 3</a>). (2) \(E \ge U_{E,k}(Bb) \ge E(1 - \eul^{-kb/E}) \to E\) as \(b \to \infty\), and \(U_{E,k}(1) = k\); \(\class{mj-ar}{W^\AR}(1) = W_\rmne + LkW^\expert = N_\act\), while \(\class{mj-td}{W^\TD}(1) \to W_\rmne + LEW^\expert = W_\tot\). (3) \(U_{E,k}(N) = E\) for all \(N \ge 1\). \(\blacksquare\)</p></details>
+  </div>
+  <p><a class="xref" href="#figure-9">Figure 9</a> plots \(\Pi_\rmE\) and \(\Pi_\lin\) against the batch for DiffusionGemma: both fall to 1 as \(B\) grows (<a class="xref" href="#prop-lin-limits">Proposition 4</a>(1)).</p>
+  <div class="bdr-fig" id="fig-weights">
+    <div class="fig-k" id="figure-9">Figure 9 · interactive</div>
+    <p class="fig-title">The penalty disappears at large batch size.</p>
+    <div data-fig="weights"></div>
+  </div>
+
+  <p>Measured canvases do not follow this count of experts<sup class="fn-ref" id="fnref-moesd"><a href="#fn-moesd" title="We still use this theoretical count. Indeed, the same count, under independent uniform routing, underlies the analysis of speculative decoding for MoE models in MoESD (Huang et al., 2025).">1</a></sup> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/measured-inputs/">Part 5</a>): their positions share experts, as the <a href="https://arxiv.org/abs/2608.00146" rel="external nofollow noopener" target="_blank">DiffusionGemma Team (2026)</a> measures for this model, and as <a href="https://arxiv.org/abs/2602.08404" rel="external nofollow noopener" target="_blank">Wei et al. (2026)</a> and <a href="https://arxiv.org/abs/2605.30876" rel="external nofollow noopener" target="_blank">Feng et al. (2026)</a> also observe for MoE diffusion models. Finally, we highlight that specific MoE techniques have been developed in the context of TD (<a href="https://arxiv.org/abs/2602.08404" rel="external nofollow noopener" target="_blank">Wei et al., 2026</a>; <a href="https://arxiv.org/abs/2605.30876" rel="external nofollow noopener" target="_blank">Feng et al., 2026</a>; <a href="https://arxiv.org/abs/2602.00879" rel="external nofollow noopener" target="_blank">Chen et al., 2026a</a>). In particular, dMoE<sup class="fn-ref" id="fnref-clover"><a href="#fn-clover" title="Notably, Clover-35B-A3B (DiffuSpace Technical Team, 2026) uses dMoE: in every layer and denoising pass, the coreset is the smallest set of experts that holds 90% of the router probability of its tokens' top-8 experts, and its causal pass keeps token-level routing.">2</a></sup> first defines an <em>expert coreset</em> for the whole block. Then the expert selection occurs as usual for a MoE but within the expert coreset.</p>
+
+
+
+
+
+
+
+
+
+  <h3 id="lin-dominate">The linear layer regime</h3>
+
+  <p>We have now established that the arithmetic intensities of TD and AR are linked through the canvas length \(b\) and the linear penalty \(\Pi_\lin\). 
+Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop2">Proposition 2</a>, we have shown that for each method the arithmetic intensity \(\calI^X\) with \(X \in \{\AR, \TD\}\) can be decomposed between
+\(\calI_\lin^X\), the linear intensity, and \(\calI_\attn^X\) as follows: \( \calI^X = \theta_\lin^X \calI_\lin^X + \theta_\attn^X \calI_\attn^X\). 
+  In <a class="xref" href="#prop4">Proposition 5</a>, we give a condition on the batch size \(B\) and the context \(C\) so that \(\theta_\lin^X \geq x\).</p>
+
+  <div class="box prop" id="prop4">
+    <div class="bdr-title">
+<span class="tag">Proposition 5</span>When the linear layers dominate</div>
+    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), with the windows full (\(C \ge w\)), dense attention and \(\nu_\rmG \gt 0\), let, for \(X \in \{\AR, \TD\}\) and \(x \in (0,1)\),</p>
+    <div class="eq eq-wide">\[ C^X_\lin(B, x) = \frac{1}{\nu_\rmG}\Bigl(\frac{1-x}{x}\times\frac{s_wW^X(B)}{B} - \nu_\rmW\,w\Bigr). \]</div>
+    <div class="eq eq-narrow">\[ \begin{gathered} C^X_\lin(B, x)\\[2pt] = \frac{1}{\nu_\rmG}\Bigl(\frac{1-x}{x}\,\frac{s_wW^X(B)}{B} - \nu_\rmW w\Bigr). \end{gathered} \]</div>
+    <p>Then \(\theta^X_\lin \ge x\) exactly when \(C \le C^X_\lin(B, x)\). Moreover, \(C^X_\lin(\cdot, x)\) is non-increasing in \(B\), \(\class{mj-td}{C^\TD_\lin} \ge \class{mj-ar}{C^\AR_\lin}\), and \(\max(C^X_\lin(B, x), 0) \to 0\) as \(B \to \infty\).</p>
+    <details class="proof"><summary>Proof</summary><p>With dense attention and \(C \ge w\), <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a> gives \(Q^X_\attn = \nu_\rmG C + \nu_\rmW w\) for both decoders, so \(\theta^X_\lin \ge x \iff s_wW^X(B)/B \ge \tfrac{x}{1-x}\,(\nu_\rmG C + \nu_\rmW w)\); solve for \(C\). \(W^X(B)/B\) is non-increasing (proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#lemma1">Lemma 1</a>), and \(\class{mj-td}{W^\TD} \ge \class{mj-ar}{W^\AR}\). As \(B \to \infty\), \(W^X(B)/B \le W_\tot/B \to 0\), so \(C^X_\lin(B, x) \to -\nu_\rmW w/\nu_\rmG \lt 0\). \(\blacksquare\)</p></details>
+  </div>
+<p>Below in <a class="xref" href="#figure-10">Figure 10</a>, we illustrate <a class="xref" href="#prop4">Proposition 5</a>. In particular, we visualise that the linear layer regime dominates at short context and/or low batch size.</p>
+  <div class="bdr-fig wide" id="fig-linmap">
+    <div class="fig-k" id="figure-10">Figure 10 · interactive</div>
+    <p class="fig-title">The linear layer regime dominates at short context and low batch size.</p>
+    <div data-fig="linmap"></div>
+  </div>
+
+  <h3 id="lin-gain">The gain when the linear layers dominate</h3>
+<p>We finish our investigation of the linear regime by stating <a class="xref" href="#cor2">Corollary 2</a>, which is a further simplification of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>, in the linear layer regime.</p>
+  <div class="box prop" id="cor2">
+    <div class="bdr-title">
+<span class="tag">Corollary 2</span>The gain when the linear layers dominate</div>
+    <p>Under the assumptions of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a>, assume that the linear layers dominate both passes, i.e., \(\class{mj-ar}{\calI^\AR} \approx \class{mj-ar}{\calI^\AR_\lin}\), \(\class{mj-td}{\calI^\TD} \approx \class{mj-td}{\calI^\TD_\lin}\) and \(\Pi \approx \Pi_\lin\), that \(\class{mj-ar}{\calI^\AR_\lin}(B) \lt \calI^\star\), and that \(\Pi_\lin\) is non-increasing in the batch<sup class="fn-ref" id="fnref-pilin-falls"><a href="#fn-pilin-falls">3</a></sup>. Then</p>
+    <div class="eq">\[ \Gamma \approx \min\Bigl(\frac{\TPF}{\Pi_\lin(B)},\ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR_\lin}(B)}\Bigr), \]</div>
+    <p>which rises with the batch up to the batch at which a TD pass reaches the ridge,</p>
+    <div class="eq">\[ \class{mj-td}{B^\TD_\star} = \frac{\calI^\star s_w\class{mj-td}{W^\TD}(\class{mj-td}{B^\TD_\star})}{2b\,N_\act}, \]</div>
+    <p>and falls beyond it, as \(1/B\) once an AR step touches every expert and while AR is memory-bound. Moreover:</p>
+    <ol>
+      <li>
+<b>Best batch:</b> if \(\class{mj-td}{B^\TD_\star} \ge 1\) and a batch of that size fits, \(\Gamma\) is maximal at \(\class{mj-td}{B^\TD_\star}\), where it equals \(\TPF/\Pi_\lin(\class{mj-td}{B^\TD_\star})\); otherwise it is maximal at \(B = 1\), or at the largest batch that fits.</li>
+      <li>
+<b>Parity:</b> if \(\class{mj-td}{B^\TD_\star} \le B_\times\), then \(\Gamma = 1\) at \(B_\times = \class{mj-ar}{B^\AR_\star}/\omega\), with \(\class{mj-ar}{B^\AR_\star} = \calI^\star s_wW_\tot/(2N_\act)\) the batch at which an AR step that touches every expert reaches the ridge.</li>
+    </ol>
+    <details class="proof"><summary>Proof</summary><p>By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a> and <a class="xref" href="#prop3">Proposition 3</a>, \(\class{mj-ar}{\calI^\AR_\lin}(B) = 2BN_\act/(s_w\class{mj-ar}{W^\AR}(B))\) and \(\class{mj-td}{\calI^\TD_\lin}(B) = 2BbN_\act/(s_w\class{mj-td}{W^\TD}(B))\). Since \(\class{mj-ar}{\calI^\AR_\lin} \lt \calI^\star\), AR is memory-bound and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>(1) gives the formula. Its first term is the smaller exactly when \(\class{mj-td}{\calI^\TD_\lin} \lt \calI^\star\), i.e., \(B \lt \class{mj-td}{B^\TD_\star}\); it rises because \(\Pi_\lin\) is non-increasing, and the second term falls because \(\class{mj-ar}{W^\AR}(B)/B\) is non-increasing (proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#lemma1">Lemma 1</a>), as \(1/B\) when \(\class{mj-ar}{W^\AR} = W_\tot\). By the proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#lemma1">Lemma 1</a>, \(\class{mj-td}{\calI^\TD_\lin}\) is increasing in \(B\) when \(W_\rmne \gt 0\), so \(\class{mj-td}{B^\TD_\star}\) is unique. (1) is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>(2): case (c) when \(\class{mj-td}{B^\TD_\star} \ge 1\) fits, case (a) when \(\class{mj-td}{B^\TD_\star} \lt 1\), and case (b) when no batch that fits reaches the ridge. (2) With \(\class{mj-ar}{W^\AR} = W_\tot\), \(\calI^\star/(\omega \class{mj-ar}{\calI^\AR_\lin}) = 1\) gives \(B_\times = \class{mj-ar}{B^\AR_\star}/\omega\), which lies on the falling branch when \(\class{mj-td}{B^\TD_\star} \le B_\times\); otherwise \(\Gamma(B_\times) = \TPF/\Pi_\lin(B_\times) \lt 1\). Since \(\class{mj-ar}{W^\AR}(B) \le W_\tot\), the batch at which AR actually reaches the ridge is at most \(\class{mj-ar}{B^\AR_\star}\), and equal to it within rounding for DiffusionGemma, where \(U_{E,k}(1{,}640)\) differs from \(E\) by a relative amount \((15/16)^{1640}\). \(\blacksquare\)</p></details>
+  </div>
+
+
+
+
+
+
+    <h2 id="attn-layers">Attention layers</h2>
+
+  <h3 id="attn-kinds">Dense, windowed and sparse attention</h3>
+
+  <p>The case of attention layers is maybe more subtle and interesting.
+  In fact, attention layers are where TD shines above AR. Indeed, in order to maximise the arithmetic intensity of linear layers for AR (or TD) one can increase the batch size \(B\). And therefore, we can have \(\calI^{X}_\lin \geq \calI^\star\) for \(X \in \{\AR, \TD\}\) which means that if \(\calI^{X} \approx \calI^{X}_\lin\) then both models are in the compute-bound regime and TD is not needed, as per <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>.
+  On the other hand, for attention layers, the KV cache is <em>not</em> shared by the batch and therefore increasing the batch size cannot ensure \(\calI^{X}_\attn \geq \calI^\star\) for \(X \in \{\AR, \TD\}\). However, we will show that the <strong>canvas length</strong> plays the role of the <strong>batch size</strong>.</p>
+
+  <p>Before diving into the throughput gain in the attention layer case, we will first investigate what the equivalent of the MoE sparsity in the attention case is.
+  It turns out that sparse attention layers (like DeepSeek Sparse Attention, DSA; <a href="https://arxiv.org/abs/2512.02556" rel="external nofollow noopener" target="_blank">DeepSeek-AI, 2025</a>) are the MoE sparsity equivalent. We start by recalling how DSA works.</p>
+
+  <details class="box remark" id="dsa">
+    <summary><span class="tag">Remark 1</span>How DSA works</summary>
+    <p>For a query at position \(i\), with hidden state \(x_i\) and \(C\) cached tokens \(j\), a DSA layer does three things.</p>
+    <ol>
+      <li>
+<b>Scan.</b> A small indexer with \(n_\rmI\) heads of dimension \(h_\rmI\) (\(n_{\rmI,\ell}\) and \(h_{\rmI,\ell}\) of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def1">Definition 1</a>, for the layer at hand), in FP8, scores every cached token:
+        <div class="eq eq-wide">\[ z_{i,j} = \sum_{a=1}^{n_\rmI} \psi_{i,a}\,\mathrm{ReLU}\bigl(q^\rmI_{i,a}\cdot k^\rmI_j\bigr),\qquad q^\rmI_{i,a} = W^\rmI_{q,a}\,x_i,\quad k^\rmI_j = W^\rmI_k\,x_j, \]</div>
+        <div class="eq eq-narrow">\[ \begin{gathered} z_{i,j} = \sum_{a=1}^{n_\rmI} \psi_{i,a}\,\mathrm{ReLU}\bigl(q^\rmI_{i,a}\cdot k^\rmI_j\bigr),\\[4pt] q^\rmI_{i,a} = W^\rmI_{q,a}\,x_i,\qquad k^\rmI_j = W^\rmI_k\,x_j, \end{gathered} \]</div>
+        with query-dependent weights \(\psi_{i,a}\).<sup class="fn-ref" id="fnref-dsa-latent"><a href="#fn-dsa-latent">4</a></sup> The scan's intensity for one query is \(\calI_\idx = \alpha_\rmI/\nu_\rmI = 2n_\rmI/s_\rmI\).<sup class="fn-ref" id="fnref-dsa-scale"><a href="#fn-dsa-scale">5</a></sup>
+</li>
+      <li>
+<b>Select.</b> \(\mathcal{M}_i = \) the \(m\) cached tokens with the largest \(z_{i,j}\) (\(m = 2{,}048\) in DeepSeek-V3.2).<sup class="fn-ref" id="fnref-indexer-training"><a href="#fn-indexer-training" title="The indexer is trained to match the dense attention distribution (KL divergence, during a short dense warm-up and then during sparse training) and receives no gradient from the language-modelling loss.">6</a></sup>
+</li>
+      <li>
+<b>Attend.</b> Ordinary attention over the selected set, \(u_i = \mathrm{Attn}\bigl(q_i, \{k_j, v_j : j \in \mathcal{M}_i\}\bigr)\): \(\alpha_\rmS = 4n_q\sum_{\ell\in\calL_\rmS}h_\ell\) FLOPs and \(\nu_\rmS\) KV bytes per selected token, summed over the sparse layers: the same constants as a dense layer, over \(m\) tokens instead of \(C\).</li>
+    </ol>
+
+
+
+
+
+
+
+
+
+
+
+
+    <p>The selection procedure is what hurts TD over AR, since for a canvas of length \(b\) we will request more cached tokens.</p>
+  </details>
+  <div class="table-wrap breakout"><table class="cls">
+    <caption id="table-1">Table 1. The attention part by kind of layer, per sequence. A TD pass reads each cached byte once for its \(b\) queries, except the tokens that a sparse layer selects, of which it reads the union of \(b\) selections, \(U_{C,m}(b)\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def1">Definition 1</a>). A sparse layer's cost is a scan over the cache plus the selected tokens; its row is written for \(C \ge m\), and for \(C \lt m\) the selected tokens are the \(C\) cached ones.</caption>
+    <thead><tr>
+<th class="l">Layer</th>
+<th class="l">FLOPs per query</th>
+<th class="l">Bytes an AR step reads</th>
+<th class="l">Bytes a TD pass reads</th>
+<th class="l">\(\Pi_\attn\)</th>
+</tr></thead>
+    <tbody>
+      <tr>
+<td class="l">dense (global)</td>
+<td class="l">\(\alpha_\rmG C\)</td>
+<td class="l">\(\nu_\rmG C\)</td>
+<td class="l">\(\nu_\rmG C\)</td>
+<td class="l">1</td>
+</tr>
+      <tr>
+<td class="l">sliding window</td>
+<td class="l">\(\alpha_\rmW\min(C,w)\)</td>
+<td class="l">\(\nu_\rmW\min(C,w)\)</td>
+<td class="l">\(\nu_\rmW\min(C,w)\)</td>
+<td class="l">1</td>
+</tr>
+      <tr>
+<td class="l">sparse (DSA):<br>scan + selected</td>
+<td class="l">\(\alpha_\rmI C + \alpha_\rmS m\)</td>
+<td class="l">\(\nu_\rmI C + \nu_\rmS m\)</td>
+<td class="l">\(\nu_\rmI C + \nu_\rmS\,U_{C,m}(b)\)</td>
+<td class="l">\(\dfrac{\nu_\rmI C + \nu_\rmS\,U_{C,m}(b)}{\nu_\rmI C + \nu_\rmS m}\)</td>
+</tr>
+    </tbody>
+  </table></div>
+  <h3 id="attn-penalty">Sparse attention penalties</h3>
+  <p>Dense and windowed layers behave alike: the canvas reads the cache once, and every query uses it. In a sparse layer, the scan behaves the same way. On the other hand, the selected tokens do not. Each query attends to its own \(m\) tokens, hence the canvas reads the union of \(b\) selections, which lies between \(m\) and the whole cache, while the FLOPs stay at \(m\) per query.</p>
+
+  <div class="box prop" id="prop5">
+    <div class="bdr-title">
+<span class="tag">Proposition 6</span>Attention layer arithmetic intensity</div>
+    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), let \(\Pi_\attn(C) = \class{mj-td}{Q^\TD_\attn}(C)/\class{mj-ar}{Q^\AR_\attn}(C)\) be the attention penalty (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def4">Definition 4</a>). Then</p>
+    <div class="eq eq-wide">\[ \class{mj-td}{\calI^\TD_\attn} = \frac{b\,\class{mj-ar}{\calI^\AR_\attn}}{\Pi_\attn(C)},\qquad \Pi_\attn(C) = 1 + \frac{\nu_\rmS\min(C, m)\,(\Pi_\sel - 1)}{\class{mj-ar}{Q^\AR_\attn}(C)},\qquad 1 \le \Pi_\attn(C) \le b. \]</div>
+    <div class="eq eq-narrow">\[ \begin{gathered} \class{mj-td}{\calI^\TD_\attn} = \frac{b\,\class{mj-ar}{\calI^\AR_\attn}}{\Pi_\attn(C)},\qquad 1 \le \Pi_\attn(C) \le b,\\[4pt] \Pi_\attn(C) = 1 + \frac{\nu_\rmS\min(C, m)\,(\Pi_\sel - 1)}{\class{mj-ar}{Q^\AR_\attn}(C)}. \end{gathered} \]</div>
+    <details class="proof"><summary>Proof</summary><p>The identity is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definitions 2</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def4">4</a> on the attention part: \(\class{mj-td}{Q^\TD_\attn} - \class{mj-ar}{Q^\AR_\attn} = \nu_\rmS[U_{C,m}(b) - \min(C,m)]\). \(U_{C,m}\) is non-decreasing and concave with \(U_{C,m}(0) = 0\) and \(U_{C,m}(1) = \min(C, m)\), so \(\min(C,m) \le U_{C,m}(b) \le b\min(C,m)\), and \(\nu_\rmS \min(C,m) \le \class{mj-ar}{Q^\AR_\attn}\). \(\blacksquare\)</p></details>
+  </div>
+  <p><a class="xref" href="#figure-11">Figure 11</a> shows the cached tokens that a canvas reads in a dense, a window and a sparse layer.</p>
+  <div class="bdr-fig" id="fig-attnread">
+    <div class="fig-k" id="figure-11">Figure 11 · interactive</div>
+    <p class="fig-title">A canvas reads the cache once for all its queries, except for the tokens that a sparse layer selects.</p>
+    <div data-fig="attnread"></div>
+  </div>
+  <div class="box prop" id="prop-attn-limits">
+    <div class="bdr-title">
+<span class="tag">Proposition 7</span>The attention penalty at the extremes</div>
+    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>):</p>
+    <ol>
+      <li>
+<b>Short context</b> (\(C \le m\)): \(\Pi_\attn = 1\).</li>
+      <li>
+<b>Longer context</b> (\(C \ge m\)), for a model whose attention is a sparse layer:<div class="eq">\[ 1 - \eul^{-bm/C} \le \Pi_\attn(C)\,\frac{\nu_\rmI C + \nu_\rmS m}{(\nu_\rmI + \nu_\rmS)\,C} \le 1, \]</div>so for \(C \ll bm\) the canvas's selections cover the cache.</li>
+      <li>
+<b>Long context:</b> if \(\nu_\rmI \gt 0\), \(\Pi_\attn \to 1\) as \(C \to \infty\).</li>
+      <li>
+<b>Dense or windowed attention:</b> \(\Pi_\attn \equiv 1\).</li>
+    </ol>
+    <details class="proof"><summary>Proof</summary><p>(1) For \(C \le m\), \(U_{C,m}(b) = C = \min(C,m)\). (2) For \(C \ge m\), \(0 \le (1-m/C)^b \le \eul^{-bm/C}\), so \(C(1 - \eul^{-bm/C}) \le U_{C,m}(b) \le C\) and \((\nu_\rmI + \nu_\rmS)C(1 - \eul^{-bm/C}) \le \class{mj-td}{Q^\TD_\attn} \le (\nu_\rmI + \nu_\rmS)C\), while \(\class{mj-ar}{Q^\AR_\attn} = \nu_\rmI C + \nu_\rmS m\). (3) As \(C \to \infty\), \(C\,[1-(1-m/C)^b] \to bm\), a constant, while \(\nu_\rmI C\) grows. (4) A dense or windowed layer reads the same cached bytes for one query and for \(b\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>). \(\blacksquare\)</p></details>
+  </div>
+  <p><a class="xref" href="#figure-12">Figure 12</a> plots \(\Pi_\attn\) against the context: 1 up to \(m\), largest for \(m \lt C \lesssim bm\), and back to 1 as \(C \to \infty\) (<a class="xref" href="#prop-attn-limits">Proposition 7</a>).</p>
+  <div class="bdr-fig wide" id="fig-sparse">
+    <div class="fig-k" id="figure-12">Figure 12 · interactive</div>
+    <p class="fig-title">A sparse layer's attention penalty peaks between \(C = m\) and \(C = bm\) and returns to 1 at both ends.</p>
+    <div data-fig="sparse"></div>
+  </div>
+  <h3 id="attn-dominate">The attention layer regime</h3>
+
+  <p>When is the attention layer regime all that matters? The following proposition (<a class="xref" href="#prop6">Proposition 8</a>) answers that question.
+  While <a class="xref" href="#prop6">Proposition 8</a> can be seen as a rephrasing of <a class="xref" href="#prop4">Proposition 5</a>, we still state it to highlight the impact of the long context \(C\).</p>
+
+  <div class="box prop" id="prop6">
+    <div class="bdr-title">
+<span class="tag">Proposition 8</span>When the attention layers dominate</div>
+    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), with the windows full (\(C \ge w\)), dense attention and \(\nu_\rmG \gt 0\), let, for \(X \in \{\AR, \TD\}\) and \(x \in (0,1)\),</p>
+    <div class="eq eq-wide">\[ C^X_\attn(B, x) = \frac{1}{\nu_\rmG}\Bigl(\frac{x}{1-x}\times\frac{s_wW^X(B)}{B} - \nu_\rmW\,w\Bigr) = C^X_\lin(B, 1-x). \]</div>
+    <div class="eq eq-narrow">\[ \begin{gathered} C^X_\attn(B, x) = C^X_\lin(B, 1-x)\\[2pt] = \frac{1}{\nu_\rmG}\Bigl(\frac{x}{1-x}\,\frac{s_wW^X(B)}{B} - \nu_\rmW w\Bigr). \end{gathered} \]</div>
+    <p>Then \(\theta^X_\attn \ge x\) exactly when \(C \ge C^X_\attn(B, x)\). Moreover, \(C^X_\attn(\cdot, x)\) is non-increasing in \(B\), \(\class{mj-td}{C^\TD_\attn} \ge \class{mj-ar}{C^\AR_\attn}\), and \(\max(C^X_\attn(B, x), 0) \to 0\) as \(B \to \infty\).</p>
+    <details class="proof"><summary>Proof</summary><p>\(\theta^X_\attn = 1 - \theta^X_\lin\), so this is <a class="xref" href="#prop4">Proposition 5</a> with the share \(1-x\). \(\blacksquare\)</p></details>
+  </div>
+
+
+  <h3 id="attn-gain">The gain when attention layers dominate</h3>
+  <p>When attention carries most of the bytes and FLOPs of both passes, the batch drops out of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>: a cache belongs to one sequence, so both of its terms depend only on the context (<a class="xref" href="#cor3">Corollary 3</a>).</p>
+  <div class="box prop" id="cor3">
+    <div class="bdr-title">
+<span class="tag">Corollary 3</span>The gain when attention dominates</div>
+    <p>Under the assumptions of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a>, assume that attention carries most of the bytes and most of the FLOPs of both passes, i.e., \(\class{mj-ar}{\calI^\AR} \approx \class{mj-ar}{\calI^\AR_\attn}\), \(\class{mj-td}{\calI^\TD} \approx \class{mj-td}{\calI^\TD_\attn}\) and \(\Pi \approx \Pi_\attn\), and that \(\class{mj-ar}{\calI^\AR_\attn}(C) \lt \calI^\star\). Then</p>
+    <div class="eq">\[ \Gamma \approx \min\Bigl(\frac{\TPF}{\Pi_\attn(C)},\ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR_\attn}(C)}\Bigr), \]</div>
+    <p>which does not depend on the batch. Moreover, for a model whose attention is of one kind, with the windows full and \(C \ge m\):</p>
+    <ol>
+      <li>
+<b>Dense or sliding-window layers:</b> \(\Pi_\attn = 1\), and \(\Gamma = \TPF\) if \(b\,\calI_\attn \lt \calI^\star\), and \(\calI^\star/(\omega \calI_\attn)\) otherwise, with \(\calI_\win\) in place of \(\calI_\attn\) for windows.</li>
+      <li>
+<b>Sparse layers:</b> \(\Pi_\attn = \bigl(\nu_\rmI C + \nu_\rmS\,U_{C,m}(b)\bigr)/\bigl(\nu_\rmI C + \nu_\rmS m\bigr)\). As \(C \to \infty\), \(\Pi_\attn \to 1\) and \(\Gamma \to \calI^\star/(\omega \calI_\idx)\) whenever \(\calI_\idx \lt \calI^\star \lt b\,\calI_\idx\).</li>
+    </ol>
+    <details class="proof"><summary>Proof</summary><p>The attention terms of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a> are per sequence, so neither the two intensities nor \(\Pi_\attn\) depend on \(B\), and the formula is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>(1) with these intensities. (1) On a global layer, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a> gives \(\class{mj-td}{Q^\TD_\attn} = \class{mj-ar}{Q^\AR_\attn} = \nu_\rmG C\), so \(\Pi_\attn = 1\), \(\class{mj-ar}{\calI^\AR_\attn} = \alpha_\rmG/\nu_\rmG = \calI_\attn\) and \(\class{mj-td}{\calI^\TD_\attn} = b\,\calI_\attn\). Then \(\TPF = b/\omega \le \calI^\star/(\omega \calI_\attn)\) exactly when \(b\,\calI_\attn \le \calI^\star\). Windows are the same with \(\alpha_\rmW w\) and \(\nu_\rmW w\). (2) For \(C \ge m\), <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a> gives \(\class{mj-ar}{Q^\AR_\attn} = \nu_\rmI C + \nu_\rmS m\) and \(\class{mj-td}{Q^\TD_\attn} = \nu_\rmI C + \nu_\rmS\,U_{C,m}(b)\), hence \(\Pi_\attn\). Since \(U_{C,m}(b) \le bm\) stays bounded while \(\nu_\rmI C\) grows, \(\Pi_\attn \to 1\), \(\class{mj-ar}{\calI^\AR_\attn} \to \alpha_\rmI/\nu_\rmI = \calI_\idx\) and \(\class{mj-td}{\calI^\TD_\attn} \to b\,\calI_\idx\). When \(\calI_\idx \lt \calI^\star \lt b\,\calI_\idx\), AR is memory-bound and the second term of the minimum is the smaller. \(\blacksquare\)</p></details>
+  </div>
+
+  <p><a class="xref" href="#cor3">Corollary 3</a> asks attention to carry most of the FLOPs as well as most of the bytes. By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop2">Proposition 2</a>, \(\calI^X = \theta^X_\lin \calI^X_\lin + \theta^X_\attn \calI^X_\attn\): the byte shares are only the weights of the average, and \(\class{mj-ar}{\calI^\AR_\lin}\) grows with the batch while \(\class{mj-ar}{\calI^\AR_\attn}(C)\) does not depend on it and stays below \(\calI_\attn = 8\), which it reaches only as \(C \to \infty\). Hence \(\calI^X \approx \calI^X_\attn\) needs \(\theta^X_\lin \calI^X_\lin \ll \theta^X_\attn \calI^X_\attn\), i.e., attention must also carry most of the FLOPs. This matters only when TD is compute-bound, where the gain \(\calI^\star/(\omega \class{mj-ar}{\calI^\AR})\) depends on \(\class{mj-ar}{\calI^\AR}\); when TD is memory-bound, \(\Gamma = \TPF/\Pi\) and the bytes suffice. With dense attention and full windows, attention carries at least a share \(x\) of a position's FLOPs, for AR and TD alike, exactly when</p>
+  <div class="eq">\[ C \ge C_F\Bigl(\frac{x}{1-x} - \sigma\Bigr),\qquad C_F = \frac{2N_\act}{\alpha_\rmG},\qquad \sigma = \frac{\alpha_\rmW w}{2N_\act}. \]</div>
+  <p>For DiffusionGemma, \(C_F = 37.6\)k and \(\sigma = 6.8\%\), so attention carries half of the FLOPs from 35k, while at batch 64 it carries half of an AR step's bytes from 27k. For instance, at batch 96 and context 16k, attention carries 52% of an AR step's bytes but 33% of its FLOPs, and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a> gives 1.56 where <a class="xref" href="#cor3">Corollary 3</a> gives 2.41.</p>
+
+  <p><a class="xref" href="#table-2">Table 2</a> gives \(\class{mj-ar}{\calI^\AR_\attn}\), \(\class{mj-td}{\calI^\TD_\attn}\), \(\Pi_\attn\) and the gain of <a class="xref" href="#cor3">Corollary 3</a> for each kind of layer.</p>
+
+  <p>Finally, in <a class="xref" href="#figure-13">Figure 13</a> we highlight that as the context grows the arithmetic intensity becomes independent of the batch size.</p>
+
+  <div class="bdr-fig wide" id="fig-context">
+    <div class="fig-k" id="figure-13">Figure 13 · interactive</div>
+    <p class="fig-title">At long context, both intensities become independent of the batch.</p>
+    <div data-fig="context"></div>
+    <p class="fig-cap">Arithmetic intensity of an AR step (blue) and a TD pass (orange) against context \(C\) for batches 1, 4, 16 and 64 (both axes on a logarithmic scale). Dashed segments do not fit in memory on the chosen accelerator.</p>
+  </div>
+  <div class="table-wrap breakout"><table class="cls t6">
+    <caption id="table-2">Table 2. The attention part by kind of layer, for \(C \ge w, m\), and the gain when it dominates.</caption>
+    <thead><tr>
+<th class="l">Layer</th>
+<th class="l">\(\class{mj-ar}{\calI^\AR_\attn}\)</th>
+<th class="l">\(\class{mj-td}{\calI^\TD_\attn}\)</th>
+<th class="l">\(\Pi_\attn\)</th>
+<th class="l">Gain</th>
+</tr></thead>
+    <tbody>
+      <tr>
+<td class="l">dense</td>
+<td class="l">\(\calI_\attn\)</td>
+<td class="l">\(b\,\calI_\attn\)</td>
+<td class="l">1</td>
+<td class="l">\(\TPF\) if \(b\,\calI_\attn \lt \calI^\star\), else \(\calI^\star/(\omega \calI_\attn)\)</td>
+</tr>
+      <tr>
+<td class="l">sliding window</td>
+<td class="l">\(\calI_\win\)</td>
+<td class="l">\(b\,\calI_\win\)</td>
+<td class="l">1</td>
+<td class="l">\(\TPF\) if \(b\,\calI_\win \lt \calI^\star\), else \(\calI^\star/(\omega \calI_\win)\)</td>
+</tr>
+      <tr>
+<td class="l">sparse (DSA)</td>
+<td class="l">\(\dfrac{\alpha_\rmI C + \alpha_\rmS m}{\nu_\rmI C + \nu_\rmS m}\)</td>
+<td class="l">\(\dfrac{b\,(\alpha_\rmI C + \alpha_\rmS m)}{\nu_\rmI C + \nu_\rmS\,U_{C,m}(b)}\)</td>
+<td class="l">\(\dfrac{\nu_\rmI C + \nu_\rmS\,U_{C,m}(b)}{\nu_\rmI C + \nu_\rmS m}\)</td>
+<td class="l">\(\min\bigl(\TPF/\Pi_\attn,\ \calI^\star/(\omega \class{mj-ar}{\calI^\AR_\attn})\bigr)\)</td>
+</tr>
+    </tbody>
+  </table></div>
+
+
+  <h3 id="saturate">Optimal batch size</h3>
+  <p>Finally, in this last paragraph, specifically in <a class="xref" href="#prop7">Proposition 9</a>, we show that the minimal batch size at which the model becomes compute-bound can have two extremely different behaviours for TD and AR at long context. In particular, when \(\calI_\attn \lt \calI^\star \lt b\,\calI_\attn\), at long context a TD pass is compute-bound at every batch while AR is memory-bound at every batch, so the gain tends to \(\calI^\star/(\omega\,\calI_\attn)\) (<a class="xref" href="#cor3">Corollary 3</a>; 1.72 for DiffusionGemma on an H200), which is above 1 only when \(\omega\,\calI_\attn \lt \calI^\star\). <a class="xref" href="#figure-14">Figure 14</a> plots both batches against the context for DiffusionGemma on an H200 (BF16 datasheet rates, linear and attention layers only).</p>
+  <div class="box prop" id="prop7">
+    <div class="bdr-title">
+<span class="tag">Proposition 9</span>The batch needed to saturate compute</div>
+    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), with dense attention, \(\nu_\rmG \gt 0\) and the windows full (\(C \ge w\)), let \(\class{mj-ar}{B^\AR_\star}(C)\) and \(\class{mj-td}{B^\TD_\star}(C)\) be the smallest batches at which an AR step and a TD pass are compute-bound at context \(C\), or \(\infty\) if there is none. Then:</p>
+    <ol>
+      <li>
+<b>AR:</b> if \(\calI_\attn \lt \calI^\star\), \(\class{mj-ar}{B^\AR_\star}(C)\) is non-decreasing in \(C\), and infinite beyond some finite context.</li>
+      <li>
+<b>TD:</b> if \(b\,\calI_\attn \gt \calI^\star\), \(\class{mj-td}{B^\TD_\star}(C)\) is non-increasing in \(C\), and equal to 1 beyond some finite context.</li>
+    </ol>
+    <details class="proof"><summary>Proof</summary><p>Write \(n = 1\) for AR and \(n = b\) for TD, \(W_n\) and \(\calI_n\) for the weights and the intensity of the pass, and \(D_n(C) = n\,\class{mj-ar}{F^\AR}(C) - \calI^\star \class{mj-ar}{Q^\AR_\attn}(C)\), the FLOPs per sequence left for the weights once its cache reads are covered at the ridge. Multiplying out \(\calI_n \ge \calI^\star\) gives \(B\,D_n(C) \ge \calI^\star s_wW_n(B)\). The right side is positive, so no batch works when \(D_n \le 0\). For \(C \ge w\), \(D_n\) is affine in \(C\) with slope \((n\calI_\attn - \calI^\star)\,\nu_\rmG\). A smaller \(D_n\) can only remove batches from the feasible set, so a negative slope makes the smallest compute-bound batch non-decreasing and eventually infinite; a positive slope makes the set grow until batch 1 works, once \(D_n \ge \calI^\star s_wW_n(1)\). The same argument shows that a TD pass with \(b\,\calI_\attn \lt \calI^\star\) behaves like AR. The argument does not use a closed form for \(W_n(B)\), so it covers MoE models. The inequality holds at every context, and only the slope of \(D_n\) needs \(C \ge w\). \(\blacksquare\)</p></details>
+  </div>
+
+
+  <div class="bdr-card">
+    <div class="fig-k" id="figure-14">Figure 14</div>
+    <p class="fig-title">Smallest compute-bound batch as a function of context.</p>
+  <figure class="mapfig">
+    <div class="legend" id="bstar-legend"></div>
+    <div class="chart" id="bstar"></div>
+  </figure>
+  </div>
+<section class="footnotes" aria-label="Notes"><h2 id="s-notes">Notes</h2>
+<ol>
+<li id="fn-moesd">We still use this theoretical count. Indeed, the same count, under independent uniform routing, underlies the analysis of speculative decoding for MoE models in <a href="https://arxiv.org/abs/2505.19645" rel="external nofollow noopener" target="_blank">MoESD</a> (Huang et al., 2025). <a href="#fnref-moesd" class="fn-back" aria-label="Back to the text">↩</a>
+</li>
+<li id="fn-clover">Notably, <a href="https://arxiv.org/abs/2611.24636" rel="external nofollow noopener" target="_blank">Clover-35B-A3B</a> (DiffuSpace Technical Team, 2026) uses dMoE: in every layer and denoising pass, the coreset is the smallest set of experts that holds 90% of the router probability of its tokens' top-8 experts, and its causal pass keeps token-level routing. <a href="#fnref-clover" class="fn-back" aria-label="Back to the text">↩</a>
+</li>
+<li id="fn-pilin-falls">\(\Pi_\lin\) need not fall, since the expert share \(\theta_\rmE\) grows with the batch. For DiffusionGemma it falls over integer batches for every canvas length \(b \ge 11\), and as a function of a real batch for every \(b \ge 20\); for \(b = 8\) it first rises (see the footnote to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>). <a href="#fnref-pilin-falls" class="fn-back" aria-label="Back to the text">↩</a>
+</li>
+<li id="fn-dsa-latent">In the original DSA, the indexer computes its queries \(q^\rmI\) from the original query projection's low-rank latent rather than from \(x_i\). We simplify this in our case by considering \(q^\rmI\) a projection of \(x_i\). <a href="#fnref-dsa-latent" class="fn-back" aria-label="Back to the text">↩</a>
+</li>
+<li id="fn-dsa-scale">DeepSeek-V3.2's index cache also holds one FP32 scale per key, so a token costs \(h_\rmI s_\rmI + 4 = 132\) bytes and \(\calI_\idx = 2 \times 64 \times 128/132 \approx 124\) (<a href="https://github.com/deepseek-ai/DeepSeek-V3.2-Exp/blob/main/inference/model.py" rel="external nofollow noopener" target="_blank">reference code</a>). <a href="#fnref-dsa-scale" class="fn-back" aria-label="Back to the text">↩</a>
+</li>
+<li id="fn-indexer-training">The indexer is trained to match the dense attention distribution (KL divergence, during a short dense warm-up and then during sparse training) and receives no gradient from the language-modelling loss. <a href="#fnref-indexer-training" class="fn-back" aria-label="Back to the text">↩</a>
+</li>
+</ol></section>
+</section>
+<nav class="book-nav" aria-label="Chapters"><a class="prev" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/"><span>Previous</span>2 · Setup and the gain</a><a class="next" href="/notes/block-diffusion-rooflines-6f924020/measuring-a-step/"><span>Next</span>4 · Measuring a step</a></nav>
+<section class="book-comments" id="bdr-comments" data-repo="vdeborto/vdeborto.github.io" data-repo-id="MDEwOlJlcG9zaXRvcnkxMTY1OTk1ODA=" data-category="Announcements" data-category-id="DIC_kwDOBvMrHM4DLMnm" data-term="Decoding at the Ridge · Part 3 · Weights and cache">
+  <h2 id="s-comments">Comments</h2>
+  <div class="comments-frame"></div>
+  <noscript><p class="small">The comment thread needs JavaScript.</p></noscript>
+</section>
+</div>
+
+
+  </article>
+
+  
+
+  
+    
+
+
+  
+</div>
+
+      
+    </div>
+
+    <!-- Footer -->
+    
+
+
+  <footer class="sticky-bottom mt-5" role="contentinfo">
+    
+
+    <div class="container">
+      
+  © Copyright 2026
+  Valentin
+  
+  De Bortoli. Built with <a href="https://jekyllrb.com/" target="_blank" rel="external nofollow noopener">Jekyll</a> and the <a href="https://github.com/alshedivat/al-folio" rel="external nofollow noopener" target="_blank">al-folio</a> theme. Hosted on <a href="https://pages.github.com/" target="_blank" rel="external nofollow noopener">GitHub Pages</a>.
+
+  
+  
+    Last updated: December 23, 2026.
+  
+
+    </div>
+  </footer>
+
+
+
+    <!-- JavaScripts -->
+    <script>
+  window.alFolio = {
+    compatBootstrap: false
+  };
+</script>
+
+<!-- Core navigation/runtime scripts -->
+<script src="/assets/js/nav-toggle.js?v=141bd79a73ebc0f0b6ea58e440ae79fc"></script>
+
+
+
+  <!-- Masonry & imagesLoaded -->
+  <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js" integrity="sha256-htrLFfZJ6v5udOG+3kNLINIKh2gvoKqwEhHYfTTMICc=" crossorigin="anonymous"></script>
+  <script defer src="/assets/js/masonry.js?v=e49affc7bd2646f6acdad1dbe02c2359" type="text/javascript"></script>
+
+
+
+  <!-- Charts and Diagrams -->
+  
+
+
+
+
+
+
+
+  <!-- Math and Tikzjax -->
+  
+<script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script>
+<script src="/assets/al_math/js/mathjax-setup.js"></script>
+
+
+
+
+
+<!-- Tooltips & popovers runtime -->
+<script src="/assets/js/tooltips-setup.js?v=fe487e99db6c43751e6e7bdb2d6a0611"></script>
+
+
+
+
+
+
+<!-- Load Common JS -->
+<script src="/assets/js/no_defer.js?v=53b1b1a645525975c963ce8bf8bfefcf"></script>
+<script defer src="/assets/js/common.js?v=87baac90f765f2f3362dcf6aaf312a8a"></script>
+<script defer src="/assets/js/copy_code.js?v=c8a01c11a92744d44b093fc3bda915df" type="text/javascript"></script>
+
+<!-- Jupyter Open External Links New Tab -->
+<script defer src="/assets/js/jupyter_new_tab.js?v=896d254890d9b47f0281f63bfccf0dee"></script>
+
+<!-- Badges -->
+
+  <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script>
+
+
+  <script async src="https://badge.dimensions.ai/badge.js"></script>
+
+
+
+
+  <!-- Analytics -->
+  
+
+
+
+
+
+  <!-- Image Features -->
+  
+<!-- Medium Zoom JS -->
+<script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js" integrity="sha256-ZgMyDAIYDYGxbcpJcfUnYwNevG/xi9OHKaR/8GK+jWc=" crossorigin="anonymous"></script>
+<script defer src="/assets/al_img_tools/js/zoom.js"></script>
+
+
+
+
+
+  <!-- Scrolling Progress Bar -->
+  <script defer src="/assets/js/progress-bar.js?v=499464c5c63ced6cf7ad62509f1e2610" type="text/javascript"></script>
+
+
+
+
+
+  <!-- Back to Top -->
+  
+  
+  
+    <script src="https://cdn.jsdelivr.net/npm/vanilla-back-to-top@7.2.1/dist/vanilla-back-to-top.min.js" integrity="sha256-uMJJ3EoTyfRBoTbR+lrfu1uRQ87RZG8AR3cVNuQVeFg=" crossorigin="anonymous"></script>
+  
+  <script>
+    addBackToTop();
+  </script>
+
+
+
+  <!-- Search -->
+  
+    
+<script type="module" src="/assets/al_search/js/search/ninja-keys.min.js"></script>
+<ninja-keys hidebreadcrumbs noautoloadmdicons placeholder="Type to start searching"></ninja-keys>
+<script src="/assets/al_search/js/search-setup.js"></script>
+<script>
+// get the ninja-keys element
+const ninja = document.querySelector('ninja-keys');
+
+// add the home and posts menu items
+ninja.data = [{
+    id: "nav-about",
+    title: "about",
+    section: "Navigation",
+    handler: () => {
+      window.location.href = "/";
+    },
+  },{id: "nav-publications",
+          title: "publications",
+          description: "Everything, newest first. Use the filter to search titles, authors and venues.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/publications/";
+          },
+        },{id: "nav-teaching",
+          title: "teaching",
+          description: "Course materials from teaching in Paris, 2015–2018.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/teaching/";
+          },
+        },{id: "news-distributional-diffusion-models-with-scoring-rules-accepted-at-icml-2025",
+          title: 'Distributional Diffusion Models with Scoring Rules accepted at ICML 2025.',
+          description: "",
+          section: "News",},{id: "news-three-papers-accepted-at-neurips-2025-on-inference-time-annealing-memorization-in-diffusion-models-and-proximal-mcmc-for-non-log-concave-sampling",
+          title: 'Three papers accepted at NeurIPS 2025, on inference-time annealing, memorization in diffusion models,...',
+          description: "",
+          section: "News",},{id: "news-the-diffusiongemma-technical-report-is-out",
+          title: 'The DiffusionGemma technical report is out.',
+          description: "",
+          section: "News",},{id: "news-simplex-diffusion-models-is-out-diffusion-on-the-probability-simplex-that-retains-uncertainty-during-discrete-denoising",
+          title: 'Simplex Diffusion Models is out — diffusion on the probability simplex that retains...',
+          description: "",
+          section: "News",},{id: "news-mass-spec-skills-for-google-antigravity-is-out-gemini-agents-that-identify-molecules-from-tandem-mass-spectra-recovering-the-exact-structure-in-about-97-of-attempts-on-a-100-compound-benchmark",
+          title: 'Mass Spec Skills for Google Antigravity is out: Gemini agents that identify molecules...',
+          description: "",
+          section: "News",},{
+        id: 'social-cv',
+        title: 'CV',
+        section: 'Socials',
+        handler: () => {
+          window.open("/assets/pdf/cv.pdf", "_blank");
+        },
+      },{
+        id: 'social-email',
+        title: 'email',
+        section: 'Socials',
+        handler: () => {
+          window.open("mailto:%76%61%6C%65%6E%74%69%6E.%64%65%62%6F%72%74%6F%6C%69@%67%6D%61%69%6C.%63%6F%6D", "_blank");
+        },
+      },{
+        id: 'social-github',
+        title: 'GitHub',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://github.com/vdeborto", "_blank");
+        },
+      },{
+        id: 'social-scholar',
+        title: 'Google Scholar',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://scholar.google.com/citations?user=dn_F9I4AAAAJ", "_blank");
+        },
+      },{
+        id: 'social-rss',
+        title: 'RSS Feed',
+        section: 'Socials',
+        handler: () => {
+          window.open("/feed.xml", "_blank");
+        },
+      },{
+      id: 'light-theme',
+      title: 'Change theme to light',
+      description: 'Change the theme of the site to Light',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("light");
+      },
+    },
+    {
+      id: 'dark-theme',
+      title: 'Change theme to dark',
+      description: 'Change the theme of the site to Dark',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("dark");
+      },
+    },
+    {
+      id: 'system-theme',
+      title: 'Use system default theme',
+      description: 'Change the theme of the site to System Default',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("system");
+      },
+    },];
+
+</script>
+<script src="/assets/al_search/js/shortcut-key.js"></script>
+
+
+  
+
+
+
+
+
+
+
+
+  </body>
+</html>
