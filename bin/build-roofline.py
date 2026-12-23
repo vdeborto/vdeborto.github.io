@@ -942,7 +942,7 @@ layout: null
 permalink: {url_of(old)}
 sitemap: false
 ---
-<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="{to}"><script>if(location.hash||location.search)location.replace('{BASE}'+location.search+location.hash)</script><meta http-equiv="refresh" content="0; url={to}"></head><body><a href="{to}">{TITLE}</a></body></html>
+<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="{to}"><script>if(location.hash)location.replace('{BASE}'+location.search+location.hash)</script><meta http-equiv="refresh" content="0; url={to}"></head><body><a href="{to}">{TITLE}</a></body></html>
 """
     return pages
 

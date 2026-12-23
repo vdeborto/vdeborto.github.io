@@ -204,7 +204,7 @@
         ref: { y: 1, label: 'parity: below it AR is faster' }, out, aria: `Gain against batch at context ${kc(st.C)}`,
         hover: (i) => {
           const r = D.gains[key(Bs[i], st.C)], head = `B = ${Bs[i]}, C = ${kc(st.C)}`;
-          if (!r) return ro(head, [['not measured', 'the batch did not fit in memory']]);
+          if (!r) return ro(head, [['not measured', Bs[i] === 64 && st.C === 65536 ? 'the batch did not fit in memory' : 'with the new kernels, the batch did not fit in memory']]);
           return ro(head, keys.map((k) => [LADDER[k].long, `${f2(r[LADDER[k].k])}×`, MEASURED.has(k) ? 'meas' : '']));
         },
       });

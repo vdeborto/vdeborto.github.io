@@ -67,9 +67,9 @@ A measured step can be slower than what the theory covers for many *(many)* reas
 In the previous part, we have shown how we could update Proposition 1 into a throughput gain predictor which matches the reality of serving better. In this part, we analyse TD and AR kernel by kernel. We first show how to compute the *efficiency* of a given kernel. Then, we analyse each kernel and show that while most AR kernels run close to their roofline derived in Part 6, this is not the case for TD. In particular, global attention and expert layers suffer. We briefly present two kernel designs (see also Appendix C for more details) which help us recover some of the lost performance.
 <!-- intro:bound -->
 So far, we have shown that some of the assumptions of Proposition 1 have to be challenged. In particular, in Part 5, we have shown that:
-* the datasheet rates should in fact be replaced by the sustained ceilings we measured, which take into account the power cap and the clock rate.
+* The datasheet rates should in fact be replaced by the sustained ceilings we measured, which take into account the power cap and the clock rate.
 * MoE routing cannot be modelled as independent and uniform. In fact, we come up with a much better approximation relying on an *effective* canvas length and an exponential law for the popularity of experts.
-* Finally, launch floors for kernels cannot be ignored.
+* Launch floors for kernels cannot be ignored.
 
 Combining those observations with what Proposition 1 leaves out, we obtain a non-negligible gap between what Proposition 1 derives and the measured throughput gain. In order to close this gap, in this part we incorporate what we derived in Part 5 and what Proposition 1 leaves out, which gives the complete gain of Definition 6: a model of the measured gain, not a bound. Of course, it comes at the cost of readability, and we still recommend understanding Proposition 1 deeply in order to get a better grasp of the asymptotics (in \(B\) and \(C\)) which govern the expected gains.  
 <!-- intro:defects -->

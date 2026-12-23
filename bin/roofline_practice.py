@@ -1290,7 +1290,7 @@ def fig_tp_gain():
              f'<text x="{X(1) + 12:.1f}" y="{Y(mult(1)) - 10:.1f}" font-size="12" font-weight="600" fill="{AR}">B = 1: {mult(1):.2f}× <tspan font-weight="400" font-size="12" fill="{MUT}">(TD sends 256 tokens per pass, AR 1)</tspan></text>')
     s.append(f'<circle cx="{X(64):.1f}" cy="{Y(mult(64)):.1f}" r="4" fill="{AR}"/>'
              f'<text x="{X(64):.1f}" y="{Y(mult(64)) - 14:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{AR}">B = 64: {mult(64):.2f}×</text>'
-             f'<text x="{ml + pw - 10:.1f}" y="{Y(mult(64)) + 26:.1f}" text-anchor="end" font-size="12" fill="{MUT}">once TD is compute-bound, per-token NVLink volume taxes TD ω times</text>')
+             f'<text x="{ml + pw - 10:.1f}" y="{Y(mult(64)) + 26:.1f}" text-anchor="end" font-size="12" fill="{MUT}">per committed token, TD sends ω times as many bytes as AR over NVLink</text>')
     return svg(Wd, H, "Ratio Gamma_comm/Gamma_ideal: multiplier of TP=8 NVLink transfer time on the TD/AR gain against total batch B_tot: below 1 at every batch, 0.78x at B=1 and 0.37x at B=64", "".join(s))
 
 SDTD = dict(E=128, k=8, Wne=1.7, LWe=0.18, Nact=3.1, Istar=989 / 4.8, r=0.3, Bmax=1000)  # fixed: model, chip, drafter cost
@@ -2719,13 +2719,13 @@ def blocks():
         "decoders": fig("fig-decoders", "Figure 1", "In the same 15 passes, AR commits 15 tokens and TD commits a canvas of 256.",
                         "", fig_decoders(),
                         "A canvas of \\(b = 256\\) positions, \\(S = 14\\) denoising passes and one commit pass, so \\(15\\) passes per canvas and \\(\\TPF = b/(S+1) = 17.1\\) tokens per forward pass. "),
-        "encdec": fig("fig-encdec", "Figure 2", "The causal encoder writes the KV cache; the bidirectional decoder only reads it.", "", fig_encdec(),
+        "encdec": fig("fig-encdec", "Figure 2", "The causal encoder writes the KV cache, which the bidirectional decoder only reads.", "", fig_encdec(),
                       "An illustration of the inference in DiffusionGemma. The noise level \\(t\\) goes from 1 to 0 over the \\(S\\) denoising passes, in steps of \\(\\Delta t = 1/S\\), and \\(x_0\\) is the clean canvas. We briefly highlight the dependency of each step on the self-conditioning signal \\(s_t\\). We will discuss the role of self-conditioning in more detail when deriving rooflines. "),
-        "map": fig("fig-map", "Figure 4 · interactive", "Parts 1–3 model the gain on paper; Parts 4–7 measure it on one H200.", "", fig_map(),
+        "map": fig("fig-map", "Figure 4 · interactive", "Parts 1–3 model the gain on paper, and Parts 4–7 measure it on one H200.", "", fig_map(),
                    "Each box links to its chapter."),
         "toy": fig("fig-toy", "Figure 5", "The gain is constant while TD is memory-bound, then falls as \\(1/B\\) and crosses 1 long before AR is compute-bound.", "", fig_toy(),
                    "The toy model with \\(b = 32\\), \\(\\omega = 10\\), \\(s_w = 2\\) and \\(\\calI^\\star = 206\\)."),
-        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The exact roofline gain misses the measured gain by up to a factor 2.3 below and 2.2 above; the complete gain lies within 1.09–1.48 times it.", "Choose a context; hover over or tap a batch to read the exact roofline gain, the complete gain and the two measured gains.",
+        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The exact roofline gain misses the measured gain by up to a factor 2.3 below and 2.2 above; the complete gain lies within 1.09–1.48 times the gain measured with vLLM's kernels.", "Choose a context; hover over or tap a batch to read the exact roofline gain, the complete gain and the two measured gains.",
                       '<div data-mfig="ladder" data-series="a,b,c,d"></div>',
                       "DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the exact roofline gain, with datasheet rates and independent routing (A3); (b) is the complete gain of Definition 6 (Part 6), with the launch counts of vLLM's kernels; (c) and (d), in magenta, are the gains measured in vLLM with its own kernels and with the new kernels of Part 7. The ratios in the title compare (a) and (b) with (c) over the 25 measured points. Logarithmic batch axis."),
         "roofline": fig("fig-eff-roofline", "Figure 20", "Empirical and datasheet rooflines.", "", fig_eff_roofline(d),
@@ -2738,7 +2738,7 @@ def blocks():
                            ""),
         "attnrate": fig("fig-eff-attnrate", "Figure 25", "The FlashAttention 4 letdown.", "", fig_attn_rate(d),
                         ""),
-        "power": fig("fig-eff-power", "Figure 21", "Memory-bound runs keep the highest clock; most GEMMs lose it, on constant inputs far below the 700 W cap.", "", fig_power_clock(d),
+        "power": fig("fig-eff-power", "Figure 21", "Memory-bound runs keep the highest clock, while most GEMMs lose it, those on constant inputs far below the 700 W cap.", "", fig_power_clock(d),
                      ""),
         "engine": fig("fig-eff-engine", "Figure 22", "TD reaches the power cap at large batch; AR stays below it.", "", fig_engine_power(d),
                       ""),
@@ -2748,12 +2748,12 @@ def blocks():
         "lorenz": fig("fig-eff-lorenz", "Figure 27 · interactive", "Selections concentrate on a few experts, far from uniform routing.", "Choose the batch and context.",
                       '<div data-mfig="lorenz"></div>',
                       ""),
-        "ulaw": fig("fig-eff-ulaw", "Figure 28", "Fitted on 16 AR points, one curve of the effective token count follows the other 40 AR points and lies 1–12% above TD's canvases.", "", fig_ulaw(),
+        "ulaw": fig("fig-eff-ulaw", "Figure 28", "The law fitted on 16 AR points follows the other 40 AR points and lies 1–12% above TD's canvases.", "", fig_ulaw(),
                     ""),
         "terms": fig("fig-terms", "Figure 30 · interactive", "Overhead predominates for AR at low batch size.", "",
                      '<div data-mfig="terms"></div>',
                      ""),
-        "gain_ladder": fig("fig-gain-ladder", "Figure 31 · interactive", "A journey from Proposition 1 to measured gains", "",
+        "gain_ladder": fig("fig-gain-ladder", "Figure 31 · interactive", "From Proposition 1 to measured gains", "",
                            '<div data-mfig="gaingrid"></div>',
                            ""),
         "eager": fig("fig-eager", "Figure 16", "Difference between eager and CUDA graph modes.", "", fig_eager(),
@@ -2831,7 +2831,7 @@ def blocks():
                            "The routed experts move \\((1 + 3k)d + 6kf_\\rmE\\) elements per token.",
                            "", fig_traffic("exp"),
                            ""),
-        "moe_eff": fig("fig-moe-eff", "Figure 64", "Closer to the roofline, short of cuBLAS.", "",
+        "moe_eff": fig("fig-moe-eff", "Figure 64", "The new expert path runs closer to its roofline than vLLM's, but below cuBLAS.", "",
                        fig_moe_eff(),
                        "Complete efficiency of the expert path (Definition 7) in dedicated runs (Table 4); labels give the change in time per pass. The dashed line is the target, stacked cuBLAS at batch 32."),
         "attn_eff": fig("fig-attn-eff", "Figure 67", "The pair kernel lifts global attention from 0.5 to 0.7 of its ceiling.", "",

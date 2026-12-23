@@ -1167,7 +1167,7 @@
     paretoChart($('ch-pareto'), [
       { color: '--bdr-ar', points: pts.map((p) => ({ x: p.arV, y: p.ar, oom: p.oomA })) },
       { color: '--bdr-td', points: pts.map((p) => ({ x: p.tdV, y: p.td, oom: p.oomT })) },
-    ], { aria: 'Throughput versus interactivity Pareto frontier for AR and TD', xFmt: thrFmt, yFmt: thrFmt,
+    ], { aria: 'Throughput versus interactivity Pareto frontier for AR and TD', xFmt: comma, yFmt: comma,
       xLabel: 'interactivity, tokens per second per user', yLabel: 'decode throughput, tokens per second', refX: pts[0].arV,
       tip: (si, i) => {
         const p = pts[i], isTd = si === 1, v = isTd ? p.tdV : p.arV, t = isTd ? p.td : p.ar, oom = isTd ? p.oomT : p.oomA;
@@ -1415,7 +1415,7 @@
     showC();
     $('c-Cr').addEventListener('input', () => syncSliderC($('c-Cr').value));
     if ($('c-Cr-p')) $('c-Cr-p').addEventListener('input', () => syncSliderC($('c-Cr-p').value));
-    document.querySelectorAll('.calc input, .calc select').forEach((el) => { el.addEventListener('input', schedule); el.addEventListener('change', commit); });
+    document.querySelectorAll('.calc input, .calc select').forEach((el) => { el.addEventListener('input', schedule); el.addEventListener('change', commit); el.addEventListener('input', () => document.querySelectorAll('.scenario-chip.active').forEach((c) => c.classList.remove('active'))); });
     let lastHw = $('c-hw').value !== 'custom' ? $('c-hw').value : 'h200meas';
     let lastModel = M.MODELS[$('c-model').value] ? $('c-model').value : 'dgemma';
     const resetLabels = () => {

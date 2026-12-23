@@ -352,7 +352,7 @@
       s += `<text x="4" y="13" class="ink">arithmetic intensity, FLOP per byte (log scale)</text>`;
       s += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys(Is)}" y2="${ys(Is)}" stroke="${c.ink}" stroke-width="1.5"/>`;
       s += `<text class="ink halo" x="${W - m.r - 4}" y="${ys(Is) - 6}" text-anchor="end">ridge ${CALT}${STAR} = ${fmt(Is)}: compute-bound above</text>`;
-      s += `<line x1="${W - m.r - 196}" x2="${W - m.r - 172}" y1="${m.t + 12}" y2="${m.t + 12}" stroke="${c.muted}" stroke-width="2" stroke-dasharray="4 3"/><text class="halo" x="${W - m.r - 166}" y="${m.t + 16}">dashed: does not fit in memory</text>`;
+      s += `<line x1="${W - m.r - 196}" x2="${W - m.r - 172}" y1="${m.t}" y2="${m.t}" stroke="${c.muted}" stroke-width="2" stroke-dasharray="4 3"/><text class="halo" x="${W - m.r - 166}" y="${m.t + 4}">dashed: exceeds memory</text>`;
       const op = [0.4, 0.6, 0.8, 1];
       // AR curves start close together: lift each label at least 15px above the one of the batch below.
       const arY = [];
@@ -753,7 +753,7 @@
       s += `<text x="4" y="13" class="ink">roofline gain Γ at batch 1</text>`;
       s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(1)}" y2="${ys(1)}" stroke="${c.ink}" stroke-opacity="0.6"/><text class="halo" x="${mg.l + 4}" y="${ys(1) - 5}">Γ = 1</text>`;
       for (const [v, col, lab] of [[limS, c.td, `${CALT}${STAR}/(ω ${sub(CALT, 'idx')}) = ${limS.toFixed(2)}`], [limD, c.muted, `${CALT}${STAR}/(ω ${sub(CALT, 'attn')}) = ${limD.toFixed(2)}`]])
-        s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(v)}" y2="${ys(v)}" stroke="${col}" stroke-dasharray="5 4"/><text class="halo" x="${mg.l + 4}" y="${ys(v) + 15}" style="fill:${col}">${lab}</text>`;
+        s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(v)}" y2="${ys(v)}" stroke="${col}" stroke-dasharray="5 4"/><text class="halo" x="${mg.l + 4}" y="${ys(v) + (ys(v) + 15 > H - mg.b - 18 ? -5 : 15)}" style="fill:${col}">${lab}</text>`;
       s += `<polyline fill="none" stroke="${c.muted}" stroke-width="2" points="${CSP.map((x, k) => `${xs(x)},${ys(dn[k].gain)}`).join(' ')}"/>`;
       s += `<polyline fill="none" stroke="${c.td}" stroke-width="2.4" points="${CSP.map((x, k) => `${xs(x)},${ys(sp[k].gain)}`).join(' ')}"/>`;
       const lx = mg.l + 4;
