@@ -2067,7 +2067,7 @@ def fig_toy(b=32, omega=10, s_w=2, ridge=206):
     s.append(f'<line x1="{ml}" x2="{W - mr}" y1="{Y(1):.1f}" y2="{Y(1):.1f}" stroke="{MUT}" stroke-dasharray="1.5 3"/>')
     pts = [1, b_td] + [b_td * (b_ar / b_td) ** (k / 60) for k in range(1, 61)] + [10 ** u1]
     s.append('<path d="M' + "L".join(f"{X(B):.1f},{Y(gain(B)):.1f}" for B in pts) + f'" fill="none" stroke="{INK}" stroke-width="2.2"/>')
-    bs = lambda k: "B⋆" + f'<tspan baseline-shift="sub" font-size="0.75em">{k}</tspan>'
+    bs = lambda k: "B⋆" + f'<tspan baseline-shift="super" font-size="0.75em">{k}</tspan>'
     s.append(f'<text x="{(X(1) + X(b_td)) / 2:.1f}" y="{Y(b / omega) + 20:.1f}" text-anchor="middle" font-size="13" fill="{INK}">Γ = b/ω = {b / omega:g}</text>')
     s.append(f'<text x="{X(11.5):.1f}" y="{Y(gain(11.5)) - 10:.1f}" font-size="13" fill="{INK}">Γ = {even:g}/B</text>')
     s.append(f'<text x="{(X(b_ar) + X(10 ** u1)) / 2:.1f}" y="{Y(1 / omega) - 10:.1f}" text-anchor="middle" font-size="13" fill="{INK}">Γ = 1/ω = {1 / omega:g}</text>')

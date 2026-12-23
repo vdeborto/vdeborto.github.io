@@ -611,6 +611,7 @@ html { scroll-behavior: smooth; }
 .bdr-margin .margin-sym dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 10px; margin: 0; }
 .bdr-margin .margin-sym dt { font-weight: 600; color: var(--ink); white-space: nowrap; }
 .bdr-margin .margin-sym dd { margin: 0; }
+.bdr-margin .margin-sym dt.long, .bdr-margin .margin-sym dt.long + dd { grid-column: 1 / -1; }
 .bdr.has-margin section.footnotes { display: none; }
 @media print { .bdr-margin { display: none !important; } .bdr.has-margin section.footnotes { display: block; } }
 .xref-card.in-margin { box-sizing: border-box; box-shadow: 0 4px 16px rgba(0, 0, 0, .08); }

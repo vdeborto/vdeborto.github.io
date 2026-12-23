@@ -8,7 +8,7 @@
 <!-- card:Canvas length, -->
 <div class="card-more" hidden>
   <div class="eq">\[ \begin{gathered} \TPF = \frac{b}{\omega},\qquad \calI^\TD = \frac{b}{\Pi}\,\calI^\AR,\\[4pt] B^\TD_\star \approx \frac{\calI^\star s_wW^\TD}{2b\,N_\act}. \end{gathered} \]</div>
-  <p>While a TD pass is memory-bound, i.e., \(\calI^\TD \leq \calI^\star\), we have that \(\Gamma = \TPF/\Pi\). Hence, the gain grows with \(b\), linearly once a canvas touches every expert: TPF is linear in \(b\), and the penalty \(\Pi\) grows with \(b\) only until then. Once it is compute-bound, \(\Gamma = \calI^\star/(\omega \calI^\AR)\) no longer depends on \(b\). Additionally, a longer canvas reaches that regime at a smaller batch[^canvas-quality].</p>
+  <p>While a TD pass is memory-bound, i.e., \(\calI^\TD \leq \calI^\star\), we have that \(\Gamma = \TPF/\Pi\). Hence, the gain grows with \(b\), linearly (without sparse layers) once a canvas touches every expert: TPF is linear in \(b\), and the penalty \(\Pi\) grows with \(b\) only until then. Once it is compute-bound, \(\Gamma = \calI^\star/(\omega \calI^\AR)\) no longer depends on \(b\). Additionally, a longer canvas reaches that regime at a smaller batch[^canvas-quality].</p>
 
 [^canvas-quality]: One trade-off that we deliberately leave out of the analysis is that the longer the canvas, the harder it is for TD to reach the quality of AR.
 </div>

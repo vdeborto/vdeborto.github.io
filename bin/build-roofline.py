@@ -65,7 +65,7 @@ TITLE = "Decoding at the Ridge"
 CHAPTERS = [
     ("", "0", "Introduction", "intro", "why the question matters, the mental model, rooflines and gains, the measurement setting and how the blogpost is organised."),
     ("summary", "", "Summary", "tldr", "the main formula, four takeaways, the three possible regimes, and the hyperparameters that move the gain."),
-    ("toy-model", "1", "A toy model", "toy", "lorem ipsum dolor sit amet."),
+    ("toy-model", "1", "A toy model", "toy", "the throughput gain of a dense model at short context, and its three regimes."),
     ("setup", "2", "Setup and the gain", "setup", "notation, costs, intensities and penalties; Proposition 1, what the formulas leave out, which side wins and the best batch, and the split of each intensity into a linear part and an attention part."),
     ("linear", "3", "Weights and cache", "linear", "the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context."),
     ("stack", "4", "Measuring a step", "stack", "the roofscope harness, and how every kernel of a CUDA-graphed step is timed and attributed to a component."),

@@ -334,7 +334,7 @@
     if (mj !== symFor) { // typeset the new list, then place the note at its final height
       symFor = mj;
       symNote.style.visibility = 'hidden';
-      show(symNote.querySelector('.mb'), keyList(hits)).then(() => { if (symFor === mj) { symNote.style.visibility = ''; placeSym(); } });
+      show(symNote.querySelector('.mb'), keyList(hits)).then(() => { symNote.querySelectorAll('dt').forEach((t) => t.classList.toggle('long', t.scrollWidth > symNote.clientWidth / 2)); if (symFor === mj) { symNote.style.visibility = ''; placeSym(); } });
     }
     symNote.hidden = false;
     const r = mj.getBoundingClientRect();
