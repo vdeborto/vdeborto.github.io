@@ -1967,8 +1967,8 @@ def fig_defects_waterfall(d):
     s = []
     # prerequisite gate banner for Fix 1 (causal flags)
     s.append(f'<rect x="{xl}" y="6" width="{xr - xl}" height="28" rx="4" style="fill:{mix(CRIT, 10)}" stroke="{CRIT}" stroke-opacity="0.45"/>'
-             f'<text x="{(xl + xr) / 2}" y="24" text-anchor="middle" font-size="11.5" font-weight="600" fill="{CRIT}">'
-             f'Prerequisite · causal flags (bool → int32): fixes attention masks (GSM8K 34% → 96%)</text>')
+             f'<text x="{(xl + xr) / 2}" y="24" text-anchor="middle" font-size="12" font-weight="600" fill="{CRIT}">'
+             f'Prerequisite · int32 causal flags: fixes attention masks (GSM8K 34% → 96%)</text>')
     s.append(f'<text x="4" y="54" font-size="12" font-weight="600" fill="{INK}">TD step time at B = 16, C = 16k (ms / pass)</text>')
     for tick in (0, 50, 100, 150, 200):
         y = Y(tick)

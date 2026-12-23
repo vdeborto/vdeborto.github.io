@@ -29,7 +29,7 @@ sitemap: false
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
 <p class="book-part">The conclusion of <a href="/notes/block-diffusion-rooflines-6f924020/">Decoding at the Ridge</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/extensions/" rel="prev">10 · Further exercises</a></span><span class="bl-row">Next: <a href="/notes/block-diffusion-rooflines-6f924020/symbols/" rel="next">A · Symbols</a></span></span></p>
 <section class="bdr-col" id="conclusion">
-  <p class="chapter-intro">A synthesis of where TD wins, how sparsity and serving engineering qualify that picture, and what inference-specific hardware changes.</p>
+  <p class="chapter-intro">TD decodes faster than AR at low batch and at long context, but sparsity, unoptimised kernels and hardware with a low ridge point can reduce its gain.</p>
   <h2 id="conc-found">Throughput gains are real</h2>
   <p>Both theoretically and practically, the throughput gains we have identified hold. To a first approximation, the throughput gain is proportional to the number of tokens decoded per forward pass of TD. This holds, up to a sparsity penalty, when both TD and AR are memory-bound. When TD is compute-bound and AR is memory-bound, the throughput gain is governed by the arithmetic intensity of AR; more precisely, it is given by \(\calI^\star / (\omega \class{mj-ar}{\calI^\AR})\). As the number of concurrent requests (batch size) increases, \(\class{mj-ar}{\calI^\AR}\) increases, but it reaches \(\calI^\star\) only at very short context. If AR is compute-bound, so is TD, and in that case TD has no throughput advantage (\(\Gamma = 1/\omega \lt 1\)). These observations motivate the usual conclusion that TD is beneficial at low batch sizes. A last case of interest is long context, where AR remains memory-bound regardless of batch size because its pass is dominated by attention. In that regime, when TD is compute-bound, the throughput gain is approximated by \(\calI^\star / (\omega \calI_\attn)\), where \(\calI_\attn\) is the arithmetic intensity of attention. Depending on \(\calI_\attn\), TD can remain beneficial regardless of batch size at very long contexts. This justifies our two main (idealised) conclusions:</p>
   <ul>
@@ -113,7 +113,7 @@ sitemap: false
         <tr>
           <th scope="row" class="cs-dim">Model</th>
           <td data-side="Favours TD"><b>Fewer passes \(\omega\).</b> \(\Gamma \propto 1/\omega\); longer canvas helps while TD is memory-bound.</td>
-          <td data-side="Eats TD's gain"><b>Sparsity (MoE, DSA).</b> TD loads more experts and KV blocks per pass <span class="nobr">(\(\Pi \gt 1\)).</span></td>
+          <td data-side="Eats TD's gain"><b>Sparsity (MoE, DSA).</b> TD loads more experts and cached tokens per pass <span class="nobr">(\(\Pi \gt 1\)).</span></td>
         </tr>
         <tr>
           <th scope="row" class="cs-dim">Hardware</th>
@@ -130,7 +130,7 @@ sitemap: false
 
     <div class="cs-foot">
       <span class="cs-foot-k">Rule</span>
-      <p>TD wins when AR is bandwidth-starved — low batch, long context, or high interactivity — provided \(\omega\) stays small, sparsity does not blow up \(\Pi\), and TD kernels match AR's efficiency.</p>
+      <p>TD wins when AR is memory-bound (low batch, long context, or high interactivity), provided \(\omega\) and \(\Pi\) stay small and TD kernels match AR's efficiency.</p>
     </div>
   </div>
 

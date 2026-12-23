@@ -77,4 +77,4 @@ Our first runs of DiffusionGemma in stock vLLM 0.28.0 left TD far below its roof
 <!-- intro:kernel-design -->
 Part 7 replaces two of vLLM's kernels for TD: the routed experts, and global attention at head dimension 512. Both rewrites keep more data on the chip, and we time each alone and in the engine.
 <!-- intro:conclusion -->
-A synthesis of where TD wins, how sparsity and serving engineering qualify that picture, and what inference-specific hardware changes.
+TD decodes faster than AR at low batch and at long context, but sparsity, unoptimised kernels and hardware with a low ridge point can reduce its gain.

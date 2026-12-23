@@ -193,7 +193,6 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
 
 
   <h2 id="gain">The throughput gain</h2>
-  <p>In this section, <a class="xref" href="#prop1">Proposition 1</a> gives the ratio of the TD and the AR throughput. We then read off which decoder wins in <a class="xref" href="#cor1">Corollary 1</a>. Finally, <a class="xref" href="#prop2">Proposition 2</a> splits each intensity into a linear part and an attention part, which <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/linear/">Part 3</a> treats in turn.</p>
 
     <h3 id="main-result">Main result</h3>
 
@@ -240,7 +239,7 @@ However, we can also look at it in terms of hardware choice. In particular, the 
     <div class="fig-k" id="figure-8">Figure 8 · interactive</div>
     <p class="fig-title">Higher ridge, higher gains</p>
     <div data-fig="accel"></div>
-    <p class="fig-cap">Solid: the exact roofline gain \(\Gamma_\exact\) at batch 1 and context 1M against the ridge point. Dashed: its limit as the context grows, \(\calI^\star/(\omega \calI_\attn)\). Filled dots: accelerators on which the model and a 1M-token cache fit.</p>
+    <p class="fig-cap">Solid: the exact roofline gain \(\Gamma_\exact\), i.e., the gain without the simplifications of <a class="xref" href="#prop1">Proposition 1</a>, at batch 1 and context 1M against the ridge point. Dashed: its limit as the context grows, \(\calI^\star/(\omega \calI_\attn)\). Filled dots: accelerators on which the model and a 1M-token cache fit.</p>
   </div>
   <h3 id="gain-leave-out">What the formulas leave out</h3>
   <div class="table-wrap nofold"><table class="lo">
