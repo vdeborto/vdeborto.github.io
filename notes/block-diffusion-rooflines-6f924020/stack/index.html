@@ -139,7 +139,7 @@ sitemap: false
   <h3 id="stack-sum">Summing by component</h3>
   <p>Labelled kernel times are summed into the five components of the model, \(t_c\) for component \(c\):</p>
 
-<ul><li>the routed experts;</li><li>the dense GEMMs and the router;</li><li>window attention;</li><li>global attention;</li><li>the vocabulary head, with the sampler and self-conditioning.</li></ul>
+<ul><li>the routed experts;</li><li>the dense matrix multiplications (GEMMs) and the router;</li><li>window attention;</li><li>global attention;</li><li>the vocabulary head, with the sampler and self-conditioning.</li></ul>
 
   <p>A kernel launched inside a module goes to that module's component. The remaining kernels, which we call the <em>other kernels</em>, lie outside the five components: norms, rotary embeddings, residual additions, the kernels that <code>torch.compile</code> fuses under the CUDA graph, and unmatched kernels. Their time per step is \(t_\out\)<sup class="fn-ref" id="fnref-overlap"><a href="#fn-overlap" title="Kernels on concurrent CUDA streams can run at the same time, so their durations can add up to more than the busy time, the time during which at least one kernel runs. roofscope scales every component time by the busy time over the sum of the durations, so that they add up to the busy time. In the full-batch runs, the overlap is less than 1% of the kernel time.">5</a></sup>. The idle time, during which the GPU waits, is</p>
     <div class="eq">\[ t_\idle = \max\Bigl(0,\ t - \sum_{c} t_c - t_\out\Bigr). \]</div>

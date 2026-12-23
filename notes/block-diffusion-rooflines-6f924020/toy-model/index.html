@@ -47,7 +47,7 @@ sitemap: false
 
 <p>Under the simplification that there is overlap between communication and computation, there are two main ways a model can lose time:</p>
 
-<ul><li><strong>compute-bound</strong>: the model spends most of its time performing actual floating point operations (FLOPs). The speed at which they operate is dictated by the peak rate of the hardware \(\pi\) given in TFLOP/s.</li><li><strong>memory-bound</strong>: the model spends most of its time exchanging bytes between HBM and the on-chip memory. The speed at which they operate is dictated by the bandwidth of the hardware \(\beta\) given in TB/s. </li></ul>
+<ul><li><strong>compute-bound</strong>: the model spends most of its time performing actual floating point operations (FLOPs). The speed of these operations is dictated by the peak rate of the hardware \(\pi\) given in TFLOP/s.</li><li><strong>memory-bound</strong>: the model spends most of its time exchanging bytes between HBM and the on-chip memory. The speed of these transfers is dictated by the bandwidth of the hardware \(\beta\) given in TB/s. </li></ul>
 
 <p>We now count the bytes and the FLOPs of one pass of each model (AR or TD), for the whole batch. Let's start with the bytes. For each step, again neglecting the KV cache, the logits, the activation bytes, any MoE sparsity, etc., we only need to transfer the weights. Therefore, denoting \(\class{mj-ar}{Q^\AR}\), respectively \(\class{mj-td}{Q^\TD}\), the bytes to be transferred for AR, respectively for TD, we get that</p>
 
@@ -94,7 +94,7 @@ sitemap: false
 
 <p>\[ \Gamma = \frac{b}{\omega} = \TPF , \]</p>
 
-<p>where \(\TPF\) is the token-per-forward, i.e., the number of tokens we can expect to decode with one pass of TD. This regime holds for \(1 \leq B \leq \class{mj-td}{B^\TD_\star}\), where</p>
+<p>where \(\TPF\) is the number of tokens per forward pass, i.e., the number of tokens we can expect to decode with one pass of TD. This regime holds for \(1 \leq B \leq \class{mj-td}{B^\TD_\star}\), where</p>
 
 <p>\[ \class{mj-td}{B^\TD_\star} = \frac{s_w \calI^\star}{2 b} . \]</p>
 
