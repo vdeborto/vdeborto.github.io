@@ -496,7 +496,7 @@
 <li>
 <strong>Masks, embeddings and KV writes</strong> barely change the gain (less than 3%) but are considered mostly to keep good accounting.</li>
 <li>
-<strong>The vocabulary head</strong> is memory-bound for AR, which reads its \(V \times d\) matrix (\(V = 262{,}144\) tokens) once per \(B\) tokens, and compute-bound for TD, which computes \(S\) logit rows per generated token at every batch. Hence, the vocabulary head of TD costs \(SB\beta/\pi \approx 0.07B\) times that of AR. As a consequence, it raises the gain at low batch and lowers it at large batches. The change of sign in the effect appears around batch size 4.</li>
+<strong>The vocabulary head</strong> raises the gain of TD over AR at low batch and decreases it at high batch, no matter the context size. This is because we can think of it as a dense layer (with an extremely large output, i.e., the vocabulary size \(V = 262{,}144\)). For such a layer AR is memory-bound and TD is compute-bound, so that the throughput gain of the vocabulary head is \(\pi/(SB\beta) \approx 15/B\). This is better than the gain on the rest of the pass at low batch but worse at high batch. We refer to <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/examples/#ex-vocab">Exercise 7</a> for a more complete accounting.</li>
 <li>
 <strong>Self-conditioning</strong>, which TD runs at every canvas position and AR not at all, lowers the gain by 3–5% at batch 1 and 18–20% at batch 64. This panel is the exact roofline gain, (a) of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/#figure-3">Figure 3</a>.</li>
 <li>
