@@ -2200,7 +2200,7 @@ def fig_window():
         s.append(f'<text x="{x1 + 12}" y="{y + 23}" font-size="12.5" font-weight="600" fill="{INK}">{ms} / pass</text>')
     yb = 34 + 2 * 58 + 4
     xc = x0 + (nb - 1) * bw
-    s.append(f'<line x1="{x0}" x2="{xc - 2}" y1="{yb}" y2="{yb}" stroke="{MUT}"/><text x="{(x0 + xc) / 2}" y="{yb + 16}" text-anchor="middle" font-size="12" fill="{MUT}">cached keys, oldest first</text>')
+    s.append(f'<line x1="{x0}" x2="{xc - 2}" y1="{yb}" y2="{yb}" stroke="{MUT}"/><text x="{(x0 + xc) / 2}" y="{yb + 16}" text-anchor="middle" font-size="12" fill="{MUT}">cached keys</text>')
     s.append(f'<line x1="{xc + 1}" x2="{x1}" y1="{yb}" y2="{yb}" stroke="{MUT}"/><text x="{(xc + x1) / 2}" y="{yb + 16}" text-anchor="middle" font-size="12" fill="{MUT}">canvas</text>')
     xw = x0 + (nb - nwin) * bw
     s.append(f'<line x1="{xw}" x2="{x1}" y1="22" y2="22" stroke="{TD}"/><text x="{x1}" y="16" text-anchor="end" font-size="12" fill="{TD}">window of 1,024 tokens</text>')
@@ -2794,7 +2794,7 @@ def blocks():
         "flags": fig("fig-flags", "Figure 59", "A CUDA graph replays the addresses it captured.", "", fig_flags(),
                      "The flag of a sequence is 0 for a denoising pass (bidirectional) and 1 for the commit pass (causal). Top: in vLLM 0.28.0, the replay reads the copy of the flags made at capture. Bottom: with the fix, it reads the flags of the current step."),
         "window": fig("fig-window", "Figure 60", "A window layer read the whole cache.", "", fig_window(),
-                      "Key blocks read by one window layer in a denoising pass (not to scale). The times are those of all the window layers in one pass, at \\(B = 16\\), \\(C = 16\\text{k}\\)."),
+                      ""),
         "sampler": fig("fig-sampler", "Figure 61", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
                        "Bytes of logits read per canvas position in one denoising pass (bar length, to scale), and time of the sampler per pass at batch 16. The soft cap reads BF16 logits, the other stock operations their FP32 copy. Not shown: the block read again to draw the sample, 1/64 of a row."),
         "chip": fig("fig-chip", "Figure 62 · interactive", "Both rewrites keep more data on the chip.",
