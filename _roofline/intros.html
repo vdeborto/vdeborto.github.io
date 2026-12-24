@@ -84,6 +84,6 @@ These observations, together with what Proposition 1 leaves out, create a non-ne
 <!-- intro:engine-defects -->
 When we first ran DiffusionGemma in stock vLLM 0.28.0, TD was *far* below its roofline. Looking at the kernels of the largest components, we found three defects in the engine, which we describe in this appendix. They are fixed in all the measurements of Parts 4–7. Note that these defects, as well as the improvements of Appendix C, were mostly found with successive audits of the rooflines using Opus 5.5, obsessing over the outputs of the roofscope tool. 
 <!-- intro:kernel-design -->
-Part 7 replaces two of vLLM's kernels for TD: the routed experts, and global attention at head dimension 512. Both rewrites keep more data on the chip, and we time each alone and in the engine.
+Here, we describe the two kernels that we wrote for Part 7: one for the routed experts and one for global attention. We time each of them alone and in the engine.
 <!-- intro:conclusion -->
 TD decodes faster than AR at low batch and at long context, but sparsity, unoptimised kernels and hardware with a low ridge point can reduce its gain.

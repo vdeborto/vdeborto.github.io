@@ -2261,6 +2261,35 @@ MOE_ROWS = [("quantise x (2 kernels)", "", "quantise x, per token (1 kernel)", "
             ("GEMM 2, a row per pair", "369 MB", "GEMM 2 + p·row, atomic add into y", "46 MB"), ("moe_sum (read 369 MB)", "46 MB", None, "")]
 
 
+def fig_memory():
+    """Figure 62: the memory levels of the H200, from HBM to the tensor cores, and the level each kernel of Part 7 acts on."""
+    W, H, y, h = 660, 236, 66, 62
+    s = [arrow_defs(62, INK)]
+
+    def level(x, w, name, size, hot=None):
+        s.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" fill="{hot or "var(--bdr-surface)"}" fill-opacity="{0.22 if hot else 1}" stroke="{hot or MUT}" stroke-width="{2 if hot else 1}"/>'
+                 f'<text x="{x + w / 2}" y="{y + 27}" text-anchor="middle" font-size="13" font-weight="600" fill="{INK}">{fits(name, 13, w - 6, "memory")}</text>'
+                 f'<text x="{x + w / 2}" y="{y + 46}" text-anchor="middle" font-size="12" fill="{INK2}">{fits(size, 12, w - 6, "memory")}</text>')
+
+    s.append(f'<rect x="146" y="8" width="508" height="136" rx="8" fill="none" stroke="{MUT}"/>'
+             f'<text x="158" y="27" font-size="12" fill="{INK2}">H200 chip</text>'
+             f'<rect x="268" y="34" width="376" height="102" rx="6" fill="none" stroke="{MUT}" stroke-dasharray="4 3"/>'
+             f'<text x="280" y="53" font-size="12" fill="{INK2}">one SM (132 per chip)</text>')
+    level(6, 108, "HBM", "141 GB", TD)
+    level(158, 86, "L2 cache", "all SMs")
+    level(280, 116, "shared memory", "227 KB", GREEN)
+    level(418, 86, "registers", "256 KB")
+    level(526, 108, "tensor cores", "compute")
+    for a, b in ((114, 158), (244, 280), (396, 418), (504, 526)):
+        s.append(f'<line x1="{a + 1}" x2="{b - 1}" y1="{y + h / 2}" y2="{y + h / 2}" stroke="{INK}" stroke-width="1.5" marker-end="url(#pa62)"/>')
+    for x, tx, col, name, what in ((60, 6, TD, "expert kernel", "fewer tensors go through HBM"),
+                                   (338, 280, GREEN, "global attention kernel", "more room for tiles of keys and values")):
+        s.append(f'<line x1="{x}" x2="{x}" y1="{y + h + 2}" y2="180" stroke="{col}" stroke-width="2"/>'
+                 f'<text x="{tx}" y="198" font-size="13" font-weight="600" fill="{INK}">{name}</text>'
+                 f'<text x="{tx}" y="216" font-size="12" fill="{INK2}">{what}</text>')
+    return svg(W, H, "Data goes from HBM through the L2 cache, shared memory and registers to the tensor cores. The expert kernel sends fewer tensors through HBM; the global attention kernel frees shared memory", "".join(s))
+
+
 def fig_moe():
     W, rh, top = 660, 40, 56
     H = top + rh * len(MOE_ROWS) + 10
@@ -2797,16 +2826,13 @@ def blocks():
                       ""),
         "sampler": fig("fig-sampler", "Figure 61", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
                        "Logits read per canvas position in one denoising pass, and time of the sampler per pass at batch 16."),
-        "chip": fig("fig-chip", "Figure 62 · interactive", "Both rewrites keep more data on the chip.",
-                    "Choose a kernel and a version. For the experts, press ▶ or play to go through the kernels one at a time; hover over or tap any part to read what it is.",
-                    '<div data-mfig="chip"></div>',
-                    "The H200 drawn schematically. <b>Experts</b>: the kernels of one MoE layer at TD batch 32, in order, with what each writes to HBM (Figure 63). <b>Global attention</b>: what one SM holds in shared memory (Figure 66), and a timeline of three tiles of keys, drawn from the 36% busy share of FlashAttention 4's tensor cores and from the per-tile timings of the pair kernel's exchange."),
-        "moe": fig("fig-moe", "Figure 63", "The new expert path runs six kernels where vLLM's runs nine.", "", fig_moe(),
-                   "One MoE layer at TD batch 32 (\\(Nk = 65{,}536\\) rows, one per (token, expert) pair). Each box is one kernel unless marked, in order, with what it writes to HBM for the next step to read back. The new path pads the 704 columns of the activation and of the quantised \\(a\\) to 768, hence 101 and 50 MB against 92 and 46 MB."),
-        "pair": fig("fig-pair", "Figure 65", "The two thread blocks of the pair exchange only their partial score tiles.", "", fig_pair(),
-                    "Each thread block holds half of the head dimension for the same 128 query rows. The crossing arrows are the exchange: each block writes its \\(M_q \\times M_k\\) partial scores into the partner's shared memory and waits for the partner's before the softmax."),
+        "chip": fig("fig-chip", "Figure 62", "The two kernels act on different levels of the memory.", "", fig_memory(), ""),
+        "moe": fig("fig-moe", "Figure 63", "Our expert path uses six kernels instead of nine.", "", fig_moe(),
+                   "One MoE layer at TD batch 32, with the size of what each kernel writes to HBM. We pad \\(a\\) from 704 to 768 columns, hence 101 and 50 MB instead of 92 and 46 MB."),
+        "pair": fig("fig-pair", "Figure 65", "The two CTAs of a pair only exchange their partial scores.", "", fig_pair(),
+                    ""),
         "smem": fig("fig-smem", "Figure 66", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
-                    "Shared memory per thread block against the 227 KB of one SM. FA4 holds 64 full-width query rows and one stage of 64 keys; a block of the pair holds 128 half-width query rows (the same 64 KB) and two stages of 64 keys, plus two \\(128 \\times 64\\) FP16 exchange buffers."),
+                    "Shared memory used by each CTA. P denotes the attention weights, Z the two buffers of the exchange and st. a stage."),
         "stock_breakdown": fig("fig-stock-breakdown", "Figure 33 · interactive", "Experts and vocabulary at short context, global attention at long context.", "Choose a view and a batch; hover over or tap a bar to read its components.",
                                '<div data-mfig="breakdown"></div>',
                                ""),
@@ -2834,10 +2860,10 @@ def blocks():
                            ""),
         "moe_eff": fig("fig-moe-eff", "Figure 64", "The new expert path runs closer to its roofline than vLLM's, but below cuBLAS.", "",
                        fig_moe_eff(),
-                       "Complete efficiency of the expert path (Definition 7) in dedicated runs (Table 4); labels give the change in time per pass. The dashed line is the target, stacked cuBLAS at batch 32."),
-        "attn_eff": fig("fig-attn-eff", "Figure 67", "The pair kernel lifts global attention from 0.5 to 0.7 of its ceiling.", "",
+                       "The labels give the change in time per pass (Table 4)."),
+        "attn_eff": fig("fig-attn-eff", "Figure 67", "Global attention goes from 0.5 to 0.7 of its ceiling with the pair kernel.", "",
                         fig_attn_eff(),
-                        "Global attention in the engine at three points, one run each: FlashAttention 4 with 64-token pages against the pair kernel with 80-token pages; the label gives the change in TD's step time. The ceiling is FlashAttention 3's sustained rate (Part 5). Table 5 gives the numbers."),
+                        "One run per point, with 64-token pages for FlashAttention 4 and 80-token pages for the pair kernel. The labels give the change in the step time of TD (Table 5)."),
         "t_stock": t_stock(d), "t_eta": t_eta(d, comp), "t_vs2": t_vs2(d),
         "t_moe": t_moe(), "t_attn": t_attn(), "t_recover": t_recover(d),
     }
