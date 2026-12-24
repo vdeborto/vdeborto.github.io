@@ -867,7 +867,14 @@
     const xc = (j) => cxs[j], yc = (i) => cys[i];
     const lines = (segs, cls, dash) => segs.map(([a, b]) => `<line class="${cls}" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`).join('');
     const both = (segs, dash) => lines(segs, 'halo-l') + lines(segs, 'ridge', dash);
-    const label = (x, y, t, anchor = 'start') => `<text class="clbl" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}">${t}</text>`;
+    // free: the label moves up until it is clear of the labels already drawn
+    const drawn = [];
+    const label = (x, y, t, anchor = 'start', free = false) => {
+      const wd = 7.4 * t.replace(/<[^>]*>/g, '').length, x0 = anchor === 'start' ? x : anchor === 'end' ? x - wd : x - wd / 2;
+      while (free && y > mg.t + 14 && drawn.some((d) => x0 < d.x1 && x0 + wd > d.x0 && Math.abs(y - d.y) < 16)) y -= 2;
+      drawn.push({ x0, x1: x0 + wd, y });
+      return `<text class="clbl" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}">${t}</text>`;
+    };
     const pick = (segs, key) => segs.reduce((best, sg) => (key(sg) < key(best) ? sg : best));
     const mid = (sg) => [(sg[0][0] + sg[1][0]) / 2, (sg[0][1] + sg[1][1]) / 2];
 
@@ -888,7 +895,6 @@
     // The calculator: the context at which the Throughput tab is drawn, as a triangle under the context axis.
     if (st.best && w.C >= 2 ** cx0 && w.C <= 2 ** cx1) { const x = X(w.C), y = H - mg.b; s += `<path d="M${(x - 5).toFixed(1)} ${y + 8} L${(x + 5).toFixed(1)} ${y + 8} L${x.toFixed(1)} ${y}Z" fill="currentColor" stroke="#fff" stroke-width="1"><title>Throughput tab: C = ${w.C}</title></path>`; }
     let bestLive = [];
-    if (tdSegs.length) { const p = mid(pick(tdSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, st.hw.kernels === 'sum' ? 'every TD kernel compute-bound above' : 'TD compute-bound above'); }
     // The calculator: the batch of largest gain at each context, among the batches at which TD fits. The grid's best row
     // is refined by a parabola through log Γ of its two neighbours, in log2 B.
     if (st.best) {
@@ -941,8 +947,10 @@
     // The attention label sits at the foot of its line, or at its top when the batch of largest gain runs along the bottom there.
     if (c50In) {
       const atC50 = bestLive.length ? bestLive.reduce((q, r) => (Math.abs(r.x - X(C50)) < Math.abs(q.x - X(C50)) ? r : q)) : null;
-      s += label(X(C50) - 4, atC50 && atC50.B < 1.5 ? mg.t + 14 : H - mg.b - 8, 'attention = ½ of FLOPs', 'end');
+      const left = st.best && X(C50) - 4 - 7.4 * 22 < mg.l;  // no room on the left of the line
+      s += label(X(C50) + (left ? 4 : -4), atC50 && atC50.B < 1.5 ? mg.t + 14 : H - mg.b - 8, 'attention = ½ of FLOPs', left ? 'start' : 'end', !!st.best);
     }
+    if (tdSegs.length) { const p = mid(pick(tdSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, st.hw.kernels === 'sum' ? 'every TD kernel compute-bound above' : 'TD compute-bound above', 'start', !!st.best); }
     if (gSegs.length) { const p = mid(pick(gSegs, (sg) => mid(sg)[0])); s += label(p[0] + 4, p[1] - 8, `${GS} = 1`); }
     if (!st.best && kvSegs.length) { const yT = Y(24); const p = mid(pick(kvSegs, (sg) => Math.abs(mid(sg)[1] - yT))); s += label(Math.min(p[0] + 10, W - mg.r - 4), p[1] + 4, 'AR: KV bytes &gt; weight bytes →', p[0] > W - 230 ? 'end' : 'start'); }
     s += '</svg><div class="tip" hidden></div>';

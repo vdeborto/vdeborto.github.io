@@ -558,7 +558,7 @@ def url_of(slug):
 LEGACY_CLAIMS = {
     14: "Smallest compute-bound batch as a function of context.",
     38: "Exact roofline gain with a canvas of 32.",
-    39: "Exact roofline gain for a dense model",
+    39: "Exact roofline gain for a dense model.",
 }
 
 
@@ -946,7 +946,7 @@ layout: null
 permalink: {url_of("introduction")}
 sitemap: false
 ---
-<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="{BASE}"><meta http-equiv="refresh" content="0; url={BASE}"></head><body><a href="{BASE}">{TITLE}</a></body></html>
+<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="{BASE}"><script>if(location.hash||location.search)location.replace('{BASE}'+location.search+location.hash)</script><meta http-equiv="refresh" content="0; url={BASE}"></head><body><a href="{BASE}">{TITLE}</a></body></html>
 """
     for old, to in (("gain", url_of("setup-and-gain") + "#gain"), ("whole", url_of("calculator")), ("appendix", url_of("conclusion")), ("attention", url_of("weights-and-cache") + "#attn-layers"), ("related", url_of("conclusion") + "#conc-reading")):  # pages merged into others
         pages[old] = f"""---
@@ -954,7 +954,7 @@ layout: null
 permalink: {url_of(old)}
 sitemap: false
 ---
-<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="{to}"><script>if(location.hash)location.replace('{BASE}'+location.search+location.hash)</script><meta http-equiv="refresh" content="0; url={to}"></head><body><a href="{to}">{TITLE}</a></body></html>
+<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><link rel="canonical" href="{to}"><script>if(location.hash)location.replace('{BASE}'+location.search+location.hash);else if(location.search)location.replace('{to.partition("#")[0]}'+location.search+'{"".join(to.partition("#")[1:])}')</script><meta http-equiv="refresh" content="0; url={to}"></head><body><a href="{to}">{TITLE}</a></body></html>
 """
     for old, new in RENAMED.items():
         to = url_of(new)

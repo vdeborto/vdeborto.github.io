@@ -606,9 +606,11 @@
       // a single letter looks for that symbol; words match from their start, numbers in full ("part 1" is not Part 10)
       const words = input.value.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
       const one = words.length === 1 && [...words[0]].length === 1 && !/\d/.test(words[0]) ? words[0] : '';
+      // a place, such as "part 1", is looked up as such
+      const place = (input.value.toLowerCase().match(/\b(?:part|definition|proposition|exercise)\s+\d+\b|\bappendix\s+[a-z]\b/) || [''])[0].replace(/\s+/, ' ');
       let n = 0;
       for (const r of rows) {
-        const ok = letter ? r.l.includes(letter) : one ? r.l.includes(one) : words.every((w) => r.q.some((x) => (/^\d+$/.test(w) ? x === w : x.startsWith(w))));
+        const ok = letter ? r.l.includes(letter) : one ? r.l.includes(one) : words.every((w) => r.q.some((x) => (/^\d+$/.test(w) ? x === w : x.startsWith(w)))) && (!place || ` ${r.q.join(' ')} `.includes(` ${place} `));
         r.tr.hidden = !ok; if (ok) n++;
       }
       boxes.forEach((b) => { b.hidden = !b.querySelector('tr:not([hidden])'); });

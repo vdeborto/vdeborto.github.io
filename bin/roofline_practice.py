@@ -1489,7 +1489,7 @@ def fig_mla():
                  f'<text x="{x0 - 8}" y="{y + h / 2 + 4}" text-anchor="end" font-size="12" fill="{INK if op > 0.5 else MUT}">{lab}</text>')
     s.append(f'<text x="{x0 + wc / 2}" y="97" text-anchor="middle" font-size="12.5" style="fill:var(--bdr-bg)">'
              f'{sub("c", "j")}, {sub("d", "c")} = 512 values</text>'
-             f'<text x="{xr + wr / 2}" y="97" text-anchor="middle" font-size="12" fill="{INK}">{sup("k", "R")}</text>')
+             f'<text x="{xr + wr / 2}" y="97" text-anchor="middle" font-size="12" style="fill:#232228">{sup("k", "R")}</text>')
     s.append(f'<text x="{x0 + (wc + wr) / 2}" y="164" text-anchor="middle" font-size="13" fill="{MUT}">⋮</text>')
     s.append(f'<text x="{xr + wr + 8}" y="97" font-size="12" fill="{INK}">{sub("d", "R")} = 64</text>')
     s.append(f'<rect x="{x0 - 3}" y="76" width="{wc + wr + 6}" height="120" rx="3" fill="none" stroke="{MUT}" stroke-dasharray="3 3"/>')
@@ -1556,7 +1556,7 @@ def fig_label_shares():
                          f'<title>{name} · {label}: {v:.2f}%</title></rect>')
             if w >= 38:
                 txt = f"{v:.1f}%"
-                s.append(f'<text x="{x + w / 2:.2f}" y="{y + bh / 2 + 4}" text-anchor="middle" font-size="11.5" font-weight="600" fill="{BG}">{txt}</text>')
+                s.append(f'<text x="{x + w / 2:.2f}" y="{y + bh / 2 + 4}" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:{"#232228" if c == AMBER else BG}">{txt}</text>')
             x += w
         s.append(f'<rect x="{x0}" y="{y}" width="{bw}" height="{bh}" fill="none" stroke="{RULE}" stroke-width="1"/>')
 
@@ -1833,7 +1833,7 @@ def fig_stack():
 
     # Column headings
     s.append(f'<text x="10" y="15" font-size="12" font-weight="600" letter-spacing=".04em" fill="{MUT}">SOURCES (ONE GPU)</text>')
-    s.append(f'<text x="278" y="15" font-size="12" font-weight="600" letter-spacing=".04em" fill="{MUT}">ROOFLINE NUMERATOR &amp; DEFINITION 6 RATIOS</text>')
+    s.append(f'<text x="278" y="15" font-size="12" font-weight="600" letter-spacing=".04em" fill="{MUT}">ROOFLINE NUMERATOR &amp; DEFINITION 7 RATIOS</text>')
 
     # 1. Offline hardware calibration (Part 5, once per GPU)
     s.append(box(10, 28, 218, 52, "GPU microbenchmarks",
@@ -1863,7 +1863,7 @@ def fig_stack():
     tau_c, eta_c, tc = sub("τ", "c"), sub("η", "c"), sub(it("t"), "c")
     pic, bet = sub(hat("π", 12), "c"), hat("β", 12)
     s.append(f'<rect x="482" y="28" width="222" height="138" rx="5" fill="var(--bdr-surface)" stroke="{INK}" stroke-width="1.4"/>')
-    s.append(f'<text x="492" y="54" font-size="12" font-weight="600" fill="{INK}">{fits("Roofline time (Part 6)", 12, 202, "stack")}</text>')
+    s.append(f'<text x="492" y="54" font-size="12" font-weight="600" fill="{INK}">{fits("Roofline time (Part 5)", 12, 202, "stack")}</text>')
     rt_lines = [
         (f'{tau_c} = max({Fc}/{pic}, {Qc}/{bet})', 12, INK),
         (f'τ = Σ{sub("", "c")} {tau_c}', 12, INK),
@@ -2324,7 +2324,7 @@ def fig_smem():
             w = kb * sc
             s.append(f'<rect x="{x}" y="{y}" width="{w - 2}" height="28" rx="3" fill="{col}" fill-opacity="0.8"/>')
             if w > 36:
-                s.append(f'<text x="{x + w / 2 - 1}" y="{y + 18}" text-anchor="middle" font-size="12" style="fill:var(--bdr-bg)">{fits(name, 12, w - 6, "smem")}</text>')
+                s.append(f'<text x="{x + w / 2 - 1}" y="{y + 18}" text-anchor="middle" font-size="12" style="fill:{"#232228" if col == AMBER else "var(--bdr-bg)"}">{fits(name, 12, w - 6, "smem")}</text>')
             else:  # too narrow for its name: label above the bar, with a leader
                 s.append(f'<line x1="{x + w / 2 - 1}" y1="{y - 1}" x2="{x + w / 2 - 1}" y2="{y - 4}" stroke="{INK}"/>'
                          f'<text x="{x + w / 2 - 1}" y="{y - 6}" text-anchor="middle" font-size="12" fill="{INK}">{name}</text>')
@@ -2753,7 +2753,7 @@ def blocks():
         "terms": fig("fig-terms", "Figure 30 · interactive", "Overhead predominates for AR at low batch size.", "",
                      '<div data-mfig="terms"></div>',
                      ""),
-        "gain_ladder": fig("fig-gain-ladder", "Figure 31 · interactive", "From Proposition 1 to measured gains", "",
+        "gain_ladder": fig("fig-gain-ladder", "Figure 31 · interactive", "From Proposition 1 to measured gains.", "",
                            '<div data-mfig="gaingrid"></div>',
                            ""),
         "eager": fig("fig-eager", "Figure 16", "Difference between eager and CUDA graph modes.", "", fig_eager(),
@@ -2764,17 +2764,17 @@ def blocks():
                       ""),
         "label_shares": fig("fig-label-shares", "Figure 19", "The labelling rule leaves almost no kernel time unmatched.", "", fig_label_shares(),
                             "Averages over the 27 full-batch AR points and the 25 full-batch TD points with the new kernels (Part 7)."),
-        "run": fig("fig-run", "Figure 17", "From prefill to timed window", "", fig_run(),
+        "run": fig("fig-run", "Figure 17", "From prefill to timed window.", "", fig_run(),
                    ""),
         "sum_one": fig("fig-sum-one", "Exercise 8, Question 2", "\\(T_{\\mathrm{sum}}\\) exceeds \\(T_{\\mathrm{one}}\\) most, by about 1.5×, at \\(B \\approx 6\\), and equals it from \\(B \\approx 13\\).", "", fig_sum_one(),
                        "Ratio \\(T^\\TD_{\\mathrm{sum}}/T^\\TD_{\\mathrm{one}}\\) against the batch \\(B\\), from the four times above."),
-        "sd_td": fig("fig-sd-td", "Exercise 11, Question 2", "Comparing DiffusionGemma and DFlash2", "", fig_sd_td(),
+        "sd_td": fig("fig-sd-td", "Exercise 11, Question 2", "Comparing DiffusionGemma and DFlash2.", "", fig_sd_td(),
                      "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint: \\(W(N)\\) for every pass, \\(\\calI^\\AR \\approx B/8\\) at large batch. TD wins at small batch (2.2 against 1.1 at \\(B = 1\\)); SD overtakes TD at \\(B \\approx 30\\) and reaches parity much later (760 against 110)."),
-        "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch and the context grow", "", fig_canvas_ridge(cvd),
+        "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch and the context grow.", "", fig_canvas_ridge(cvd),
                             "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). Hatched cells do not fit TD's weights. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas length, see Question 5."),
         "canvas_gain": fig("fig-canvas-gain", "Exercise 12", "A larger \\(\\delta\\) raises the gain where \\(b^\\circ \\lt 256\\) and lowers it where \\(b^\\circ \\gt 256\\).", "", fig_canvas_gain(cvd),
                            "Roofline gain \\(\\Gamma^\\star\\) at the ridge canvas of Figure 49, with \\(\\omega(b^\\circ) = 15\\,(b^\\circ/256)^\\delta\\), at least 1, in the accounting of Figure 38."),
-        "mla": fig("fig-mla", "Exercise 13", "Every query head reads the same cached row", "", f'<div class="pfig-scroll">{fig_mla()}</div>',
+        "mla": fig("fig-mla", "Exercise 13", "Every query head reads the same cached row.", "", f'<div class="pfig-scroll">{fig_mla()}</div>',
                    ""),
         "fork": fig("fig-fork", "Exercise 14", "A shared system prompt forks early, spawning sub-agents can fork late.", "", fig_fork(),
                     ""),

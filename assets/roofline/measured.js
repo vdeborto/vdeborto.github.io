@@ -623,7 +623,7 @@
           : P('The rewrite (moe_ws): 6 kernels', 'The two matrix multiplications are as fast as vLLM\'s; the rewrite removes the traffic between them. The activation is applied in registers inside the first GEMM, and the second GEMM adds its rows straight into the output, where a token\'s 8 rows meet in the L2 cache. One MoE layer writes 174 MB instead of 738. The expert path takes 19–28% less time per pass, and the TD step 4–8% less.', 'Press ▶ to go through the kernels one at a time.');
       }
       return st.ver === 'old'
-        ? P('FlashAttention 4 at head dimension 512', 'An SM works on a tile of 64 queries against a tile of 64 keys and values. At head dimension 512, these tiles fill 200 KB of the 227 KB of shared memory, so there is no room for a second buffer: the SM cannot load the next keys while it uses the current ones. Loading and computing take turns, and the tensor cores are busy 36% of the time. It runs at 296–357 TFLOP/s, against 700–729 at head dimension 256.')
+        ? P('FlashAttention 4 at head dimension 512', 'An SM works on a tile of 64 queries against a tile of 64 keys and values. At head dimension 512, these tiles fill 200 KB of the 227 KB of shared memory, so there is no room for a second buffer: the SM cannot load the next keys while it uses the current ones. Loading and computing take turns, and the tensor cores are busy 36% of the time. At batch 8–32, it runs at 313–344 TFLOP/s sustained (Figure 25), about half of the attention ceiling.')
         : P('The pair kernel (attn512): one head split across two SMs', 'Each of two SMs takes 256 of the 512 columns, so each tile takes half the room. The freed space holds either a second buffer, so that the next keys load during the work (two stages of 64 keys, as drawn), or larger tiles of 80 keys in one stage, the fastest configuration with the 80-token KV pages that TD uses.', 'The cost is the exchange: the scores need all 512 columns, so after each tile of keys the two SMs swap their partial scores. In the engine, global attention then runs at 0.67–0.70 of the sustained attention ceiling, 1.36–1.37 times faster than FlashAttention 4 (Table 5).');
     }
     draw(); watch(pic, draw);
@@ -872,6 +872,11 @@
     const u = Math.max(0, Math.min(1, t));
     return [Math.round(a[0] + (b[0] - a[0]) * u), Math.round(a[1] + (b[1] - a[1]) * u), Math.round(a[2] + (b[2] - a[2]) * u)];
   }
+  // the text colour, light or dark, with the higher WCAG contrast on a fill
+  const inkOn = (rgb) => {
+    const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.2 ? '#faf9f5' : '#1f1e1c';
+  };
   function etaStyle(v, dark, vmax = 1.45) {
     const lo = hexToRgb(dark ? '#9e3b33' : '#c95544');
     const mid = hexToRgb(dark ? '#4c4536' : '#efe3c6');
@@ -881,8 +886,7 @@
     const rgb = x <= 0.50 ? lerpRgb(lo, mid, (x - 0.15) / 0.35)
       : x <= 1.00 || vmax <= 1.00 ? lerpRgb(mid, hi, (x - 0.50) / (Math.min(1.00, vmax) - 0.50))
       : lerpRgb(hi, over, (x - 1.00) / (vmax - 1.00));
-    const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
-    const fg = lum < 0.54 ? '#faf9f5' : '#1f1e1c';
+    const fg = inkOn(rgb);
     return { bg: `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`, fg };
   }
   function mEtaGrid(root) {
@@ -1102,8 +1106,7 @@
     const under = hexToRgb(dark ? '#6a5a9a' : '#7d68b3'), mid = hexToRgb(dark ? '#4c4536' : '#f1ead9'), over = hexToRgb(dark ? '#9e3b33' : '#c95544');
     const x = Math.max(-1, Math.min(1, Math.log2(r) / 1.5));  // full colour at a factor of 2.8 either way
     const rgb = x < 0 ? lerpRgb(mid, under, -x) : lerpRgb(mid, over, x);
-    const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
-    return { bg: `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`, fg: lum < 0.54 ? '#faf9f5' : '#1f1e1c' };
+    return { bg: `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`, fg: inkOn(rgb) };
   }
   function mGainGrid(root) {
     const st = { sel: [8, 16384] };

@@ -361,8 +361,8 @@
         s += dashedLine(pts, (p) => `${xs(p.C)},${ys(p.ITD)}`, ok, `stroke="${c.td}" stroke-opacity="${op[k]}" stroke-width="2.2"`);
         s += dashedLine(pts, (p) => `${xs(p.C)},${ys(p.IAR)}`, ok, `stroke="${c.ar}" stroke-opacity="${op[k]}" stroke-width="2.2"`);
         const yl = ys(pts[0].ITD) - 6, onRidge = Math.abs(yl - 4 - ys(Is)) < 9;
-        s += `<text class="td halo" x="${xs(1024) + 6}" y="${onRidge ? yl + 20 : yl}" style="opacity:${0.55 + 0.45 * op[k]}">B = ${CBATCH[k]}</text>`;
-        s += `<text class="ar halo" x="${xs(1024) + 6}" y="${arY[k]}" style="opacity:${0.55 + 0.45 * op[k]}">B = ${CBATCH[k]}</text>`;
+        s += `<text class="td halo" x="${xs(1024) + 6}" y="${onRidge ? yl + 20 : yl}">B = ${CBATCH[k]}</text>`;
+        s += `<text class="ar halo" x="${xs(1024) + 6}" y="${arY[k]}">B = ${CBATCH[k]}</text>`;
       });
       const mid = CSCAN[18];
       s += `<text class="td halo" x="${xs(mid)}" y="${ys(curves[3][18].ITD) - 10}" text-anchor="middle">TD pass, ${sub(CALT, 'TD')}</text>`;
@@ -418,7 +418,7 @@
       s += logGrid(ys, m.l, W - m.r, ylo, yhi, (v) => `${v}×`, c);
       for (const v of [25, 50, 100, 200, 400, 800]) s += `<text x="${xs(v)}" y="${H - m.b + 15}" text-anchor="middle">${v}</text>`;
       s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">ridge point ${CALT}${STAR} = π/β, FLOP per byte</text>`;
-      s += `<text x="4" y="13" class="ink">exact roofline gain Γ<tspan baseline-shift="sub" font-size="75%">exact</tspan> at batch 1, context 1M</text>`;
+      s += `<text x="4" y="13" class="ink">${W < 560 ? '' : 'exact roofline gain '}Γ<tspan baseline-shift="sub" font-size="75%">exact</tspan> at batch 1, context 1M</text>`;
       s += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys(1)}" y2="${ys(1)}" stroke="${c.muted}" stroke-width="1.5"/><text x="${W - m.r - 4}" y="${ys(1) + 15}" text-anchor="end">parity, Γ<tspan baseline-shift="sub" font-size="75%">exact</tspan> = 1</text>`;
       const f = (Is) => Is / (OM * data.Ikv), xa = Math.max(25, ylo * OM * data.Ikv);  // the limit C → ∞, I*/(ω I_attn): dashed
       s += `<line x1="${xs(xa)}" x2="${xs(800)}" y1="${ys(f(xa))}" y2="${ys(f(800))}" stroke="${c.muted}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
@@ -431,7 +431,7 @@
       // with a leader line when it is not the nearest slot
       const placed = [], narrowDots = W < 560;
       const name = (id) => (narrowDots ? NARROW[id] || SHORT[id] : SHORT[id]);
-      const slots = [-13, 22, -28, 37, -43, 52];
+      const slots = [-13, 22, -28, 37, -43, 52, -58, 67];
       const free = (b) => b.x0 >= 2 && b.x1 <= W - 2 && b.y0 >= m.t - 14 && b.y1 <= H - m.b && placed.every((q) => b.x1 < q.x0 - 3 || b.x0 > q.x1 + 3 || b.y1 < q.y0 - 1 || b.y0 > q.y1 + 1);
       const order = data.dots.map((d, k) => k).sort((a, b) => data.dots[a].p.Is - data.dots[b].p.Is);
       data.dots.forEach((d) => { const x = xs(d.p.Is), y = ys(val(d.p)); placed.push({ x0: x - 8, x1: x + 8, y0: y - 8, y1: y + 8 }); });
@@ -656,7 +656,7 @@
   const SP = bare(M.MODELS.dgemma_sparse.build());
   const CSP = Array.from({ length: 73 }, (_, i) => Math.round(1024 * 2 ** (i / 4))); // 1k to 268M
   const CFINE = Array.from({ length: 289 }, (_, i) => 1024 * 2 ** (i / 16)); // the same range, for the shading
-  const MSP = [256, 512, 1024, 2048, 4096, 8192, 16384], BSP = [8, 16, 32, 64, 128, 256, 512, 1024];
+  const MSP = [256, 512, 1024, 2048, 4096, 8192, 16384], BSP = [32, 64, 128, 256, 512, 1024];
   function figSparse(root) {
     const st = { i: CSP.indexOf(1 << 17) };
     const sm = slider('selected tokens per query <i>m</i>', MSP, MSP.indexOf(SP.msel), comma);
@@ -810,11 +810,11 @@
       s += `<text x="${W - mg.r}" y="${mg.t - 24}" text-anchor="end" class="ink">context C</text>`;
       s += `<text x="4" y="13" class="ink">attention penalty ${sub('Π', 'attn')} = h(u)</text>`;
       s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(1)}" y2="${ys(1)}" stroke="${c.ink}" stroke-opacity="0.6" stroke-dasharray="5 4"/><text class="halo" x="${mg.l + 4}" y="${ys(1) - 5}">h = 1</text>`;
-      s += `<line x1="${xs(us)}" x2="${xs(us)}" y1="${ys(hs)}" y2="${H - mg.b}" stroke="${c.muted}" stroke-dasharray="3 4"/>`;
+      if (b > 1) s += `<line x1="${xs(us)}" x2="${xs(us)}" y1="${ys(hs)}" y2="${H - mg.b}" stroke="${c.muted}" stroke-dasharray="3 4"/>`;
       s += `<polyline fill="none" stroke="${c.td}" stroke-width="2.4" points="${UH.map((u) => `${xs(u).toFixed(2)},${ys(h(u)).toFixed(2)}`).join(' ')} ${xs(1)},${ys(1)}"/>`;
-      s += `<circle cx="${xs(us)}" cy="${ys(hs)}" r="4.5" fill="${c.td}" stroke="${c.bg}" stroke-width="1.5"/>`;
+      if (b > 1) s += `<circle cx="${xs(us)}" cy="${ys(hs)}" r="4.5" fill="${c.td}" stroke="${c.bg}" stroke-width="1.5"/>`;
       const right = xs(us) > (mg.l + W - mg.r) / 2;
-      s += `<text class="td halo" x="${xs(us) + (right ? -8 : 8)}" y="${ys(hs) + 4}" text-anchor="${right ? 'end' : 'start'}">u${STAR} = ${us.toFixed(us > 0.99 ? 4 : 3)}, h = ${gx(hs)}</text>`;
+      if (b > 1) s += `<text class="td halo" x="${xs(us) + (right ? -8 : 8)}" y="${ys(hs) + 4}" text-anchor="${right ? 'end' : 'start'}">u${STAR} = ${us.toFixed(us > 0.99 ? 4 : 3)}, h = ${gx(hs)}</text>`;
       pic.innerHTML = `${s}</svg>`;
       const ratio = (r === RHO_DG ? '32/33' : r.toFixed(r < 0.99 ? 2 : 3));
       out.innerHTML = b === 1 ? 'With <i>b</i> = 1, a canvas is one query and <i>h</i> = 1 for every <i>u</i>.'
