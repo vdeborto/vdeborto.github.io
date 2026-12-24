@@ -6,4 +6,21 @@
   if (!mj || mj.version) return; // MathJax already loaded: too late to configure
   mj.tex = Object.assign({}, mj.tex, { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], tags: 'none' });
   mj.options = Object.assign({}, mj.options, { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'svg'] });
+  // Keep the punctuation next to an inline formula on the formula's line: "(", then the formula, then ")." or ",".
+  function glue(item) {
+    const el = item.typesetRoot;
+    if (!el || item.display || !el.parentNode || el.parentNode.classList.contains('mj-glue')) return;
+    const text = (n) => (n && n.nodeType === 3 ? n.data : '');
+    const before = text(el.previousSibling).match(/[(\[“‘]+$/), after = text(el.nextSibling).match(/^[.,;:!?)\]’”]+/);
+    if (!before && !after) return;
+    const span = document.createElement('span');
+    span.className = 'mj-glue';
+    span.style.whiteSpace = 'nowrap';
+    if (before) { el.previousSibling.data = el.previousSibling.data.slice(0, -before[0].length); span.append(before[0]); }
+    if (after) el.nextSibling.data = el.nextSibling.data.slice(after[0].length);
+    el.replaceWith(span);
+    span.append(el);
+    if (after) span.append(after[0]);
+  }
+  mj.options.renderActions = Object.assign({}, mj.options.renderActions, { glue: [250, (doc) => { for (const item of doc.math) glue(item); }, glue] });
 })();
