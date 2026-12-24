@@ -2325,26 +2325,54 @@ def fig_moe():
     return svg(W, H, "The steps of an expert layer, from the input x to the output y, grouped by kernel. vLLM runs each step in its own kernels and writes every intermediate tensor to HBM. We run the first GEMM and the activation in one kernel, and the second GEMM and the sum in another", "".join(s))
 
 
+def fig_interleave():
+    """Figure 64: the output columns of the first expert GEMM in blocks of 128, stacked and interleaved, cut into the tiles of six CTAs."""
+    W, H, bw, bh, x0, step = 660, 232, 49, 40, 6, 110
+    blk = lambda ch, j: f'{ch}{sub("", "e")}<tspan baseline-shift="super" font-size="0.75em">({j})</tspan>'
+    s = []
+    rows = (("stacked: the two blocks are in different tiles", [("g", j) for j in range(1, 7)] + [("u", j) for j in range(1, 7)]),
+            ("interleaved: the two blocks are in the same tile", [(c, j) for j in range(1, 7) for c in "gu"]))
+    for i, (title, cols) in enumerate(rows):
+        y = 30 + i * 118
+        s.append(f'<text x="{x0}" y="{y - 14}" font-size="13" font-weight="600" fill="{INK}">{title}</text>')
+        for k, (c, j) in enumerate(cols):
+            x = x0 + (k // 2) * step + (k % 2) * bw
+            hot = j == 1
+            col = (TD if c == "g" else GREEN) if hot else MUT
+            s.append(f'<rect x="{x}" y="{y}" width="{bw}" height="{bh}" fill="{col}" fill-opacity="{0.25 if hot else 0.06}" stroke="{col}" stroke-width="{2 if hot else 1}"/>'
+                     f'<text x="{x + bw / 2}" y="{y + 25}" text-anchor="middle" font-size="13" font-weight="{600 if hot else 400}" fill="{INK if hot else INK2}">{fits(blk(c, j), 11, bw - 2, "interleave")}</text>')
+        for t in range(6):
+            s.append(f'<text x="{x0 + t * step + bw}" y="{y + bh + 18}" text-anchor="middle" font-size="12" fill="{INK2}">CTA {t + 1}</text>')
+    return svg(W, H - 16, "The 1,536 output columns of the first expert GEMM in blocks of 128. Stacked, the first gate block is in the tile of CTA 1 and the first up block in the tile of CTA 4. Interleaved, both are in the tile of CTA 1", "".join(s))
+
+
 def fig_pair():
-    W, H, bw, x1 = 660, 280, 260, 396
+    W, H, bw, x1, bh, ys = 660, 326, 260, 396, 50, (70, 158, 246)
     b = lambda ch: f'<tspan font-weight="700">{ch}</tspan>'
     bsub = lambda ch, idx: f'{b(ch)}<tspan baseline-shift="sub" font-size="0.75em">{idx}</tspan>'
+    mq, mk = sub("M", "q"), sub("M", "k")
     s = [arrow_defs(7), arrow_defs(8, INK)]
     for r, x0 in ((0, 6), (1, x1)):
         cx = x0 + bw / 2
-        s += [f'<rect x="{x0}" y="10" width="{bw}" height="256" rx="8" fill="none" stroke="{MUT}"/>',
+        s += [f'<rect x="{x0}" y="10" width="{bw}" height="302" rx="8" fill="none" stroke="{MUT}"/>',
               f'<text x="{cx}" y="32" text-anchor="middle" font-weight="600" font-size="12" fill="{INK}">{fits(f"CTA {r} on SM {chr(97 + r)}: columns {256 * r}–{256 * r + 255}", 12, bw - 12, "pair")}</text>',
-              f'<text x="{cx}" y="52" text-anchor="middle" font-size="12" fill="var(--bdr-ink-2)">tiles {bsub("Q", r)}, {bsub("K", r)}, {bsub("V", r)} in shared memory</text>']
-        for j, (y, lab) in enumerate(((70, f'{bsub("Z", r)} = {bsub("Q", r)} {bsub("K", r)}<tspan baseline-shift="super" font-size="0.75em">T</tspan>'), (142, f'{b("Z")} = {bsub("Z", 0)} + {bsub("Z", 1)}, P = softmax({b("Z")})'), (214, f'{bsub("O", r)} += P {bsub("V", r)}'))):
-            s += [f'<rect x="{x0 + 12}" y="{y}" width="{bw - 24}" height="34" rx="4" fill="none" stroke="{MUT}"/>',
-                  f'<text x="{cx}" y="{y + 22}" text-anchor="middle" font-size="12" fill="{INK}">{fits(lab, 12, bw - 32, "pair")}</text>']
+              f'<text x="{cx}" y="52" text-anchor="middle" font-size="12" fill="var(--bdr-ink-2)">{bsub("Q", r)} [{sub("M", "q")}, 256], {bsub("K", r)}, {bsub("V", r)} [{sub("M", "k")}, 256]</text>']
+        # each step with the shapes of its factors and of its result
+        steps = ((f'{bsub("Z", r)} = {bsub("Q", r)} {bsub("K", r)}<tspan baseline-shift="super" font-size="0.75em">T</tspan>', f'[{mq}, 256] [256, {mk}] → [{mq}, {mk}]'),
+                 (f'{b("Z")} = {bsub("Z", 0)} + {bsub("Z", 1)}, P = softmax({b("Z")})', f'[{mq}, {mk}]'),
+                 (f'{bsub("O", r)} += P {bsub("V", r)}', f'[{mq}, {mk}] [{mk}, 256] → [{mq}, 256]'))
+        for j, (y, (lab, dims)) in enumerate(zip(ys, steps)):
+            s += [f'<rect x="{x0 + 12}" y="{y}" width="{bw - 24}" height="{bh}" rx="4" fill="none" stroke="{MUT}"/>',
+                  f'<text x="{cx}" y="{y + 20}" text-anchor="middle" font-size="12" fill="{INK}">{fits(lab, 12, bw - 32, "pair")}</text>',
+                  f'<text x="{cx}" y="{y + 39}" text-anchor="middle" font-size="12" fill="{INK2}">{fits(dims, 12, bw - 32, "pair")}</text>']
             if j:
                 s.append(f'<line x1="{cx}" y1="{y - 36}" x2="{cx}" y2="{y - 2}" stroke="currentColor" marker-end="url(#pa7)"/>')
-    s += [f'<line x1="{6 + bw - 12}" y1="88" x2="{x1 + 12}" y2="156" stroke="{INK}" stroke-width="2" marker-end="url(#pa8)"/>',
-          f'<line x1="{x1 + 12}" y1="88" x2="{6 + bw - 12}" y2="156" stroke="{INK}" stroke-width="2" marker-end="url(#pa8)"/>']
-    for k, t in enumerate(("partial scores", f'{sub("M", "q")} × {sub("M", "k")}, FP16,', "to partner")):
-        s.append(f'<text x="{(6 + bw + x1) / 2}" y="{194 + 19 * k}" text-anchor="middle" font-size="12" fill="{INK}">{fits(t, 12, x1 - 6 - bw - 6, "pair")}</text>')
-    return svg(W, H, "Two thread blocks on two SMs each hold half of the head dimension and exchange their partial scores", "".join(s))
+    ya, yb = ys[0] + bh / 2, ys[1] + bh / 2
+    s += [f'<line x1="{6 + bw - 12}" y1="{ya}" x2="{x1 + 12}" y2="{yb}" stroke="{INK}" stroke-width="2" marker-end="url(#pa8)"/>',
+          f'<line x1="{x1 + 12}" y1="{ya}" x2="{6 + bw - 12}" y2="{yb}" stroke="{INK}" stroke-width="2" marker-end="url(#pa8)"/>']
+    for k, t in enumerate(("partial scores", f'[{sub("M", "q")}, {sub("M", "k")}], FP16,', "to partner")):
+        s.append(f'<text x="{(6 + bw + x1) / 2}" y="{226 + 19 * k}" text-anchor="middle" font-size="12" fill="{INK}">{fits(t, 12, x1 - 6 - bw - 6, "pair")}</text>')
+    return svg(W, H, "Two CTAs on two SMs each hold half of the head dimension and exchange their partial scores, with the shape of each matrix", "".join(s))
 
 
 def fig_smem():
@@ -2638,7 +2666,7 @@ def t_moe():
                  [["(8, 1k)", "15.03 → 12.23 (−19%)", "0.37 → 0.43", "43.56 → 40.07 (−8.0%)"],
                   ["(32, 1k)", "46.60 → 34.26 (−26%)", "0.40 → 0.54", "158.75 → 147.81 (−6.9%)"],
                   ["(32, 16k)", "45.59 → 33.37 (−27%)", "0.41 → 0.55", "227.44 → 217.54 (−4.4%)"],
-                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.42 → 0.58", "326.30 → 299.23 (−8.3%)"]], fold="Figure 64")
+                  ["(64, 1k)", "85.78 → 61.61 (−28%)", "0.42 → 0.58", "326.30 → 299.23 (−8.3%)"]], fold="Figure 65")
 
 
 def t_attn():
@@ -2646,7 +2674,7 @@ def t_attn():
                  ["TD point (B, C)", "FA4, page 64: TFLOP/s (fraction of ceiling)", "pair kernel, page 80: TFLOP/s (fraction of ceiling)", "TD step (ms)"],
                  [["(8, 16k)", "335 (0.52)", "455 (0.70)", "58.05 → 53.27 (−8.2%)"],
                   ["(32, 16k)", "320 (0.49)", "436 (0.67)", "222.37 → 208.24 (−6.4%)"],
-                  ["(8, 64k)", "330 (0.51)", "453 (0.70)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 67")
+                  ["(8, 64k)", "330 (0.51)", "453 (0.70)", "107.92 → 88.47 (−18.0%)"]], fold="Figure 68")
 
 
 def t_recover(d):
@@ -2835,9 +2863,11 @@ def blocks():
         "chip": fig("fig-chip", "Figure 62", "The two kernels act on different levels of the memory.", "", fig_memory(), ""),
         "moe": fig("fig-moe", "Figure 63", "We fuse the activation and the sum with the two GEMMs.", "", fig_moe(),
                    "One MoE layer at TD batch 32, for a token \\(x\\) and its experts \\(e\\). A box is one kernel, unless stated. The arrows between boxes are tensors written to HBM and read back, with their size over all tokens. We pad \\(a\\) from 704 to 768 columns, hence 101 and 50 MB instead of 92 and 46 MB. We do not show the two kernels that sort the rows by expert, nor the one that sets \\(y\\) to zero in our path."),
-        "pair": fig("fig-pair", "Figure 65", "The two CTAs of a pair only exchange their partial scores.", "", fig_pair(),
-                    ""),
-        "smem": fig("fig-smem", "Figure 66", "Splitting the head dimension leaves room for a second stage.", "", fig_smem(),
+        "interleave": fig("fig-interleave", "Figure 64", "Interleaving puts the gate and up values of a column in the same CTA.", "", fig_interleave(),
+                   "Output columns of the first GEMM for one expert \\(e\\), where \\(g_e^{(j)}\\) and \\(u_e^{(j)}\\) denote the \\(j\\)-th blocks of 128 columns of \\(g_e\\) and \\(u_e\\) (Figure 63). Permuting the rows of the weights only permutes the output columns, so the activation is unchanged."),
+        "pair": fig("fig-pair", "Figure 66", "The two CTAs of a pair only exchange their partial scores.", "", fig_pair(),
+                    "Each CTA holds its tiles of \\(\\mathbf Q\\), \\(\\mathbf K\\) and \\(\\mathbf V\\) in shared memory, with \\(M_q = 128\\) queries and \\(M_k = 64\\) or 80 keys. The shapes are given in brackets."),
+        "smem": fig("fig-smem", "Figure 67", "Splitting the head dimension leaves room for a second stage.", "", fig_smem(),
                     "Shared memory used by each CTA. P denotes the attention weights, Z the two buffers of the exchange and st. a stage."),
         "stock_breakdown": fig("fig-stock-breakdown", "Figure 33 · interactive", "Experts and vocabulary at short context, global attention at long context.", "Choose a view and a batch; hover over or tap a bar to read its components.",
                                '<div data-mfig="breakdown"></div>',
@@ -2864,10 +2894,10 @@ def blocks():
                            "The routed experts move \\((1 + 3k)d + 6kf_\\rmE\\) elements per token.",
                            "", fig_traffic("exp"),
                            ""),
-        "moe_eff": fig("fig-moe-eff", "Figure 64", "Our expert kernel is closer to its roofline than vLLM's.", "",
+        "moe_eff": fig("fig-moe-eff", "Figure 65", "Our expert kernel is closer to its roofline than vLLM's.", "",
                        fig_moe_eff(),
                        ""),
-        "attn_eff": fig("fig-attn-eff", "Figure 67", "Global attention goes from 0.5 to 0.7 of its ceiling with the pair kernel.", "",
+        "attn_eff": fig("fig-attn-eff", "Figure 68", "Global attention goes from 0.5 to 0.7 of its ceiling with the pair kernel.", "",
                         fig_attn_eff(),
                         "One run per point, with 64-token pages for FlashAttention 4 and 80-token pages for the pair kernel. The labels give the change in the step time of TD (Table 4)."),
         "t_stock": t_stock(d), "t_eta": t_eta(d, comp), "t_vs2": t_vs2(d),
