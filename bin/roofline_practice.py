@@ -2212,24 +2212,46 @@ def fig_window():
 
 
 def fig_sampler():
-    """Appendix B: sweeps over one row of logits, stock sampler against the fused one; bar height is bytes per logit."""
-    W, lx, x0, x1 = 660, 6, 262, 620
-    stock = [("soft cap, written in FP32", 4, 1), ("temperature", 4, 1), ("Gumbel noise", 4, 1), ("sampled argmax", 4, 1),
-             ("plain argmax", 4, 1), ("log-softmax", 4, 1), ("exponential", 4, 1), ("entropy", 4, 1)]
-    fused = [("max, normaliser, entropy, argmax", 2, 1), ("sample: one block again", 2, 1 / 16), ("probabilities, written in BF16", 2, 1)]
-    s, y = [], 22
-    for head, rows in (("stock sampler: FP32 copy, then about seven sweeps", stock), ("fused sampler: two sweeps of the BF16 row", fused)):
-        s.append(f'<text x="{lx}" y="{y}" font-size="12" font-weight="600" fill="{INK}">{head}</text>')
-        y += 10
-        for lab, bpl, frac in rows:
-            h = 4 * bpl
-            s.append(f'<text x="{x0 - 10}" y="{y + h / 2 + 4}" text-anchor="end" font-size="12" fill="{INK}">{fits(lab, 12, x0 - 16, "sampler")}</text>'
-                     f'<rect x="{x0}" y="{y}" width="{(x1 - x0) * frac}" height="{h}" rx="1.5" fill="{TD}" fill-opacity="{0.85 if bpl == 2 else 0.55}"/>')
-            y += max(h, 8) + 9
-        y += 18
-    s.append(f'<line x1="{x0}" x2="{x1}" y1="{y - 12}" y2="{y - 12}" stroke="{MUT}"/>'
-             f'<text x="{(x0 + x1) / 2}" y="{y + 4}" text-anchor="middle" font-size="12" fill="{MUT}">one row: the 262,144 logits of a canvas position</text>')
-    return svg(W, y + 12, "The stock sampler copies each row of logits to FP32 and sweeps it about seven times; the fused one sweeps the BF16 row twice", "".join(s))
+    """Appendix B: bytes of logits read per canvas position, stock sampler against the fused one, to scale.
+    One segment per read of a row; the stock reads are grouped by what they compute."""
+    W, H, x0, px, bh = 660, 232, 4, 74, 34  # left edge, pixels per MB, bar height
+    row = 262144 * 2 / 1e6  # one row of BF16 logits, in MB; an FP32 row is twice that
+    groups = [(1, ("soft", "cap"), "BF16"), (1, ("divide by", "temperature"), "FP32"), (2, ("sample", "noise, argmax"), "FP32"),
+              (1, ("argmax", ""), "FP32"), (3, ("probabilities, entropy", "log-softmax, exp, sum"), "FP32")]
+    s = []
+
+    def seg(x, y, w, fmt, op, col):
+        s.append(f'<rect x="{x:.1f}" y="{y}" width="{w - 1.5:.1f}" height="{bh}" rx="2" fill="{GREEN}" fill-opacity="{op}"/>'
+                 f'<text x="{x + (w - 1.5) / 2:.1f}" y="{y + bh / 2 + 4}" text-anchor="middle" font-size="12" style="fill:{col}">{fits(fmt, 12, w, "sampler")}</text>')
+
+    s.append(f'<text x="{x0}" y="16" font-size="13" font-weight="600" fill="{INK}">stock sampler</text>')
+    x, y = x0, 26
+    for n, (name, ops), fmt in groups:
+        w = row * px * (2 if fmt == "FP32" else 1)
+        for k in range(n):
+            seg(x + k * w, y, w, fmt, 0.25, INK)
+        xa, xb, yb = x + 3, x + n * w - 4.5, y + bh + 7
+        s.append(f'<path d="M{xa:.1f},{yb - 3} V{yb} H{xb:.1f} V{yb - 3}" fill="none" stroke="{MUT}"/>')
+        dx = 7 if ops == "temperature" else 0  # keeps it clear of "cap"
+        for r, t in enumerate((name, ops)):
+            if t:
+                s.append(f'<text x="{(xa + xb) / 2 + dx:.1f}" y="{yb + 15 + 15 * r}" text-anchor="middle" font-size="12" fill="{MUT if r and n > 1 else INK}">{t}</text>')
+        x += n * w
+    s.append(f'<text x="{x + 8:.1f}" y="{y + 14}" font-size="13" font-weight="600" fill="{INK}">7.9 MB</text>'
+             f'<text x="{x + 8:.1f}" y="{y + 30}" font-size="13" fill="{MUT}">21 ms</text>')
+    y = 142
+    w = row * px
+    s.append(f'<text x="{x0}" y="{y - 10}" font-size="13" font-weight="600" fill="{INK}">fused sampler</text>')
+    for k in range(2):
+        seg(x0 + k * w, y, w, "BF16", 0.85, "var(--bdr-bg)")
+    xe = x0 + 2 * w + 8
+    s.append(f'<text x="{xe:.1f}" y="{y + 14}" font-size="13" font-weight="600" fill="{INK}">1.1 MB</text>'
+             f'<text x="{xe:.1f}" y="{y + 30}" font-size="13" fill="{MUT}">7 ms</text>')
+    for k, dy, t in ((1, 18, "second sweep: probabilities"), (0, 38, "first sweep: argmax, entropy, block sums for the sample")):
+        xc = x0 + (k + 0.5) * w - 0.75
+        s.append(f'<path d="M{xc:.1f},{y + bh + 4} V{y + bh + dy} H{xe - 6:.1f}" fill="none" stroke="{MUT}"/>'
+                 f'<text x="{xe:.1f}" y="{y + bh + dy + 4}" font-size="12" fill="{INK}">{t}</text>')
+    return svg(W, H, "Logits read per canvas position: the stock sampler reads them about eight times, 7.9 MB in all, and the fused one twice, 1.1 MB in all", "".join(s))
 
 
 MOE_ROWS = [("quantise x (2 kernels)", "", "quantise x, per token (1 kernel)", "23 MB"), ("sort rows by expert", "", "sort rows by expert", ""),
@@ -2774,7 +2796,7 @@ def blocks():
         "window": fig("fig-window", "Figure 60", "A window layer read the whole cache.", "", fig_window(),
                       "Key blocks read by one window layer in a denoising pass (not to scale). The times are those of all the window layers in one pass, at \\(B = 16\\), \\(C = 16\\text{k}\\)."),
         "sampler": fig("fig-sampler", "Figure 61", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
-                       "Sweeps over one row of logits in a denoising pass, in order. Bar length is the part of the row read, bar height the bytes per logit: 4 in FP32, 2 in BF16. The short bar is the inverse-CDF draw, which reads one block of the vocabulary again."),
+                       "Bytes of logits read per canvas position in one denoising pass (bar length, to scale), and time of the sampler per pass at batch 16. The soft cap reads BF16 logits, the other stock operations their FP32 copy. Not shown: the block read again to draw the sample, 1/64 of a row."),
         "chip": fig("fig-chip", "Figure 62 · interactive", "Both rewrites keep more data on the chip.",
                     "Choose a kernel and a version. For the experts, press ▶ or play to go through the kernels one at a time; hover over or tap any part to read what it is.",
                     '<div data-mfig="chip"></div>',

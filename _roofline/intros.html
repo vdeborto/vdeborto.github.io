@@ -82,7 +82,7 @@ So far, we have shown that some of the assumptions of Proposition 1 have to be c
 
 These observations, together with what Proposition 1 leaves out, create a non-negligible gap between Proposition 1 and the measured throughput gain. We incorporate both here, which gives the complete gain of Definition 6: a model of the measured gain, not a bound. Of course, it comes at the cost of readability, and we still recommend understanding Proposition 1 deeply in order to get a better grasp of the asymptotics (in \(B\) and \(C\)) which govern the expected gains.  
 <!-- intro:engine-defects -->
-When we first ran DiffusionGemma in stock vLLM 0.28.0, TD was far below its roofline. Looking at the kernels of the largest components, we found three defects in the engine, which we describe in this appendix. They are fixed in all the measurements of Parts 4–7. Note that the sampler fix replaces the stock sampler with our own kernel, which Part 7 counts among TD's tuning.
+When we first ran DiffusionGemma in stock vLLM 0.28.0, TD was *far* below its roofline. Looking at the kernels of the largest components, we found three defects in the engine, which we describe in this appendix. They are fixed in all the measurements of Parts 4–7. Note that these defects, as well as the improvements of Appendix C, were mostly found with successive audits of the rooflines using Opus 5.5, obsessing over the outputs of the roofscope tool. 
 <!-- intro:kernel-design -->
 Part 7 replaces two of vLLM's kernels for TD: the routed experts, and global attention at head dimension 512. Both rewrites keep more data on the chip, and we time each alone and in the engine.
 <!-- intro:conclusion -->
