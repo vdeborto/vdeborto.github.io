@@ -77,7 +77,7 @@ CHAPTERS = [
     ("further-exercises", "10", "Further exercises", "extensions", "seven exercises extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes, multi-GPU parallelism and the Pareto frontier."),
     ("conclusion", "", "Conclusion", "conclusion", "where TD wins, how sparsity and serving engineering qualify the roofline gain, what inference hardware changes, a cheat sheet and further reading."),
     ("symbols", "A", "Symbols", "symbols", "every symbol, its meaning and where it is defined."),  # made by add_symbols
-    ("engine-defects", "B", "Engine defects", "defects", "three defects of the stock engine and one of the harness, fixed in every measurement."),
+    ("engine-defects", "B", "Engine defects", "defects", "three defects of the stock engine, fixed in every measurement."),
     ("kernel-design", "C", "Kernel design", "kerneldesign", "the expert kernel and the global-attention pair kernel of Part 7: their design, their profiles and their timings."),
 ]
 # Pages renamed on 2026-12-23 to match their titles: the old address forwards to the new one, query and anchor kept.
@@ -771,8 +771,8 @@ def practice_json(slug=None):
 
 
 def bibtex(url):
-    return ("@misc{debortoli2026rooflines,\n"
-            f"  title = {{{TITLE}}},\n"
+    return ("@misc{debortoli2026decoding,\n"
+            f"  title = {{{{{TITLE}}}}},\n"
             f"  author = {{{AUTHOR[0]}, {AUTHOR[1]}}},\n"
             f"  howpublished = {{\\url{{{url}}}}},\n"
             f"  year = {{{YEAR}}}\n"

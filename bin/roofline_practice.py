@@ -1951,55 +1951,34 @@ def fig_attrib():
 
 
 def fig_defects_waterfall(d):
-    """Figure 59: step-time waterfall at TD (B = 16, C = 16k) across the Appendix B fixes,
-    from flags-fixed vLLM 0.28 down to the stock-kernel baseline."""
-    W, H = 660, 272
-    xl, xr, yt, yb = 56, 646, 66, 214
-    ymax = 200.0
-    Y = lambda v: yb - (v / ymax) * (yb - yt)
-    t_base = d["time2"]["td"]["16,16384"]["t"] * 1e3  # 110.56 ms
-    dw = 52.2 - 5.1   # 47.1 ms (window attention at B=16, C=16k)
-    ds = 21.0 - 7.0   # 14.0 ms (sampler at B=16)
-    t_mid = t_base + ds
-    t_start = t_mid + dw
-    pct = round(100 * (t_start - t_base) / t_start)
-    mix = lambda c, p: f"color-mix(in srgb, {c} {p}%, {BG})"
+    """Figure 58: one TD step (B = 16, C = 16k) before and after the window and sampler fixes, split into the two
+    parts they change and the rest. The last row is measured; the rows above it add back the savings of each fix."""
+    W, H = 660, 230
+    x0, px, bh = 158, 2.36, 34  # left edge of the bars, pixels per ms, bar height
+    t_end = d["time2"]["td"]["16,16384"]["t"] * 1e3  # 110.56 ms, with all the fixes
+    rest = t_end - 7.0 - 5.1
+    rows = [("before the fixes", 21.0, 52.2), ("window fix", 21.0, 5.1), ("both fixes", 7.0, 5.1)]
+    t0 = rest + 21.0 + 52.2
     s = []
-    # prerequisite gate banner for Fix 1 (causal flags)
-    s.append(f'<rect x="{xl}" y="6" width="{xr - xl}" height="28" rx="4" style="fill:{mix(CRIT, 10)}" stroke="{CRIT}" stroke-opacity="0.45"/>'
-             f'<text x="{(xl + xr) / 2}" y="24" text-anchor="middle" font-size="12" font-weight="600" fill="{CRIT}">'
-             f'Prerequisite · int32 causal flags: fixes attention masks (GSM8K 34% → 96%)</text>')
-    s.append(f'<text x="4" y="54" font-size="12" font-weight="600" fill="{INK}">TD step time at B = 16, C = 16k (ms / pass)</text>')
-    for tick in (0, 50, 100, 150, 200):
-        y = Y(tick)
-        s.append(f'<line x1="{xl}" x2="{xr}" y1="{y:.1f}" y2="{y:.1f}" stroke="{RULE}"/>'
-                 f'<text x="{xl - 8}" y="{y + 4:.1f}" text-anchor="end" font-size="12" fill="{MUT}">{tick}</text>')
-    s.append(f'<line x1="{xl}" x2="{xr}" y1="{yb}" y2="{yb}" stroke="{INK2}" stroke-opacity="0.5"/>')
-    cols = [
-        ("Flags fixed only", "vLLM 0.28", 0.0, t_start, MUT, 0.28, MUT, f"{t_start:.1f} ms", "", INK),
-        ("Window bounds", "52.2 → 5.1 ms", t_mid, t_start, GREEN, 0.80, GREEN, f"−{dw:.1f} ms", "", GREEN),
-        ("Fused sampler", "21 → 7 ms", t_base, t_mid, AMBER, 0.85, AMBER, f"−{ds:.1f} ms", "", AMBER_INK),
-        ("Baseline", "stock kernels", 0.0, t_base, TD, 0.84, TD, f"{t_base:.1f} ms", f"−{pct}%", TD),
-    ]
-    cw = (xr - xl) / len(cols)
-    bw = 86
-    # dashed step connectors between successive bars
-    cxs = [xl + (i + 0.5) * cw for i in range(len(cols))]
-    for i, level in ((0, t_start), (1, t_mid), (2, t_base)):
-        y = Y(level)
-        s.append(f'<line x1="{cxs[i] + bw / 2:.1f}" x2="{cxs[i + 1] - bw / 2:.1f}" y1="{y:.1f}" y2="{y:.1f}" stroke="{MUT}" stroke-dasharray="3 3"/>')
-    for i, (l1, l2, v0, v1, col, op, sc, top_txt, in_txt, tcol) in enumerate(cols):
-        cx = cxs[i]
-        bx = cx - bw / 2
-        y_top, y_bot = Y(v1), Y(v0)
-        bh = max(2.0, y_bot - y_top)
-        s.append(f'<rect x="{bx:.1f}" y="{y_top:.1f}" width="{bw}" height="{bh:.1f}" rx="3" fill="{col}" fill-opacity="{op}" stroke="{sc}" stroke-opacity="0.7"/>')
-        s.append(f'<text x="{cx:.1f}" y="{y_top - 7:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{tcol}">{top_txt}</text>')
-        if in_txt:
-            s.append(f'<text x="{cx:.1f}" y="{(y_top + y_bot) / 2 + 4:.1f}" text-anchor="middle" font-size="12" font-weight="600" style="fill:var(--bdr-bg)">{in_txt}</text>')
-        s.append(f'<text x="{cx:.1f}" y="{yb + 18}" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">{l1}</text>')
-        s.append(f'<text x="{cx:.1f}" y="{yb + 34}" text-anchor="middle" font-size="12" fill="{MUT}">{l2}</text>')
-    return svg(W, H, "Step-time waterfall at TD batch 16, context 16k across the Appendix B fixes: 171.7 ms with flags fixed only, minus 47.1 ms from window bounds and minus 14.0 ms from the fused sampler, to the 110.6 ms stock-kernel baseline", "".join(s))
+    for i, (lab, smp, win) in enumerate(rows):
+        y, x = 42 + i * 68, x0
+        s.append(f'<text x="{x0 - 14}" y="{y + bh / 2 + 4}" text-anchor="end" font-size="13" font-weight="600" fill="{INK}">{fits(lab, 13, x0 - 16, "defects")}</text>')
+        for name, v, col, op, tcol in (("everything else", rest, MUT, 0.28, INK2), ("sampler", smp, GREEN, 0.85, GREEN), ("window attention", win, AMBER, 0.85, AMBER_INK)):
+            w = v * px
+            s.append(f'<rect x="{x:.1f}" y="{y}" width="{w - 1.5:.1f}" height="{bh}" rx="2" fill="{col}" fill-opacity="{op}"/>')
+            if i == 0:  # the first bar names the three parts
+                s.append(f'<text x="{x + w / 2 + (7 if name == "window attention" else 0):.1f}" y="{y - 10}" text-anchor="middle" font-size="12" font-weight="600" fill="{tcol}">{name}</text>')
+            num = f"{v:.0f}" if name == "sampler" else f"{v:.1f}"
+            # a number that does not fit in its part goes under it
+            if w > 40:
+                s.append(f'<text x="{x + w / 2:.1f}" y="{y + bh / 2 + 4}" text-anchor="middle" font-size="12" font-weight="600" style="fill:{INK if col == MUT else "var(--bdr-bg)"}">{num}</text>')
+            else:
+                s.append(f'<text x="{x + (0 if name == "window attention" else w / 2):.1f}" y="{y + bh + 15}" text-anchor="{"start" if name == "window attention" else "middle"}" font-size="12" font-weight="600" fill="{tcol}">{num}</text>')
+            x += w
+        t = rest + smp + win
+        s.append(f'<text x="{x + 10:.1f}" y="{y + bh / 2 + 5}" font-size="14" font-weight="600" fill="{INK}">{t:.1f} ms'
+                 + (f'<tspan font-weight="400" fill="{MUT}" dx="8">−{100 * (1 - t / t0):.0f}%</tspan>' if i else "") + '</text>')
+    return svg(W, H, f"One TD step at batch 16 and context 16k: {t0:.0f} ms before the fixes, {rest + 26.1:.0f} ms once window attention falls from 52 to 5.1 ms, and {t_end:.0f} ms once the sampler falls from 21 to 7 ms; the other {rest:.0f} ms do not change", "".join(s))
 
 
 def fig_flags():
@@ -2789,11 +2768,11 @@ def blocks():
         "hw_bound": fig("fig-hw-bound", "Figure 57", "Below the break-even ridge, TD's roofline gain is at most 1 at every batch (short context).", "", fig_hw_bound(),
                         "Short context, FP8 weights, \\(\\omega = 15\\). A chip's ridge is its peak FP8 rate over the bandwidth of the memory that holds the weights."),
         "defects_waterfall": fig("fig-defects-waterfall", "Figure 58", "Two fixes cut TD's step by 36%.", "", fig_defects_waterfall(d),
-                                 "TD step time per pass at \\(B = 16\\), \\(C = 16\\text{k}\\) in vLLM 0.28. The last bar, with all three fixes, is the stock-kernel baseline of Parts 6 and 7; the first adds back the savings of the window fix (Figure 60) and of the fused sampler (Figure 61)."),
+                                 "One TD step at batch 16 and context 16k, in ms (vLLM 0.28.0, with the flag fix). The last bar is the stock-kernel baseline of Parts 6 and 7; the other two add back what each fix saves (Figures 60 and 61)."),
         "flags": fig("fig-flags", "Figure 59", "A CUDA graph replays the addresses it captured.", "", fig_flags(),
-                     "DiffusionGemma passes a causal flag per sequence to the attention kernel: 0 for a bidirectional denoising pass, 1 for the causal commit pass. In vLLM 0.28 the flags lived in a bool buffer converted to int32 at every step; under CUDA graphs the attention kernels kept reading the copy made at capture."),
+                     "The flag of a sequence is 0 for a denoising pass (bidirectional) and 1 for the commit pass (causal). Top: in vLLM 0.28.0, the replay reads the copy of the flags made at capture. Bottom: with the fix, it reads the flags of the current step."),
         "window": fig("fig-window", "Figure 60", "A window layer read the whole cache.", "", fig_window(),
-                      "Key blocks that one window layer reads in a bidirectional pass, not to scale. The stock kernel loaded every block of the cache and masked those outside the window. Times per pass are window attention in the engine at \\(B = 16\\), \\(C = 16\\text{k}\\)."),
+                      "Key blocks read by one window layer in a denoising pass (not to scale). The times are those of all the window layers in one pass, at \\(B = 16\\), \\(C = 16\\text{k}\\)."),
         "sampler": fig("fig-sampler", "Figure 61", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
                        "Sweeps over one row of logits in a denoising pass, in order. Bar length is the part of the row read, bar height the bytes per logit: 4 in FP32, 2 in BF16. The short bar is the inverse-CDF draw, which reads one block of the vocabulary again."),
         "chip": fig("fig-chip", "Figure 62 · interactive", "Both rewrites keep more data on the chip.",
