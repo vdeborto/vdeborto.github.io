@@ -2276,7 +2276,7 @@ def fig_memory():
              f'<rect x="268" y="34" width="376" height="102" rx="6" fill="none" stroke="{MUT}" stroke-dasharray="4 3"/>'
              f'<text x="280" y="53" font-size="12" fill="{INK2}">one SM (132 per chip)</text>')
     level(6, 108, "HBM", "141 GB", TD)
-    level(158, 86, "L2 cache", "all SMs")
+    level(158, 86, "L2 cache", "60 MB")
     level(280, 116, "shared memory", "227 KB", GREEN)
     level(418, 86, "registers", "256 KB")
     level(526, 108, "tensor cores", "compute")
