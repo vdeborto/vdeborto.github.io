@@ -2254,10 +2254,10 @@ def fig_sampler():
     return svg(W, H, "Logits read per canvas position: the stock sampler reads them about eight times, 7.9 MB in all, and the fused one twice, 1.1 MB in all", "".join(s))
 
 
-MOE_ROWS = [("quantise x (2 kernels)", "", "quantise x, per token (1 kernel)", "23 MB"), ("sort rows by expert", "", "sort rows by expert", ""),
+MOE_ROWS = [("quantise x (2 kernels)", "23 MB", "quantise x, per token (1 kernel)", "23 MB"), ("sort rows (2 kernels)", "", "sort rows (2 kernels)", ""),
             ("GEMM 1 (gate, up)", "185 MB", "GEMM 1 + gelu(gate)·up", "101 MB"), ("act_and_mul", "92 MB", None, ""),
             ("quantise a (2 kernels)", "46 MB", "quantise a, per row (1 kernel)", "50 MB"),
-            (None, "", "zero y (1 kernel)", ""),
+            (None, "", "zero y (1 kernel)", "46 MB"),
             ("GEMM 2, a row per pair", "369 MB", "GEMM 2 + p·row, atomic add into y", "46 MB"), ("moe_sum (read 369 MB)", "46 MB", None, "")]
 
 
@@ -2316,7 +2316,7 @@ def fig_moe():
                 y0 = y - 11 if MOE_ROWS[i - 1][0] else y - rh - 11
                 s.append(f'<line x1="{L0 + LW / 2}" y1="{y0}" x2="{L0 + LW / 2}" y2="{y - 2}" stroke="currentColor" marker-end="url(#pa6)"/>')
             s.append(f'<line x1="{R0 + RW / 2}" y1="{y - 11}" x2="{R0 + RW / 2}" y2="{y - 2}" stroke="currentColor" marker-end="url(#pa6)"/>')
-    return svg(W, H, "vLLM's expert path runs nine kernels and writes intermediate tensors to memory; the new path runs six", "".join(s))
+    return svg(W, H, "vLLM's expert path runs ten kernels and writes intermediate tensors to memory; the new path runs seven", "".join(s))
 
 
 def fig_pair():
@@ -2327,7 +2327,7 @@ def fig_pair():
     for r, x0 in ((0, 6), (1, x1)):
         cx = x0 + bw / 2
         s += [f'<rect x="{x0}" y="10" width="{bw}" height="256" rx="8" fill="none" stroke="{MUT}"/>',
-              f'<text x="{cx}" y="32" text-anchor="middle" font-weight="600" font-size="12" fill="{INK}">{fits(f"block {r} on SM {chr(97 + r)}: columns {256 * r}–{256 * r + 255}", 12, bw - 12, "pair")}</text>',
+              f'<text x="{cx}" y="32" text-anchor="middle" font-weight="600" font-size="12" fill="{INK}">{fits(f"CTA {r} on SM {chr(97 + r)}: columns {256 * r}–{256 * r + 255}", 12, bw - 12, "pair")}</text>',
               f'<text x="{cx}" y="52" text-anchor="middle" font-size="12" fill="var(--bdr-ink-2)">tiles {bsub("Q", r)}, {bsub("K", r)}, {bsub("V", r)} in shared memory</text>']
         for j, (y, lab) in enumerate(((70, f'{bsub("Z", r)} = {bsub("Q", r)} {bsub("K", r)}<tspan baseline-shift="super" font-size="0.75em">T</tspan>'), (142, f'{b("Z")} = {bsub("Z", 0)} + {bsub("Z", 1)}, P = softmax({b("Z")})'), (214, f'{bsub("O", r)} += P {bsub("V", r)}'))):
             s += [f'<rect x="{x0 + 12}" y="{y}" width="{bw - 24}" height="34" rx="4" fill="none" stroke="{MUT}"/>',
@@ -2344,7 +2344,7 @@ def fig_pair():
 def fig_smem():
     W, x0, sc = 660, 150, 1.95
     rows = [("FA4, hd 512", [("Q", 64, INK2), ("K", 64, GREEN), ("V", 64, AMBER), ("P", 8, MUT)]),
-            ("pair, per block", [("Q half", 64, INK2), ("K st.1", 32, GREEN), ("K st.2", 32, GREEN), ("V st.1", 32, AMBER), ("V st.2", 32, AMBER), ("Z ×2", 32, MUT)])]
+            ("pair, per CTA", [("Q half", 64, INK2), ("K st.1", 32, GREEN), ("K st.2", 32, GREEN), ("V st.1", 32, AMBER), ("V st.2", 32, AMBER), ("Z ×2", 32, MUT)])]
     s = []
     for i, (lab, segs) in enumerate(rows):
         y = 22 + i * 46
@@ -2636,7 +2636,7 @@ def t_moe():
 
 
 def t_attn():
-    return table("Table 5. Global attention with FlashAttention 4 and with the pair kernel, where the sustained ceiling is 650 TFLOP/s. At (32, 16k), the step of the pair kernel is 12 ms longer than the sum of its kernel times, probably because of noise on the host.",
+    return table("Table 4. Global attention with FlashAttention 4 and with the pair kernel, where the sustained ceiling is 650 TFLOP/s. At (32, 16k), the step of the pair kernel is 12 ms longer than the sum of its kernel times, probably because of noise on the host.",
                  ["TD point (B, C)", "FA4, page 64: TFLOP/s (fraction of ceiling)", "pair kernel, page 80: TFLOP/s (fraction of ceiling)", "TD step (ms)"],
                  [["(8, 16k)", "335 (0.52)", "455 (0.70)", "58.05 → 53.27 (−8.2%)"],
                   ["(32, 16k)", "320 (0.49)", "436 (0.67)", "222.37 → 208.24 (−6.4%)"],
@@ -2827,11 +2827,11 @@ def blocks():
         "sampler": fig("fig-sampler", "Figure 61", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
                        "Logits read per canvas position in one denoising pass, and time of the sampler per pass at batch 16."),
         "chip": fig("fig-chip", "Figure 62", "The two kernels act on different levels of the memory.", "", fig_memory(), ""),
-        "moe": fig("fig-moe", "Figure 63", "Our expert path uses six kernels instead of nine.", "", fig_moe(),
+        "moe": fig("fig-moe", "Figure 63", "Our expert path uses seven kernels instead of ten.", "", fig_moe(),
                    "One MoE layer at TD batch 32, with the size of what each kernel writes to HBM. We pad \\(a\\) from 704 to 768 columns, hence 101 and 50 MB instead of 92 and 46 MB."),
         "pair": fig("fig-pair", "Figure 65", "The two CTAs of a pair only exchange their partial scores.", "", fig_pair(),
                     ""),
-        "smem": fig("fig-smem", "Figure 66", "Splitting the head dimension leaves room for a second pipeline stage.", "", fig_smem(),
+        "smem": fig("fig-smem", "Figure 66", "Splitting the head dimension leaves room for a second stage.", "", fig_smem(),
                     "Shared memory used by each CTA. P denotes the attention weights, Z the two buffers of the exchange and st. a stage."),
         "stock_breakdown": fig("fig-stock-breakdown", "Figure 33 · interactive", "Experts and vocabulary at short context, global attention at long context.", "Choose a view and a batch; hover over or tap a bar to read its components.",
                                '<div data-mfig="breakdown"></div>',
@@ -2860,10 +2860,10 @@ def blocks():
                            ""),
         "moe_eff": fig("fig-moe-eff", "Figure 64", "Our expert kernel is closer to its roofline than vLLM's.", "",
                        fig_moe_eff(),
-                       "The labels give the change in time per pass (Table 4)."),
+                       ""),
         "attn_eff": fig("fig-attn-eff", "Figure 67", "Global attention goes from 0.5 to 0.7 of its ceiling with the pair kernel.", "",
                         fig_attn_eff(),
-                        "One run per point, with 64-token pages for FlashAttention 4 and 80-token pages for the pair kernel. The labels give the change in the step time of TD (Table 5)."),
+                        "One run per point, with 64-token pages for FlashAttention 4 and 80-token pages for the pair kernel. The labels give the change in the step time of TD (Table 4)."),
         "t_stock": t_stock(d), "t_eta": t_eta(d, comp), "t_vs2": t_vs2(d),
         "t_moe": t_moe(), "t_attn": t_attn(), "t_recover": t_recover(d),
     }
