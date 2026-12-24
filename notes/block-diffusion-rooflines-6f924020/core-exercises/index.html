@@ -702,7 +702,7 @@ Since we consider linear layers only, we only need to focus on the non-expert la
 
 <p>Hence, at \(B=1\) we have that \(\frac{\class{mj-td}{T_{\mathrm{sum}}^\TD}}{\class{mj-td}{T_{\mathrm{one}}^\TD}} \approx 1.0\). For \(B=8\), we have that \(\frac{\class{mj-td}{T_{\mathrm{sum}}^\TD}}{\class{mj-td}{T_{\mathrm{one}}^\TD}} \approx 1.3\).</p>
 
-<p>Hence, the effect of switching between the sum and the global maximum is largest, about \(1.5\), at \(B \approx 6\), where the summed compute and memory times meet, and it vanishes once the experts are compute-bound (Question 3). Below \(B \approx 6\), \(T_{\mathrm{one}}\) is memory-bound and constant while \(T_{\mathrm{sum}}\) grows with the compute time of the non-expert layers; above it, \(T_{\mathrm{one}}\) grows faster than \(T_{\mathrm{sum}}\), as <a class="xref" href="#figure-44">Figure 44</a> shows.</p>
+<p>Hence, the effect of switching between the sum and the global maximum is largest, about \(1.5\), at \(B \approx 6\), where the summed compute and memory times meet, and it vanishes once the experts are compute-bound (Question 3). Below \(B \approx 6\), \(T_{\mathrm{one}}\) is memory-bound and constant while \(T_{\mathrm{sum}}\) grows with the compute time of the non-expert layers. Above it, \(T_{\mathrm{one}}\) grows faster than \(T_{\mathrm{sum}}\), as <a class="xref" href="#figure-44">Figure 44</a> shows.</p>
   <div class="bdr-fig pfig" id="fig-sum-one">
     <div class="fig-k" id="figure-44">Figure 44</div>
     <p class="fig-title">\(T_{\mathrm{sum}}\) exceeds \(T_{\mathrm{one}}\) most, by about 1.5×, at \(B \approx 6\), and equals it from \(B \approx 13\).</p>
