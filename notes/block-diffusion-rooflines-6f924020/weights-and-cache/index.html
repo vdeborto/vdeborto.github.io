@@ -517,7 +517,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
 
 
 
-    <p>The scan is what hurts TD over AR at very long context, since its intensity is 16 times that of dense attention (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-sparse">Exercise 5</a>). The selection costs TD less, even though a canvas of length \(b\) requests more cached tokens.</p>
+    <p>At very long context, TD loses its advantage over AR because of the scan, whose intensity is 16 times that of dense attention (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-sparse">Exercise 5</a>). The selection costs TD less, even though a canvas of length \(b\) requests more cached tokens.</p>
   </details>
   <div class="table-wrap breakout"><table class="cls">
     <caption id="table-1">Table 1. The attention part by kind of layer, per sequence. A TD pass reads each cached byte once for its \(b\) queries, except the tokens that a sparse layer selects, of which it reads the union of \(b\) selections, \(U_{C,m}(b)\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def1">Definition 1</a>). A sparse layer's cost is a scan over the cache plus the selected tokens; its row is written for \(C \ge m\), and for \(C \lt m\) the selected tokens are the \(C\) cached ones.</caption>
@@ -553,7 +553,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     </tbody>
   </table></div>
   <h3 id="attn-penalty">Sparse attention penalties</h3>
-  <p>Dense and windowed layers behave alike: the canvas reads the cache once, and every query uses it. In a sparse layer, the scan behaves the same way. On the other hand, the selected tokens do not. Each query attends to its own \(m\) tokens, hence the canvas reads the union of \(b\) selections, which lies between \(m\) and the whole cache, while the FLOPs stay at \(m\) per query.</p>
+  <p>In dense and windowed layers, the canvas reads the cache once for all its queries. The same holds for the scan of a sparse layer, but not for the tokens that it selects. Each query attends to its own \(m\) tokens, hence the canvas reads the union of \(b\) selections, which lies between \(m\) and the whole cache, while the FLOPs stay at \(m\) per query.</p>
 
   <div class="box prop" id="prop5">
     <div class="bdr-title">
@@ -608,7 +608,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
 
 
   <h3 id="attn-gain">The gain when attention layers dominate</h3>
-  <p>When attention carries most of the bytes and FLOPs of both passes, the batch drops out of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>: a cache belongs to one sequence, so both of its terms depend only on the context (<a class="xref" href="#cor3">Corollary 3</a>).</p>
+  <p>When attention carries most of the bytes and FLOPs of both passes, the gain of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a> does not depend on the batch. Indeed, a cache belongs to one sequence, so both terms of the minimum depend only on the context (<a class="xref" href="#cor3">Corollary 3</a>).</p>
   <div class="box prop" id="cor3">
     <div class="bdr-title">
 <span class="tag">Corollary 3</span>The gain when attention dominates</div>

@@ -562,7 +562,7 @@
 <ol>
 <li id="fn-ahead">At batch 64 and context 4k, 63 of the 64 requests are on average 3.4 canvases ahead. <a href="#fnref-ahead" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
-<li id="fn-adaptive">With adaptive stopping, DiffusionGemma's sampler runs up to 48 denoising passes and stops a canvas once its mean entropy falls below 0.005 and its most likely tokens no longer change between two passes. It then removes the loops, at the price of 20 passes per text canvas at 1k and 30 at 64k (batch 1, one repeat), so \(\omega\) grows with the context. <a href="#fnref-adaptive" class="fn-back" aria-label="Back to the text">↩</a>
+<li id="fn-adaptive">With adaptive stopping, DiffusionGemma's sampler runs up to 48 denoising passes and stops a canvas once its mean entropy falls below 0.005 and its most likely tokens no longer change between two passes. This removes the loops, but a text canvas then takes 20 passes at 1k and 30 at 64k (batch 1, one repeat), so \(\omega\) grows with the context. <a href="#fnref-adaptive" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
 <li id="fn-grid-block">A kernel runs as a grid of thread blocks: the grid is the number of blocks and the block the number of threads in each of them. Both are set at launch from the shapes of the inputs, so two launches of one kernel on different shapes usually differ in their grid. <a href="#fnref-grid-block" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
