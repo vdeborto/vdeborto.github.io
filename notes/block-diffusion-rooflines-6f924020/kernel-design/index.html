@@ -30,9 +30,18 @@ sitemap: false
 <p class="book-part">Appendix C of <a href="/notes/block-diffusion-rooflines-6f924020/">Decoding at the Ridge</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/engine-defects/" rel="prev">B · Engine defects</a></span></span></p>
 <section class="bdr-col" id="kerneldesign">
   <p class="chapter-intro">Here, we describe the two kernels that we wrote for <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/optimised-kernels/">Part 7</a>: one for the routed experts and one for global attention. We time each of them alone and in the engine.</p>
-  <p>We use the following terms (<a class="xref" href="#figure-62">Figure 62</a>):</p>
-
-<ul><li><strong>SM (streaming multiprocessor):</strong> one of the H200's 132 processors, with its own tensor cores (the units that execute matrix products), 256 KB of registers and about 227 KB of shared memory.</li><li><strong>L2 cache:</strong> a cache on the chip, shared by all SMs.</li><li><strong>HBM:</strong> the main memory, off the chip and the slowest level (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/measured-inputs/">Part 5</a>).</li><li><strong>CTA (thread block):</strong> a group of threads on one SM that computes one block of the output, its tile. A kernel runs as a grid of CTAs.</li></ul>
+  <div class="box def" id="def8">
+    <div class="bdr-title"><span class="tag">Definition 8</span>GPU terms</div>
+    <p>We use the following terms (<a class="xref" href="#figure-62">Figure 62</a>):</p>
+    <div class="table-wrap"><table class="defs">
+      <tbody>
+        <tr><td>SM</td><td class="l">streaming multiprocessor: one of the H200's 132 processors, with its own tensor cores (the units that execute matrix products), 256 KB of registers and about 227 KB of shared memory</td></tr>
+        <tr><td>L2 cache</td><td class="l">a cache on the chip, shared by all SMs</td></tr>
+        <tr><td>HBM</td><td class="l">the main memory, off the chip and the slowest level (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/measured-inputs/">Part 5</a>)</td></tr>
+        <tr><td>CTA</td><td class="l">thread block: a group of threads on one SM that computes one block of the output, its tile. A kernel runs as a grid of CTAs</td></tr>
+      </tbody>
+    </table></div>
+  </div>
 
   <div class="bdr-fig pfig" id="fig-chip">
     <div class="fig-k" id="figure-62">Figure 62</div>
