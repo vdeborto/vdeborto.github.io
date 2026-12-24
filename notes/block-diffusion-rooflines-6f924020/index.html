@@ -473,7 +473,7 @@ For diffusion language models specifically, the DiffusionGemma technical report 
       <ul>
         <li>Prompts: passages cut from the <a href="https://github.com/google-deepmind/pg19" rel="external nofollow noopener" target="_blank">PG-19</a> test books, each followed by a request for a long essay about the passage, in the model's chat template.</li>
         <li>Grid: \(B \in \{1, 2, 4, \dots, 64\}\) and prompts of \(C \in \{1\text{k}, 4\text{k}, 16\text{k}, 64\text{k}\}\) tokens; 16k is measured up to batch 32 and 64k up to batch 16, 25 points in all.</li>
-        <li>Canvas and passes: \(b = 256\) positions and \(S = 14\) denoising passes<sup class="fn-ref" id="fnref-2"><a href="#fn-2">2</a></sup>. Fixing \(S\) holds \(\omega = 15\) constant so kernel timings are controlled across \((B, C)\); for a workload that needs \(S'\) passes, every gain scales by \(15/(S' + 1)\) (adjustable in the calculator). With this fixed schedule, part of TD's canvases loop, mostly at long context (<a href="/notes/block-diffusion-rooflines-6f924020/measuring-a-step/#meas-loops">Part 4</a>).</li>
+        <li>Canvas and passes: \(b = 256\) positions and \(S = 14\) denoising passes<sup class="fn-ref" id="fnref-2"><a href="#fn-2">2</a></sup>. Fixing \(S\) holds \(\omega = 15\) constant, so that kernel timings are comparable across \((B, C)\). For a workload that needs \(S'\) passes, every gain scales by \(15/(S' + 1)\) (adjustable in the calculator). With this fixed schedule, part of TD's canvases loop, mostly at long context (<a href="/notes/block-diffusion-rooflines-6f924020/measuring-a-step/#meas-loops">Part 4</a>).</li>
 
 
 
@@ -538,7 +538,7 @@ For diffusion language models specifically, the DiffusionGemma technical report 
 
   <h2 class="ack" id="ack">Acknowledgments</h2>
 
-<p>I would like to thank (in alphabetical order) Justin Deschenaux, Alexandre Galashov, João Gante, Rishi Iyer, Yazid Janati, Ivan Lobov and Patrick Pynadath, for their feedback. The arithmetic intensity primer for language diffusion of <a href="https://rishiiyer.com/writings/language-diffusion-pt1.html" rel="external nofollow noopener" target="_blank">Iyer (2026)</a> derives, for grouped-query attention and MoE layers, the \(b\)-fold gain in intensity that a block of \(b\) queries brings; <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/">Parts 2</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">3</a> refine it with the expert and attention penalties.</p>
+<p>I would like to thank (in alphabetical order) Justin Deschenaux, Alexandre Galashov, João Gante, Rishi Iyer, Yazid Janati, Ivan Lobov and Patrick Pynadath, for their feedback. The arithmetic intensity primer for language diffusion of <a href="https://rishiiyer.com/writings/language-diffusion-pt1.html" rel="external nofollow noopener" target="_blank">Iyer (2026)</a> derives, for grouped-query attention and MoE layers, the \(b\)-fold gain in intensity that a block of \(b\) queries brings. <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/">Parts 2</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">3</a> refine it with the expert and attention penalties.</p>
 
 <section class="footnotes" aria-label="Notes"><h2 id="s-notes">Notes</h2>
 <ol>

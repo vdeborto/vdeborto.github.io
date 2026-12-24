@@ -435,7 +435,7 @@
 
 <p>Now, it turns out that the clock value is linked with the power of the chip. In particular, the power required by the chip increases with the clock. Other factors affect how much power is required by the chip<sup class="fn-ref" id="fnref-thonking"><a href="#fn-thonking" title="See He (2024) for an insight into those issues, in particular why values of the matrix influence the speed of GEMMs.">2</a></sup>.</p>
 
-<p>In principle, below the power cap of the chip (700 W on an H200) the clock can stay at its maximum; in practice it falls well before, e.g., constant-input GEMMs draw 403–490 W yet mostly run at 1,650–1,785 MHz (<a class="xref" href="#figure-21">Figure 21</a>). Once we hit the power cap, we need to reduce the clock further, thereby decreasing the peak FLOP rate. Hence, the maximal ridge that we can achieve depends on the workload!</p>
+<p>In principle, below the power cap of the chip (700 W on an H200) the clock can stay at its maximum. In practice, it falls well before. For instance, GEMMs on constant inputs draw 403–490 W but mostly run at 1,650–1,785 MHz (<a class="xref" href="#figure-21">Figure 21</a>). Once we hit the power cap, we need to reduce the clock further, thereby decreasing the peak FLOP rate. Hence, the maximal ridge that we can achieve depends on the workload!</p>
 
 <p>In <a class="xref" href="#figure-21">Figure 21</a>, we show where the kernels we time sit on the clock versus power consumption graph. In particular, the highest clock we reach is 1,980 MHz.</p>
 
@@ -583,7 +583,7 @@
 <li>
 <strong>AR's tokens route independently across the batch:</strong> From batch 1 on, \(U_\meas/U_\freq\) is 0.98–1.03. This makes sense since along the batch axis we can assume expert independence. Hence, \(U_\freq\) is enough to fully explain the AR expert weight bytes transfer. </li>
 <li>
-<strong>TD's token dependence within a canvas:</strong> At contexts 1k–16k, \(U_\freq\) is 7–36% below the uniform count for a canvas, and \(U_\meas/U_\freq\) is 0.85–0.99 on the runs with the new kernels and at least 75% of text-like canvases; at 64k, where no TD run reaches 75%, it is 0.60–0.88, since looping canvases touch fewer experts. </li>
+<strong>TD's token dependence within a canvas:</strong> At contexts 1k–16k, \(U_\freq\) is 7–36% below the uniform count for a canvas, and \(U_\meas/U_\freq\) is 0.85–0.99 on the runs with the new kernels and at least 75% of text-like canvases. At 64k, where no TD run reaches 75%, this ratio is 0.60–0.88, since looping canvases touch fewer experts. </li>
 </ul>
 
   <p>The frequency count \(U_\freq\) depends on the frequencies of a layer only through their sorted values \(\rho_{\ell,(1)} \ge \dots \ge \rho_{\ell,(E)}\). We describe how concentrated these frequencies are by the share of the layer's selections taken by its \(j\) most selected experts,</p>
@@ -660,7 +660,7 @@
 </li>
 <li id="fn-uexp-pass">On text-like canvases at batch 1, \(U\) is 61–63 on the first two denoising passes and about 81 on the converged passes and the commit pass. <a href="#fnref-uexp-pass" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
-<li id="fn-per-seq">The term in \(B\) is an artefact of vLLM's DiffusionGemma code: self-conditioning loops over the requests in Python (8 launches each) and the sampler processes the requests one at a time due to memory constraints (38 launches each); 16.5 other kernels make up the rest. <a href="#fnref-per-seq" class="fn-back" aria-label="Back to the text">↩</a>
+<li id="fn-per-seq">The term in \(B\) is an artefact of vLLM's DiffusionGemma code: self-conditioning loops over the requests in Python (8 launches each) and the sampler processes the requests one at a time due to memory constraints (38 launches each). The remaining 16.5 launches come from other kernels. <a href="#fnref-per-seq" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
 </ol></section>
 </section>
