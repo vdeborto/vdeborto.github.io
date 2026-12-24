@@ -433,7 +433,7 @@
 
 <ul>
 <li>
-<strong>Experts:</strong> vLLM's two expert GEMMs are as fast as ours. The loss comes from the kernels between them, which write intermediate tensors to HBM and read them back. The new expert path, <code>moe_ws</code>, runs six kernels per MoE layer where vLLM's runs nine (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernel-design/#figure-63">Figure 63</a>).</li>
+<strong>Experts:</strong> vLLM's two expert GEMMs are as fast as ours. vLLM's path is slower because of its other kernels, which write intermediate tensors to HBM and read them back. The new expert path, <code>moe_ws</code>, runs seven kernels per MoE layer where vLLM's runs ten (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/kernel-design/#figure-63">Figure 63</a>).</li>
 <li>
 <strong>Global attention:</strong> at head dimension 512, FlashAttention 4 has to alternate loading and computing. Our pair kernel, <code>attn512</code>, splits each head between two SMs. At batch 1, where a pass holds fewer than 512 queries, we still use FlashAttention 4.</li>
 </ul>
