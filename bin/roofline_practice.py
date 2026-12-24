@@ -2254,13 +2254,6 @@ def fig_sampler():
     return svg(W, H, "Logits read per canvas position: the stock sampler reads them about eight times, 7.9 MB in all, and the fused one twice, 1.1 MB in all", "".join(s))
 
 
-MOE_ROWS = [("quantise x (2 kernels)", "23 MB", "quantise x, per token (1 kernel)", "23 MB"), ("sort rows (2 kernels)", "", "sort rows (2 kernels)", ""),
-            ("GEMM 1 (gate, up)", "185 MB", "GEMM 1 + gelu(gate)·up", "101 MB"), ("act_and_mul", "92 MB", None, ""),
-            ("quantise a (2 kernels)", "46 MB", "quantise a, per row (1 kernel)", "50 MB"),
-            (None, "", "zero y (1 kernel)", "46 MB"),
-            ("GEMM 2, 8 rows per token", "369 MB", "GEMM 2 + p·row, atomic add into y", "46 MB"), ("moe_sum (read 369 MB)", "46 MB", None, "")]
-
-
 def fig_memory():
     """Figure 62: the memory levels of the H200, from HBM to the tensor cores, and the level each kernel of Part 7 acts on."""
     W, H, y, h = 660, 236, 66, 62
@@ -2291,32 +2284,45 @@ def fig_memory():
 
 
 def fig_moe():
-    W, rh, top = 660, 40, 56
-    H = top + rh * len(MOE_ROWS) + 10
-    L0, LW, R0, RW = 6, 186, 290, 300
-    s = [arrow_defs(6), f'<text x="{L0 + LW / 2}" y="20" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">vLLM Triton path</text>',
-         f'<text x="{R0 + RW / 2}" y="20" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">new path (moe_ws)</text>',
-         f'<text x="{L0 + LW / 2}" y="38" text-anchor="middle" font-size="12" fill="{MUT}">kernel · bytes written</text>',
-         f'<text x="{R0 + RW / 2}" y="38" text-anchor="middle" font-size="12" fill="{MUT}">kernel · bytes written</text>']
-    for i, (lb, lw, rb, rw) in enumerate(MOE_ROWS):
-        y = top + i * rh
-        if lb:
-            s.append(f'<rect x="{L0}" y="{y}" width="{LW}" height="28" rx="4" fill="none" stroke="{MUT}"/><text x="{L0 + LW / 2}" y="{y + 18}" text-anchor="middle" font-size="12" fill="{INK}">{fits(lb, 12, LW - 8, "moe")}</text>')
-        if lw:
-            s.append(f'<text x="{L0 + LW + 6}" y="{y + 18}" font-size="12" fill="{INK2}">{lw}</text>')
-        if rb:
-            s.append(f'<rect x="{R0}" y="{y}" width="{RW}" height="28" rx="4" fill="none" stroke="{MUT}"/><text x="{R0 + RW / 2}" y="{y + 18}" text-anchor="middle" font-size="12" fill="{INK}">{fits(rb, 12, RW - 8, "moe")}</text>')
-            if rw:
-                s.append(f'<text x="{R0 + RW + 6}" y="{y + 18}" font-size="12" fill="{INK2}">{rw}</text>')
-        else:
-            s.append(f'<rect x="{R0}" y="{y}" width="{RW}" height="28" rx="4" fill="none" stroke="{MUT}" stroke-dasharray="4 4" opacity="0.5"/><text x="{R0 + RW / 2}" y="{y + 18}" text-anchor="middle" font-size="12" fill="{MUT}">removed (fused)</text>')
-        if i:
-            # the left path has no box in the row of the new path's extra kernel: its arrow spans that row
-            if lb:
-                y0 = y - 11 if MOE_ROWS[i - 1][0] else y - rh - 11
-                s.append(f'<line x1="{L0 + LW / 2}" y1="{y0}" x2="{L0 + LW / 2}" y2="{y - 2}" stroke="currentColor" marker-end="url(#pa6)"/>')
-            s.append(f'<line x1="{R0 + RW / 2}" y1="{y - 11}" x2="{R0 + RW / 2}" y2="{y - 2}" stroke="currentColor" marker-end="url(#pa6)"/>')
-    return svg(W, H, "vLLM's expert path runs ten kernels and writes intermediate tensors to memory; the new path runs seven", "".join(s))
+    """Figure 63: one row per step of the expert equations, one box per kernel; the arrows between boxes go through HBM."""
+    W, w, bh, gap, top = 660, 300, 34, 34, 76
+    pitch, e = bh + gap, "e"
+    T = '<tspan baseline-shift="super" font-size="0.75em">T</tspan>'
+    x_, g, u, a, r, p, y_ = "x", sub("g", e), sub("u", e), sub("a", e), sub("r", e), sub("p", e), "y"
+    # the step, its name, and the tensor it passes on with its size in vLLM's path and in ours (None: stays in registers)
+    steps = [("quantise x", None, f"{x_} in FP8", "23 MB", "23 MB"),
+             (f'{g} = x {sub("W", "g,e")}{T}, {u} = x {sub("W", "u,e")}{T}', "GEMM 1", f"{g}, {u}", "185 MB", None),
+             (f"{a} = gelu({g}) ⊙ {u}", "activation", a, "92 MB", "101 MB"),
+             (f"quantise {a}", None, f"{a} in FP8", "46 MB", "50 MB"),
+             (f'{r} = {a} {sub("W", "d,e")}{T}', "GEMM 2", r, "369 MB", None),
+             (f'{y_} = {sub("Σ", e)} {p} {r}', "sum", y_, "46 MB", "46 MB")]
+    H = top + len(steps) * pitch + 22
+    s = [arrow_defs(63, TD), arrow_defs(6, MUT)]
+    for col, (x0, name) in enumerate(((6, "vLLM's kernels"), (354, "our kernels (moe_ws)"))):
+        cx = x0 + w / 2
+        s.append(f'<text x="{cx}" y="18" text-anchor="middle" font-size="13" font-weight="600" fill="{INK}">{name}</text>'
+                 f'<text x="{cx}" y="42" text-anchor="middle" font-size="13" font-weight="600" fill="{INK}">{x_}</text>'
+                 f'<line x1="{cx}" y1="49" x2="{cx}" y2="{top - 2}" stroke="{TD}" stroke-width="2" marker-end="url(#pa63)"/>')
+        start = 0
+        for i, (step, what, out, *size) in enumerate(steps):
+            y = top + i * pitch
+            if size[col]:  # the kernel ends here: draw its box, from the step where it started
+                y0 = top + start * pitch
+                s.append(f'<rect x="{x0}" y="{y0}" width="{w}" height="{y + bh - y0}" rx="6" fill="{GREEN if i > start else "none"}" fill-opacity="0.12" stroke="{GREEN if i > start else MUT}" stroke-width="{2 if i > start else 1}"/>')
+                start = i + 1
+            what = what or ("2 kernels" if col == 0 else "")
+            s.append(f'<text x="{x0 + 14}" y="{y + 22}" font-size="13" fill="{INK}">{fits(step, 13, w - 34 - tw(what, 12), "moe")}</text>'
+                     f'<text x="{x0 + w - 12}" y="{y + 22}" text-anchor="end" font-size="12" fill="{INK2}">{what}</text>')
+            last = i == len(steps) - 1
+            hbm = size[col]
+            s.append(f'<line x1="{cx}" y1="{y + bh + 2}" x2="{cx}" y2="{y + pitch - 2}" stroke="{TD if hbm else MUT}" stroke-width="{2 if hbm else 1.2}" marker-end="url(#pa{63 if hbm else 6})"/>')
+            label = f'<tspan font-weight="600">{size[col]}</tspan>'
+            if last:
+                s.append(f'<text x="{cx}" y="{y + pitch + 14}" text-anchor="middle" font-size="13" font-weight="600" fill="{INK}">{out}</text>'
+                         f'<text x="{cx + 12}" y="{y + bh + 21}" font-size="12" fill="{INK}">{label}</text>')
+            else:
+                s.append(f'<text x="{cx + 12}" y="{y + bh + 21}" font-size="12" fill="{INK if hbm else INK2}">{fits(f"{out}: {label}" if hbm else "kept in registers", 12, w / 2 - 16, "moe")}</text>')
+    return svg(W, H, "The steps of an expert layer, from the input x to the output y, grouped by kernel. vLLM runs each step in its own kernels and writes every intermediate tensor to HBM. We run the first GEMM and the activation in one kernel, and the second GEMM and the sum in another", "".join(s))
 
 
 def fig_pair():
@@ -2827,8 +2833,8 @@ def blocks():
         "sampler": fig("fig-sampler", "Figure 61", "The fused sampler sweeps each row of logits twice.", "", fig_sampler(),
                        "Logits read per canvas position in one denoising pass, and time of the sampler per pass at batch 16."),
         "chip": fig("fig-chip", "Figure 62", "The two kernels act on different levels of the memory.", "", fig_memory(), ""),
-        "moe": fig("fig-moe", "Figure 63", "Our expert path uses seven kernels instead of ten.", "", fig_moe(),
-                   "One MoE layer at TD batch 32, with the size of what each kernel writes to HBM. We pad \\(a\\) from 704 to 768 columns, hence 101 and 50 MB instead of 92 and 46 MB."),
+        "moe": fig("fig-moe", "Figure 63", "We fuse the activation and the sum with the two GEMMs.", "", fig_moe(),
+                   "One MoE layer at TD batch 32, for a token \\(x\\) and its experts \\(e\\). A box is one kernel, unless stated. The arrows between boxes are tensors written to HBM and read back, with their size over all tokens. We pad \\(a\\) from 704 to 768 columns, hence 101 and 50 MB instead of 92 and 46 MB. We do not show the two kernels that sort the rows by expert, nor the one that sets \\(y\\) to zero in our path."),
         "pair": fig("fig-pair", "Figure 65", "The two CTAs of a pair only exchange their partial scores.", "", fig_pair(),
                     ""),
         "smem": fig("fig-smem", "Figure 66", "Splitting the head dimension leaves room for a second stage.", "", fig_smem(),
