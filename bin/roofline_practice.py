@@ -2258,7 +2258,7 @@ MOE_ROWS = [("quantise x (2 kernels)", "23 MB", "quantise x, per token (1 kernel
             ("GEMM 1 (gate, up)", "185 MB", "GEMM 1 + gelu(gate)·up", "101 MB"), ("act_and_mul", "92 MB", None, ""),
             ("quantise a (2 kernels)", "46 MB", "quantise a, per row (1 kernel)", "50 MB"),
             (None, "", "zero y (1 kernel)", "46 MB"),
-            ("GEMM 2, a row per pair", "369 MB", "GEMM 2 + p·row, atomic add into y", "46 MB"), ("moe_sum (read 369 MB)", "46 MB", None, "")]
+            ("GEMM 2, 8 rows per token", "369 MB", "GEMM 2 + p·row, atomic add into y", "46 MB"), ("moe_sum (read 369 MB)", "46 MB", None, "")]
 
 
 def fig_memory():
