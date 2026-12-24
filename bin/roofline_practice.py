@@ -2257,7 +2257,7 @@ MOE_ROWS = [("quantise x (2 kernels)", "", "quantise x, per token (1 kernel)", "
             ("GEMM 1 (gate, up)", "185 MB", "GEMM 1 + gelu(gate)·up", "101 MB"), ("act_and_mul", "92 MB", None, ""),
             ("quantise a (2 kernels)", "46 MB", "quantise a, per row (1 kernel)", "50 MB"),
             (None, "", "zero y (1 kernel)", ""),
-            ("GEMM 2, a row per pair", "369 MB", "GEMM 2 + p·row, atomic add into y", "in L2"), ("moe_sum (read 369 MB)", "46 MB", None, "")]
+            ("GEMM 2, a row per pair", "369 MB", "GEMM 2 + p·row, atomic add into y", "46 MB"), ("moe_sum (read 369 MB)", "46 MB", None, "")]
 
 
 def fig_moe():
@@ -2759,7 +2759,7 @@ def blocks():
         "eager": fig("fig-eager", "Figure 16", "Difference between eager and CUDA graph modes.", "", fig_eager(),
                      ""),
         "stack": fig("fig-stack", "Figure 15", "roofscope overview.", "", fig_stack(),
-                     'roofscope runs on the H100, H200 and B200, with vLLM 0.28 or SGLang 0.5.23 (<a href="https://arxiv.org/abs/2312.07104">Zheng et al., 2024</a>). The measurements of this blogpost use one H200 and vLLM 0.28.'),
+                     'roofscope runs on the H100, H200 and B200, with vLLM 0.28 or SGLang 0.5.23 (<a href="https://arxiv.org/abs/2312.07104">Zheng et al., 2024</a>). TD runs with vLLM only, on the H100 and H200. The measurements of this blogpost use one H200 and vLLM 0.28.'),
         "labels": fig("fig-labels", "Figure 18", "Each graph-mode kernel takes the module of the eager kernel with the same key.", "", fig_labels(),
                       ""),
         "label_shares": fig("fig-label-shares", "Figure 19", "The labelling rule leaves almost no kernel time unmatched.", "", fig_label_shares(),
@@ -2770,7 +2770,7 @@ def blocks():
                        "Ratio \\(T^\\TD_{\\mathrm{sum}}/T^\\TD_{\\mathrm{one}}\\) against the batch \\(B\\), from the four times above."),
         "sd_td": fig("fig-sd-td", "Exercise 11, Question 2", "Comparing DiffusionGemma and DFlash2.", "", fig_sd_td(),
                      "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint: \\(W(N)\\) for every pass, \\(\\calI^\\AR \\approx B/8\\) at large batch. TD wins at small batch (2.2 against 1.1 at \\(B = 1\\)); SD overtakes TD at \\(B \\approx 30\\) and reaches parity much later (760 against 110)."),
-        "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch and the context grow.", "", fig_canvas_ridge(cvd),
+        "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch grows, and no longer depends on the batch at long context.", "", fig_canvas_ridge(cvd),
                             "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). Hatched cells do not fit TD's weights. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas length, see Question 5."),
         "canvas_gain": fig("fig-canvas-gain", "Exercise 12", "A larger \\(\\delta\\) raises the gain where \\(b^\\circ \\lt 256\\) and lowers it where \\(b^\\circ \\gt 256\\).", "", fig_canvas_gain(cvd),
                            "Roofline gain \\(\\Gamma^\\star\\) at the ridge canvas of Figure 49, with \\(\\omega(b^\\circ) = 15\\,(b^\\circ/256)^\\delta\\), at least 1, in the accounting of Figure 38."),

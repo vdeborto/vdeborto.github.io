@@ -36,19 +36,28 @@ Text diffusion (TD) is one of the popular alternatives to traditional autoregres
 
 Therefore, in the rest of this blogpost, *we do not concern ourselves with a discussion of the quality of dLMs*. Our only goal is to identify in which scenarios, both in theory and in practice, dLMs can provide substantial serving gains over AR.
 
-  <h3 id="intro-read">AI statement</h3>
+  <h3 id="for-who">Audience and how to read this</h3>
 
-  Opus 5.5 was used extensively during the writing of this blogpost. 
-  Most of the roofline theory was derived and verified using generative AI.
-  Similarly, all of the code for the measurement stack was written using AI models.
-  Finally, Opus 5.5 was used to polish the text of the blogpost. I take responsibility for any mistakes or imprecisions in the text.
-  Do not hesitate to contact me or leave a comment if you have any questions. 
+The aim of this blogpost is entirely **pedagogical**. I do not claim any significant theoretical or practical novelty. The blogpost is intended for researchers and engineers who are curious about the differences between TD and AR when it comes to serving. I am not an expert on these topics myself, and I hope that this blogpost serves as a gentle introduction for the curious reader.
 
-    <h3 id="for-who">Audience</h3>
+Depending on your background and what you care about, you can explore the blogpost in different ways:
 
-  The aim of this blogpost is entirely **pedagogical**. I do not claim any significant theoretical or practical novelty. 
-  The blogpost is intended for researchers and engineers who are curious about the differences between TD and AR when it comes to serving.
-  I am not an expert on these topics myself, and I hope that this blogpost serves as a gentle introduction for the curious reader.
+* **Five-minute overview:** read the <a href="summary/">Summary</a> (maybe the <a href="toy-model/">Toy Model</a>), skim the <a href="conclusion/#conc-cheat">cheat sheet</a> in the Conclusion, and play with the <a href="calculator/">calculator</a>.
+* **Theory and exercises:** dive in Parts 1–3, the <a href="calculator/">calculator</a> (Part 8), and try to solve the exercises (Parts 9–10).
+* **Systems and kernels:** explore Parts 4–7 and <a href="engine-defects/">Appendix B</a>–<a href="kernel-design/">C</a>.
+
+<div class="scenario-bar" role="navigation" aria-label="Calculator presets">
+  <span class="sc-label">Open a calculator preset</span>
+  <a class="scenario-chip" href="calculator/?hw=h200meas&amp;model=dgemma&amp;tab=map#calc"><span class="sc-title">DiffusionGemma · H200 FP8</span><span class="sc-sub">measured ceilings</span></a>
+  <a class="scenario-chip" href="calculator/?hw=b200&amp;model=llama33_70b&amp;prec=fp8&amp;tab=map#calc"><span class="sc-title">Llama 3.3 70B · B200 FP8</span><span class="sc-sub">dense, no MoE penalty</span></a>
+  <a class="scenario-chip" href="calculator/?hw=h200meas&amp;model=dgemma_sparse&amp;tab=map#calc"><span class="sc-title">DiffusionGemma · Sparse global</span><span class="sc-sub">the gain falls at long context</span></a>
+  <a class="scenario-chip" href="calculator/?hw=h200meas&amp;model=dgemma&amp;C=1024&amp;tab=pareto#calc"><span class="sc-title">Pareto frontier · H200 (1k)</span><span class="sc-sub">interactivity vs. throughput</span></a>
+</div>
+
+We try to follow a few conventions throughout the blogpost:
+
+* **Colours:** AR quantities are blue, TD quantities orange and measured quantities magenta, in the equations and in the figures.
+* **Symbols:** a click on a formula lists the symbols it uses, and the <a href="symbols/">Symbols</a> page lists the main ones.
 
 <!-- intro:measured-inputs -->
 In this part, we discuss some of the assumptions of Proposition 1. In particular, we compare the hardware ceilings announced in the datasheet with the ones we measure. Then, we discuss expert routing in practice instead of assuming uniform and independent expert selection[^expert-sel], and fit a law to it. Finally, we measure the minimum time of a kernel launch and count the launches of a step.

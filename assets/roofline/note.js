@@ -971,7 +971,8 @@
       const j = Math.floor(((q.x - mg.l) / (W - mg.l - mg.r)) * nx), i = Math.floor(((H - mg.b - q.y) / (H - mg.t - mg.b)) * ny);
       if (j < 0 || j >= nx || i < 0 || i >= ny) { tip.hidden = true; return; }
       const cell = cells[j * ny + i];
-      tip.innerHTML = `<b>B ≈ ${fmt(cell.B, 2)}, C ≈ ${kTok(cell.C)}</b><br>${GSh} = ${cell.gain.toFixed(2)}×<br>TD denoising pass: ${cell.tdCompute ? 'every kernel compute-bound' : 'some kernels memory-bound'}<br>AR step: ${cell.arCompute ? 'every kernel compute-bound' : 'some kernels memory-bound'}<br>AR: KV is ${Math.round(100 * cell.arKVshare)}% of weight + KV bytes` + (cell.overAR ? '<br><b>neither decoder fits in memory</b>' : cell.over ? '<br><b>TD does not fit in memory</b> (AR does)' : '');
+      const bound = (c) => (st.hw.kernels === 'sum' ? (c ? 'every kernel compute-bound' : 'some kernels memory-bound') : c ? 'compute-bound' : 'memory-bound');
+      tip.innerHTML = `<b>B ≈ ${fmt(cell.B, 2)}, C ≈ ${kTok(cell.C)}</b><br>${GSh} = ${cell.gain.toFixed(2)}×<br>TD denoising pass: ${bound(cell.tdCompute)}<br>AR step: ${bound(cell.arCompute)}<br>AR: KV is ${Math.round(100 * cell.arKVshare)}% of weight + KV bytes` + (cell.overAR ? '<br><b>neither decoder fits in memory</b>' : cell.over ? '<br><b>TD does not fit in memory</b> (AR does)' : '');
       tip.hidden = false;
       const box = el.getBoundingClientRect(), px = ev.clientX - box.left, py = ev.clientY - box.top;
       tip.style.left = `${Math.max(0, Math.min(px + 12, box.width - tip.offsetWidth - 4))}px`;
@@ -1369,7 +1370,10 @@
       matchMedia('(prefers-color-scheme: dark)').addEventListener('change', staticFigures);
       new MutationObserver(staticFigures).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       const land = () => { const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView({ behavior: 'instant' }); };
-      if (window.MathJax && MathJax.startup && MathJax.startup.promise) MathJax.startup.promise.then(() => setTimeout(land, 50));
+      // MathJax loads after this script: wait for it, and leave the page alone once the reader has moved it
+      let moved = false;
+      ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach((e) => addEventListener(e, () => { moved = true; }, { once: true, passive: true }));
+      addEventListener('load', () => { if (window.MathJax && MathJax.startup && MathJax.startup.promise) MathJax.startup.promise.then(() => setTimeout(() => { if (!moved) land(); }, 50)); });
       return;
     }
     let opts = '', open = false;
@@ -1481,7 +1485,9 @@
     render();
     // MathJax and the figures change the layout after load; land deep links where they point.
     const land = () => { const t = location.hash && $(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView({ behavior: 'instant' }); };
-    if (window.MathJax && MathJax.startup && MathJax.startup.promise) MathJax.startup.promise.then(() => setTimeout(land, 50));
+    let moved = false;
+    ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach((e) => addEventListener(e, () => { moved = true; }, { once: true, passive: true }));
+    addEventListener('load', () => { if (window.MathJax && MathJax.startup && MathJax.startup.promise) MathJax.startup.promise.then(() => setTimeout(() => { if (!moved) land(); }, 50)); });
   }
   window.BDR = { HW, HWBYID, REF, omega, fmt, comma, kTok, css, model };
   init();

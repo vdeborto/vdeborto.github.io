@@ -109,7 +109,7 @@ window.BDR_SYMBOLS = [
   ["(^|[^\\\\A-Za-z_])C(?![A-Za-z_^])", "C", "context: tokens already in the KV cache of each sequence", ""],
   ["C\\^\\\\star", "C^\\star", "context at which the attention penalty <span class=\"nobr\">\\(\\Pi_\\attn\\)</span> of the sparse variant peaks (about 250k for DiffusionGemma, Exercise 5)", "T"],
   ["b\\^\\\\circ", "b^\\circ", "ridge canvas: the canvas at which a TD pass reaches the ridge, <span class=\"nobr\">\\(\\class{mj-td}{\\calI^\\TD}(b^\\circ) = \\calI^\\star\\)</span>", ""],
-  ["(^|[^\\\\A-Za-z_])(?<!\\\\mathrm\\{)b(?![A-Za-z]|\\^\\\\circ|_c|_X|_\\{\\\\mathrm\\{(SD|eff)\\}\\})", "b", "canvas length, in tokens (256 by default; 32 in Exercise 3)", ""],
+  ["(^|[^\\\\A-Za-z_])(?<!\\\\mathrm\\{)b(?![A-Za-z]|\\^\\\\circ|_c|_X|_\\{\\\\mathrm\\{(SD|eff)\\}\\})", "b", "canvas length, in tokens (256 by default; 32 in Part 1 and Exercise 3)", ""],
   ["[bnr]_(\\{\\\\mathrm\\{SD\\}\\}|X)", "b_\\SD,\\ n_\\SD,\\ r_\\SD", "positions the drafter proposes per round, tokens accepted per round on average, and cost of a drafter pass relative to a target pass, in speculative decoding (SD); <span class=\"nobr\">\\(b_X\\)</span> is <span class=\"nobr\">\\(b_\\SD\\)</span> or the canvas <span class=\"nobr\">\\(b\\)</span>", ""],
   ["(^|[^\\\\A-Za-z_])(?<!\\\\mathcal )(?<!\\\\mathcal\\{)(?<!\\\\mathrm\\{)S(?![A-Za-z_])", "S", "denoising passes per canvas (14 for DiffusionGemma)", ""],
   ["(^|[^\\\\A-Za-z_])r(?![A-Za-z_])", "r", "cost of a denoising pass relative to a commit pass, i.e., a forward pass of the causal encoder (1 for DiffusionGemma)", "T"],

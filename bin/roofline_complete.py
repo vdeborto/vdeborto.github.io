@@ -174,7 +174,7 @@ def roofline(mode, B, C, U, kern, floor=True, added=True, ceil=SUST):
 
 
 def breakdown(mode, B, C, U, kern):
-    """Complete roofline time of a step, split into the terms that Figure 31 of Part 6 adds: the sustained roofline
+    """Complete roofline time of a step, split into the terms that Figure 30 of Part 6 adds: the sustained roofline
     max(F/pi, Q/beta) of each component (the vocabulary head without self-conditioning), the time that self-conditioning
     adds to the head's max, the activation, logit and probability bytes, and the launch floor. Sums to roofline()."""
     global book_model

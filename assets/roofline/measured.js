@@ -405,7 +405,7 @@
         ['GEMM 1 + activation', 1, 101, 'First matrix multiplication with the activation built in. The weights are stored once so that a tile holds gate and up columns side by side, so gelu(gate) · up is applied in the SM\'s registers before anything leaves it. Only the activation is written: 101 MB.'],
         ['quantise a, per row', 1, 50, 'Convert the activation to FP8 with one scale per row. The scale needs the largest value of the whole row, which no single tile of the GEMM sees, so this stays a separate pass: 50 MB.'],
         ['zero y', 1, null, 'Set the output <i>y</i> to zero, since the next kernel adds into it.'],
-        ['GEMM 2 + add into y', 1, 'L2', 'Second matrix multiplication. Each output row is multiplied by its routing weight and added straight into its token\'s output, with atomic additions (additions that stay correct when several SMs add to the same place). A token\'s 8 rows meet in the L2 cache, so the 369 MB never reach HBM.'],
+        ['GEMM 2 + add into y', 1, 46, 'Second matrix multiplication. Each output row is multiplied by its routing weight and added straight into its token\'s output, with atomic additions (additions that stay correct when several SMs add to the same place). It writes only the output, 46 MB, and no kernel reads 369 MB of rows back.'],
       ] },
     },
   };
@@ -620,7 +620,7 @@
         if (st.step != null) { const r = rows[st.step]; return P(`Kernel ${st.step + 1} of ${rows.length}: ${r[0]}`, r[3]); }
         return st.ver === 'old'
           ? P("vLLM's expert path: 9 kernels", 'Between two kernels, an intermediate tensor goes through HBM: one kernel writes it, and the next reads it back. vLLM\'s path splits one MoE layer into 9 kernels, so its intermediate tensors make round trips through the slowest memory: 738 MB written per layer at TD batch 32 (the sum of the sizes in Figure 63). Half of it is the 369 MB of rows that the second GEMM writes and moe_sum reads back only to add them up.', 'Press ▶ to go through the kernels one at a time.')
-          : P('The rewrite (moe_ws): 6 kernels', 'The two matrix multiplications are as fast as vLLM\'s; the rewrite removes the traffic between them. The activation is applied in registers inside the first GEMM, and the second GEMM adds its rows straight into the output, where a token\'s 8 rows meet in the L2 cache. One MoE layer writes 174 MB instead of 738. The expert path takes 19–28% less time per pass, and the TD step 4–8% less.', 'Press ▶ to go through the kernels one at a time.');
+          : P('The rewrite (moe_ws): 6 kernels', 'The two matrix multiplications are as fast as vLLM\'s; the rewrite removes the traffic between them. The activation is applied in registers inside the first GEMM, and the second GEMM adds its rows straight into the output, so no kernel reads them back. One MoE layer writes 220 MB instead of 738. The expert path takes 19–28% less time per pass, and the TD step 4–8% less.', 'Press ▶ to go through the kernels one at a time.');
       }
       return st.ver === 'old'
         ? P('FlashAttention 4 at head dimension 512', 'An SM works on a tile of 64 queries against a tile of 64 keys and values. At head dimension 512, these tiles fill 200 KB of the 227 KB of shared memory, so there is no room for a second buffer: the SM cannot load the next keys while it uses the current ones. Loading and computing take turns, and the tensor cores are busy 36% of the time. At batch 8–32, it runs at 313–344 TFLOP/s sustained (Figure 25), about half of the attention ceiling.')

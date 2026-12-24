@@ -718,6 +718,12 @@ html { scroll-behavior: smooth; }
   font-size: 1.12rem;
 }
 .bdr .cheat-sheet .cs-eq mjx-container { margin: 0 !important; }
+.bdr .cheat-sheet .cs-key {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 2px 16px;
+  margin: 0 0 10px; padding: 0; list-style: none;
+  font-size: .8rem; line-height: 1.35; color: var(--bdr-ink-2);
+}
+.bdr .cheat-sheet .cs-key li { margin: 0; }
 .bdr .cheat-sheet .cs-regimes {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
 }

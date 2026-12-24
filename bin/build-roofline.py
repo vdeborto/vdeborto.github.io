@@ -469,7 +469,10 @@ def main():
       matchMedia('(prefers-color-scheme: dark)').addEventListener('change', staticFigures);
       new MutationObserver(staticFigures).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       const land = () => { const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView({ behavior: 'instant' }); };
-      if (window.MathJax && MathJax.startup && MathJax.startup.promise) MathJax.startup.promise.then(() => setTimeout(land, 50));
+      // MathJax loads after this script: wait for it, and leave the page alone once the reader has moved it
+      let moved = false;
+      ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach((e) => addEventListener(e, () => { moved = true; }, { once: true, passive: true }));
+      addEventListener('load', () => { if (window.MathJax && MathJax.startup && MathJax.startup.promise) MathJax.startup.promise.then(() => setTimeout(() => { if (!moved) land(); }, 50)); });
       return;
     }
 """, "init guard")
