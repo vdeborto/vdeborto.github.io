@@ -78,7 +78,7 @@ CHAPTERS = [
     ("conclusion", "", "Conclusion", "conclusion", "where TD wins, how sparsity and serving engineering qualify the roofline gain, what inference hardware changes, a cheat sheet and further reading."),
     ("symbols", "A", "Symbols", "symbols", "every symbol, its meaning and where it is defined."),  # made by add_symbols
     ("engine-defects", "B", "Engine defects", "defects", "three defects of the stock engine, fixed in every measurement."),
-    ("kernel-design", "C", "Kernel design", "kerneldesign", "the expert kernel and the global-attention pair kernel of Part 7: their design, their profiles and their timings."),
+    ("kernel-design", "C", "Kernel design", "kerneldesign", "how the two kernels of Part 7 work, and how fast they are."),
 ]
 # Pages renamed on 2026-12-23 to match their titles: the old address forwards to the new one, query and anchor kept.
 RENAMED = {

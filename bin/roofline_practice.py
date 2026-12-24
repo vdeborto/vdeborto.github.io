@@ -2627,7 +2627,7 @@ def fig_attn_eff():
 
 
 def t_moe():
-    return table("Table 4. The expert path per denoising pass in the engine, vLLM's kernel against the new one, and its complete efficiency (Definition 7). These are dedicated runs of the expert kernel (three per arm), separate from the grid of Parts 4–7, so their efficiencies differ slightly from those of Part 7.",
+    return table("Table 4. The expert path with vLLM's kernel and with ours. These runs (three per kernel) are separate from those of Parts 4–7, so the efficiencies differ slightly from those of Part 7.",
                  ["TD point (B, C)", "expert path per pass (ms)", "complete efficiency", "TD step (ms)"],
                  [["(8, 1k)", "15.03 → 12.23 (−19%)", "0.37 → 0.43", "43.56 → 40.07 (−8.0%)"],
                   ["(32, 1k)", "46.60 → 34.26 (−26%)", "0.40 → 0.54", "158.75 → 147.81 (−6.9%)"],
@@ -2636,7 +2636,7 @@ def t_moe():
 
 
 def t_attn():
-    return table("Table 5. Global attention in the engine, TFLOP/s and fraction of the 650 TFLOP/s sustained attention ceiling, and the TD step. At (32, 16k), the pair kernel's step, 208.24 ms, is 12 ms above the sum of its kernel times (196.2 ms), which suggests host-side noise in that run; a run with 96-key tiles measured 199.48 ms.",
+    return table("Table 5. Global attention with FlashAttention 4 and with the pair kernel, where the sustained ceiling is 650 TFLOP/s. At (32, 16k), the step of the pair kernel is 12 ms longer than the sum of its kernel times, probably because of noise on the host.",
                  ["TD point (B, C)", "FA4, page 64: TFLOP/s (fraction of ceiling)", "pair kernel, page 80: TFLOP/s (fraction of ceiling)", "TD step (ms)"],
                  [["(8, 16k)", "335 (0.52)", "455 (0.70)", "58.05 → 53.27 (−8.2%)"],
                   ["(32, 16k)", "320 (0.49)", "436 (0.67)", "222.37 → 208.24 (−6.4%)"],
@@ -2858,7 +2858,7 @@ def blocks():
                            "The routed experts move \\((1 + 3k)d + 6kf_\\rmE\\) elements per token.",
                            "", fig_traffic("exp"),
                            ""),
-        "moe_eff": fig("fig-moe-eff", "Figure 64", "The new expert path runs closer to its roofline than vLLM's, but below cuBLAS.", "",
+        "moe_eff": fig("fig-moe-eff", "Figure 64", "Our expert kernel is closer to its roofline than vLLM's.", "",
                        fig_moe_eff(),
                        "The labels give the change in time per pass (Table 4)."),
         "attn_eff": fig("fig-attn-eff", "Figure 67", "Global attention goes from 0.5 to 0.7 of its ceiling with the pair kernel.", "",
