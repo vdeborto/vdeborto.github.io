@@ -1107,8 +1107,11 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
         <div class="eq">\[ \class{mj-ar}{\calI^\AR} \approx \frac{2kB}{E} \approx \frac{B}{8} . \]</div>
         <p>Hence, the second factor is about \(1/(1 + 7 \times 0.03) \approx 0.83\), and, with the factor \(0.8\) of Question 4, we have</p>
         <div class="eq">\[ q_V \approx 0.8 \times 0.83 \approx 0.7 . \]</div>
-        <p>Just above the best batch, at batch 8, AR reads about 11B parameters, i.e., 22 GB, so that \(\theta \approx 1.5/23.5 \approx 0.06\) and \(\class{mj-ar}{\calI^\AR} \approx 8 \times 3.1/11 \approx 2.3\). The second factor is then about \(1/(1 + 0.06 \times 2.5) \approx 0.87\), and \(q_V \approx 0.7\) as well.</p>
-        <p>Hence, above the best batch, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a> overstates \(\Gamma\) by about 1.4, almost independently of the batch. Indeed, TD pays for the matrix in FLOPs at all its positions, twice with self-conditioning, whereas AR pays for it in bytes shared by the batch. The cost model, which counts 27 uses of the matrix per TD position and the cache, gives 1.36 at batch 110.</p></details>
+        <p>Above the best batch, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a> overstates the throughput gain \(\Gamma\) by about a factor 1.4. This stems from two (almost equally weighted) facts:</p>
+        <ul>
+          <li>First, the vocabulary part of a TD model requires more FLOPs than that of AR due to the self-conditioning (see Question 4 for a detailed explanation). This corresponds to the factor \((1 + \phi)/(1 + 2\phi)\).</li>
+          <li>Second, the vocabulary head raises the arithmetic intensity of AR, as it can be interpreted as a dense layer (when we neglect the transfer of logits). This corresponds to the factor \(\class{mj-ar}{\calI^\AR} / \calI'^\AR\).</li>
+        </ul></details>
 </li>
   </ol>
 
