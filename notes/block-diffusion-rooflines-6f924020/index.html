@@ -351,7 +351,7 @@
 <script defer src="/assets/roofline/note.js?v=48d6155013"></script>
 <script defer src="/assets/roofline/sdtd.js?v=64b5295da5"></script>
 <script defer src="/assets/roofline/canvas.js?v=daa1657bc0"></script>
-<script defer src="/assets/roofline/figures.js?v=15d4ce1b4b"></script>
+<script defer src="/assets/roofline/figures.js?v=67ef2b93e5"></script>
 <script defer src="/assets/roofline/symbols.js?v=4f1e627a6b"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 
@@ -544,7 +544,7 @@ For diffusion language models specifically, the DiffusionGemma technical report 
 <ol>
 <li id="fn-1">While parallel generation is now also common in AR models through Multi-Token Prediction (MTP; <a href="https://arxiv.org/abs/2404.19737" rel="external nofollow noopener" target="_blank">Gloeckle et al., 2024</a>) and speculative decoding, we do not consider those scenarios in the rest of the blogpost. <a href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-speculative">Exercise 11</a> compares TD with speculative decoding. <a href="#fnref-1" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
-<li id="fn-2">\(S\) is fixed. We keep DiffusionGemma's entropy-bounded sampler (<a href="https://arxiv.org/abs/2505.24857" rel="external nofollow noopener" target="_blank">Ben-Hamu et al., 2025</a>; entropy budget 0.1) and its temperature schedule, but cap it at 14 denoising passes instead of 48 and disable its adaptive stopping, so every canvas runs all 14 denoising passes and commits all its positions together. On the benchmarks of its technical report, DiffusionGemma with adaptive stopping averages about 12 denoising passes and 20 tokens per forward pass (<a href="https://arxiv.org/abs/2608.00146" rel="external nofollow noopener" target="_blank">DiffusionGemma Team, 2026</a>, Table 2 and Section 6), against \(\TPF \approx 17\) here; on the essays of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/measuring-a-step/">Part 4</a>, it needs more passes per canvas as the context grows. We leave a study of adaptive stopping for future work. <a href="#fnref-2" class="fn-back" aria-label="Back to the text">↩</a>
+<li id="fn-2">\(S\) is fixed. We keep DiffusionGemma's entropy-bounded sampler (<a href="https://arxiv.org/abs/2505.24857" rel="external nofollow noopener" target="_blank">Ben-Hamu et al., 2025</a>; entropy budget 0.1) and its temperature schedule, but cap it at 14 denoising passes instead of 48 and disable its adaptive stopping, so every canvas runs all 14 denoising passes and commits all its positions together. On the benchmarks of its technical report, DiffusionGemma with adaptive stopping averages about 12 denoising passes and 20 tokens per forward pass (<a href="https://arxiv.org/abs/2608.00146" rel="external nofollow noopener" target="_blank">DiffusionGemma Team, 2026</a>, Table 2 and Section 6), against \(\TPF \approx 17\) here. We leave a study of adaptive stopping for future work. <a href="#fnref-2" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
 </ol></section>
 </section>
