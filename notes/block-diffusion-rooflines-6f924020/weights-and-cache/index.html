@@ -160,7 +160,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
 
 
 
-    <p>The selection procedure is what hurts TD over AR, since for a canvas of length \(b\) we will request more cached tokens.</p>
+    <p>The scan is what hurts TD over AR at very long context, since its intensity is 16 times that of dense attention (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-sparse">Exercise 5</a>). The selection costs TD less, even though a canvas of length \(b\) requests more cached tokens.</p>
   </details>
   <div class="table-wrap breakout"><table class="cls">
     <caption id="table-1">Table 1. The attention part by kind of layer, per sequence. A TD pass reads each cached byte once for its \(b\) queries, except the tokens that a sparse layer selects, of which it reads the union of \(b\) selections, \(U_{C,m}(b)\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def1">Definition 1</a>). A sparse layer's cost is a scan over the cache plus the selected tokens; its row is written for \(C \ge m\), and for \(C \lt m\) the selected tokens are the \(C\) cached ones.</caption>
