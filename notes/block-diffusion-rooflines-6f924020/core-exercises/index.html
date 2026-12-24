@@ -274,7 +274,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
         <div class="eq">\[ \class{mj-td}{\calI^\TD} = \frac{2 b B N_\act}{2 W_\tot} = bB, \]</div>
         <p>since \(N_\act = W_\tot\) for a dense model. Hence, at batch size \(B=1\) we already have \(\class{mj-td}{\calI^\TD} = 256 \geq \calI^\star = 206\). Therefore, TD is compute-bound and, with \(\class{mj-ar}{\calI^\AR}(1) = 1\), we have that</p>
         <div class="eq">\[ \Gamma = \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}(1)} = \frac{206}{15 \times 1} \approx 14 . \]</div>
-        <p>This is slightly lower than \(\TPF \approx 17\). Indeed, a TD pass serves 256 positions per weight it reads, but only an intensity up to the ridge, 206, turns into speed, hence the factor \(206/256 \approx 0.8\).</p>
+        <p>This is slightly lower than \(\TPF \approx 17\). Indeed, the intensity of a TD pass, 256, is above the ridge point, 206, so the peak FLOP rate limits its speed, hence the factor \(206/256 \approx 0.8\).</p>
         <p>Next, since \(\class{mj-td}{\calI^\TD} = 256B\) is non-decreasing in \(B\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#lemma1">Lemma 1</a>), TD stays compute-bound at every batch. Hence, recalling that \(\class{mj-ar}{\calI^\AR} = B\), we have \(\Gamma = \frac{\calI^\star}{\omega B}\), which decreases with the batch, so that the best batch is batch 1 (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a> (2a)). To find the parity batch, we solve for</p>
         <div class="eq">\[ B = \frac{\calI^\star}{\omega} = \frac{206}{15} \approx 14 . \]</div>
         <p>On the map (<a class="xref" href="#figure-39">Figure 39</a>), which also counts the 1k cache, \(\Gamma \approx 13\) at batch 1 and parity is at batch 15. Indeed, the cache, at intensity 4, raises AR's intensity at batch 1 and lowers it near batch 14.</p></details></li>
@@ -404,7 +404,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
       <p>which concludes the proof.</p>
 
       </details></li>
-    <li><p><b>Where the peak sits.</b> For a long canvas, show that the penalty peaks near \(C^\star \approx \frac{bm}{\ln(1 + b\,\frac{\nu_\rmI}{\nu_\rmI + \nu_\rmS})}\). </p>
+    <li><p><b>Position of the peak.</b> For a long canvas, show that the penalty peaks near \(C^\star \approx \frac{bm}{\ln(1 + b\,\frac{\nu_\rmI}{\nu_\rmI + \nu_\rmS})}\). </p>
       <details class="answer"><summary>Solution</summary>
         <p>By Question 2, the peak \(u^\star\) solves \(\Psi(u) = 0\). Dividing by \(\nu_\rmS \nu\) and writing \(s = \nu_\rmS/\nu\),  we have to solve</p>
         <div class="eq">\[ u^{b-1}\,\bigl[b - s\,(b - 1)\,u\bigr] = 1. \]</div>
@@ -423,7 +423,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
         <div class="eq eq-narrow">\[ \begin{gathered} x \approx \ln\Bigl(1 + \frac{b\,\nu_\rmI}{\nu}\Bigr),\\[4pt] C^\star = \frac{bm}{x} \approx \frac{bm}{\ln(1 + b\,\nu_\rmI/\nu)}. \end{gathered} \]</div>
         <p>For DiffusionGemma, \(\nu_\rmI/\nu = 640/21{,}120 \approx 1/30\), so that \(1 + b\,\nu_\rmI/\nu \approx 1 + 256/30 \approx 9\) and \(x \approx \ln 9 \approx 2\). Hence, \(C^\star \approx 524\text{k}/2 \approx 250\)k tokens.</p>
         </details></li>
-    <li><p><b>Why the penalty costs little.</b> At batch 1 and at the peak of Question 5, how much does it lower \(\Gamma\)? And from batch 8?</p>
+    <li><p><b>Effect on the gain.</b> At batch 1 and at the peak of Question 5, how much does it lower \(\Gamma\)? And from batch 8?</p>
       <details class="answer"><summary>Solution</summary>
         <p>AR is memory-bound, since \(\class{mj-ar}{\calI^\AR} \approx 4.2\). Hence, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>, we have that</p>
         <div class="eq">\[ \Gamma = \min\Bigl(\frac{\TPF}{\Pi},\ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR}}\Bigr). \]</div>
@@ -521,7 +521,7 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
 <p>\[c(\gamma) = \frac{1}{\eul^{\gamma}-1} - \frac{E}{\eul^{\gamma E}-1}.\]</p>
 
 <p>Since \(\sum_{j=1}^E \rho_{(j)} = k\) we have that \(\sum_{j=1}^E \rho_{(j)}' = 0\). Since \(\rho_{(j)} \gt 0\), \(\rho_{(j)}'\) has the sign of \(c(\gamma) - (j-1)\), which decreases with \(j\). Hence \(j^\star = \lfloor c(\gamma) \rfloor + 1\) is the rank such that \(\rho_{(j)}' \ge 0\) for \(j \le j^\star\) and \(\rho_{(j)}' \le 0\) for \(j \gt j^\star\). Since \(\sum_{j=1}^E \rho_{(j)}' = 0\), both signs occur, so \(1 \le j^\star \lt E\).</p></details></li>
-    <li><p><b>The marginal value of a rank.</b> Write \(N_{\mathrm{eff}} = B\,b^{\xi}\) and \(f(x) = 1 - (1 - x)^{N_{\mathrm{eff}}}\), so that \(U_\rmexp(B, b) = \sum_{j=1}^{E} f(\rho_{(j)})\). Show that \(f'\) is non-increasing on \([0, 1]\), and deduce that \(f'(\rho_{(j)})\) is non-decreasing in \(j\). </p>
+    <li><p><b>Monotonicity in the rank.</b> Write \(N_{\mathrm{eff}} = B\,b^{\xi}\) and \(f(x) = 1 - (1 - x)^{N_{\mathrm{eff}}}\), so that \(U_\rmexp(B, b) = \sum_{j=1}^{E} f(\rho_{(j)})\). Show that \(f'\) is non-increasing on \([0, 1]\), and deduce that \(f'(\rho_{(j)})\) is non-decreasing in \(j\). </p>
       <details class="answer"><summary>Solution</summary>
         <p>We have \(f'(x) = N_{\mathrm{eff}}(1 - x)^{N_{\mathrm{eff}}-1}\), which is non-increasing on \([0, 1]\) since \(N_{\mathrm{eff}} \ge 1\), and constant when \(N_{\mathrm{eff}} = 1\). Since \(\rho_{(j)}\) decreases with \(j\), \(f'(\rho_{(j)})\) is non-decreasing in \(j\).</p></details></li>
     <li><p><b>The count decreases with \(\gamma\).</b> Show that \(\mathrm{d} U_\rmexp/ \mathrm{d} \gamma \le 0\) on \([0, \gamma_{\max}]\), where \(\gamma_{\max}\) is the largest decay at which every \(\rho_{(j)}\) is a probability (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/measured-inputs/">Part 5</a>). <br><em>Hint:</em> subtract \(f'(\rho_{(j^\star)})\sum_{j=1}^{E} \rho_{(j)}' = 0\).</p>
@@ -650,12 +650,12 @@ While TD is memory-bound, we have that the throughput gain is given by \(\Gamma 
 
   <h2 id="ex-components">Exercise 8: per-component rooflines</h2>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/">Part 6</a> · The complete roofline</p>
-  <p><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a> places the entire step under one roofline \(T_{\mathrm{one}} = \max(F/\pi, Q/\beta)\), whereas <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/#def6">Definition 6</a> sums one roofline per component \(c\) with its own compute ceiling \(\pi_c\). \(T_{\mathrm{one}}\) is convenient for the asymptotics of the gain, whereas the sum shows that each component can be optimised on its own. The sum is the default, since kernels run one after another. In this exercise, we investigate how much performance is miscounted when we use \(T_{\mathrm{one}}\) instead of the sum. 
+  <p><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a> places the entire step under one roofline \(T_{\mathrm{one}} = \max(F/\pi, Q/\beta)\), whereas <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/#def6">Definition 6</a> sums one roofline per component \(c\) with its own compute ceiling \(\pi_c\). \(T_{\mathrm{one}}\) is convenient for the asymptotics of the gain. We use the sum by default, since kernels run one after another and each component can be optimised on its own. In this exercise, we investigate how much performance is miscounted when we use \(T_{\mathrm{one}}\) instead of the sum. 
 
 
 In Questions 2–4, we work with DiffusionGemma on an H200 in the FP8-weight, BF16-KV setting of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/measured-inputs/">Parts 5</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/">6</a> at datasheet rates (\(\pi_{\mathrm{fp8}} = 1{,}979\,\text{TFLOP/s}\), \(\pi_\attn = 989\,\text{TFLOP/s}\), \(\beta = 4.8\,\text{TB/s}\), so \(\calI^\star_{\mathrm{fp8}} = 412\)), under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>) and neglecting the vocabulary head, launches and activations.</p>
   <ol class="exercise">
-    <li><p><b>The factor-of-2 envelope.</b> For components \(c\) sharing one ceiling \((\pi, \beta)\), let \(T_{\mathrm{one}} = \max(\sum_c F_c/\pi,\ \sum_c Q_c/\beta)\) and \(T_{\mathrm{sum}} = \sum_c \max(F_c/\pi,\ Q_c/\beta)\). Prove that \(T_{\mathrm{one}} \le T_{\mathrm{sum}} \le 2\,T_{\mathrm{one}}\) and characterise equality on both sides.</p>
+    <li><p><b>One roofline against the sum.</b> For components \(c\) sharing one ceiling \((\pi, \beta)\), let \(T_{\mathrm{one}} = \max(\sum_c F_c/\pi,\ \sum_c Q_c/\beta)\) and \(T_{\mathrm{sum}} = \sum_c \max(F_c/\pi,\ Q_c/\beta)\). Prove that \(T_{\mathrm{one}} \le T_{\mathrm{sum}} \le 2\,T_{\mathrm{one}}\) and characterise equality on both sides.</p>
       <details class="answer"><summary>Solution</summary>
         <p>Let \(a_c = F_c/\pi \ge 0\) and \(b_c = Q_c/\beta \ge 0\). Since \(a_c \le \max(a_c, b_c)\) and \(b_c \le \max(a_c, b_c)\) for every \(c\), summing over \(c\) gives \(\sum_c a_c \le \sum_c \max(a_c, b_c)\) and \(\sum_c b_c \le \sum_c \max(a_c, b_c)\), hence \(T_{\mathrm{one}} \le T_{\mathrm{sum}}\). Conversely, \(\max(a_c, b_c) \le a_c + b_c\) for every \(c\), so</p>
         <div class="eq">\[ T_{\mathrm{sum}} = \sum_c \max(a_c, b_c) \le \sum_c a_c + \sum_c b_c \le 2\,\max\Bigl(\sum_c a_c,\ \sum_c b_c\Bigr) = 2\,T_{\mathrm{one}} . \]</div>
@@ -856,7 +856,7 @@ a_\ell^\rmE &= (1+3k)d + 6kf_\rmE \\
         <div class="eq">\[ \calI_\act = \frac{6.17\,\text{GFLOP}}{11.0\,\text{MB}} \approx 560. \]</div>
         <p>Once a pass is compute-bound, we have</p>
         <div class="eq">\[ R = \frac{1}{1 + \hat{\calI}^{\star,\rms}/\calI_\act} = \frac{1}{1 + 311/560} \approx 0.64 . \]</div>
-        <p>Kernel fusion lowers the activation bytes per token \(q_\act\), and hence salvages part of this throughput loss.</p></details></li>
+        <p>Kernel fusion lowers the activation bytes per token \(q_\act\), and hence recovers part of this throughput loss.</p></details></li>
     <li><p><b>Effect on the throughput gain.</b> We now bring back the KV cache. Give the bytes moved <em>per generated token</em> for weights, KV cache and activations under AR and TD. 
 
 When both decoders are memory-bound at the same bandwidth \(\beta\) (without launches), let \(\class{mj-ar}{\bar\theta^\AR_\lin}\), \(\class{mj-ar}{\bar\theta^\AR_\attn}\) and \(\class{mj-ar}{\bar\theta^\AR_\act}\) be the shares of the three terms in AR's per-token traffic \(\class{mj-ar}{Q^\AR} + q_\act\). Show that <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop2">Proposition 2</a> extends to</p>

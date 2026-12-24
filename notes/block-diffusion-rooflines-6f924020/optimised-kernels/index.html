@@ -92,7 +92,7 @@ sitemap: false
   <p>TD's throughput rises by 4–22% at all the measured points (<a class="xref" href="#figure-35">Figure 35</a>). The new kernels bring TD's step efficiency closer to AR's (<a class="xref" href="#figure-34">Figure 34</a>), so the complete gain differs from the measured gain by a whopping 11% on average, against 21% with vLLM's kernels. AR now overtakes TD between batch 32 and 64 at contexts 1k–4k, against between 16 and 32 with vLLM's kernels. The complete gain also rises, e.g., from 7.16 to 7.55 at batch 1 and context 1k, since TD's step with the new kernels launches 150 fewer kernels (90 on the expert path and 60 among the other kernels), which lowers its launch floor. The activation count stays that of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/#act-bytes">Remark 2</a>, without the bytes that <code>moe_ws</code> saves.</p>
   <div class="bdr-fig pfig" id="fig-gain-kernels">
     <div class="fig-k" id="figure-35">Figure 35 · interactive</div>
-    <p class="fig-title">Better throughput and better rooflines.</p>
+    <p class="fig-title">With the new kernels, the complete gain is closer to the measured gain.</p>
     <div data-mfig="gaingrid" data-panels="kernels"></div>
   </div>
 
@@ -102,7 +102,7 @@ sitemap: false
 
   <p>After the rewrites, the largest recoverable times (<a class="xref" href="#figure-36">Figure 36</a>) suggest two changes:</p>
 
-<ul><li><strong>Experts, from batch 2 on (4–16% of the step):</strong> <code>moe_ws</code> needs a grouped expert GEMM as fast as cuBLAS. Its saving is an estimate, since the expert target was timed compute-bound at batch 32, whereas under the routing law of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/measured-inputs/">Part 5</a> TD's experts are memory-bound at batch 2–8.</li><li><strong>Global attention, at batch 1 and contexts 16k–64k (6–16%):</strong> we still use FlashAttention 4 here, at 0.49 of its complete roofline. With few queries per pass, splitting the keys across more thread blocks may occupy more of the 132 SMs.</li></ul>
+<ul><li><strong>Experts, from batch 2 on (4–16% of the step):</strong> <code>moe_ws</code> needs a grouped expert GEMM as fast as cuBLAS. The saving is an estimate. Indeed, we timed the expert target at batch 32, where it is compute-bound, while TD's experts are memory-bound at batch 2–8 under the routing law of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/measured-inputs/">Part 5</a>.</li><li><strong>Global attention, at batch 1 and contexts 16k–64k (6–16%):</strong> we still use FlashAttention 4 here, at 0.49 of its complete roofline. With few queries per pass, splitting the keys across more thread blocks may occupy more of the 132 SMs.</li></ul>
 
   <div class="bdr-fig pfig" id="fig-recover">
     <div class="fig-k" id="figure-36">Figure 36 · interactive</div>

@@ -2841,7 +2841,7 @@ def blocks():
                          "Values above 1 mean the component beats its complete roofline, e.g., when a kernel runs above the sustained ceiling or below the uniform launch floor (see Figure 34)."),
         "eta_change": fig("fig-eta-change", "Figure 34", "The rewrites raise the efficiency of experts and global attention.", "", fig_eta_change(comp),
                           ""),
-        "gain_kernels": fig("fig-gain-kernels", "Figure 35 · interactive", "Better throughput and better rooflines.", "",
+        "gain_kernels": fig("fig-gain-kernels", "Figure 35 · interactive", "With the new kernels, the complete gain is closer to the measured gain.", "",
                             '<div data-mfig="gaingrid" data-panels="kernels"></div>',
                             ""),
         "recover": fig("fig-recover", "Figure 36 · interactive", "Experts and global attention are still the main culprits.", "Choose a context and a batch.",

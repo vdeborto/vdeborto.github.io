@@ -1,7 +1,7 @@
 ---
 layout: page
 title: "Conclusion"
-description: "Conclusion of Decoding at the Ridge: where TD wins, how sparsity and serving engineering qualify the roofline gain, what inference hardware changes, a cheat sheet and further reading."
+description: "Conclusion of Decoding at the Ridge: where TD wins, how sparsity and serving engineering change the roofline gain, what inference hardware changes, a cheat sheet and further reading."
 _styles: ".post-header .post-description { display: none; }"
 og_title: "Conclusion · Decoding at the Ridge"
 og_image: /assets/roofline/og.png
@@ -46,7 +46,7 @@ sitemap: false
   <p>Finally, these gains concern decoding only. A request first prefills its prompt, in the same time for both decoders, so if decoding takes a share \(\theta_{\mathrm{dec}}\) of the time of an AR request, the end-to-end gain of any decoder is at most \(1/(1-\theta_{\mathrm{dec}})\) (Amdahl's law). For a prompt of 64k tokens and an output of 256 tokens at batch 1, the roofline gives \(\theta_{\mathrm{dec}} \approx 0.34\), so no decoder can exceed 1.5 end to end. Requests with long outputs, such as reasoning, keep most of the decoding gain.</p>
 
   <h2 id="conc-hardware">Hardware</h2>
-  <p>TD is one algorithmic solution to the "inference problem" of AR's inherent low parallelism (we compare TD with parallel AR methods such as speculative decoding in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-speculative">Exercise 11</a>, where the winner depends on the batch size, the context and the specifics of both methods). Another solution is to bite the bullet and optimise serving hardware to meet the bandwidth demands of AR. Several chips built for inference raise the bandwidth available to AR decoding; they differ in where the weights are stored and in how much compute is available per byte:</p>
+  <p>TD is one algorithmic solution to the "inference problem" of AR's inherent low parallelism (we compare TD with parallel AR methods such as speculative decoding in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-speculative">Exercise 11</a>, where the winner depends on the batch size, the context and the specifics of both methods). Another solution is to bite the bullet and optimise serving hardware to meet the bandwidth demands of AR. Several chips built for inference raise the bandwidth available to AR decoding. They differ in where the weights are stored and in how much compute is available per byte:</p>
   <ul>
     <li>NVIDIA's Groq 3 LPU holds 500 MB of SRAM per chip at 150 TB/s, with 1.2 PFLOP/s in 8 bits (<a href="https://spectrum.ieee.org/nvidia-groq-3">IEEE Spectrum, 2026</a>). Cerebras's <a href="https://www.cerebras.ai/press-release/cerebras-announces-third-generation-wafer-scale-engine">WSE-3</a> holds 44 GB of SRAM on one wafer at 21 PB/s, with 125 PFLOP/s (<a href="https://arxiv.org/abs/2503.11698">Kundu et al., 2025</a>).</li>
     <li>A d-Matrix <a href="https://d-matrix.ai/pdf/d-Matrix-Corsair-Product-Brief-FINAL.pdf">Corsair</a> card computes in 2 GB of SRAM at 150 TB/s, with 2.4 PFLOP/s in 8 bits, backed by up to 256 GB of DRAM.</li>
