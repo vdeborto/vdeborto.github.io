@@ -334,7 +334,7 @@ def power_axes(X, Y, W, H, ml, mr, mt, mb, xtitle, clock_label=None):
         s.append(f'<line x1="{ml}" y1="{Y(v)}" x2="{W - mr}" y2="{Y(v)}" stroke="{RULE}"/><text x="{ml - 8}" y="{Y(v) + 4}" text-anchor="end" font-size="12" fill="{MUT}">{v:,}</text>')
     s.append(f'<text x="{(ml + W - mr) / 2}" y="{H - 10}" text-anchor="middle" font-size="12" fill="{MUT}">{xtitle}</text>')
     s.append(f'<text x="{ml - 56}" y="{mt - 14}" font-size="12" fill="{MUT}">SM clock (MHz)</text>')
-    s.append(f'<line x1="{X(700)}" y1="{mt}" x2="{X(700)}" y2="{H - mb}" stroke="{CRIT}" stroke-width="1.6" stroke-dasharray="6 4"/>')
+    s.append(f'<line x1="{X(700)}" y1="{mt}" x2="{X(700)}" y2="{H - mb}" stroke="{INK2}" stroke-width="1.6" stroke-dasharray="6 4"/>')
     s.append(f'<text x="{X(700) + 6}" y="{H - mb - 24}" font-size="12" fill="{MUT}">power cap</text><text x="{X(700) + 6}" y="{H - mb - 8}" font-size="12" fill="{MUT}">700 W</text>')
     s.append(f'<line x1="{ml}" y1="{Y(1980)}" x2="{W - mr}" y2="{Y(1980)}" stroke="{MUT}" stroke-width="1" stroke-dasharray="2 3"/>')
     if clock_label is None:  # below the line, at the left
@@ -398,7 +398,7 @@ def fig_run_protocol():
     for x0, x1, lab, col in ((xl, 162, "setup", MUT), (166, 406, "burst", GEMM_C),
                              (410, 602, "sustained", GREEN), (606, xr, "free", MUT)):
         s.append(f'<rect x="{x0}" y="6" width="{x1 - x0}" height="24" rx="4" style="fill:{mix(col, 14)}" stroke="{col}" stroke-opacity="0.5"/>'
-                 f'<text x="{(x0 + x1) / 2}" y="22" text-anchor="middle" font-size="12" font-weight="600" fill="{col}">{lab}</text>')
+                 f'<text x="{(x0 + x1) / 2}" y="22" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">{lab}</text>')
     for x in (164, 408, 604):
         s.append(f'<line x1="{x}" y1="34" x2="{x}" y2="{yb}" stroke="{RULE}" stroke-dasharray="3 3"/>')
     # levels and axes
@@ -418,7 +418,7 @@ def fig_run_protocol():
                  f'<rect x="{x + 6}" y="38" width="14" height="{yb - 38}" style="fill:{mix(GEMM_C, 22)}"/>')
         s.append(f'<path d="M{x},{y_prev} L{x + 6},{yB}" fill="none" stroke="{AMBER}" stroke-width="2.2"/>'
                  f'<path d="M{x + 6},{yB} L{x + 20},{yB}" fill="none" stroke="{GEMM_C}" stroke-width="2.6"/>')
-        s.append(f'<text x="{x + 13}" y="{yB - 8}" text-anchor="middle" font-size="12" fill="{GEMM_C}">{sub("W", k + 1)}</text>')
+        s.append(f'<text x="{x + 13}" y="{yB - 8}" text-anchor="middle" font-size="12" fill="{INK}">{sub("W", k + 1)}</text>')
         if k < 4:
             y_prev = yS + 22
             s.append(f'<path d="M{x + 20},{yB} C{x + 30},{yB} {x + 34},{y_prev} {x + 44},{y_prev}" fill="none" stroke="{GEMM_C}" stroke-width="1.6" stroke-dasharray="3 3"/>')
@@ -430,8 +430,8 @@ def fig_run_protocol():
     s.append(f'<text x="466" y="{yB + 22}" font-size="12" fill="{MUT}">throttling</text>')
     for k in range(5):
         s.append(f'<rect x="{579 + 5 * k}" y="{yS}" width="5" height="{yb - yS}" style="fill:{mix(GREEN, 55)}" stroke="{BG}" stroke-width="0.6"/>')
-    s.append(f'<text x="568" y="{yS - 23}" text-anchor="middle" font-size="12" fill="{GREEN}">{sub("t", "tail")} = 200 ms</text>'
-             f'<text x="591" y="{yS - 6}" text-anchor="middle" font-size="12" fill="{GREEN}">{sub("S", "1")}–{sub("S", "5")}</text>')
+    s.append(f'<text x="568" y="{yS - 23}" text-anchor="middle" font-size="12" fill="{INK}">{sub("t", "tail")} = 200 ms</text>'
+             f'<text x="591" y="{yS - 6}" text-anchor="middle" font-size="12" fill="{INK}">{sub("S", "1")}–{sub("S", "5")}</text>')
     s.append(f'<circle cx="604" cy="{yb}" r="3.5" fill="{GREEN}"/><text x="639" y="{yb + 16}" text-anchor="middle" font-size="12" fill="{GREEN}">end of run</text>')
     # free: the clock falls back to idle; the next case's setup starts at once
     s.append(f'<path d="M604,{yS} C619,{yS} 624,{yI} 639,{yI} L{xr},{yI}" fill="none" stroke="{MUT}" stroke-width="2.2"/>')
@@ -871,7 +871,7 @@ def fig_launch_floor():
             if Y(0) - Y(f) >= 18:
                 s.append(f'<text x="{x + bw / 2:.1f}" y="{Y(f) + 14:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{BG}">{fits(lab, 12, bw, "launch floor")}</text>')
             else:
-                s.append(f'<text x="{x + bw / 2:.1f}" y="{Y(f) - 4:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{c}">{lab}</text>')
+                s.append(f'<text x="{x + bw / 2:.1f}" y="{Y(f) - 4:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{INK}">{lab}</text>')
             tl = f"{t:.1f}" if t < 100 else f"{t:.0f}"
             s.append(f'<text x="{x + bw / 2:.1f}" y="{Y(100) - 5:.1f}" text-anchor="middle" font-size="12" fill="{MUT}">{fits(tl, 12, bw + gap, "launch floor")}</text>')
             s.append(f'<text x="{x + bw / 2:.1f}" y="{yb + 15}" text-anchor="middle" font-size="12" font-weight="600" fill="{c}">{dec}</text>')
@@ -1287,10 +1287,10 @@ def fig_tp_gain():
     s.append(f'<polyline points="{pts}" fill="none" stroke="{INK}" stroke-width="2.3"/>')
 
     s.append(f'<circle cx="{X(1):.1f}" cy="{Y(mult(1)):.1f}" r="4" fill="{AR}"/>'
-             f'<text x="{X(1) + 12:.1f}" y="{Y(mult(1)) - 10:.1f}" font-size="12" font-weight="600" fill="{AR}">B = 1: {mult(1):.2f}× <tspan font-weight="400" font-size="12" fill="{MUT}">(TD sends 256 tokens per pass, AR 1)</tspan></text>')
+             f'<text x="{X(1) + 12:.1f}" y="{Y(mult(1)) - 10:.1f}" font-size="12" font-weight="600" fill="{AR}">B = 1: {mult(1):.2f}× <tspan font-weight="400" font-size="12" fill="{INK2}">(TD sends 256 tokens per pass, AR 1)</tspan></text>')
     s.append(f'<circle cx="{X(64):.1f}" cy="{Y(mult(64)):.1f}" r="4" fill="{AR}"/>'
              f'<text x="{X(64):.1f}" y="{Y(mult(64)) - 14:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{AR}">B = 64: {mult(64):.2f}×</text>'
-             f'<text x="{ml + pw - 10:.1f}" y="{Y(mult(64)) + 26:.1f}" text-anchor="end" font-size="12" fill="{MUT}">per committed token, TD sends ω times as many bytes as AR over NVLink</text>')
+             f'<text x="{ml + pw - 10:.1f}" y="{Y(mult(64)) + 26:.1f}" text-anchor="end" font-size="12" fill="{INK2}">per committed token, TD sends ω times as many bytes as AR over NVLink</text>')
     return svg(Wd, H, "Ratio Gamma_comm/Gamma_ideal: multiplier of TP=8 NVLink transfer time on the TD/AR gain against total batch B_tot: below 1 at every batch, 0.78x at B=1 and 0.37x at B=64", "".join(s))
 
 SDTD = dict(E=128, k=8, Wne=1.7, LWe=0.18, Nact=3.1, Istar=989 / 4.8, r=0.3, Bmax=1000)  # fixed: model, chip, drafter cost
@@ -1560,8 +1560,8 @@ def fig_label_shares():
             x += w
         s.append(f'<rect x="{x0}" y="{y}" width="{bw}" height="{bh}" fill="none" stroke="{RULE}" stroke-width="1"/>')
 
-    draw_bar(16, "AR", AR, 0)
-    draw_bar(62, "TD", TD, 1)
+    draw_bar(16, "AR", INK, 0)
+    draw_bar(62, "TD", INK, 1)
 
     # Shared linear x-axis (0% to 100%)
     ay = 108
@@ -1575,8 +1575,8 @@ def fig_label_shares():
     # Aligned legend and mean percentages below the axis
     ly = 166
     s.append(f'<text x="{x0}" y="{ly}" font-size="11.5" font-weight="600" fill="{MUT}">Attribution path</text>')
-    s.append(f'<text x="524" y="{ly}" text-anchor="end" font-size="11.5" font-weight="600" fill="{AR}">AR mean</text>')
-    s.append(f'<text x="{x0 + bw}" y="{ly}" text-anchor="end" font-size="11.5" font-weight="600" fill="{TD}">TD mean</text>')
+    s.append(f'<text x="524" y="{ly}" text-anchor="end" font-size="11.5" font-weight="600" fill="{INK}">AR mean</text>')
+    s.append(f'<text x="{x0 + bw}" y="{ly}" text-anchor="end" font-size="11.5" font-weight="600" fill="{INK}">TD mean</text>')
     s.append(f'<line x1="{x0}" y1="{ly + 6}" x2="{x0 + bw}" y2="{ly + 6}" stroke="{RULE}" stroke-width="1"/>')
     for i, (label, c, ar_v, td_v, prec) in enumerate(cats):
         ry = ly + 24 + i * 20
@@ -1598,7 +1598,7 @@ def fig_decoders():
         for i in range(n):
             x = x0 + i * (sw + gap)
             solid = row == 0 or i == n - 1  # a denoising pass is outlined: it commits nothing
-            s.append(f'<rect x="{x + 0.6}" y="{y + 0.6}" width="{sw - 1.2}" height="30.8" rx="3" fill="{col}" fill-opacity="{0.85 if solid else 0.16}"'
+            s.append(f'<rect x="{x + 0.6}" y="{y + 0.6}" width="{sw - 1.2}" height="30.8" rx="3" fill="{col}" fill-opacity="{1 if solid else 0.16}"'
                      f'{"" if solid else f" stroke=\"{col}\" stroke-width=\"1.2\""}/>')
             if row == 0:
                 s.append(f'<text x="{x + sw / 2}" y="{y + 20}" text-anchor="middle" font-size="12" style="fill:var(--bdr-bg)">1</text>')
@@ -1963,7 +1963,7 @@ def fig_defects_waterfall(d):
     for i, (lab, smp, win) in enumerate(rows):
         y, x = 42 + i * 68, x0
         s.append(f'<text x="{x0 - 14}" y="{y + bh / 2 + 4}" text-anchor="end" font-size="13" font-weight="600" fill="{INK}">{fits(lab, 13, x0 - 16, "defects")}</text>')
-        for name, v, col, op, tcol in (("everything else", rest, MUT, 0.28, INK2), ("sampler", smp, GREEN, 0.85, GREEN), ("window attention", win, AMBER, 0.85, AMBER_INK)):
+        for name, v, col, op, tcol in (("everything else", rest, MUT, 0.28, INK2), ("sampler", smp, AMBER, 0.85, AMBER_INK), ("window attention", win, GREEN, 1, GREEN)):
             w = v * px
             s.append(f'<rect x="{x:.1f}" y="{y}" width="{w - 1.5:.1f}" height="{bh}" rx="2" fill="{col}" fill-opacity="{op}"/>')
             if i == 0:  # the first bar names the three parts
@@ -2243,7 +2243,7 @@ def fig_sampler():
     w = row * px
     s.append(f'<text x="{x0}" y="{y - 10}" font-size="13" font-weight="600" fill="{INK}">fused sampler</text>')
     for k in range(2):
-        seg(x0 + k * w, y, w, "BF16", 0.85, "var(--bdr-bg)")
+        seg(x0 + k * w, y, w, "BF16", 1, "var(--bdr-bg)")
     xe = x0 + 2 * w + 8
     s.append(f'<text x="{xe:.1f}" y="{y + 14}" font-size="13" font-weight="600" fill="{INK}">1.1 MB</text>'
              f'<text x="{xe:.1f}" y="{y + 30}" font-size="13" fill="{MUT}">7 ms</text>')
@@ -2270,13 +2270,13 @@ def fig_memory():
              f'<text x="280" y="53" font-size="12" fill="{INK2}">one SM (132 per chip)</text>')
     level(6, 108, "HBM", "141 GB", TD)
     level(158, 86, "L2 cache", "60 MiB")
-    level(280, 116, "shared memory", "227 KB", GREEN)
+    level(280, 116, "shared memory", "227 KB", AR)
     level(418, 86, "registers", "256 KB")
     level(526, 108, "tensor cores", "compute")
     for a, b in ((114, 158), (244, 280), (396, 418), (504, 526)):
         s.append(f'<line x1="{a + 1}" x2="{b - 1}" y1="{y + h / 2}" y2="{y + h / 2}" stroke="{INK}" stroke-width="1.5" marker-end="url(#pa62)"/>')
     for x, tx, col, name, what in ((60, 6, TD, "expert kernel", "fewer tensors go through HBM"),
-                                   (338, 280, GREEN, "global attention kernel", "more room for tiles of keys and values")):
+                                   (338, 280, AR, "global attention kernel", "more room for tiles of keys and values")):
         s.append(f'<line x1="{x}" x2="{x}" y1="{y + h + 2}" y2="180" stroke="{col}" stroke-width="2"/>'
                  f'<text x="{tx}" y="198" font-size="13" font-weight="600" fill="{INK}">{name}</text>'
                  f'<text x="{tx}" y="216" font-size="12" fill="{INK2}">{what}</text>')
@@ -2386,7 +2386,7 @@ def fig_smem():
         x = x0
         for name, kb, col in segs:
             w = kb * sc
-            s.append(f'<rect x="{x}" y="{y}" width="{w - 2}" height="28" rx="3" fill="{col}" fill-opacity="0.8"/>')
+            s.append(f'<rect x="{x}" y="{y}" width="{w - 2}" height="28" rx="3" fill="{col}" fill-opacity="1"/>')
             if w > 36:
                 s.append(f'<text x="{x + w / 2 - 1}" y="{y + 18}" text-anchor="middle" font-size="12" style="fill:{"#232228" if col == AMBER else "var(--bdr-bg)"}">{fits(name, 12, w - 6, "smem")}</text>')
             else:  # too narrow for its name: label above the bar, with a leader
@@ -2606,7 +2606,7 @@ def fig_traffic(block):
     s = [arrow_defs(11, INK2, block), arrow_defs(12, MUT, block),
          f'<text x="10" y="13" font-size="12" fill="{MUT}">kernels, in execution order</text>',
          f'<rect x="10" y="{BT}" width="{P * len(kernels)}" height="{BB - BT}" rx="8" fill="{GREEN}" fill-opacity="0.07"/>',
-         f'<text x="18" y="{BT + 15}" font-size="12" fill="{MUT}">HBM</text>']
+         f'<text x="18" y="{BT + 15}" font-size="12" fill="{INK2}">HBM</text>']
 
     def kernel(x, y, name):
         return (f'<rect x="{x - KW / 2}" y="{y}" width="{KW}" height="{KH}" rx="6" fill="var(--bdr-surface)" stroke="{INK2}" stroke-width="1"/>'

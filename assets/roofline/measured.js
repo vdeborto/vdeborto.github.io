@@ -794,7 +794,7 @@
         }
       }
       const { top, ticks, fmt } = niceTicks(ymax);
-      const panels = [['td', 'TD (DiffusionGemma)', c.td], ['ar', 'AR (Gemma 4)', c.ar]];
+      const panels = [['td', 'TD (DiffusionGemma)', c.ink], ['ar', 'AR (Gemma 4)', c.ink]];
       const ml = 46, mr = 10, gapX = 28, mt = 46, mb = 34;
       const H = narrow ? 500 : 304;
       const ph = narrow ? 176 : H - mt - mb;
@@ -875,13 +875,13 @@
   // the text colour, light or dark, with the higher WCAG contrast on a fill
   const inkOn = (rgb) => {
     const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.2 ? '#faf9f5' : '#1f1e1c';
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.179 ? '#ffffff' : '#000000';
   };
   function etaStyle(v, dark, vmax = 1.45) {
     const lo = hexToRgb(dark ? '#9e3b33' : '#c95544');
     const mid = hexToRgb(dark ? '#4c4536' : '#efe3c6');
-    const hi = hexToRgb(dark ? '#2d7d60' : '#3d8f72');
-    const over = hexToRgb(dark ? '#2b85a3' : '#1d6f8a');
+    const hi = hexToRgb(dark ? '#2f6a92' : '#4a86b0');
+    const over = hexToRgb(dark ? '#6fb0d8' : '#1f4e79');
     const x = Math.max(0.15, Math.min(vmax, v));
     const rgb = x <= 0.50 ? lerpRgb(lo, mid, (x - 0.15) / 0.35)
       : x <= 1.00 || vmax <= 1.00 ? lerpRgb(mid, hi, (x - 0.50) / (Math.min(1.00, vmax) - 0.50))
@@ -994,12 +994,12 @@
   // Per generated token, in microseconds (bin/roofline_complete.py, breakdown): the sustained roofline max of each
   // component, then the two terms outside the maxima (activation and logit bytes, launches), drawn as the overhead.
   const TERMS = [
-    ['experts', 'experts', () => css('--bdr-td') || '#b8582e', 0.92, 0],
-    ['dense', 'dense GEMMs & router', () => css('--bdr-int-comp') || '#5a4fa0', 0.88, 0],
-    ['attnW', 'window attention', () => css('--bdr-int-mem') || '#2f7d63', 0.88, 0],
     ['attnG', 'global attention', () => css('--bdr-ar') || '#3c6480', 0.92, 0],
+    ['experts', 'experts', () => css('--bdr-td') || '#b8582e', 0.92, 0],
     ['head', 'vocabulary head', () => css('--bdr-s4') || '#b98410', 0.88, 0],
     ['sc', 'self-conditioning', () => css('--bdr-s4') || '#b98410', 0.42, 0],
+    ['dense', 'dense GEMMs & router', () => css('--bdr-int-comp') || '#5a4fa0', 0.88, 0],
+    ['attnW', 'window attention', () => css('--bdr-int-mem') || '#2f7d63', 0.88, 0],
     ['act', 'activation & logit bytes', () => css('--bdr-muted') || '#6e6f77', 0.5, 1],
     ['launch', 'launch floor', () => css('--bdr-ink-2') || '#3d3d3a', 0.75, 1],
   ];
@@ -1047,7 +1047,7 @@
         s += `<line x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${mt - 18}" y2="${H - 26}" stroke="${c.rule}"/>`;
         s += `<text x="${X(t).toFixed(1)}" y="${H - 12}" text-anchor="middle">${t.toLocaleString('en')}</text>`;
       }
-      [['ar', 'AR', c.ar], ['td', 'TD', c.td]].forEach(([m, name, col], i) => {
+      [['ar', 'AR', c.ink], ['td', 'TD', c.ink]].forEach(([m, name, col], i) => {
         const y = mt + i * (bh + gap), row = r[m], sp = S[m];
         s += `<text x="${ml - 6}" y="${y + bh / 2 + 4}" text-anchor="end" style="fill:${col};font-weight:600;font-size:12px">${name}</text>`;
         let acc = 0;

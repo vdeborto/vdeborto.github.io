@@ -687,7 +687,7 @@
         const lo = k === 0 ? x : x / half, hi = k === CFINE.length - 1 ? x : x * half, last = runs[runs.length - 1];
         if (last && last.k === k - 1) { last.hi = hi; last.k = k; } else runs.push({ lo, hi, k });
       });
-      for (const r of runs) s += `<rect x="${xs(r.lo)}" y="${mg.t}" width="${xs(r.hi) - xs(r.lo)}" height="${H - mg.b - mg.t}" fill="${c.bad}" fill-opacity="0.12"/>`;
+      for (const r of runs) s += `<rect x="${xs(r.lo)}" y="${mg.t}" width="${xs(r.hi) - xs(r.lo)}" height="${H - mg.b - mg.t}" fill="${c.ar}" fill-opacity="0.12"/>`;
       for (const v of [1, 10, 100]) s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(v)}" y2="${ys(v)}" stroke="${c.rule}"/><text x="${mg.l - 6}" y="${ys(v) + 4}" text-anchor="end">${v}</text>`;
       for (const v of [1 << 10, 1 << 14, 1 << 18, 1 << 22, 1 << 26]) s += `<text x="${xs(v)}" y="${H - mg.b + 15}" text-anchor="middle">${kctx(v)}</text>`;
       s += `<text x="${(mg.l + W - mg.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">${W < 480 ? 'context C, tokens (log scale)' : 'context C, tokens in the KV cache (log scale)'}</text>`;
@@ -702,7 +702,7 @@
         const wide = runs.reduce((a, r) => (xs(r.hi) - xs(r.lo) > xs(a.hi) - xs(a.lo) ? r : a));
         const xm = Math.min(Math.max((xs(wide.lo) + xs(wide.hi)) / 2, mg.l + 24), W - mg.r - 24);
         const yBad = H - mg.b - 22;
-        s += `<text class="halo" x="${xm}" y="${yBad}" text-anchor="middle" fill="${c.bad}" style="fill:${c.bad}">Γ &lt; 1</text>`;
+        s += `<text class="halo" x="${xm}" y="${yBad}" text-anchor="middle" fill="${c.ar}" style="fill:${c.ar}">Γ &lt; 1</text>`;
       }
       s += `<polyline fill="none" stroke="${c.td}" stroke-width="2.4" points="${CSP.map((x) => `${xs(x)},${ys(Pi(x))}`).join(' ')}"/>`;
       const peak = CSP.reduce((best, x) => (Pi(x) > Pi(best) ? x : best), CSP[0]);
