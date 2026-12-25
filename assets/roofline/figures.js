@@ -706,7 +706,7 @@
       }
       s += `<polyline fill="none" stroke="${c.td}" stroke-width="2.4" points="${CSP.map((x) => `${xs(x)},${ys(Pi(x))}`).join(' ')}"/>`;
       const peak = CSP.reduce((best, x) => (Pi(x) > Pi(best) ? x : best), CSP[0]);
-      const x0 = xs(peak) + 10, xbm = xs(b * m), lx = Math.min(xbm > x0 - 4 && xbm < x0 + 230 ? xbm + 6 : x0, W - mg.r - (W < 480 ? 40 : 230));
+      const x0 = Math.max(xs(peak) + 10, W < 480 ? mg.l + 126 : 0), xbm = xs(b * m), lx = Math.min(xbm > x0 - 4 && xbm < x0 + 230 ? xbm + 6 : x0, W - mg.r - (W < 480 ? 40 : 230));
       s += `<text class="td halo" x="${lx}" y="${ys(Pi(peak)) - 9}">${sub('Π', 'attn')}${W < 480 ? '' : ": with the scan's index cache"}</text>`;
       s += `<g class="drag" tabindex="0" role="slider" aria-label="Context" aria-valuemin="1024" aria-valuemax="${2 ** 28}" aria-valuenow="${C}" aria-valuetext="context ${kctx(C)} tokens"><rect x="${mg.l}" y="${mg.t}" width="${W - mg.r - mg.l}" height="${H - mg.b - mg.t}" fill="transparent"/>${marker(xs, C, mg.t, H - mg.b, c)}`;
       s += `<circle cx="${xs(C)}" cy="${ys(Pi(C))}" r="4.5" fill="${c.td}" stroke="${c.bg}" stroke-width="1.5"/>`;
