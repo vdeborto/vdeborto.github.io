@@ -43,8 +43,8 @@ The aim of this blogpost is entirely **pedagogical**. I do not claim any signifi
 Depending on your background and what you care about, you can explore the blogpost in different ways:
 
 * **Five-minute overview:** read the <a href="summary/">Summary</a> (maybe the <a href="toy-model/">Toy Model</a>), skim the <a href="conclusion/#conc-cheat">cheat sheet</a> in the Conclusion, and play with the <a href="calculator/">calculator</a>.
-* **Theory and exercises:** dive in Parts 1–3, the <a href="calculator/">calculator</a> (Part 8), and try to solve the exercises (Parts 9–10).
-* **Systems and kernels:** explore Parts 4–7 and <a href="engine-defects/">Appendix B</a>–<a href="kernel-design/">C</a>.
+* **Theory and exercises:** dive into Parts 1–3, the <a href="calculator/">calculator</a> (Part 8), and try to solve the exercises (Parts 9–10).
+* **Systems and kernels:** explore Parts 4–7 and <a href="engine-defects/">Appendices B</a>–<a href="kernel-design/">C</a>.
 
 <div class="scenario-bar" role="navigation" aria-label="Calculator presets">
   <span class="sc-label">Open a calculator preset</span>
@@ -84,6 +84,6 @@ These observations, together with what Proposition 1 leaves out, create a non-ne
 <!-- intro:engine-defects -->
 When we first ran DiffusionGemma in stock vLLM 0.28.0, TD was *far* below its roofline. Looking at the kernels of the largest components, we found three defects in the engine, which we describe in this appendix. They are fixed in all the measurements of Parts 4–7. Note that these defects, as well as the improvements of Appendix C, were mostly found with successive audits of the rooflines using Opus 5.5, obsessing over the outputs of the roofscope tool. 
 <!-- intro:kernel-design -->
-Here, we describe the two kernels that we wrote for Part 7: one for the routed experts and one for global attention. We time each of them alone and in the engine.
+Here, we describe and measure the two kernels that we wrote for Part 7: one for the routed experts and one for global attention.
 <!-- intro:conclusion -->
 TD decodes faster than AR at low batch and at long context, but sparsity, unoptimised kernels and hardware with a low ridge point can reduce its gain.

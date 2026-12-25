@@ -30,6 +30,7 @@ window.BDR_SYMBOLS = [
   ["\\\\mathcal\\{I\\}_\\{\\\\mathrm\\{TP\\}\\}", "\\calI_\\TP", "FLOPs per byte sent between GPUs under tensor parallelism", ""],
   ["\\\\Pi_\\{\\\\mathrm\\{lin\\}\\}", "\\Pi_\\lin", "linear penalty: weight bytes a TD pass reads over those an AR step reads (for DiffusionGemma at <span class=\"nobr\">\\(b = 256\\):</span> 7.9 at batch 1, 1 at large batch; 1 for a dense model)", ""],
   ["\\\\Pi_\\{\\\\mathrm\\{attn\\}\\}", "\\Pi_\\attn", "attention penalty: cache bytes a TD pass reads over those an AR step reads (1 for dense and windowed attention)", ""],
+  ["\\\\Pi_\\{\\\\mathrm\\{eff\\}\\}", "\\Pi_{\\mathrm{eff}}", "penalty with activations, when both decoders are memory-bound (Exercise 9)", ""],
   ["\\\\Pi_\\{\\\\mathrm\\{E\\}\\}", "\\Pi_\\rmE", "distinct experts a TD pass touches over those an AR step touches", ""],
   ["\\\\zeta", "\\zeta", "<span class=\"nobr\">\\(p/a\\):</span> the factor by which a number format raises the peak over the factor by which it divides the bytes; the gain is BF16's with the ridge <span class=\"nobr\">\\(\\zeta\\,\\calI^\\star\\)</span> (Exercise 2)", "T"],
   ["\\\\Phi", "\\Phi^X", "attainable FLOP/s of a pass under the roofline, <span class=\"nobr\">\\(\\pi\\min(1, \\calI/\\calI^\\star)\\):</span> the height of its point on the roofline graph (Exercise 1)", "T"],

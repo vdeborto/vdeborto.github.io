@@ -197,14 +197,14 @@
     s += `<line x1="${xs(Is)}" x2="${xs(Is)}" y1="${ys(pk)}" y2="${H - m.b}" stroke="${c.muted}" stroke-dasharray="3 4"/>`;
     s += `<text x="${xs(Is) + 5}" y="${H - m.b - 6}">${mini ? `${CALT}${STAR} ` : `ridge ${CALT}${STAR} = `}${fmt(Is)}</text>`;
     s += `<polyline fill="none" stroke="${c.ink}" stroke-width="2" points="${[xlo, Is, xhi].map((I) => `${xs(I)},${ys(rate(I))}`).join(' ')}"/>`;
-    if (!mini) s += `<text x="${W - m.r - 4}" y="${ys(pk) - 8}" text-anchor="end" class="ink">peak π = ${fmt(pk)} TFLOP/s</text>`;
+    if (!mini && (fit || W >= 480)) s += `<text x="${W - m.r - 4}" y="${ys(pk) - 8}" text-anchor="end" class="ink">peak π = ${fmt(pk)} TFLOP/s</text>`;
     const bx = W - m.r + (mini ? 14 : 22);
     const arCol = fit ? c.ar : c.muted, tdCol = fit ? c.td : c.muted;
     s += `<line x1="${cx(IAR)}" x2="${bx}" y1="${ys(ra)}" y2="${ys(ra)}" stroke="${arCol}" stroke-dasharray="3 3"/>`;
     s += `<line x1="${cx(ITD)}" x2="${bx}" y1="${ys(rt)}" y2="${ys(rt)}" stroke="${tdCol}" stroke-dasharray="3 3"/>`;
     if (Math.abs(ys(ra) - ys(rt)) > 10) s += `<line x1="${bx}" x2="${bx}" y1="${Math.min(ys(ra), ys(rt)) + 4}" y2="${Math.max(ys(ra), ys(rt)) - 4}" stroke="${c.ink}" stroke-width="1.5" marker-start="url(#rf-ah${mini ? 'm' : ''})" marker-end="url(#rf-ah${mini ? 'm' : ''})"/>`;
     s += `<text class="strong" x="${bx + 6}" y="${(ys(ra) + ys(rt)) / 2 + 4}">×${fmt(rt / ra, 3)}</text>`;
-    const tdOnRoof = ITD >= Is, arOnRoof = IAR >= Is;
+    const tdOnRoof = ITD >= Is || (W < 480 && ys(rt) - ys(pk) < 30), arOnRoof = IAR >= Is;
     const arAnch = arOnRoof && Math.abs(cx(ITD) - cx(IAR)) < 80 ? 'end' : 'start';
     const tdAnch = tdOnRoof ? (cx(ITD) > W - m.r - 70 ? 'end' : 'start') : 'end';
     const arDx = arAnch === 'end' ? -9 : 9, tdDx = tdAnch === 'end' ? -9 : 9;
@@ -351,7 +351,7 @@
       s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">${W < 480 ? 'context C, tokens (log scale)' : 'context C, tokens in the KV cache (log scale)'}</text>`;
       s += `<text x="4" y="13" class="ink">arithmetic intensity, FLOP per byte (log scale)</text>`;
       s += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys(Is)}" y2="${ys(Is)}" stroke="${c.ink}" stroke-width="1.5"/>`;
-      s += `<text class="ink halo" x="${W - m.r - 4}" y="${ys(Is) - 6}" text-anchor="end">ridge ${CALT}${STAR} = ${fmt(Is)}: compute-bound above</text>`;
+      s += `<text class="ink halo" x="${W - m.r - 4}" y="${ys(Is) - 6}" text-anchor="end">ridge ${CALT}${STAR} = ${fmt(Is)}${W < 480 ? '' : ': compute-bound above'}</text>`;
       s += `<line x1="${W - m.r - 196}" x2="${W - m.r - 172}" y1="${m.t}" y2="${m.t}" stroke="${c.muted}" stroke-width="2" stroke-dasharray="4 3"/><text class="halo" x="${W - m.r - 166}" y="${m.t + 4}">dashed: exceeds memory</text>`;
       const op = [0.4, 0.6, 0.8, 1];
       // AR curves start close together: lift each label at least 15px above the one of the batch below.
@@ -697,12 +697,11 @@
         const xv = xs(v), anc = anchor === 'end' && xv < mg.l + 44 ? 'start' : anchor === 'start' && xv > W - mg.r - 44 ? 'end' : anchor;
         s += `<line x1="${xv}" x2="${xv}" y1="${mg.t}" y2="${H - mg.b}" stroke="${c.muted}" stroke-dasharray="3 4"/><text class="ink halo" x="${xv + (anc === 'end' ? -4 : 4)}" y="${H - mg.b - 6}" text-anchor="${anc}">C = ${t}</text>`;
       }
-      if (tpf >= 0.4) s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(tpf)}" y2="${ys(tpf)}" stroke="${c.muted}" stroke-dasharray="3 4"/><text class="halo" x="${W - mg.r - 4}" y="${ys(tpf) - 5}" text-anchor="end">TPF = b/ω = ${fmt(tpf)}</text>`;
+      if (tpf >= 0.4) s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(tpf)}" y2="${ys(tpf)}" stroke="${c.muted}" stroke-dasharray="3 4"/><text class="halo" x="${mg.l + 4}" y="${ys(tpf) - 5}">TPF = b/ω = ${fmt(tpf)}</text>`;
       if (runs.length) {
         const wide = runs.reduce((a, r) => (xs(r.hi) - xs(r.lo) > xs(a.hi) - xs(a.lo) ? r : a));
         const xm = Math.min(Math.max((xs(wide.lo) + xs(wide.hi)) / 2, mg.l + 24), W - mg.r - 24);
-        let yBad = mg.t + 26;
-        if (tpf >= 0.4 && Math.abs(yBad - ys(tpf)) < 20) yBad = ys(tpf) + 22;
+        const yBad = H - mg.b - 22;
         s += `<text class="halo" x="${xm}" y="${yBad}" text-anchor="middle" fill="${c.bad}" style="fill:${c.bad}">Γ &lt; 1</text>`;
       }
       s += `<polyline fill="none" stroke="${c.td}" stroke-width="2.4" points="${CSP.map((x) => `${xs(x)},${ys(Pi(x))}`).join(' ')}"/>`;
@@ -751,7 +750,7 @@
       for (const v of [1 << 10, 1 << 14, 1 << 18, 1 << 22, 1 << 26]) s += `<text x="${xs(v)}" y="${H - mg.b + 15}" text-anchor="middle">${kctx(v)}</text>`;
       s += `<text x="${(mg.l + W - mg.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">${narrow ? 'context C, tokens (log scale)' : 'context C, tokens in the KV cache (log scale)'}</text>`;
       s += `<text x="4" y="13" class="ink">roofline gain Γ at batch 1</text>`;
-      s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(1)}" y2="${ys(1)}" stroke="${c.ink}" stroke-opacity="0.6"/><text class="halo" x="${mg.l + 4}" y="${ys(1) - 5}">Γ = 1</text>`;
+      s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(1)}" y2="${ys(1)}" stroke="${c.ink}" stroke-opacity="0.6"/><text class="halo" x="${W - mg.r - 4}" y="${ys(1) - 5}" text-anchor="end">Γ = 1</text>`;
       for (const [v, col, lab] of [[limS, c.td, `${CALT}${STAR}/(ω ${sub(CALT, 'idx')}) = ${limS.toFixed(2)}`], [limD, c.muted, `${CALT}${STAR}/(ω ${sub(CALT, 'attn')}) = ${limD.toFixed(2)}`]])
         s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(v)}" y2="${ys(v)}" stroke="${col}" stroke-dasharray="5 4"/><text class="halo" x="${mg.l + 4}" y="${ys(v) + (ys(v) + 15 > H - mg.b - 18 ? -5 : 15)}" style="fill:${col}">${lab}</text>`;
       s += `<polyline fill="none" stroke="${c.muted}" stroke-width="2" points="${CSP.map((x, k) => `${xs(x)},${ys(dn[k].gain)}`).join(' ')}"/>`;

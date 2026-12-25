@@ -672,9 +672,11 @@
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
 
+  // the two charts are drawn at the width at which they are shown, so that their labels keep their size
+  const chartWidth = () => Math.max(innerWidth <= 600 ? 460 : 330, Math.min(720, $('ch-thr').clientWidth || $('ch-pareto').clientWidth || 520));
   function lineChart(el, series, opts) {
     if (!el.isConnected) return;
-    const W = 520, H = 280, m = { l: 56, r: 16, t: opts.yLabel ? 24 : 12, b: 34 };
+    const W = chartWidth(), H = 280, m = { l: 56, r: 16, t: opts.yLabel ? 24 : 12, b: 34 };
     const xs = series[0].points.map((p) => p.x);
     const ys = series.flatMap((s) => s.points.map((p) => p.y)).concat(opts.refY ? [opts.refY] : []);
     const lx = (x) => Math.log2(x), ly = (y) => Math.log10(y);
@@ -737,7 +739,7 @@
 
   function paretoChart(el, series, opts) {
     if (!el || !el.isConnected) return;
-    const W = 520, H = 280, m = { l: 56, r: 18, t: 24, b: 36 };
+    const W = chartWidth(), H = 280, m = { l: 56, r: 18, t: 24, b: 36 };
     const niceMax = (v) => {
       const p = 10 ** Math.floor(Math.log10(Math.max(v, 1)));
       for (const k of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (k * p >= v * 1.06) return k * p;
@@ -1470,6 +1472,13 @@
     ['c-b', 'c-S'].forEach((id) => $(id).addEventListener('change', () => { $(id).value = Math.max(1, Math.round(parseFloat($(id).value)) || 1); }));
     $('c-r').addEventListener('change', () => { $('c-r').value = Math.max(0.01, parseFloat($('c-r').value) || 1); });
     $('m-xi').addEventListener('change', () => { const x = parseFloat($('m-xi').value); $('m-xi').value = x > 0 ? Math.min(1, x) : LAW.xi; });
+    // the same for the accelerator and k
+    const keep = (id, f) => $(id).addEventListener('change', () => { $(id).value = f(parseFloat($(id).value)); });
+    ['c-peak', 'c-mem'].forEach((id) => keep(id, (x) => Math.max(1, x || 1)));
+    keep('c-peak8', (x) => Math.max(1, x || 2 * parseFloat($('c-peak').value) || 2));
+    keep('c-bw', (x) => Math.max(0.01, x || 0.01));
+    keep('c-t0', (x) => (x >= 0 ? x : 3));
+    keep('m-k', (x) => Math.max(0, Math.min(Math.round(x) || 0, Math.round(parseFloat($('m-E').value)) || 0)));
     $('m-period').addEventListener('input', syncScWidth);
     $('c-share').addEventListener('click', async () => {
       writeState();
@@ -1478,6 +1487,9 @@
       $('c-share-msg').textContent = ok ? 'Copied.' : 'Copy the page address: it holds these settings.';
       setTimeout(() => { $('c-share-msg').textContent = ''; }, 4000);
     });
+    let chartW = 0;
+    const chartRO = new ResizeObserver(() => { const w = $('ch-thr').clientWidth || $('ch-pareto').clientWidth; if (w && Math.abs(w - chartW) > 4) { chartW = w; commit(); } });
+    ['ch-thr', 'ch-pareto'].forEach((id) => chartRO.observe($(id)));
     initPrint();
     const rerender = () => { staticFigures(); render(); };
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rerender);

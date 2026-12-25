@@ -1971,7 +1971,7 @@ def fig_defects_waterfall(d):
             num = f"{v:.0f}" if name == "sampler" else f"{v:.1f}"
             # a number that does not fit in its part goes under it
             if w > 40:
-                s.append(f'<text x="{x + w / 2:.1f}" y="{y + bh / 2 + 4}" text-anchor="middle" font-size="12" font-weight="600" style="fill:{INK if col == MUT else "var(--bdr-bg)"}">{num}</text>')
+                s.append(f'<text x="{x + w / 2:.1f}" y="{y + bh / 2 + 4}" text-anchor="middle" font-size="12" font-weight="600" style="fill:{INK if col == MUT else "#232228" if col == AMBER else "var(--bdr-bg)"}">{num}</text>')
             else:
                 s.append(f'<text x="{x + (0 if name == "window attention" else w / 2):.1f}" y="{y + bh + 15}" text-anchor="{"start" if name == "window attention" else "middle"}" font-size="12" font-weight="600" fill="{tcol}">{num}</text>')
             x += w
@@ -2269,7 +2269,7 @@ def fig_memory():
              f'<rect x="268" y="34" width="376" height="102" rx="6" fill="none" stroke="{MUT}" stroke-dasharray="4 3"/>'
              f'<text x="280" y="53" font-size="12" fill="{INK2}">one SM (132 per chip)</text>')
     level(6, 108, "HBM", "141 GB", TD)
-    level(158, 86, "L2 cache", "60 MB")
+    level(158, 86, "L2 cache", "60 MiB")
     level(280, 116, "shared memory", "227 KB", GREEN)
     level(418, 86, "registers", "256 KB")
     level(526, 108, "tensor cores", "compute")
@@ -2899,7 +2899,7 @@ def blocks():
                        ""),
         "attn_eff": fig("fig-attn-eff", "Figure 68", "Global attention goes from 0.5 to 0.7 of its ceiling with the pair kernel.", "",
                         fig_attn_eff(),
-                        "One run per point, with 64-token pages for FlashAttention 4 and 80-token pages for the pair kernel. The labels give the change in the step time of TD (Table 4)."),
+                        "One run per point, with 64-token pages for FlashAttention 4 and 80-token pages for the pair kernel. The labels give the change in the step time of TD."),
         "t_stock": t_stock(d), "t_eta": t_eta(d, comp), "t_vs2": t_vs2(d),
         "t_moe": t_moe(), "t_attn": t_attn(), "t_recover": t_recover(d),
     }
