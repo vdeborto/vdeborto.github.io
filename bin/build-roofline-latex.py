@@ -150,7 +150,8 @@ def tex_math(m):
         cls = m[j + 7:k - 1]
         out.append({"mj-ar": "\\arq", "mj-td": "\\tdq"}.get(cls, ""))
         i = k  # the argument group follows and is kept as is
-    return re.sub(r"(?<!\\)%", r"\\%", "".join(out))
+    m = "".join(out).replace("\\mathbb{1}", "\\mathds{1}")  # \mathbb has no digits
+    return re.sub(r"(?<!\\)%", r"\\%", m)
 
 
 MATH_RX = re.compile(r"\\\((.*?)\\\)|\\\[(.*?)\\\]", re.S)
@@ -322,6 +323,7 @@ class Converter:
     def chapter(self, slug, soup, numbered):
         self.slug = slug
         self.numbered = numbered
+        self.solutions, self.in_solution = [], False  # of the current exercise
         self.fn_text = {}
         self.fn_done = set()
         self.defer = 0
@@ -338,7 +340,7 @@ class Converter:
                     b.decompose()
                 self.fn_text[li["id"]] = li
         col = soup.select_one("div.book-chapter section.bdr-col")
-        body = self.children(col)
+        body = self.children(col) + self.flush_solutions()
         cite = soup.select_one("section.book-cite")
         if cite:
             body += self.node(cite)
@@ -463,13 +465,16 @@ class Converter:
         if name in self.SKIP_TAGS or any(c in cls for c in self.SKIP_CLS):
             return ""
         if "bdr-fig" in cls or ("bdr-card" in cls and el.find(class_="fig-k", recursive=False)):
-            return self.figure(el)
+            answers = el.get("id") in ("fig-canvas-ridge", "fig-canvas-gain")  # of Exercise 12
+            return (self.flush_solutions() if answers else "") + self.figure(el)
         if "fig-k" in cls:  # a figure whose parts are siblings in the text (tabbed maps)
             return self.loose_figure(el)
         if id(el) in self.unit_ids:
             return self.figure(None, [el])
         if name == "section":
             return self.anchor(el) + self.children(el)
+        if name == "h2" and self.solutions:
+            return self.flush_solutions() + self.node(el)
         if name in ("h2", "h3"):
             t = self.deferred(lambda: self.children(el)).strip()
             if self.env:
@@ -535,7 +540,8 @@ class Converter:
         if name in ("ul", "ol"):
             return self.listing(el)
         if name == "li":
-            return f"\\item {self.anchor(el)}{self.children(el).strip()}\n"
+            body = re.sub(r"\s+(?=\\solutionlink\{)", " ", self.children(el).strip())
+            return f"\\item {self.anchor(el)}{body}\n"
         if name == "dl":
             return self.in_env(lambda: "\n\n\\begin{description}[leftmargin=1.2em,style=nextline]\n" + self.children(el) + "\\end{description}\n\n")
         if name == "dt":
@@ -631,8 +637,24 @@ class Converter:
             return f"\n\n{self.anchor(el)}\\noindent\\textbf{{{head}.}} {body}\n\n"
         return f"\n\n{self.anchor(el)}\\cardhead{{{head}}}\n{body}\n\n"
 
+    def flush_solutions(self):
+        """The solutions of the exercise that ends here, after its last question."""
+        sols, self.solutions = self.solutions, []
+        out = "\n\n\\FloatBarrier\\solutionshead\n\n" if sols else ""
+        for n, lbl, body in sols:
+            out += f"\n\n\\solution{{{n}}}{{{lbl}}}\n\n{body}\n\n"
+        return out
+
     def details(self, el):
         cls = el.get("class", [])
+        if "answer" in cls and el.parent.name == "li" and el.parent.parent.name == "ol":
+            li = el.parent
+            n = len(li.find_previous_siblings("li")) + 1
+            lbl = f"{self.slug}:{li.parent.find_previous('h2').get('id', '')}-q{n}"
+            env, self.env, self.in_solution = self.env, 0, True
+            self.solutions.append((n, lbl, self.children(el).strip()))
+            self.env, self.in_solution = env, False
+            return f"\\solutionlink{{{lbl}}}"
         if "code-card" in cls:
             return self.code_card(el)
         s = el.find("summary")
@@ -759,7 +781,7 @@ class Converter:
             lbls += self.anchor(u)
         caption = f"\\figcap{{{tex_escape(num)}}}{{{' '.join(cap)}}}{{{url_escape(url) if url else ''}}}{lbls}"
         inner = "\n".join(body) + "\n" + caption
-        if num and height + 25 < 205:
+        if num and height + 25 < 205 and not self.in_solution:
             return f"\n\n\\begin{{figure}}[!htbp]\\centering\n{inner}\n\\end{{figure}}\n\n"
         return f"\n\n\\Needspace{{{min(height, 120) + 20:.0f}mm}}\\begin{{bigfigure}}\n{inner}\n\\end{{bigfigure}}\n\n"
 
@@ -1148,6 +1170,7 @@ PREAMBLE = r"""\documentclass[11pt,a4paper,oneside,openany]{book}
 \usepackage[varqu,varl]{inconsolata}
 \usepackage[a4paper,margin=2.5cm,headheight=14pt]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
+\usepackage{dsfont}
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage[table]{xcolor}
@@ -1216,6 +1239,9 @@ PREAMBLE = r"""\documentclass[11pt,a4paper,oneside,openany]{book}
 \newcommand{\boxhead}[1]{\par\smallskip\noindent\textit{#1}\par\nopagebreak}
 \newcommand{\detailshead}[1]{\par\smallskip\noindent\textbf{#1}\par\nopagebreak}
 \newcommand{\cardhead}[1]{\par\medskip\noindent\textbf{#1}\par\nopagebreak}
+\newcommand{\solutionlink}[1]{\unskip\ \mbox{\small(\hyperref[sol:#1]{solution, p.~\pageref*{sol:#1}})}\phantomsection\label{#1}}
+\newcommand{\solutionshead}{\Needspace{9\baselineskip}\subsection*{Solutions}}
+\newcommand{\solution}[2]{\par\Needspace{4\baselineskip}\medskip\noindent\phantomsection\label{sol:#2}\textbf{\hyperref[#2]{Question #1}.}\par\nopagebreak}
 \newcommand{\tabcap}[1]{\par\Needspace{6\baselineskip}\noindent{\small #1}\par\nopagebreak}
 \newenvironment{reflist}{\small\setlength{\parskip}{0.35em}\raggedright}{\par}
 \newcommand{\refentry}[2]{\par\hangindent=1.5em\hangafter=1\hypertarget{#1}{}#2\par}
@@ -1269,7 +1295,7 @@ PREAMBLE = r"""\documentclass[11pt,a4paper,oneside,openany]{book}
 \small\textbf{Abstract.}\enspace\input{abstract}
 \end{minipage}\end{center}
 \vfill
-{\small\color{muted} This paper is also published as an interactive web page, \url{%URL%}, whose figures can be explored and whose calculator evaluates the bound for other accelerators and models. This version was generated from the web page on %DATE%.\par}
+{\small\color{muted} This paper is also published as an interactive web page, \url{%URL%}, whose figures can be explored and whose calculator evaluates the gain for other accelerators and models. This version was generated from the web page on %DATE%.\par}
 \newpage
 \tableofcontents
 \mainmatter
