@@ -503,7 +503,7 @@ def main():
     def kick(m):
         f = re.match(r"Figure (\d+)", m.group(2))
         last[0] = int(f.group(1)) if f else last[0] + 1
-        return m.group(0) if f else f"{m.group(1)}Figure {last[0]}</div>"
+        return m.group(0) if f else f"{m.group(1)}Figure {last[0]}{' · interactive' if 'interactive' in m.group(2) else ''}</div>"
     for ch in CHAPTERS:
         if ch[0] in pages:
             pages[ch[0]] = re.sub(r'(<div class="fig-k">)([^<]*)</div>', kick, pages[ch[0]])

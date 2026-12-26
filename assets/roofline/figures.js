@@ -262,7 +262,7 @@
       s += `<text x="0" y="142" class="td">TD</text><text x="0" y="156">b positions</text>`;
       const shade = committed ? 1 : Math.min(t, st.S) / st.S * 0.75;
       for (let j = 0; j < b; j++) s += `<rect x="${x0 + j * cell}" y="128" width="${Math.max(1, cell - (cell > 4 ? 1.5 : 0.4))}" height="26" fill="${c.td}" fill-opacity="${committed ? 1 : shade * 0.85}" stroke="${c.td}" stroke-opacity="${committed ? 1 : 0.35}" stroke-width="${cell > 4 ? 1 : 0.4}"/>`;
-      if (!committed && t > 0) s += `<text x="${x0}" y="174">denoising: every position refined by pass ${Math.min(t, st.S)} of ${st.S}</text>`;
+      if (!committed && t > 0) s += `<text x="${x0}" y="174">denoising: ${W < 480 ? '' : 'every position refined by '}pass ${Math.min(t, st.S)} of ${st.S}</text>`;
       if (committed) s += `<text x="${x0}" y="174" class="td">committed: ${b} tokens</text>`;
       s += '</svg>';
       pic.innerHTML = s;
@@ -697,7 +697,7 @@
         const xv = xs(v), anc = anchor === 'end' && xv < mg.l + 44 ? 'start' : anchor === 'start' && xv > W - mg.r - 44 ? 'end' : anchor;
         s += `<line x1="${xv}" x2="${xv}" y1="${mg.t}" y2="${H - mg.b}" stroke="${c.muted}" stroke-dasharray="3 4"/><text class="ink halo" x="${xv + (anc === 'end' ? -4 : 4)}" y="${H - mg.b - 6}" text-anchor="${anc}">C = ${t}</text>`;
       }
-      if (tpf >= 0.4) s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(tpf)}" y2="${ys(tpf)}" stroke="${c.muted}" stroke-dasharray="3 4"/><text class="halo" x="${mg.l + 4}" y="${ys(tpf) - 5}">TPF = b/ω = ${fmt(tpf)}</text>`;
+      if (tpf >= 0.4) s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(tpf)}" y2="${ys(tpf)}" stroke="${c.muted}" stroke-dasharray="3 4"/><text class="halo" x="${mg.l + 4}" y="${ys(tpf) - 5}">${W < 480 ? 'TPF' : 'TPF = b/ω'} = ${fmt(tpf)}</text>`;
       if (runs.length) {
         const wide = runs.reduce((a, r) => (xs(r.hi) - xs(r.lo) > xs(a.hi) - xs(a.lo) ? r : a));
         const xm = Math.min(Math.max((xs(wide.lo) + xs(wide.hi)) / 2, mg.l + 24), W - mg.r - 24);

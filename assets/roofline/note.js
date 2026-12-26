@@ -740,7 +740,7 @@
 
   function paretoChart(el, series, opts) {
     if (!el || !el.isConnected) return;
-    const W = chartWidth(), H = 280, m = { l: 56, r: 18, t: 24, b: 36 };
+    const W = chartWidth(), H = 280, m = { l: 56, r: 24, t: 24, b: 36 };
     const niceMax = (v) => {
       const p = 10 ** Math.floor(Math.log10(Math.max(v, 1)));
       for (const k of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (k * p >= v * 1.06) return k * p;
@@ -943,7 +943,7 @@
           const t = `${g.toFixed(2)}× at B ${u === 0 ? '=' : '≈'} ${fmt(B, 2)}`, wd = 7.4 * t.length;
           // At B = 1 the line runs along the bottom edge: write the value to the right of the dot, clear of the line's descent.
           const [x, anchor] = u === 0 ? [Math.min(x0 + 7, W - mg.r - wd - 2), 'start'] : [Math.max(mg.l + wd / 2 + 2, Math.min(W - mg.r - wd / 2 - 2, x0)), 'middle'];
-          s += `<circle cx="${x0.toFixed(1)}" cy="${y0.toFixed(1)}" r="3.5" class="best-dot"/>` + label(x, y0 - 9, t, anchor);
+          s += `<circle cx="${x0.toFixed(1)}" cy="${y0.toFixed(1)}" r="3.5" class="best-dot"/>` + label(x, y0 - 9, t, anchor, true);
         }
       }
     }

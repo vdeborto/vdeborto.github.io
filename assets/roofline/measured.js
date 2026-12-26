@@ -800,7 +800,7 @@
       const ph = narrow ? 176 : H - mt - mb;
       const pw = narrow ? W - ml - mr : (W - ml - mr - gapX) / 2;
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Time per generated token by component for TD and AR at batch ${st.B} across contexts">`;
-      s += `<text x="4" y="14" class="ink">${st.view === 'rec' ? 'recoverable ms per generated token (Definition 7)' : 'ms per generated token (1 / throughput)'}</text>`;
+      s += `<text x="4" y="14" class="ink">${st.view === 'rec' ? `recoverable ms per ${narrow ? '' : 'generated '}token (Definition 7)` : 'ms per generated token (1 / throughput)'}</text>`;
       panels.forEach(([m, title, tcol], pi) => {
         const px = narrow ? ml : ml + pi * (pw + gapX);
         const py0 = narrow ? mt + pi * (ph + 62) : mt;
