@@ -298,6 +298,8 @@ def values(d=None):
         v[f"parity_{name}"] = f"{x[0]} and {x[1]}" if x else "none"
     v["complete_1_1k_2"], v["pred_1_1k_2"] = num(d.rungs["h"][a], 2), num(d.pred[a], 2)
     v["launch_saved"] = num(td0 - new0)
+    t_end = p["time2"]["td"]["16,16384"]["t"] * 1e3  # Figure 58: the fixes save 14 ms (sampler) and 47.1 ms (window)
+    v["defects_saving"] = num(100 * (1 - t_end / (t_end + 14 + 47.1)))
     rec3, e3 = c["recoverable"]["td"], c["eta3c"]["td"]
     v["rec_experts_new"] = share(rec3[k_]["experts"] for k_ in rec3 if key(k_)[0] >= 2)
     one = [k_ for k_ in rec3 if key(k_)[0] == 1 and key(k_)[1] >= 16384]
@@ -409,6 +411,8 @@ def claims(d=None):
     drop = {k_: 1 - d.rungs["h"][k_] / d.rungs["floor"][k_] for k_ in d.pts}
     say("Part 6, ladder", "sustained ceilings lower the gain, most at long context and large batch",
         min(drop.values()) > 0 and st.mean(drop[k_] for k_ in d.at(C=65536)) > st.mean(drop[k_] for k_ in d.at(C=1024)) and st.mean(drop[k_] for k_ in d.at(B=32)) > st.mean(drop[k_] for k_ in d.at(B=1)))
+    x = d.rungs["floor"]["1,1024"] / d.rungs["law"]["1,1024"]
+    say("Part 2, What the formulas leave out", "at batch 1 and context 1k, launches and activations together nearly double the gain", 1.8 <= x < 2, round(x, 2))
     say("Part 6", "the complete gain lies above the measured gain at every point", all(d.rungs["h"][k_] > d.stock[k_] for k_ in d.pts))
     # Part 7
     e2, e3, ea = c["eta2c"]["td"], c["eta3c"]["td"], c["eta2c"]["ar"]
@@ -438,9 +442,9 @@ def claims(d=None):
     gap = {"new": st.mean(abs(d.pred[k_] / d.new[k_] - 1) for k_ in d.pts), "stock": st.mean(abs(d.rungs["h"][k_] / d.stock[k_] - 1) for k_ in d.pts)}
     say("Figure 35", "the complete gain is closer to the measured gain with the new kernels", gap["new"] < gap["stock"], {k_: round(x, 3) for k_, x in gap.items()})
     rec3 = c["recoverable"]["td"]
-    total = {x: st.mean(rec3[k_][x] for k_ in rec3) for x in COMPONENTS}
-    say("Figure 36", "with the new kernels, experts and global attention still have the largest recoverable time of TD on average",
-        set(sorted(total, key=total.get)[-2:]) == set(both), {x: round(y, 3) for x, y in total.items()})
+    total = {x: st.mean(rec3[k_][x] for k_ in rec3) for x in (*COMPONENTS, "idle")}
+    say("Figure 36", "with the new kernels, experts still have the largest recoverable time of TD on average",
+        max(total, key=total.get) == "experts", {x: round(y, 3) for x, y in total.items()})
     shr = lambda C, x: st.mean(y[x] for k_, y in p["share"]["td"].items() if C_of(k_) == C)
     top2 = {C: set(sorted(COMPONENTS, key=lambda x: shr(C, x))[-2:]) for C in (1024, 65536)}
     say("Figure 33", "experts and vocabulary take most of TD's step at 1k, and global attention at 64k",

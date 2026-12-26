@@ -773,7 +773,7 @@
     function renderReadout() {
       const [m, C] = st.sel, row = D.time2[m][key(st.B, C)], name = m === 'td' ? 'TD (DiffusionGemma)' : 'AR (Gemma 4)';
       if (!row) { out.innerHTML = ro(`${name}, B = ${st.B}, C = ${kc(C)}`, [['not measured', 'out of memory']]); return; }
-      const sc = tokScale(m, st.B), tot = STACK_COMPS.reduce((a, [k]) => a + val(m, C, row, k), 0), totTok = (tot * 1e3) / sc, totStep = tot * 1e3;
+      const sc = tokScale(m, st.B), tot = STACK_COMPS.reduce((a, [k]) => a + val(m, C, row, k), 0), totStep = (st.view === 'rec' ? tot : row.t) * 1e3, totTok = totStep / sc;
       const items = STACK_COMPS.map(([k, lab, fn, op]) => {
         const v = val(m, C, row, k), ms = v * 1e3, tok = ms / sc, sh = row.t > 0 ? v / row.t : 0;
         const sw = `<span style="display:inline-block;width:8px;height:8px;border-radius:1.5px;background:${fn()};opacity:${op};margin-right:6px;vertical-align:baseline"></span>`;
@@ -836,7 +836,7 @@
           }
           const yAll = Y(acc);
           if (isSel) s += `<rect x="${(bx - 2).toFixed(1)}" y="${(yAll - 2).toFixed(1)}" width="${(bw + 4).toFixed(1)}" height="${(py1 - yAll + 3).toFixed(1)}" rx="2" fill="none" stroke="${c.ink}" stroke-width="1.6"/>`;
-          s += `<text x="${cx.toFixed(1)}" y="${(yAll - 6).toFixed(1)}" text-anchor="middle" style="fill:${isSel ? c.ink : c.ink2};font-weight:${isSel ? 600 : 400};font-size:11.5px">${fmtMs(acc)}</text>`;
+          s += `<text x="${cx.toFixed(1)}" y="${(yAll - 6).toFixed(1)}" text-anchor="middle" style="fill:${isSel ? c.ink : c.ink2};font-weight:${isSel ? 600 : 400};font-size:11.5px">${fmtMs(st.view === 'rec' ? acc : (row.t * 1e3) / sc)}</text>`;
           // transparent hit target over the full column height
           s += `<rect x="${(px + ci * colW).toFixed(1)}" y="${py0}" width="${colW.toFixed(1)}" height="${ph}" fill="transparent"/></g>`;
         });

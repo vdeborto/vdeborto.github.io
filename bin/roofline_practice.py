@@ -342,7 +342,7 @@ def power_axes(X, Y, W, H, ml, mr, mt, mb, xtitle, clock_label=None):
     if clock_label is None:  # below the line, at the left
         s.append(f'<text x="{X(105)}" y="{Y(1980) + 18}" font-size="12" fill="{MUT}">highest clock, 1,980 MHz</text>')
     else:  # above the line, ending at power clock_label (W)
-        s.append(f'<text x="{X(clock_label)}" y="{Y(1980) - 7}" text-anchor="end" font-size="12" fill="{MUT}">highest clock, 1,980 MHz</text>')
+        s.append(f'<text x="{X(clock_label)}" y="{Y(1980) - 7}" text-anchor="end" font-size="12" fill="{MUT}" stroke="{BG}" stroke-width="8" paint-order="stroke">highest clock, 1,980 MHz</text>')
     return s
 
 
@@ -952,7 +952,8 @@ def fig_ulaw():
         x, y = X(N), Y(u)
         s.append(f'<path d="M{x:.1f},{y - 6:.1f} L{x + 6:.1f},{y:.1f} L{x:.1f},{y + 6:.1f} L{x - 6:.1f},{y:.1f} Z" fill="{TD}" stroke="{BG}" stroke-width=".8">'
                  f'<title>TD, B = {B}, b = 256: measured {u:.1f}, law {p:.1f} ({100 * (p / u - 1):+.1f}%)</title></path>')
-        s.append(f'<text x="{x:.1f}" y="{y + 20:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{TD}">{"B = 1" if B == 1 else B}</text>')
+        lx, ly, anchor = (x + 9, y + 4, "start") if B == max(TD_U) else (x, y + 20, "middle")
+        s.append(f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="{anchor}" font-size="12" font-weight="600" fill="{TD}">{"B = 1" if B == 1 else B}</text>')
     return svg(W, H, "Distinct experts per layer against the effective token count, for AR with b consecutive steps per sequence and TD canvases, with the fitted law and the uniform independent count", "".join(s))
 
 
@@ -2821,7 +2822,7 @@ def blocks():
         "eager": fig("fig-eager", "Figure 16", "Difference between eager and CUDA graph modes.", "", fig_eager(),
                      ""),
         "stack": fig("fig-stack", "Figure 15", "roofscope overview.", "", fig_stack(),
-                     'roofscope runs on the H100, H200 and B200, with vLLM 0.28 or SGLang 0.5.23 (<a href="https://arxiv.org/abs/2312.07104">Zheng et al., 2024</a>). TD runs with vLLM only, on the H100 and H200. The measurements of this blogpost use one H200 and vLLM 0.28.'),
+                     'roofscope runs on the H100, H200 and B200, with vLLM 0.28 or SGLang 0.5.23 (<a href="https://arxiv.org/abs/2312.07104">Zheng et al., 2024</a>). TD runs with vLLM only, on the H100 and H200. The measurements of this blogpost use the H200 and vLLM 0.28.'),
         "labels": fig("fig-labels", "Figure 18", "Each graph-mode kernel takes the module of the eager kernel with the same key.", "", fig_labels(),
                       ""),
         "label_shares": fig("fig-label-shares", "Figure 19", "The labelling rule leaves almost no kernel time unmatched.", "", fig_label_shares(),
@@ -2878,7 +2879,7 @@ def blocks():
         "gain_kernels": fig("fig-gain-kernels", "Figure 35 · interactive", "With the new kernels, the complete gain is closer to the measured gain.", "",
                             '<div data-mfig="gaingrid" data-panels="kernels"></div>',
                             ""),
-        "recover": fig("fig-recover", "Figure 36 · interactive", "Experts and global attention are still the main culprits.", "Choose a context and a batch.",
+        "recover": fig("fig-recover", "Figure 36 · interactive", "Experts are still the main culprit.", "Choose a context and a batch.",
                        '<div data-mfig="recover"></div>',
                        ""),
         "traffic_attn": fig("fig-traffic-attn", "Attention",

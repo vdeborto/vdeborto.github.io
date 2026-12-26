@@ -431,6 +431,7 @@ html { scroll-behavior: smooth; }
 /* tables inside definition boxes fit the column: fixed shares, wrapping values */
 .bdr .box .table-wrap { overflow-x: auto; }
 .bdr table.defs.ints { table-layout: fixed; width: 100%; }
+@media (max-width: 620px) { .bdr #def3 table.defs.ints, .bdr #def4 table.defs.ints { table-layout: auto; } }
 .bdr #def3 table.ints td:first-child, .bdr #def3 table.ints th:first-child { width: 42%; }
 .bdr #def3 table.ints td.num, .bdr #def3 table.ints th:last-child { width: 20%; white-space: normal; text-align: right; }
 .bdr #def4 table.ints th:first-child, .bdr #def4 table.ints td:first-child { width: 24%; }
