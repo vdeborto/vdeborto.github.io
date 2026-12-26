@@ -34,17 +34,17 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-LIB = Path.home() / "code/roofscope-library"
+LAB = Path.home() / "code/roofscope-library"  # the measurements (private repository roofscope-lab)
 SITE = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(LIB / "campaigns/book"), str(SITE / "bin")]
+sys.path[:0] = [str(Path.home() / "code/roofscope-public/src"), str(LAB / "campaigns/book"), str(SITE / "bin")]
 import report_data as rd  # noqa: E402
 import roofline_numbers  # noqa: E402
 from roofscope.core import costmodel as cm  # noqa: E402
 from roofscope.core.components import BOOK  # noqa: E402
 from roofscope.core.decoders import DECODERS  # noqa: E402
-from roofscope.models import book_model  # noqa: E402
+from report_data import book_model  # noqa: E402
 
-D = json.loads((LIB / "campaigns/book/data/report_data.json").read_text())
+D = json.loads(rd.REPORT.read_text())
 BURST, SUST = D["ceil"], D["ceil_sust"]
 DATASHEET = {"pi_bf16": 989e12, "pi_fp8": 1979e12, "pi_attn": 989e12, "beta": 4.8e12}  # as report_data.DATASHEET
 T0 = 3.0e-6  # s per kernel launch: the smallest kernels of the ceiling sweep run 2.8-10.8 us (median 3.4 us) above their roofline

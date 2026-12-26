@@ -3,8 +3,8 @@
 No measured number is typed in the book. The text holds a mark, [[m:NAME]], where a number goes, and the build
 (bin/build-roofline.py) replaces it with the value that values() computes from the four data files:
 
-    _roofline/practice-data.json   per-point accounting        (roofscope-library/campaigns/book/export.py)
-    _roofline/run-stats.json       statistics of the raw runs  (roofscope-library/campaigns/book/run_stats.py)
+    _roofline/practice-data.json   per-point accounting        (roofscope-lab, campaigns/book/export.py)
+    _roofline/run-stats.json       statistics of the raw runs  (roofscope-lab, campaigns/book/run_stats.py)
     _roofline/prop1-data.json      Proposition 1               (bin/roofline_prop1.js)
     _roofline/complete-data.json   the complete roofline       (bin/roofline_complete.py)
 

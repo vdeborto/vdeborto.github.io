@@ -1,31 +1,28 @@
-"""Code cards of the rooflines book: excerpts of the roofscope harness, quoted at a pinned commit.
+"""Code cards of the rooflines book: excerpts of the roofscope library.
 
 Each <!-- code:NAME --> in the note is replaced by the card NAME below. A card quotes one or more
-line ranges of one file of github.com/vdeborto/roofscope at commit SHA, read with `git show` from
-the local clone ~/code/roofscope, so that the quoted lines and the line numbers of the GitHub links
-always agree. A range is given by two regular expressions, its first and its last line, so the
+line ranges of one file of github.com/vdeborto/roofscope, read from the local clone
+~/code/roofscope-public, whose main branch must be pushed before the book is, so that the quoted
+lines and the line numbers of the GitHub links agree. A range is given by two regular expressions, its first and its last line, so the
 cards survive edits elsewhere in a file; the build fails if a pattern is not found.
 
-To move the book to a newer commit: push it, set SHA, rebuild, and check the cards.
+After a change of the library: push it, rebuild, and check the cards.
 """
 
 from __future__ import annotations
 
 import html
 import re
-import subprocess
 from pathlib import Path
 
 from pygments.lexers import BashLexer, PythonLexer
 from pygments.token import STANDARD_TYPES
 
 REPO = "vdeborto/roofscope"
-CLONE = Path.home() / "code/roofscope"
-LIB_CLONE = Path.home() / "code/roofscope-library"
-SHA = "35877fe200f3bb12484cb78073097034b7e791b4"
+LIB_CLONE = Path.home() / "code/roofscope-public"
 LIB_BRANCH = "main"
 GH = f"https://github.com/{REPO}"
-# While the repository is private its GitHub links would 404 for readers: print the commit and
+# While the repository is private its GitHub links would 404 for readers: print the branch and
 # line numbers as plain text, and set PUBLIC = True (then rebuild) once it is public.
 PUBLIC = False
 
@@ -149,36 +146,23 @@ CARDS = {
                  "of the partner CTA, then waits for the scores of the partner and adds them.", False),
 }
 
-REPRO = """# empirical ceilings (pilot + burst/sustained sweep) on one H200
-modal run src/roofscope/backends/modal_app.py::sweep_pilot --gpu h200
-modal run src/roofscope/backends/modal_app.py::sweep --gpu h200
-# the grid of Parts 4-7, one H200 per configuration
-for cfg in campaigns/book/configs/*.yaml; do
-    roofscope run "$cfg" --backend modal
+REPRO = """# measure the book's grid on Modal: six repeats per point on one H200
+for name in ar_lo ar_hi td_lo td_hi tdstock_lo tdstock_hi; do
+    roofscope run examples/book/$name.yaml
+    modal run src/roofscope/backends/modal_app.py::fetch --name book-${name/_/-}
+    roofscope analyze runs/book-${name/_/-}
+    roofscope report runs/book-${name/_/-} --config examples/book/$name.yaml \\
+        --ceilings examples/ceilings/h200_burst.json
 done
-# stage 1 & 2 accounting from the fetched campaign-4 runs
-python3 campaigns/book/analyze_c4.py
-python3 campaigns/book/report_data.py
-# share of measured canvases that look like text
-python3 campaigns/book/textq.py
-# writes the blogpost's practice-data.json
-python3 campaigns/book/export.py"""
-
-
-def _is_library(path: str) -> bool:
-    return path.startswith("src/")
+# measured gain of TD over AR
+roofscope compare runs/book-td-lo/report.json runs/book-ar-lo/report.json"""
 
 
 def _show(path: str) -> list[str]:
-    if _is_library(path):
-        p = LIB_CLONE / path
-        if not p.exists():
-            raise SystemExit(f"code card: cannot read {path} in {LIB_CLONE}")
-        return p.read_text().split("\n")
-    r = subprocess.run(["git", "-C", str(CLONE), "show", f"{SHA}:{path}"], capture_output=True, text=True)
-    if r.returncode:
-        raise SystemExit(f"code card: cannot read {path} at {SHA[:7]} in {CLONE}: {r.stderr.strip()}")
-    return r.stdout.split("\n")
+    p = LIB_CLONE / path
+    if not p.exists():
+        raise SystemExit(f"code card: cannot read {path} in {LIB_CLONE}")
+    return p.read_text().split("\n")
 
 
 def _find(lines: list[str], rx: str, start: int, what: str) -> int:
@@ -234,17 +218,14 @@ def card(name: str) -> str:
     ind = min(len(l) - len(l.lstrip(" ")) for l in body)
     py = PythonLexer()
     parts, links = [], []
-    is_lib = _is_library(path)
-    ref = LIB_BRANCH if is_lib else SHA
     for k, (a, b) in enumerate(spans):
         if k:
             parts.append('<span class="cl gap"><span class="ln" aria-hidden="true">⋮</span> </span>')
         parts.append(_rows([l[ind:] for l in src[a:b + 1]], py, list(range(a + 1, b + 2))))
-        links.append(_a(f"{GH}/blob/{ref}/{path}#L{a + 1}-L{b + 1}", f"lines {a + 1}–{b + 1}"))
+        links.append(_a(f"{GH}/blob/{LIB_BRANCH}/{path}#L{a + 1}-L{b + 1}", f"lines {a + 1}–{b + 1}"))
     d, f = path.rsplit("/", 1)
     nlines = sum(b - a + 1 for a, b in spans)
-    where = (f'roofscope ({_a(f"{GH}/tree/{LIB_BRANCH}", f"<code>{LIB_BRANCH}</code>")})'
-             if is_lib else f'{"On GitHub at" if PUBLIC else "roofscope at commit"} {_a(f"{GH}/tree/{SHA}", f"<code>{SHA[:7]}</code>")}')
+    where = f'roofscope ({_a(f"{GH}/tree/{LIB_BRANCH}", f"<code>{LIB_BRANCH}</code>")})'
     return (f'<details class="code-card" id="code-{name}"{" open" if is_open else ""}>'
             f'<summary><span class="code-top">{logo(18, f"rsl-{name}")}<span class="code-file">'
             f'<span class="code-dir">{d}/</span>{f}</span><span class="code-n">{nlines} lines</span></span>'
@@ -267,12 +248,12 @@ def repo_card() -> str:
 def repro_card() -> str:
     return ('<details class="code-card" id="code-reproduce" open>'
             f'<summary><span class="code-top">{logo(18, "rsl-repro")}<span class="code-file">'
-            '<span class="code-dir">campaigns/book/</span>README.md</span><span class="code-n">pipeline</span></span>'
-            '<span class="code-cap">From the GPU runs to the numbers of Parts 4–7. Raw traces and routing '
-            'arrays stay on the Modal volume; the repository keeps the analysed summaries.</span></summary>'
+            '<span class="code-dir">roofscope/</span>README.md</span><span class="code-n">pipeline</span></span>'
+            '<span class="code-cap">From the GPU runs to the times and efficiencies of Parts 4–7 and the measured gain.'
+            '</span></summary>'
             f'<div class="code-body nolines mathjax_ignore tex2jax_ignore"><pre><code>{_rows(REPRO.split(chr(10)), BashLexer(), None)}</code></pre></div>'
-            f'<div class="code-foot">roofscope ({_a(f"{GH}/tree/{LIB_BRANCH}/campaigns/book/README.md", f"<code>{LIB_BRANCH}</code>")}): '
-            f'{_a(f"{GH}/blob/{LIB_BRANCH}/campaigns/book/README.md", "campaigns/book/README.md")}</div>'
+            f'<div class="code-foot">roofscope ({_a(f"{GH}/tree/{LIB_BRANCH}", f"<code>{LIB_BRANCH}</code>")}): '
+            f'{_a(f"{GH}/blob/{LIB_BRANCH}/README.md", "README.md")}</div>'
             '</details>\n')
 
 

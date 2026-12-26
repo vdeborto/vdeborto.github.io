@@ -11,7 +11,7 @@ interactive figures kept in this repo:
   _roofline/cards.html          "more" panels of the TL;DR cards, one <!-- card:TITLE PREFIX --> block each
   _roofline/intros.html         opening paragraph of each chapter page
   bin/roofline_practice.py      figures and tables of the practice chapters (Parts 0, 4-7 and the appendices), from
-                                _roofline/practice-data.json (exported by roofscope's pages/book/export.py)
+                                _roofline/practice-data.json (exported by campaigns/book/export.py of roofscope-lab)
   assets/roofline/reading.js    contents rail, reading progress, the
                                 steppers, the symbol key, the citation's copy button and the comment thread
   _roofline/symbols.txt         every symbol of the book, once: bin/roofline_symbols.py makes the Symbols
@@ -322,7 +322,7 @@ def add_practice(body):
 
 def add_code(body):
     """Code cards (Parts 4-7 and the appendices): each <!-- code:NAME --> in the note is replaced by
-    bin/roofline_code.py's card NAME, an excerpt of roofscope at a pinned commit."""
+    bin/roofline_code.py's card NAME, an excerpt of the roofscope library."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import roofline_code
     blocks = roofline_code.blocks()

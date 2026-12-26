@@ -2,8 +2,7 @@
 
 Imported by bin/build-roofline.py, which replaces each <!-- pfig:NAME --> placeholder in the
 note's text with blocks()[NAME]. Numbers come from _roofline/practice-data.json, written by
-~/code/roofscope-campaign2/pages/book/export.py from the campaign-3 measurements (H200, vLLM 0.28,
-FP8 weights). Colours are the book's tokens: AR blue (--bdr-ar), TD orange (--bdr-td), measured
+campaigns/book/export.py of roofscope-lab from the current campaign (H200, vLLM 0.28, FP8 weights). Colours are the book's tokens: AR blue (--bdr-ar), TD orange (--bdr-td), measured
 quantities magenta (--bdr-meas), neutral highlights --bdr-hi; bounds are drawn in ink.
 """
 import json
@@ -890,7 +889,7 @@ def fig_ulaw():
     96 recorded steps), averaged over layers, blocks, contexts 1k-64k and repeats. TD: distinct experts
     per layer and pass, averaged over the runs (vLLM's and the new kernels, contexts 1k-64k) whose canvases
     are at least 75% text-like in the timed window. The law is fitted by relative least squares on the 16 AR
-    points with B <= 8 and b in {1, 4, 16, 64} (campaigns/book/run_stats.py of roofscope)."""
+    points with B <= 8 and b in {1, 4, 16, 64} (campaigns/book/run_stats.py of roofscope-lab)."""
     E_, K_, G_, X_ = 128, 8, NUM.gamma, NUM.xi
     bs = NUM.r["ar_union_blocks"]
     AR_U = {int(B): [round(u, 1) for u in row] for B, row in NUM.r["ar_union"].items()}

@@ -6,9 +6,10 @@
     bin/update-roofline-numbers                   recompute the data of the current campaign and rebuild
     ... TAG --runs DIR                            first analyze the raw runs in DIR (campaigns/book/analyze_runs.py), for a new TAG
 
-A campaign is campaigns/book/results/c2/TAG of the roofscope library. The steps, each a script that also runs on its own:
+A campaign is campaigns/book/results/c2/TAG of the private repository roofscope-lab, whose scripts use the code of the
+roofscope library. The steps, each a script that also runs on its own:
 
-    library  report_data.py          records, ceilings, targets, routing  ->  data/report_data.json
+    lab      report_data.py          records, ceilings, targets, routing  ->  data/report_data.json
              export.py               ->  _roofline/practice-data.json
              run_stats.py            statistics of the runs and traces, routing law  ->  _roofline/run-stats.json
     site     roofline_prop1.js       Proposition 1 at the measured points  ->  _roofline/prop1-data.json
@@ -29,9 +30,10 @@ import tempfile
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent
-LIB = Path.home() / "code/roofscope-library"
-BOOK = LIB / "campaigns/book"
-PY = LIB / ".venv/bin/python"
+LIB = Path.home() / "code/roofscope-public"  # the library, github.com/vdeborto/roofscope
+LAB = Path.home() / "code/roofscope-library"  # the campaigns, private repository vdeborto/roofscope-lab
+BOOK = LAB / "campaigns/book"
+PY = LAB / ".venv/bin/python"
 
 
 def run(*cmd, env=None, cwd=SITE, quiet=False):
@@ -53,7 +55,7 @@ def main():
     if a.runs:
         if not a.tag or tag == current:
             sys.exit("--runs needs the tag of a new campaign")
-        print(run(PY, BOOK / "analyze_runs.py", tag, Path(a.runs).expanduser().resolve(), cwd=LIB).stdout, end="")
+        print(run(PY, BOOK / "analyze_runs.py", tag, Path(a.runs).expanduser().resolve(), cwd=LAB).stdout, end="")
     if not (BOOK / "results/c2" / tag / "analysis2.json").exists():
         sys.exit(f"no records for campaign {tag!r} in {BOOK / 'results/c2'}")
 
