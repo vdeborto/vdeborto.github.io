@@ -41,6 +41,7 @@ import re
 import subprocess
 import sys
 import unicodedata
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -52,7 +53,7 @@ SLUG = "block-diffusion-rooflines-6f924020"
 SITE = "https://vdeborto.github.io"
 BASE = f"/notes/{SLUG}/"
 COL = 674  # px width of the site's text column; a picture this wide spans \linewidth
-NARROW = 440  # px width at which the panels of a multi-state figure are drawn
+NARROW = 360  # px width at which the panels of a multi-state figure are drawn
 PAGE_W = 1100
 
 # A figure is a unit that the browser prints. Units nested in a unit, and the narrow-screen copies
@@ -67,19 +68,24 @@ STATES = {
     "terms": [["1", "1k"], ["64", "1k"], ["16", "64k"]],
     "prop1": [[c] for c in CTX],
     "eff": [[r, c] for r in ("empirical (Part 5)", "complete (Definition 6)") for c in ("1k", "64k")],
-    "recover": [[c] for c in CTX],
-    "routing": [[d, c] for d in ("TD:", "AR:") for c in CTX],
+    "recover": [["1", "16k"], ["1", "64k"], ["8", "1k"], ["8", "64k"]],
+    "breakdown": [["time"], ["recoverable time"]],
+    "routing": [[d, c] for d in ("TD:", "AR:") for c in ("1k", "64k")],
     "fig-eta-stock": [["TD"], ["AR"]],
     "fig-eta-maps": [["TD, new kernels", c] for c in CTX] + [["TD, vLLM kernels", "1k"], ["AR", "1k"]],
     "attnread": [["dense"], ["sliding window"], ["sparse (DSA)"]],
     "logits": [["AR"], ["TD"]],
-    "weights": [["8"], ["32"], ["256"]],
+    "weights": [{"slide": ["batch", v], "clicks": ["256"], "label": "",
+                 "read": [".readout .big b", "$\\Pi_{\\mathrm{lin}}$~=~"]} for v in ("1", "8", "64")],
     "reuse": [{"clicks": ["Reset"] + ["Step"] * 5, "label": "after 5 of the 15 passes"},
               {"clicks": ["Reset"] + ["Step"] * 15, "label": "after all 15 passes"}],
+    "fig-roofline-ex": [{"clicks": [], "slide": ["batch", "1"], "label": ""}, {"clicks": [], "slide": ["batch", "6"], "label": ""}],
     "chip": [["experts (MoE)", "vLLM's kernels"], ["experts (MoE)", "the rewrite"],
              ["global attention", "vLLM's kernels"], ["global attention", "the rewrite"]],
 }
-KEEP_WIDTH = {"chip"}  # multi-state figures whose layout needs the full column
+AFTER_SOLUTIONS = {"fig-canvas-ridge", "fig-canvas-gain"}  # they show the answers of Exercise 12
+STACK = {"logits", "fig-eta-stock"}  # two panels one above the other, for legible formulas
+KEEP_WIDTH = {"chip", "fig-eta-stock"}  # multi-state figures whose layout needs the full column
 
 UNICODE = {
     "\u00a0": "~", "²": "\\textsuperscript{2}", "µ": "\\textmu{}", "·": "\\textperiodcentered{}",
@@ -150,8 +156,27 @@ def tex_math(m):
         cls = m[j + 7:k - 1]
         out.append({"mj-ar": "\\arq", "mj-td": "\\tdq"}.get(cls, ""))
         i = k  # the argument group follows and is kept as is
-    m = "".join(out).replace("\\mathbb{1}", "\\mathds{1}")  # \mathbb has no digits
+    m = "".join(out).replace("\\mathbb{1}", "\\mathds{1}")  # amssymb's \\mathbb has no digits
     return re.sub(r"(?<!\\)%", r"\\%", m)
+
+
+def math_len(m):
+    """Printed length of a formula, in characters: a command counts for one, an index for two thirds."""
+    m = re.sub(r"\\[()\[\]]|\\class\{[^}]*\}|\\(?:mathrm|text|bigl|bigr|left|right|dfrac|frac)\b", "", m)
+    m = re.sub(r"\\([A-Za-z]+)", lambda c: "xx" if c.group(1) in ("ideal", "comm", "only", "attn", "kv", "sys", "priv", "AR", "TD", "SD", "MLA", "DP", "TP", "TPS", "TPF") else "x", m)
+    idx = sum(len(g) for g in re.findall(r"[_^](?:\{([^{}]*)\}|\w)", m))
+    return len(re.sub(r"[{}_^\\\s]", "", m)) - idx / 3
+
+
+def loosen(tex):
+    """A list of formulas in a table cell, $a,\\ b$, may break after each comma."""
+    def one(m):
+        out, depth = "", 0
+        for part in re.split(r"(,\\ )", m.group(1)):
+            depth += 0 if part == ",\\ " else part.count("{") - part.count("}")
+            out += ",$ $" if part == ",\\ " and depth == 0 else part
+        return "$" + out + "$"
+    return re.sub(r"(?<!\\)\$([^$]*)\$", one, tex)
 
 
 MATH_RX = re.compile(r"\\\((.*?)\\\)|\\\[(.*?)\\\]", re.S)
@@ -181,14 +206,23 @@ def apply_rewrites(rules, html):
 def desc_tex(d):
     """One control's setting, as LaTeX: 'batch $B$ = 1', 'accelerator: H200 SXM'."""
     name, val = d["name"].strip(), d["val"].strip()
-    m = re.fullmatch(r"(?:(.*\S)\s+)?([A-Za-z\u0370-\u03ff])", name)
+    if name.rstrip(":") == "show":  # the view of a figure
+        return tex_escape(val)
+    if val.startswith("all ("):
+        return "all contexts " + tex_escape(val[4:])
+    m = re.fullmatch(r"(?:(.*\S)\s+)?([A-Za-z\u0370-\u03ff])(\s+\([^)]*\))?", name)
     val_t = tex_escape(val)
-    if "_{" in name or "^{" in name:  # a symbol with indices: $\nu_{S}/\nu$ = 32/33
-        return "$" + tex_escape(name).replace("$", "").replace("\\_", "_").replace("\\{", "{").replace("\\}", "}").replace("\\^{}", "^") + "$ = " + val_t
+    if "\\(" in name:  # typeset labels of the calculator: Query heads \(n_q\)
+        return MATH_RX.sub(lambda k: "$" + tex_math(k.group(1)) + "$", name) + "~=~" + val_t
+    mi = re.fullmatch(r"(?:(.*\S)\s+)?(\S*[_^]\{.*)", name)
+    if mi:  # a symbol with indices after its words: SD block size $b_{\mathrm{SD}}$ = 8
+        sym = tex_escape(mi.group(2)).replace("$", "").replace("\\_", "_").replace("\\{", "{").replace("\\}", "}").replace("\\^{}", "^")
+        sym = re.sub(r"([_^])\{([A-Z]+)\}", r"\1{\\mathrm{\2}}", sym)
+        return (tex_escape(mi.group(1)) + " " if mi.group(1) else "") + f"${sym}$~=~{val_t}"
     if m:  # 'batch B' -> batch $B$ = 1
         v = tex_escape(m.group(2)).strip("$")
-        return (tex_escape(m.group(1)) + " " if m.group(1) else "") + f"${v}$ = {val_t}"
-    return f"{tex_escape(name)}: {val_t}" if name else val_t
+        return (tex_escape(m.group(1)) + " " if m.group(1) else "") + f"${v}$~=~{val_t}" + tex_escape(m.group(3) or "")
+    return f"{tex_escape(name)} {val_t}" if name else val_t
 
 
 # ---------------------------------------------------------------- references
@@ -278,11 +312,14 @@ def surname(name):
 
 def ref_sort_key(e):
     a = e.get("authors") or []
-    return ((surname(a[0]) if a else e.get("title") or e.get("label", "")).lower(), e.get("year", ""))
+    first = a[0].strip() if a else ""
+    name = "De Bortoli" if first.endswith("De Bortoli") else first if first.endswith(("Team", " AI", "-AI", " Spectrum", " Software")) else surname(first)
+    return ((name or e.get("title") or e.get("label", "")).lower(), e.get("year", ""))
 
 
 def title_tex(t):
     """A title with its inline TeX ($^2$) kept as math and everything else escaped."""
+    t = re.sub(r'"([^"]*)"', r"“\1”", t)
     out, i = [], 0
     for m in re.finditer(r"\$([^$]*[\\^_][^$]*)\$", t):
         out += [tex_escape(t[i:m.start()]), "$" + m.group(1) + "$"]
@@ -290,8 +327,8 @@ def title_tex(t):
     return "".join(out) + tex_escape(t[i:])
 
 
-def ref_tex(e):
-    a = e.get("authors") or []
+def ref_tex(e, suffix=""):
+    a = [x.strip() for x in e.get("authors") or []]
     if len(a) > 8:
         auth = ", ".join(a[:8]) + ", et al."
     elif len(a) > 1:
@@ -299,7 +336,7 @@ def ref_tex(e):
     else:
         auth = a[0] if a else ""
     title = e.get("title") or e.get("label", "")
-    parts = [tex_escape(auth) + (f" ({e['year']})" if e.get("year") else "") if auth else "",
+    parts = [tex_escape(auth) + (f" ({e['year']}{suffix})" if e.get("year") else "") if auth else "",
              "\\emph{" + title_tex(title) + "}" if title else "",
              tex_escape(e.get("venue", "")) if e.get("venue") and not e.get("venue", "").startswith("arXiv") else "",
              f"\\href{{{url_escape(e['url'])}}}{{{tex_escape(e['venue'])}}}" if e.get("venue", "").startswith("arXiv")
@@ -318,12 +355,14 @@ class Converter:
         self.refs = set()
         self.refkeys = {}  # reference key -> hypertarget name
         self.cited = set()
+        self.suffix = {}  # reference key -> letter after the year
 
     # ---------- chapter ----------
     def chapter(self, slug, soup, numbered):
         self.slug = slug
         self.numbered = numbered
-        self.solutions, self.in_solution = [], False  # of the current exercise
+        self.in_solution = False
+        self.solutions = []  # (question number, label, LaTeX) of the current exercise
         self.fn_text = {}
         self.fn_done = set()
         self.defer = 0
@@ -402,6 +441,8 @@ class Converter:
     # ---------- links ----------
     def link(self, a):
         href = a.get("href", "")
+        if href and not re.match(r"[a-z][a-z0-9+.-]*:|[/#]", href, re.I):  # relative to the page
+            href = urllib.parse.urljoin(BASE + (self.slug + "/" if self.slug else ""), href)
         inner = self.children(a)
         if href.startswith("#fn-"):
             return inner
@@ -425,6 +466,9 @@ class Converter:
         key = ref_key(href)
         if key in self.refkeys:
             self.cited.add(key)
+            m = re.search(r"\b20\d\d([a-z])\b", a.get_text())
+            if m:  # "2025a": the list prints the same letter
+                self.suffix[key] = m.group(1)
             return f"\\hyperlink{{{self.refkeys[key]}}}{{{inner}}}"
         return f"\\href{{{url_escape(href)}}}{{{inner}}}"
 
@@ -451,7 +495,8 @@ class Converter:
     # ---------- the walker ----------
     SKIP_TAGS = ("script", "style", "noscript", "link", "button", "input", "select", "label", "nav", "svg")
     SKIP_CLS = ("v-narrow", "eq-narrow", "fn-back", "tabs", "book-part", "book-links", "book-comments",
-                "footnotes", "cite-copy", "fig-lede", "book-nav", "scroll-hint")
+                "footnotes", "cite-copy", "fig-lede", "book-nav", "scroll-hint", "scenario-bar", "readout",
+                "cs-meta")
 
     def node(self, el):
         if isinstance(el, Comment):
@@ -465,37 +510,43 @@ class Converter:
         if name in self.SKIP_TAGS or any(c in cls for c in self.SKIP_CLS):
             return ""
         if "bdr-fig" in cls or ("bdr-card" in cls and el.find(class_="fig-k", recursive=False)):
-            answers = el.get("id") in ("fig-canvas-ridge", "fig-canvas-gain")  # of Exercise 12
-            return (self.flush_solutions() if answers else "") + self.figure(el)
+            pre = self.flush_solutions() if el.get("id") in AFTER_SOLUTIONS else ""
+            return pre + self.figure(el)
         if "fig-k" in cls:  # a figure whose parts are siblings in the text (tabbed maps)
             return self.loose_figure(el)
         if id(el) in self.unit_ids:
             return self.figure(None, [el])
         if name == "section":
             return self.anchor(el) + self.children(el)
-        if name == "h2" and self.solutions:
-            return self.flush_solutions() + self.node(el)
         if name in ("h2", "h3"):
+            if name == "h2" and self.solutions:
+                return self.flush_solutions() + self.node(el)
             t = self.deferred(lambda: self.children(el)).strip()
             if self.env:
                 return f"\n\n\\boxhead{{{t}}}{self.anchor(el)}\n\n"
             keep = self.keep_with_next(el)
+            nxt = el.find_next_sibling()
+            if nxt is not None and "ex-part" in (nxt.get("class") or []):  # an exercise: title, "Part N" line and some text
+                keep = "\\Needspace{10\\baselineskip}"
             # A link in a heading overflows TeX's input stack once moved to the TOC and running heads:
             # those get the heading's text without links.
             plain = re.sub(r"\\hyperlink\{[^{}]*\}|\\hyperref\[[^\]]*\]", "", t)
+            sec = "section" if name == "h2" else "subsection"
             if self.numbered:
                 short = f"[{plain}]" if plain != t else ""
-                return f"\n\n{keep}\\section{short}{{{t}}}{self.anchor(el)}\n\n"
-            return f"\n\n{keep}\\section*{{{t}}}\\addcontentsline{{toc}}{{section}}{{{plain}}}{self.anchor(el)}\n\n"
+                return f"\n\n{keep}\\{sec}{short}{{{t}}}{self.anchor(el)}\n\n"
+            return f"\n\n{keep}\\{sec}*{{{t}}}\\addcontentsline{{toc}}{{{sec}}}{{{plain}}}{self.anchor(el)}\n\n"
         if name == "h4":
             t = self.deferred(lambda: self.children(el)).strip()
             if self.env:
                 return f"\n\n\\boxhead{{{t}}}{self.anchor(el)}\n\n"
-            return f"\n\n\\subsection*{{{t}}}{self.anchor(el)}\n\n"
+            return f"\n\n\\subsubsection*{{{t}}}{self.anchor(el)}\n\n"
         if name == "p":
             body = self.children(el).strip()
             if not body:
                 return self.anchor(el)
+            if "excerpt-src" in cls:  # the file a listing comes from
+                return f"\n\n\\Needspace{{8\\baselineskip}}\\noindent{{\\small {body}\\par}}\\nopagebreak\n\n"
             if "small" in cls:
                 body = f"{{\\small {body}\\par}}"
             return f"\n\n{self.anchor(el)}{body}\n\n"
@@ -510,6 +561,11 @@ class Converter:
                 return self.headed(el, "repo-name", inline=True)
             if "formula-card" in cls:
                 return f"\n\n{self.anchor(el)}" + self.children(el) + "\n\n"
+            if "cs-reg" in cls:  # a regime of the cheat sheet: name, formula, remark
+                k, v = el.select_one(".cs-reg-k"), el.select_one(".cs-reg-v")
+                return f"\n\n\\noindent\\textbf{{{self.children(k).strip()}:}} {self.children(v).strip()}. {self.children(el.p).strip()}\n\n"
+            if "cs-foot" in cls:
+                return f"\n\n\\noindent\\textbf{{{self.children(el.select_one('.cs-foot-k')).strip()}.}} {self.children(el.p).strip()}\n\n"
             if "eq" in cls:
                 return self.display(el)
             if "card-v" in cls:
@@ -518,6 +574,8 @@ class Converter:
         if name == "span":
             if el.get("data-tab-title"):
                 return ""  # handled by the figure's caption
+            if "sub" in cls:  # a second line in a table cell (display:block on the site)
+                return "\\newline{}{\\color{muted}" + self.anchor(el) + self.children(el) + "}"
             return self.anchor(el) + self.children(el)
         if name == "figure":
             return f"\n\n{self.anchor(el)}" + self.children(el) + "\n\n"
@@ -526,7 +584,7 @@ class Converter:
         if name in ("em", "i"):
             return f"\\emph{{{self.children(el)}}}"
         if name == "code":
-            return f"\\texttt{{{self.children(el)}}}"
+            return "\\texttt{" + self.children(el).replace("\\_", "\\_\\allowbreak{}").replace("@", "@\\allowbreak{}") + "}"
         if name == "br":
             return "\\newline{}" if self.env else "\\\\"
         if name == "sup":
@@ -540,7 +598,8 @@ class Converter:
         if name in ("ul", "ol"):
             return self.listing(el)
         if name == "li":
-            body = re.sub(r"\s+(?=\\solutionlink\{)", " ", self.children(el).strip())
+            body = self.children(el).strip()
+            body = re.sub(r"\s+(?=\\solutionlink\{)", " ", body)  # the link ends the question's last line
             return f"\\item {self.anchor(el)}{body}\n"
         if name == "dl":
             return self.in_env(lambda: "\n\n\\begin{description}[leftmargin=1.2em,style=nextline]\n" + self.children(el) + "\\end{description}\n\n")
@@ -611,9 +670,15 @@ class Converter:
         if first is not None and (first.name in ("h3", "h4", "table", "ul", "ol", "dl") or
                                   any(x in first.get("class", []) for x in ("table-wrap", "eq"))):
             h += "\\par"
+        if "sym-box" in el.get("class", []):  # Appendix A: a heading and a table that breaks across pages
+            return f"\n\n\\Needspace{{12\\baselineskip}}\\cardhead{{{name}}}{self.anchor(el)}\n{self.children(el).strip()}\n\n" + after
+        # A short statement, or one with a table (which cannot break), is not split; a longer one starts with room to spare.
+        words = len(re.sub(r"\\[A-Za-z]+|[{}$&_^]", "", body)) / 85
+        lines = 4 + words + 2.5 * body.count("\\[") + 1.2 * body.count("\\boxhead") + 0.8 * body.count("\\item") + 0.7 * body.count("\\\\") + body.count("frac{") / 3
+        need = f"\\Needspace{{{min(math.ceil(lines), 30 if "tabular" in body else 18)}\\baselineskip}}"
         kind = "remark" if "remark" in el.get("class", []) else "stmt"
         opt = "" if kind == "remark" or italic else "[\\upshape]"
-        return (f"\n\n\\begin{{{kind}}}{opt}{{{h}}}{self.anchor(el)}\n{body.strip()}\n\\end{{{kind}}}\n\n"
+        return (f"\n\n{need}\\begin{{{kind}}}{opt}{{{h}}}{self.anchor(el)}\n{body.strip()}\n\\end{{{kind}}}\n\n"
                 + after)
 
     def card(self, el):
@@ -640,7 +705,9 @@ class Converter:
     def flush_solutions(self):
         """The solutions of the exercise that ends here, after its last question."""
         sols, self.solutions = self.solutions, []
-        out = "\n\n\\FloatBarrier\\solutionshead\n\n" if sols else ""
+        if not sols:
+            return ""
+        out = "\n\n\\FloatBarrier\\solutionshead\n\n"
         for n, lbl, body in sols:
             out += f"\n\n\\solution{{{n}}}{{{lbl}}}\n\n{body}\n\n"
         return out
@@ -650,8 +717,10 @@ class Converter:
         if "answer" in cls and el.parent.name == "li" and el.parent.parent.name == "ol":
             li = el.parent
             n = len(li.find_previous_siblings("li")) + 1
-            lbl = f"{self.slug}:{li.parent.find_previous('h2').get('id', '')}-q{n}"
-            env, self.env, self.in_solution = self.env, 0, True
+            ex = li.parent.find_previous("h2").get("id", "")
+            lbl = f"{self.slug}:{ex}-q{n}"
+            env, self.env = self.env, 0
+            self.in_solution = True  # its figures stay in place instead of floating
             self.solutions.append((n, lbl, self.children(el).strip()))
             self.env, self.in_solution = env, False
             return f"\\solutionlink{{{lbl}}}"
@@ -669,6 +738,8 @@ class Converter:
             return f"\n\n{self.anchor(el)}" + body + "\n\n"  # the table's caption says it
         if "proof" in cls:
             body = re.sub(r"\s*\$\\blacksquare\$(?=(\s*\\end\{(?:enumerate|itemize)\})*\s*$)", "", body.strip())
+            if body.startswith("\\begin{enumerate}"):
+                body = "\\mbox{}\\par\\nobreak\n" + body
             return f"\n\n{self.anchor(el)}\\begin{{proof}}[{st or 'Proof'}]\n" + body + "\n\\end{proof}\n\n"
         return f"\n\n{self.anchor(el)}\\detailshead{{{st}}}\n\n" + body + "\n\n"
 
@@ -752,11 +823,15 @@ class Converter:
         if len(panels) == 1 and panels[0]["text"]:
             cap.append(panels[0]["text"])
         cap += [self.children(c).strip() for c in caps]
-        if common:
+        calc = bool(units) and "calc" in (units[0].get("class") or [])
+        if calc and common:
+            cap.append("Settings: DiffusionGemma on an H200, FP8 weights, BF16 KV cache, sustained ceilings; context $C = 8{,}192$ in (b) and (c).")
+        elif common:
             cap.append("Settings: " + ", ".join(common) + ".")
         cap = [c if re.search(r"[.!?)]\}*$|\\\]$", c) else c + "." for c in cap if c]
-        if not num and units and "calc" in (units[0].get("class") or []):
-            cap.insert(0, "The throughput calculator, interactive online, at its default settings.")
+        if not num and calc:
+            cap.insert(0, "The throughput calculator, interactive online, at its default settings. "
+                       "Hollow points do not fit in memory; the dashed vertical line of (c) marks AR's batch-1 interactivity.")
             url = f"{SITE}{BASE}{self.slug}/#calc"
         # panels
         body = []
@@ -766,15 +841,23 @@ class Converter:
             body.append(f"\\figpanel{{{frac:.3f}}}{{figures/{p['file']}}}")
             height = 162 * frac * p["h"] / p["w"]
         else:
-            height = 0
+            height = solo = 0
+            tabbed = title is not None and title.find(attrs={"data-tab-title": True})
+            own_letters = not tabbed and not calc and re.search(r"\([a-h]\)", " ".join(cap))  # the caption's (a), (b) are curves
             for i, (p, ds) in enumerate(zip(panels, descs)):
-                own = [p["tab"]] + [d for d in ds if d not in common] + [tex_escape(p.get("label", ""))]
+                own = [p["tab"]] + [d for d in ds if d not in common] + [p.get("label", "") if "$" in p.get("label", "") else tex_escape(p.get("label", ""))]
                 lab = ", ".join(x for x in own if x)
                 if p["text"]:
                     lab = (lab + ". " if lab else "") + p["text"]
-                body.append(f"\\subpanel{{{LETTERS[i]}}}{{figures/{p['file']}}}{{{lab}}}")
-                body.append("\\hfill" if i % 2 == 0 and i + 1 < len(panels) else "\\par\\medskip")
-                if i % 2 == 0:
+                if (p.get("panel_id") or "").endswith("gain") or (units and (units[0].get("data-fig") in STACK or (host is not None and host.get("id") in STACK))):
+                    w = 1.0 if p["w"] > 600 else 0.7
+                    body.append(f"\\figpanel{{{w:.3f}}}{{figures/{p['file']}}}{{\\footnotesize ({LETTERS[i]}) {lab}\\par}}\\medskip")
+                    height += 162 * w * p["h"] / p["w"] + 8
+                    solo += 1
+                    continue
+                body.append(f"\\subpanel{{{'' if own_letters else LETTERS[i]}}}{{figures/{p['file']}}}{{{lab}}}")
+                body.append("\\hfill" if (i - solo) % 2 == 0 and i + 1 < len(panels) else "\\par\\medskip")
+                if (i - solo) % 2 == 0:
                     height += 79 * p["h"] / p["w"] + 10
         lbls = "".join(self.anchor(x) for x in (key, host) if x is not None)
         for u in units:
@@ -788,7 +871,7 @@ class Converter:
     # ---------- tables ----------
     def table(self, el):
         in_box = self.env > 0
-        return self.deferred(lambda: self._table(el, in_box))
+        return self.deferred(lambda: self._table(el, in_box)) if in_box else self._table(el, in_box)
 
     def _table(self, el, in_box):
         rows = []
@@ -801,20 +884,32 @@ class Converter:
             cells = [(c, int(c.get("colspan", 1)), head_row or c.name == "th") for c in tr.find_all(["td", "th"], recursive=False)]
             rows.append((tr, cells, head_row))
         ncol = max((sum(s for _, s, _ in cells) for _, cells, _ in rows), default=1)
-        # Column widths in proportion to the length of what they hold (math counts a third).
-        need = [4.0] * ncol
+        grid = []  # printed length of every cell, in characters
+        floor = [0.05] * ncol  # a column is at least as wide as its longest word or formula (without its commas)
         for _, cells, _ in rows:
-            j = 0
-            for c, span, _ in cells:
+            j, line = 0, [0] * ncol
+            for c, span, bold in cells:
                 if span == 1:
                     t = re.sub(r"<[^>]+>", "", str(c))
-                    mth = sum(len(m.group(0)) for m in MATH_RX.finditer(t))
-                    need[j] = max(need[j], min(len(t) - mth + mth / 3.2, 70))
+                    mth = [m.group(0) for m in MATH_RX.finditer(t)]
+                    line[j] = len(t) - sum(map(len, mth)) + sum(map(math_len, mth))
+                    words = [len(w) for w in MATH_RX.sub(" ", t).split()] + [math_len(x) for m in mth for x in re.split(r",(?![^{(]*[})])", m)]
+                    floor[j] = max(floor[j], min((0.0135 if bold else 0.012) * max(words, default=0), 0.3))
                 j += span
+            grid.append(line)
+        # The rest of the line goes, step by step, to the column that shortens the table most.
         avail = 1.0 - 0.025 * ncol
-        widths = [max(avail * x / sum(need), 0.07) for x in need]
-        widths = [w * avail / sum(widths) for w in widths]
+        widths = [f * min(1, avail / sum(floor)) for f in floor]
+
+        def height(w):
+            return sum(max(math.ceil(n * 0.0112 / x) + 0.05 * n * 0.0112 / x for n, x in zip(g, w)) for g in grid)
+        while sum(widths) < avail - 1e-6:
+            step = min(0.01, avail - sum(widths))
+            trial = [[w + step * (k == i) for k, w in enumerate(widths)] for i in range(ncol)]
+            widths = min(trial, key=height)
         spec = "".join(f">{{\\raggedright\\arraybackslash}}p{{{w:.3f}\\linewidth}}" for w in widths)
+        # Rows of several lines need space between them.
+        roomy = max((len(c.get_text()) for _, cells, h in rows if not h for c, _, _ in cells), default=0) > 160
         lines, last_head = [], False
         for tr, cells, head_row in rows:
             parts, j, first = [], 0, True
@@ -823,19 +918,24 @@ class Converter:
                 if first and span > 1:
                     body = "{}" + self.anchor(tr) + body
                 first = False
-                body = re.sub(r"\n\s*\n", " \\newline ", body).strip()
+                body = loosen(re.sub(r"\n\s*\n", " \\newline ", body).strip())
                 if is_head:
                     body = f"\\textbf{{{body}}}" if body else ""
                 if span > 1:
                     w = sum(widths[j:j + span]) + 0.025 * (span - 1)
-                    body = f"\\multicolumn{{{span}}}{{>{{\\raggedright\\arraybackslash}}p{{{w:.3f}\\linewidth}}}}{{{body}}}"
+                    lft, rgt = "@{}" if j == 0 else "", "@{}" if j + span == ncol else ""
+                    body = f"\\multicolumn{{{span}}}{{{lft}>{{\\raggedright\\arraybackslash}}p{{{w:.3f}\\linewidth}}{rgt}}}{{{body}}}"
                 parts.append(body)
                 j += span
-            line = " & ".join(parts) + " \\\\"
+            frac = any("frac{" in x for x in parts)
+            line = ("\\rule{0pt}{1.6em}" if frac else "") + " & ".join(parts) + (" \\\\[0.5em]" if frac else " \\\\")
             if not line.startswith("\\multicolumn"):
                 line = "{}" + self.anchor(tr) + line
             if last_head and not head_row:
+                lines[-1] = re.sub(r"\\\\(\[[^\]]*\])?$", r"\\\\*\1", lines[-1])  # the header stays with the first row
                 lines.append("\\midrule")
+            elif lines and roomy and not head_row:
+                lines.append("\\addlinespace[3pt]")
             lines.append(line)
             last_head = head_row
         size = "\\footnotesize" if ncol >= 5 else "\\small"
@@ -843,11 +943,14 @@ class Converter:
         captex = f"\\tabcap{{{cap_t}}}\n" if cap_t else ""
         if in_box:
             return f"\n\n{captex}{{{size}\\upshape\\noindent\\begin{{tabular}}{{@{{}}{spec}@{{}}}}\n\\toprule\n{body}\n\\bottomrule\n\\end{{tabular}}\\par}}\n\n"
-        return f"\n\n{captex}{{{size}\\begin{{longtable}}{{@{{}}{spec}@{{}}}}\n\\toprule\n{body}\n\\bottomrule\n\\end{{longtable}}}}\n\n"
+        body = body.replace("\n\\midrule\n", "\n\\midrule\n\\endhead\n", 1) if rows and rows[0][2] else body
+        keep = "" if cap_t else "\\Needspace{10\\baselineskip}"
+        return f"\n\n{captex}{keep}{{{size}\\begin{{longtable}}{{@{{}}{spec}@{{}}}}\n\\toprule\n{body}\n\\bottomrule\n\\end{{longtable}}}}\n\n"
 
     # ---------- code ----------
     def pre(self, el):
-        return "\n\n\\begin{Verbatim}[breaklines,fontsize=\\footnotesize]\n" + el.get_text().rstrip("\n") + "\n\\end{Verbatim}\n\n"
+        n = min(el.get_text().count("\n") + 2, 14)
+        return f"\n\n\\FloatBarrier\\Needspace{{{n}\\baselineskip}}" + "\n\\begin{Verbatim}[breaklines,fontsize=\\footnotesize]\n" + el.get_text().rstrip("\n") + "\n\\end{Verbatim}\n\n"
 
     TOK = {"k": "Tkw", "kn": "Tkw", "kd": "Tkw", "kc": "Tkw", "kr": "Tkw", "ow": "Tkw",
            "s": "Tst", "s1": "Tst", "s2": "Tst", "sd": "Tst", "sa": "Tst", "se": "Tst", "si": "Tst", "sh": "Tst",
@@ -884,7 +987,8 @@ class Converter:
         foot = el.select_one(".code-foot")
         foot_t = self.children(foot).strip() if foot else ""
         code = "\n".join(lines)
-        return (f"\n\n\\begin{{codecard}}{{{head}}}{self.anchor(el)}\n{{\\small {cap_t}\\par}}\n"
+        whole = "[breakable=false]" if len(lines) <= 45 else ""
+        return (f"\n\n\\begin{{codecard}}{whole}{{{head}}}{self.anchor(el)}%\n{{\\small {cap_t}\\par}}\n"
                 f"\\begin{{Verbatim}}[commandchars=\\\\\\{{\\}},breaklines,breakindent=3.2em,fontsize=\\scriptsize]\n{code}\n\\end{{Verbatim}}\n"
                 f"{{\\footnotesize\\color{{muted}} {foot_t}\\par}}\n\\end{{codecard}}\n\n")
 
@@ -922,6 +1026,8 @@ DESCRIBE_JS = r"""
       if (n.nodeType === 3) s += n.textContent;
       else if (n.tagName === 'SUB') s += '_{' + n.textContent + '}';
       else if (n.tagName === 'SUP') s += '^{' + n.textContent + '}';
+      else if (n.tagName === 'MJX-CONTAINER') {
+        const it = [...MathJax.startup.document.math].find(m => m.typesetRoot === n); if (it) s += '\\(' + it.math + '\\)'; }
       else if (n.nodeType === 1) s += tx(n); });
     return s.replace(/\s+/g, ' ').trim(); };
   const out = [];
@@ -947,21 +1053,36 @@ DESCRIBE_JS = r"""
 }
 """
 
-HIDE = (".fig-controls,.hw-note,.readout,.scroll-hint,figcaption,.fig-sub,.calc-sticky,.tabs,.legend .muted.copy,"
-        ".hov,.cross,.bdr-tooltip,.tip,.tooltip")
+HIDE = (".fig-controls,.ctx-slider,.hw-note,.readout,.scroll-hint,figcaption,.fig-sub,.calc-sticky,.tabs,.legend .muted.copy,"
+        ".hov,.cross,.bdr-tooltip,.tip,.tooltip,rect[fill='none'][stroke-width='1.6'],rect[fill='none'][stroke-width='1.8']")
 
 ISOLATE_JS = r"""
 ([i, pad, hide]) => {
   const e = document.querySelector(`[data-unit="${i}"]`);
   const r = e.getBoundingClientRect();
   e.classList.add('pdf-target');
+  // LM Roman sets a combining macron through the top of a capital: draw the bar of Γ̄ as an overline.
+  const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), bars = [];
+  while (tw.nextNode()) if (tw.currentNode.data.includes('Γ\u0304')) bars.push(tw.currentNode);
+  bars.forEach(n => { const svg = n.parentNode.namespaceURI.endsWith('svg'), f = document.createDocumentFragment();
+    n.data.split('Γ\u0304').forEach((x, k) => {
+      if (k) { const b = svg ? document.createElementNS('http://www.w3.org/2000/svg', 'tspan') : document.createElement('span');
+        b.style.textDecoration = 'overline'; b.textContent = 'Γ'; f.append(b); }
+      if (x) f.append(x); });
+    n.replaceWith(f); });
   const st = document.createElement('style'); st.id = 'pdfst';
   const h = hide.split(',').map(s => '.pdf-target ' + s).join(',');
   st.textContent = `html,body{margin:0!important;background:#fff!important}
    body *{visibility:hidden!important}
    .pdf-target,.pdf-target *{visibility:visible!important}
+   .pdf-target [visibility="hidden"]{visibility:hidden!important}
    ${h}{display:none!important}
-   .pdf-target, .pdf-target *, .pdf-target text, .pdf-target tspan{font-family:'LMRoman',serif!important}
+   .pdf-target, .pdf-target *, .pdf-target text, .pdf-target tspan{font-family:'LMRoman','LMMath',serif!important;letter-spacing:0!important}
+   .pdf-target .cal-i{font-family:MJXTEX-C,serif!important}
+   .pdf-target tspan[baseline-shift="sub"]{baseline-shift:-0.25em!important}
+   .pdf-target tspan[baseline-shift="super"]{baseline-shift:0.45em!important}
+   .pdf-target .drag{display:none!important}
+   .pdf-target text[style*="font-weight:700"],.pdf-target text[style*="font-size:11.5px"]{font-weight:400!important}
    .pdf-target{position:fixed!important;left:${pad}px!important;top:${pad}px!important;margin:0!important;width:${r.width}px!important;
      max-width:none!important;background:#fff!important;z-index:2147483647!important;transform:none!important}`;
   document.head.appendChild(st);
@@ -987,12 +1108,29 @@ CLICK_JS = r"""
 }
 """
 
+# Move the slider whose label starts with `name` until it shows `value`.
+SLIDE_JS = r"""
+([i, name, value]) => {
+  const u = document.querySelector(`[data-unit="${i}"]`);
+  const root = u.closest('.bdr-fig') || u;
+  const l = [...root.querySelectorAll('.fig-controls label')].find(l => l.textContent.trim().startsWith(name));
+  const inp = l && l.querySelector('input[type=range]'), out = l && l.querySelector('output');
+  if (!inp || !out) return false;
+  for (let v = +inp.min; v <= +inp.max; v += +inp.step || 1) {
+    inp.value = v; inp.dispatchEvent(new Event('input', {bubbles: true}));
+    if (out.textContent.trim() === value) return true;
+  }
+  return false;
+}
+"""
+
 FONTS = {"regular": "lmroman10-regular.otf", "italic": "lmroman10-italic.otf",
          "bold": "lmroman10-bold.otf", "bolditalic": "lmroman10-bolditalic.otf"}
+MATH_FONT = "latinmodern-math.otf"  # Greek, stars, relations and script letters, which LM Roman lacks
 FONT_CSS = "".join(
     f"@font-face{{font-family:'LMRoman';src:url('https://latex-fonts.invalid/{f}');"
     f"font-style:{'italic' if 'italic' in k else 'normal'};font-weight:{700 if 'bold' in k else 400}}}"
-    for k, f in FONTS.items())
+    for k, f in FONTS.items()) + f"@font-face{{font-family:'LMMath';src:url('https://latex-fonts.invalid/{MATH_FONT}')}}"
 
 
 async def capture(chapters, outdir, warn, only=None):
@@ -1001,7 +1139,7 @@ async def capture(chapters, outdir, warn, only=None):
     figdir.mkdir(parents=True, exist_ok=True)
     manifest = {}
     pad = 3
-    fontfiles = {f: Path(subprocess.run(["kpsewhich", f], capture_output=True, text=True).stdout.strip()) for f in FONTS.values()}
+    fontfiles = {f: Path(subprocess.run(["kpsewhich", f], capture_output=True, text=True).stdout.strip()) for f in [*FONTS.values(), MATH_FONT]}
 
     async def serve_font(route):
         name = route.request.url.rsplit("/", 1)[-1]
@@ -1048,7 +1186,7 @@ async def capture(chapters, outdir, warn, only=None):
             await page.wait_for_timeout(2000)
             # Folded parts (solutions, proofs, number tables) are printed open, so their figures too.
             await page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
-            await page.evaluate("document.fonts.load(\"16px LMRoman\")")
+            await page.evaluate("Promise.all(['LMRoman', 'LMMath', 'MJXTEX-C'].map(f => document.fonts.load('16px ' + f, 'I⋆ω')))")
             await page.wait_for_timeout(1200)
             units = await page.evaluate(CAPTURE_JS, UNIT_SEL)
             for i, u in enumerate(units):
@@ -1084,20 +1222,26 @@ async def capture(chapters, outdir, warn, only=None):
                     continue
                 states = STATES.get(u["host"]) or STATES.get(u["fig"]) or [[]]
                 # Panels of a multi-state figure, and tabs shown side by side, are drawn narrow.
-                narrow = (len(states) > 1 or "tabpanel" in u["cls"]) and not u["svg"] and u["fig"] not in KEEP_WIDTH
+                narrow = (len(states) > 1 or "tabpanel" in u["cls"]) and not u["svg"] and not {u["fig"], u["host"]} & KEEP_WIDTH
                 if narrow:
                     await page.evaluate("([i, w])=>{const e=document.querySelector(`[data-unit=\"${i}\"]`); e.style.width=w+'px'; e.style.maxWidth=w+'px'; window.dispatchEvent(new Event('resize'))}", [i, NARROW])
                     await page.wait_for_timeout(700)
                 for si, st in enumerate(states):
-                    plabel = ""
+                    plabel, read, ok = "", None, True
                     if isinstance(st, dict):
-                        plabel, st = st["label"], st["clicks"]
-                    ok = True
+                        if "slide" in st:
+                            ok = await page.evaluate(SLIDE_JS, [i, *st["slide"]])
+                            await page.wait_for_timeout(500)
+                        plabel, read, st = st["label"], st.get("read"), st["clicks"]
                     for lab in st:
                         ok = ok and await page.evaluate(CLICK_JS, [i, lab])
                         await page.wait_for_timeout(250 if lab == "Step" else 500)
                     if not ok:
                         warn(f"{key}: could not click {st}")
+                    if read:  # a value of the hover readout, printed in the panel's label
+                        val = await page.evaluate("([i, q]) => { const u = document.querySelector(`[data-unit=\"${i}\"]`);"
+                                                  " const e = (u.closest('.bdr-fig') || u).querySelector(q); return e ? e.textContent.trim() : ''; }", [i, read[0]])
+                        plabel = read[1] + tex_escape(val.rstrip("."))
                     desc = await page.evaluate(DESCRIBE_JS, i)
                     sh = await shoot(page, i, figdir, f"{key}{'-' + str(si) if len(states) > 1 else ''}", pad)
                     sh["desc"], sh["label"] = desc, plabel
@@ -1184,13 +1328,17 @@ PREAMBLE = r"""\documentclass[11pt,a4paper,oneside,openany]{book}
 \usepackage{titlesec}
 \usepackage{fancyhdr}
 \usepackage{xurl}
+\def\UrlBigBreaks{}
+\input{glyphtounicode}\pdfgentounicode=1
 \usepackage[hyperfootnotes=false,colorlinks=true,linkcolor=linkblue,urlcolor=linkblue,citecolor=linkblue,bookmarksnumbered]{hyperref}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.5em}
+\setlength{\emergencystretch}{5em}
+\AtBeginDocument{\setlength{\jot}{7pt}}
 \setlength{\LTpre}{0.5em}
 \setlength{\LTpost}{0.8em}
-\setcounter{tocdepth}{1}
-\setcounter{secnumdepth}{1}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{2}
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
 \renewcommand{\textfraction}{0.07}
@@ -1211,6 +1359,7 @@ PREAMBLE = r"""\documentclass[11pt,a4paper,oneside,openany]{book}
 \newcommand{\tdq}[1]{{\color{tdcolor}#1}}
 \newcommand{\lt}{<}
 \newcommand{\gt}{>}
+\makeatletter\@beginparpenalty=10000\makeatother
 % page style
 \pagestyle{fancy}
 \fancyhf{}
@@ -1222,39 +1371,42 @@ PREAMBLE = r"""\documentclass[11pt,a4paper,oneside,openany]{book}
 \titleformat{\chapter}[display]{\normalfont\bfseries\LARGE}{}{0pt}{}
 \titlespacing*{\chapter}{0pt}{-10pt}{22pt}
 \titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{0.8em}{}
-\titleformat{\subsection}{\normalfont\normalsize\bfseries}{}{0pt}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{}{0pt}{}
 \titlespacing*{\section}{0pt}{1.6em}{0.6em}
-\titlespacing*{\subsection}{0pt}{1.1em}{0.3em}
+\titlespacing*{\subsection}{0pt}{1.3em}{0.4em}
+\titlespacing*{\subsubsection}{0pt}{1.1em}{0.3em}
 \newcommand{\bookchapter}[6]{% number line, title, label, contents line, counter, appendix letter?
   \chapter*{{\normalsize\mdseries\color{muted}#1\strut}\\[0.25em]#2}\phantomsection\label{#3}%
   \addcontentsline{toc}{chapter}{#4}\markboth{#2}{#2}\setcounter{chapter}{#5}\setcounter{section}{0}}
 % statements, cards, figures
+\renewcommand{\thempfootnote}{\arabic{mpfootnote}}
 \definecolor{thmbg}{HTML}{F0F5F8}
 \newtcolorbox{stmt}[2][\itshape]{enhanced,breakable,frame hidden,colback=thmbg,arc=0pt,boxrule=0pt,
   left=10pt,right=10pt,top=8pt,bottom=8pt,before skip=1em,after skip=1em,fontupper=#1,
-  before upper={\let\boxhead\stmthead{\upshape#2}\ }}
+  before upper={\let\boxhead\stmthead{\upshape#2}\ifhmode\ \fi}}
 \newcommand{\stmthead}[1]{\par\smallskip\noindent\textbf{\upshape#1}\par\nopagebreak}
 \newtcolorbox{remark}[1]{enhanced,breakable,frame hidden,colback=thmbg,arc=0pt,boxrule=0pt,
   left=10pt,right=10pt,top=8pt,bottom=8pt,before skip=1em,after skip=1em,before upper={#1\ }}
 \newcommand{\boxhead}[1]{\par\smallskip\noindent\textit{#1}\par\nopagebreak}
 \newcommand{\detailshead}[1]{\par\smallskip\noindent\textbf{#1}\par\nopagebreak}
-\newcommand{\cardhead}[1]{\par\medskip\noindent\textbf{#1}\par\nopagebreak}
 \newcommand{\solutionlink}[1]{\unskip\ \mbox{\small(\hyperref[sol:#1]{solution, p.~\pageref*{sol:#1}})}\phantomsection\label{#1}}
-\newcommand{\solutionshead}{\Needspace{9\baselineskip}\subsection*{Solutions}}
+\newcommand{\solutionshead}{\Needspace{9\baselineskip}\subsubsection*{Solutions}}
 \newcommand{\solution}[2]{\par\Needspace{4\baselineskip}\medskip\noindent\phantomsection\label{sol:#2}\textbf{\hyperref[#2]{Question #1}.}\par\nopagebreak}
-\newcommand{\tabcap}[1]{\par\Needspace{6\baselineskip}\noindent{\small #1}\par\nopagebreak}
+\newcommand{\cardhead}[1]{\par\medskip\noindent\textbf{#1}\par\nopagebreak}
+\newcommand{\tabcap}[1]{\par\Needspace{12\baselineskip}\noindent{\small #1}\par\nopagebreak}
 \newenvironment{reflist}{\small\setlength{\parskip}{0.35em}\raggedright}{\par}
 \newcommand{\refentry}[2]{\par\hangindent=1.5em\hangafter=1\hypertarget{#1}{}#2\par}
 \newcommand{\figpanel}[2]{\includegraphics[width=#1\linewidth,height=0.72\textheight,keepaspectratio]{#2}\par}
 \newcommand{\subpanel}[3]{\begin{minipage}[t]{0.485\linewidth}\centering
   \includegraphics[width=\linewidth,height=0.4\textheight,keepaspectratio]{#2}\par\smallskip
-  {\footnotesize (#1) #3\par}\end{minipage}}
+  {\footnotesize \ifx&#1&\else(#1) \fi#3\par}\end{minipage}}
 \newcommand{\figcap}[3]{\par\smallskip{\small\raggedright\ifx&#1&\else\textbf{Figure~#1.}\ \fi#2%
   \ifx&#3&\else\ {\color{muted}\href{#3}{Interactive version.}}\fi\par}}
 \newenvironment{bigfigure}{\par\medskip\centering}{\par\medskip}
-\newtcolorbox{codecard}[1]{enhanced,breakable,colback=white,colframe=rule,boxrule=0.4pt,arc=1pt,
+\newtcolorbox{codecard}[2][]{enhanced,breakable,colback=white,colframe=rule,boxrule=0.4pt,arc=1pt,
   left=6pt,right=6pt,top=4pt,bottom=4pt,before skip=0.8em,after skip=0.8em,
-  title={\small #1},fonttitle=\normalfont,coltitle=black,colbacktitle=black!4,parbox=false}
+  title={\small #2},fonttitle=\normalfont,coltitle=black,colbacktitle=black!4,parbox=false,#1}
 \def\PYZbs{\char`\\}\def\PYZob{\char`\{}\def\PYZcb{\char`\}}
 \newcommand{\PYvdots}{\ensuremath{\vdots}}
 \newcommand{\PYln}[1]{\makebox[2.4em][r]{\color{muted}#1}\hspace{0.8em}}
@@ -1403,10 +1555,15 @@ def main():
         toc = (line + "\\quad " if line else "") + tex_escape(ctitle)
         tex = f"{prefix}\\bookchapter{{{line}}}{{{tex_escape(ctitle)}}}{{{lbl}}}{{{toc}}}{{{counter}}}{{}}\n\n{body}\n"
         tex = re.sub(r"\n{3,}", "\n\n", tex)
+        # A display belongs to the paragraph before it (no blank line, no page break between them).
+        tex = re.sub(r"(?<=[^\s}])[ \t]*\n(?:[ \t]*\n)+[ \t]*\\\[", r"\n\\[", tex)
+        # Headings stay with the statement or the listing that follows them: the room is asked for before the heading.
+        tex = re.sub(r"((?:\\(?:(?:sub)*section\*?[\[{]|detailshead\{)[^\n]*\n\s+)+)(\\FloatBarrier)?\\Needspace\{(\d+)\\baselineskip\}",
+                     lambda m: f"{m.group(2) or ''}\\Needspace{{{int(m.group(3)) + 5}\\baselineskip}}{m.group(1)}", tex)
         name = f"{order.index(slug):02d}-{slug or 'introduction'}.tex"
         (out / "chapters" / name).write_text(tex)
         files.append(name)
-    refs = "".join(f"\\refentry{{{conv.refkeys[k]}}}{{{ref_tex(entries[k])}}}\n" for k in order_refs if k in conv.cited)
+    refs = "".join(f"\\refentry{{{conv.refkeys[k]}}}{{{ref_tex(entries[k], conv.suffix.get(k, ''))}}}\n" for k in order_refs if k in conv.cited)
     (out / "chapters" / "references.tex").write_text(
         "\\bookchapter{}{References}{ch:references}{References}{0}{}\n\\begin{reflist}\n" + refs + "\\end{reflist}\n")
     for r in rules:
