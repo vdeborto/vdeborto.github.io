@@ -2375,28 +2375,59 @@ def fig_pair():
 
 
 def fig_smem():
-    W, x0, sc = 660, 150, 1.95
-    rows = [("FA4, hd 512", [("Q", 64, INK2), ("K", 64, GREEN), ("V", 64, AMBER), ("P", 8, MUT)]),
-            ("pair, per CTA", [("Q half", 64, INK2), ("K st.1", 32, GREEN), ("K st.2", 32, GREEN), ("V st.1", 32, AMBER), ("V st.2", 32, AMBER), ("Z ×2", 32, MUT)])]
+    """Figure 67: registers and shared memory of one SM at head dimension 512, without and with the exchange of partial scores."""
+    W, sc, xr, xs, bh, pitch = 660, 0.92, 6, 266, 48, 130
+    cap_r, cap_s = 256, 227
+    b = lambda ch, idx="": f'<tspan font-weight="700">{ch}</tspan>' + (f'<tspan baseline-shift="sub" font-size="0.75em">{idx}</tspan>' if idx else "")
+    mq, mkn = sub("M", "q"), sub("M", "k")
+
+    def case(mq_, h, mk, exch):
+        """Sizes in KB: (name, size, colour, group) of each matrix that one CTA holds, with tiles of mk keys."""
+        i, kb = "i" if exch else "", lambda *n: math.prod(n) // 1024
+        reg = [(b("O", i), kb(4, mq_, h), GEMM_C, None)]
+        sh = [(b("Q", i), kb(2, mq_, h), INK2, None)]
+        sh += [(b("K", i), kb(2, mk, h), GREEN, f"{mk} keys"), (b("V", i), kb(2, mk, h), AMBER, f"{mk} keys")]
+        sh.append((b("Z"), 2 * kb(2, mq_, mk), MUT, "exchange") if exch else (b("P"), kb(2, mq_, mk), MUT, None))
+        return reg, sh
+
+    # (title, matrices, note, TFLOP/s timed alone, both in one run: roofscope-campaign2, results/k/attn/pair_v9.log)
+    rows = [(f"No exchange, {mq} = 64, {mkn} = 64 (FlashAttention 4)", case(64, 512, 64, False), "64 queries per load", 350),
+            (f"No exchange, {mq} = 128, {mkn} = 64", case(128, 512, 64, False), "", None),
+            (f"Exchange, {mq} = 128, {mkn} = 80 (our pair kernel)", case(128, 256, 80, True), "128 queries per load", 469)]
     s = []
-    for i, (lab, segs) in enumerate(rows):
-        y = 22 + i * 46
-        s.append(f'<text x="{x0 - 8}" y="{y + 19}" text-anchor="end" font-size="12" fill="{INK}">{fits(lab, 12, x0 - 12, "smem")}</text>')
-        x = x0
-        for name, kb, col in segs:
-            w = kb * sc
-            s.append(f'<rect x="{x}" y="{y}" width="{w - 2}" height="28" rx="3" fill="{col}" fill-opacity="1"/>')
-            if w > 36:
-                s.append(f'<text x="{x + w / 2 - 1}" y="{y + 18}" text-anchor="middle" font-size="12" style="fill:{"#232228" if col == AMBER else "var(--bdr-bg)"}">{fits(name, 12, w - 6, "smem")}</text>')
-            else:  # too narrow for its name: label above the bar, with a leader
-                s.append(f'<line x1="{x + w / 2 - 1}" y1="{y - 1}" x2="{x + w / 2 - 1}" y2="{y - 4}" stroke="{INK}"/>'
-                         f'<text x="{x + w / 2 - 1}" y="{y - 6}" text-anchor="middle" font-size="12" fill="{INK}">{name}</text>')
-            x += w
-        s.append(f'<text x="{x0 + 227 * sc + 8}" y="{y + 19}" font-size="12" fill="{INK}">{sum(k for _, k, _ in segs)} KB</text>')
-    lx = x0 + 227 * sc
-    s += [f'<line x1="{lx}" y1="14" x2="{lx}" y2="114" stroke="{CRIT}" stroke-dasharray="5 4"/>',
-          f'<text x="{lx}" y="132" text-anchor="middle" font-size="12" fill="{CRIT}">227 KB per SM</text>']
-    return svg(W, 142, "Shared memory per thread block: FA4 at head dimension 512 fits one pipeline stage; the pair kernel fits two stages and its exchange buffers", "".join(s))
+    for r, (title, mems, note, rate) in enumerate(rows):
+        y0 = 18 + r * pitch
+        y = y0 + 30
+        fit = all(sum(k for _, k, _, _ in m) <= c for m, c in zip(mems, (cap_r - 1, cap_s)))
+        s += [f'<text x="{xr}" y="{y0}" font-size="13" font-weight="600" fill="{INK}">{fits(title, 13, 500, "smem")}</text>',
+              f'<text x="{W - 8}" y="{y0}" text-anchor="end" font-size="13" font-weight="600" fill="{INK if fit else CRIT}">{f"{rate} TFLOP/s" if fit else "does not fit"}</text>',
+              f'<text x="{W - 8}" y="{y - 9}" text-anchor="end" font-size="12" fill="{INK2}">{note}</text>']
+        for x0, cap, name, segs in ((xr, cap_r, "registers", mems[0]), (xs, cap_s, "shared memory", mems[1])):
+            tot, x, groups = sum(k for _, k, _, _ in segs), x0, {}
+            over = tot >= cap if name == "registers" else tot > cap
+            s.append(f'<text x="{x0}" y="{y - 9}" font-size="12" fill="{CRIT if over else INK2}">{name}: {tot} of {cap} KB</text>')
+            for lab, kb, col, grp in segs:
+                w = kb * sc
+                ink = "#232228" if col == AMBER else "var(--bdr-bg)"
+                s.append(f'<rect x="{x + 0.75:.1f}" y="{y + 3}" width="{w - 1.5:.1f}" height="{bh - 6}" rx="2" fill="{col}"/>')
+                if w > 24:
+                    lim = x0 + cap * sc
+                    xt = (x + lim) / 2 if x < lim < x + w - 1 else x + w / 2  # keep the label clear of the frame
+                    s += [f'<text x="{xt:.1f}" y="{y + 19}" text-anchor="middle" font-size="12" style="fill:{ink}">{lab}</text>',
+                          f'<text x="{xt:.1f}" y="{y + 39}" text-anchor="middle" font-size="12" style="fill:{ink}">{kb}</text>']
+                else:  # too narrow for its name: below the bar
+                    s.append(f'<text x="{x + 3:.1f}" y="{y + bh + 21}" font-size="12" fill="{INK}">{lab} {kb}</text>')
+                if grp:
+                    groups.setdefault(grp, [x, x])[1] = x + w
+                x += w
+            for grp, (a, z) in groups.items():
+                yb = y + bh + 5
+                s.append(f'<path d="M{a + 2:.1f},{yb - 1} v4 H{z - 2:.1f} v-4" fill="none" stroke="{MUT}"/>')
+                s.append(f'<text x="{a + 2:.1f}" y="{yb + 16}" font-size="12" fill="{INK2}">{grp}</text>' if grp == "exchange" else
+                         f'<text x="{(a + z) / 2:.1f}" y="{yb + 16}" text-anchor="middle" font-size="12" fill="{INK2}">{grp}</text>')
+            # the capacity, drawn over the matrices, so that what goes past it is visible
+            s.append(f'<rect x="{x0}" y="{y}" width="{cap * sc:.1f}" height="{bh}" rx="3" fill="none" stroke="{CRIT if over else INK}" stroke-width="2"/>')
+    return svg(W, 18 + 2 * pitch + 30 + bh + 28, "Registers and shared memory of one SM at head dimension 512. Without the exchange, 64 queries fit (128 KB of registers, 200 KB of shared memory), but 128 queries do not (256 KB and 272 KB). With the exchange, 128 queries fit with tiles of 80 keys (128 KB and 184 KB). Timed alone, FlashAttention 4 reaches 350 TFLOP/s and the pair kernel 469", "".join(s))
 
 
 # ---------------------------------------------------------------- tables
@@ -2865,9 +2896,9 @@ def blocks():
         "interleave": fig("fig-interleave", "Figure 64", "Interleaving puts the gate and up values of a column in the same CTA.", "", fig_interleave(),
                    "Output columns of the first GEMM for one expert \\(e\\), where \\(g_e^{(j)}\\) and \\(u_e^{(j)}\\) denote the \\(j\\)-th blocks of 128 columns of \\(g_e\\) and \\(u_e\\) (Figure 63). Permuting the rows of the weights only permutes the output columns, so the activation is unchanged."),
         "pair": fig("fig-pair", "Figure 66", "The two CTAs of a pair only exchange their partial scores.", "", fig_pair(),
-                    "Each CTA holds its tiles of \\(\\mathbf Q\\), \\(\\mathbf K\\) and \\(\\mathbf V\\) in shared memory, with \\(M_q = 128\\) queries and \\(M_k = 64\\) or 80 keys. The shapes are given in brackets. We omit the rescaling of \\(\\mathbf O_i\\) from one tile of keys to the next."),
-        "smem": fig("fig-smem", "Figure 67", "Splitting the head dimension leaves room for a second stage.", "", fig_smem(),
-                    "Shared memory used by each CTA, with two stages of 64 keys for the pair kernel. P denotes the attention weights, Z the two buffers of the exchange and st. a stage."),
+                    "Each CTA holds its tiles of \\(\\mathbf Q\\), \\(\\mathbf K\\) and \\(\\mathbf V\\) in shared memory, with \\(M_q = 128\\) queries and \\(M_k = 80\\) keys. The shapes are given in brackets. We omit the rescaling of \\(\\mathbf O_i\\) from one tile of keys to the next."),
+        "smem": fig("fig-smem", "Figure 67", "With the exchange, 128 queries fit in an SM.", "", fig_smem(),
+                    "Left: memory that a CTA needs on its SM at head dimension 512, in KB. The frames are the capacities of the SM. The elements of \\(\\mathbf O\\) take 4 bytes, the others 2 bytes. With the exchange, a CTA holds half of the columns of each matrix, and two buffers for the partial scores \\(\\mathbf Z\\). Right: rate of each kernel timed alone (batch 8, context 16k)."),
         "stock_breakdown": fig("fig-stock-breakdown", "Figure 33 · interactive", "Experts and vocabulary at short context, global attention at long context.", "Choose a view and a batch; hover over or tap a bar to read its components.",
                                '<div data-mfig="breakdown"></div>',
                                ""),
