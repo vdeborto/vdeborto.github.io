@@ -595,7 +595,7 @@ In the case of one GPU, we have for DiffusionGemma</p>
     <li><b>Aggregate throughput \(\TPS^X(B)\) (tokens per second):</b> sets the serving cost per token, which is proportional to \(1/\TPS^X(B)\): <em>are we making money on serving?</em></li>
     <li><b>Interactivity \(v^X(B) = \TPS^X(B)/B\) (tokens per second per user):</b> sets the wait time \(N_{\mathrm{resp}}/v^X(B)\) of an \(N_{\mathrm{resp}}\)-token response or reasoning trace: <em>is the customer happy with the inference speed?</em></li>
   </ul>
-  <p>Sweeping \(B\) traces the Pareto frontier \(\bigl(v^X(B),\, \TPS^X(B)\bigr)\) (at a fixed context \(C\)):</p>
+  <p>Sweeping \(B\) traces the Pareto frontier \(\bigl(v^X(B),\, \TPS^X(B)\bigr)\) (at a fixed context \(C\)), which <a href="https://inferencex.semianalysis.com/">InferenceX</a> (SemiAnalysis) measures for AR models on many accelerators:</p>
   <ul>
     <li>moving up lowers cost per token</li>
     <li>moving right lowers user wait time</li>

@@ -2861,7 +2861,7 @@ def blocks():
                        "Logits read per canvas position in one denoising pass, and time of the sampler per pass at batch 16."),
         "chip": fig("fig-chip", "Figure 62", "The two kernels act on different levels of the memory.", "", fig_memory(), ""),
         "moe": fig("fig-moe", "Figure 63", "We fuse the activation and the sum with the two GEMMs.", "", fig_moe(),
-                   "One MoE layer at TD batch 32, for a token \\(x\\) and its experts \\(e\\). A box is one kernel, unless stated otherwise. The arrows between boxes are tensors that one kernel writes and another reads, with their size over all tokens. We pad \\(a\\) from 704 to 768 columns, hence 101 and 50 MB instead of 92 and 46 MB. We do not show the two kernels that sort the rows by expert, nor the one that sets \\(y\\) to zero in our path."),
+                   ""),
         "interleave": fig("fig-interleave", "Figure 64", "Interleaving puts the gate and up values of a column in the same CTA.", "", fig_interleave(),
                    "Output columns of the first GEMM for one expert \\(e\\), where \\(g_e^{(j)}\\) and \\(u_e^{(j)}\\) denote the \\(j\\)-th blocks of 128 columns of \\(g_e\\) and \\(u_e\\) (Figure 63). Permuting the rows of the weights only permutes the output columns, so the activation is unchanged."),
         "pair": fig("fig-pair", "Figure 66", "The two CTAs of a pair only exchange their partial scores.", "", fig_pair(),
