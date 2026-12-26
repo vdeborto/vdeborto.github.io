@@ -97,7 +97,8 @@ def parse(text):
 
 
 def load():
-    return parse(SRC.read_text())
+    import roofline_numbers  # the measured numbers, [[m:NAME]]
+    return parse(roofline_numbers.fill(SRC.read_text()))
 
 
 # ---------------------------------------------------------------- line breaks

@@ -25,6 +25,7 @@ Output:
   recoverable: per decoder and point (TD with the kernels of Part 7), the recoverable share of the step of each
          component, of the other kernels and of the idle time (Definition 7, complete roofline); recoverable2: the same
          with vLLM's kernels (Figure 33); targets: eta*_c;
+  expert_bound: per batch, whether TD's experts are memory- or compute-bound under the law and the sustained ceilings;
   launches, t0, gamma, xi: the constants.
 """
 import json
@@ -35,8 +36,9 @@ from pathlib import Path
 
 LIB = Path.home() / "code/roofscope-library"
 SITE = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(LIB / "campaigns/book"))
+sys.path[:0] = [str(LIB / "campaigns/book"), str(SITE / "bin")]
 import report_data as rd  # noqa: E402
+import roofline_numbers  # noqa: E402
 from roofscope.core import costmodel as cm  # noqa: E402
 from roofscope.core.components import BOOK  # noqa: E402
 from roofscope.core.decoders import DECODERS  # noqa: E402
@@ -48,13 +50,13 @@ DATASHEET = {"pi_bf16": 989e12, "pi_fp8": 1979e12, "pi_attn": 989e12, "beta": 4.
 T0 = 3.0e-6  # s per kernel launch: the smallest kernels of the ceiling sweep run 2.8-10.8 us (median 3.4 us) above their roofline
 # Exponential per-token popularity (gamma) + effective canvas size b_eff = b^xi, fitted on 16 clean AR
 # consecutive-token points (B in {1,2,4,8}, b in {1,4,16,64}) and validated out-of-sample on AR and clean TD.
-GAMMA = 0.060
-XI = 0.86
+# The fit is in roofscope's campaigns/book/run_stats.py; the book uses it at the precision it prints.
+GAMMA, XI = roofline_numbers.law(json.loads((SITE / "_roofline/run-stats.json").read_text()))
 E, K, b = 128, 8, 256
 # Target efficiencies eta*_c of Definition 7 against the complete roofline. The reference kernels of Appendix C were
 # timed alone in bursts (CUDA-graph replays of 20 calls); in the engine, moe_ws and the pair kernel run at their burst
 # rates (Appendix C), so each target keeps its rate: eta* = (burst efficiency) x (burst ceiling) / (sustained ceiling).
-TARGET_BURST = {"td": {"experts": 0.746, "attnG": 0.612}, "ar": {"experts": 0.583}}  # roofscope results/k/*/targets.json
+TARGET_BURST = {mode: D["targets"][mode] for mode in ("td", "ar")}  # roofscope results/k/*/targets.json
 TARGET_DEFAULT = 0.8
 
 
@@ -96,7 +98,8 @@ def u_exp(B, canvas):
 
 
 def launches(mode, B, kern):
-    """Kernel launches per step and component, counted in the campaign-4 traces (CUDA-graph runs)."""
+    """Kernel launches per step and component, counted in the campaign-4 traces (CUDA-graph runs). They depend on the
+    engine and not on the run; bin/roofline_numbers.py checks their sums against the traces of the current campaign."""
     if mode == "ar":
         return {"experts": 330, "dense": 180, "attnW": 62.5, "attnG": 12.5, "head": 11, "outside": 244}
     return {"experts": 240 if kern == "new" else 330, "dense": 180, "attnW": 62.5, "attnG": 12.5,
@@ -196,7 +199,7 @@ def breakdown(mode, B, C, U, kern):
 
 
 def main():
-    records = json.loads((LIB / "campaigns/book/results/c2/c4/analysis2.json").read_text())
+    records = json.loads((rd.RESULTS / "c2" / D["tag"] / "analysis2.json").read_text())
     grids = {"stock": rd.grid_of(records, "tdstock_graph_fp8"), "new": rd.grid_of(records, "td_graph_fp8"),
              "ar": rd.grid_of(records, "ar_graph_fp8")}
     acc = {"stock": D["acc2"]["td"], "new": D["acc"]["td"], "ar": D["acc"]["ar"]}
@@ -263,7 +266,9 @@ def main():
             worst = max(worst, abs(a / r["roof_ind_ds"] - 1))
             sr = lambda **kw: gain(split_rung("td", B, pt["C_mid"], a3t, **kw), split_rung("ar", B, pa["C_mid"], a3a, **kw))
             worst = max(worst, abs(sr() / a - 1))
-            p1 = sr(a1=True, masks=False, vocab=False, sc=False)  # Proposition 1, at 1,979 TFLOP/s against 1,978
+            # Proposition 1, at 1,979 TFLOP/s against 1,978, and at the nominal context of the point as in roofline_prop1.js
+            nominal = lambda mode, U: split_rung(mode, B, int(C) + 1024, U, a1=True, masks=False, vocab=False, sc=False)
+            p1 = gain(nominal("td", a3t), nominal("ar", a3a))
             worst_p1 = max(worst_p1, abs(p1 / P1[key] - 1))
             split = {"sum": sr(masks=False, vocab=False, sc=False), "masks": sr(vocab=False, sc=False), "vocab": sr(sc=False)}
             law = rung(Ut, Ua, floor=False, added=False, ceil=DATASHEET)
@@ -290,6 +295,10 @@ def main():
             out["breakdown"][key] = row
     for mode, canvas in (("td", b), ("ar", 1)):
         out["routing"][mode] = {str(B): round(u_exp(B, canvas), 2) for B in D["Bs"]}
+    out["expert_bound"] = {}
+    for B in D["Bs"]:
+        F, Q = step_classes("td", B, 2048, u_exp(B, b), cm.Opts(bw=1.0, bkv=2.0, ba=0.0, bl=0.0))
+        out["expert_bound"][str(B)] = "compute" if F["expert"] / pi(SUST, "expert") > Q["expert"] / SUST["beta"] else "memory"
     path = SITE / "_roofline" / "complete-data.json"
     path.write_text(json.dumps(out, separators=(",", ":")) + "\n")
     xs = [v["pred_ratio"] for v in out["gains"].values()]

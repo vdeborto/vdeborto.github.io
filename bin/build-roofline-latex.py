@@ -1579,7 +1579,9 @@ def main():
         p.write_text(t)
     for lbl in sorted(missing):
         print("note: no anchor in the PDF for", lbl, file=sys.stderr)
-    abstract = (CFG / "abstract.tex").read_text() if (CFG / "abstract.tex").exists() else ""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import roofline_numbers  # the measured numbers, [[m:NAME]]
+    abstract = roofline_numbers.fill((CFG / "abstract.tex").read_text()) if (CFG / "abstract.tex").exists() else ""
     (out / "abstract.tex").write_text(abstract)
     date = dt.date.today().strftime("%-d %B %Y")
     pre = (PREAMBLE.replace("%TITLE%", tex_escape(title)).replace("%SUBTITLE%", tex_escape(subtitle))

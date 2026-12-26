@@ -827,10 +827,10 @@
   // γ runs from 0 to γ_max(E, k) = 0.1335, where rho_(1) = 1: beyond it the rho_(j) are not probabilities (Part 5).
   function figExpLaw(root) {
     const E = 128, K = 8, BMAX = 64;
-    const GMAX = Math.floor(M.gammaMax(E, K) * 1e4) / 1e4, GAM = [...Array.from({ length: 27 }, (_, i) => i / 200), GMAX], XI = Array.from({ length: 101 }, (_, i) => i / 100);
+    const GMAX = Math.floor(M.gammaMax(E, K) * 1e4) / 1e4, GAM = [...new Set([...Array.from({ length: 27 }, (_, i) => i / 200), X.LAW.gamma, GMAX])].sort((x, y) => x - y), XI = Array.from({ length: 101 }, (_, i) => i / 100);
     const sb = slider('canvas length <i>b</i>', BH, BH.indexOf(256), comma);
-    const sg = slider('decay <i>γ</i>', GAM, GAM.indexOf(0.06), (g) => (g === GMAX ? `${g.toFixed(4)}, the maximum` : g.toFixed(3)));
-    const sx = slider('exponent <i>ξ</i>', XI, XI.indexOf(0.86), (x) => x.toFixed(2));
+    const sg = slider('decay <i>γ</i>', GAM, GAM.indexOf(X.LAW.gamma), (g) => (g === GMAX ? `${g.toFixed(4)}, the maximum` : g.toFixed(3)));
+    const sx = slider('exponent <i>ξ</i>', XI, XI.indexOf(X.LAW.xi), (x) => x.toFixed(2));
     for (const s of [sb, sg, sx]) s.input.addEventListener('input', () => draw());
     const ctl = el('<div class="fig-controls"></div>');
     ctl.append(sb.lab, sg.lab, sx.lab);

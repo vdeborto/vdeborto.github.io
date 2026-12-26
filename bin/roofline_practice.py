@@ -12,8 +12,11 @@ import re
 import subprocess
 from pathlib import Path
 
+import roofline_numbers  # the data of the current campaign; the build fills the number marks of titles and captions
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "_roofline/practice-data.json"
+NUM = roofline_numbers.Data()
 
 AR, TD, MUT, INK, RULE = "var(--bdr-ar)", "var(--bdr-td)", "var(--bdr-muted)", "var(--ink)", "var(--rule)"
 GREEN, AMBER, AMBER_INK, CRIT = "var(--bdr-s3)", "var(--bdr-s4)", "var(--bdr-s4-ink)", "var(--bdr-critical)"
@@ -540,7 +543,7 @@ def fig_eff_routing(d, C=1024):
 
 def fig_lorenz(d, B=16, Cs=(1024, 4096, 16384, 65536)):
     """Concentration of routing: Φ(j), the share of a layer's selections taken by its j most selected experts
-    (frequencies of Definition 5, per repeat), mean over the 30 MoE layers and three repeats, with a band of
+    (frequencies of Definition 5, per repeat), mean over the 30 MoE layers and the repeats, with a band of
     one standard deviation; AR and TD at batch B and each context (data: export.py, lorenz)."""
     E, k, R = 128, 8, 64  # x axis: the R most selected experts; beyond, every curve is within a few percent of 1
     L = d["lorenz"]
@@ -831,13 +834,13 @@ def fig_labels():
 
 
 def fig_launch_floor():
-    """Share of the timed step t taken by the launch floor at context 1k (campaign 4, H200, vLLM 0.28, FP8,
-    CUDA-graph runs): t from analysis2.json, medians of three repeats for AR, one run for TD with vLLM's
-    kernels (tdstock); floor = launches per step x 3 us, launches 840 (AR) and 828 + 62.5 B (TD)."""
-    Bs = (1, 2, 4, 8, 16, 32, 64)
-    t_ms = {"AR": (4.13, 4.49, 5.31, 6.04, 6.97, 8.87, 12.04),
-            "TD": (11.11, 15.63, 24.40, 43.04, 80.89, 156.84, 322.32)}
-    floor_ms = {"AR": lambda B: 840 * 3e-3, "TD": lambda B: (828 + 62.5 * B) * 3e-3}
+    """Share of the timed step t taken by the launch floor at context 1k (H200, vLLM 0.28, FP8, CUDA-graph runs of
+    the current campaign): t, the median over the repeats, for AR and for TD with vLLM's kernels (time2 of
+    practice-data.json); floor = launches per step x 3 us, 840 (AR) and 828 + 62.5 B (TD)."""
+    Bs, time2 = NUM.p["Bs"], NUM.p["time2"]
+    t_ms = {dec.upper(): [round(1e3 * time2[dec][f"{B},1024"]["t"], 2) for B in Bs] for dec in ("ar", "td")}
+    ar, (td0, td1), _ = roofline_numbers.launches(NUM)
+    floor_ms = {"AR": lambda B: ar * 3e-3, "TD": lambda B: (td0 + td1 * B) * 3e-3}
     col = {"AR": AR, "TD": TD}
     W, H = 680, 332
     ml, mr, top, ph = 56, 12, 64, 200
@@ -881,25 +884,17 @@ def fig_launch_floor():
 
 
 def fig_ulaw():
-    """Expert counts of both decoders against the effective token count N_eff = B b^xi (campaign 4, H200,
-    vLLM 0.28, FP8, CUDA-graph runs, ~/code/roofscope-campaign2/results/c2/c4/*/B*_C*_r*.routing.npz).
+    """Expert counts of both decoders against the effective token count N_eff = B b^xi (H200, vLLM 0.28, FP8,
+    CUDA-graph runs of the current campaign, _roofline/run-stats.json).
     AR: distinct experts per layer in the union of b consecutive decode steps (non-overlapping blocks of the
-    96 recorded steps), averaged over layers, blocks, contexts 1k-64k and three repeats. TD: distinct experts
+    96 recorded steps), averaged over layers, blocks, contexts 1k-64k and repeats. TD: distinct experts
     per layer and pass, averaged over the runs (vLLM's and the new kernels, contexts 1k-64k) whose canvases
-    are at least 75% text-like (textq.json). The law uses GAMMA = 0.060 and XI = 0.86, fitted by relative
-    least squares on the 16 AR points with B <= 8 and b in {1, 4, 16, 64}."""
-    E_, K_, G_, X_ = 128, 8, 0.060, 0.86
-    bs = (1, 2, 4, 8, 16, 32, 64, 96)
-    AR_U = {
-        1: (8.0, 12.5, 19.1, 28.0, 39.0, 50.0, 59.7, 65.1),
-        2: (13.9, 20.7, 29.8, 40.3, 50.8, 60.5, 69.1, 73.4),
-        4: (22.5, 31.6, 42.1, 52.6, 62.0, 70.3, 77.1, 81.4),
-        8: (33.3, 43.6, 53.9, 63.0, 70.9, 78.0, 84.7, 88.2),
-        16: (47.0, 57.2, 66.1, 73.7, 80.6, 87.0, 93.1, 96.2),
-        32: (59.2, 68.0, 75.4, 82.1, 88.3, 94.1, 99.1, 101.7),
-        64: (69.2, 76.6, 83.2, 89.3, 95.0, 100.2, 104.9, 107.2),
-    }
-    TD_U = {1: 75.4, 2: 86.5, 4: 92.7, 8: 98.6, 16: 104.5, 32: 112.8, 64: 118.0}  # 8, 5, 7, 4, 2, 2, 1 runs
+    are at least 75% text-like in the timed window. The law is fitted by relative least squares on the 16 AR
+    points with B <= 8 and b in {1, 4, 16, 64} (campaigns/book/run_stats.py of roofscope)."""
+    E_, K_, G_, X_ = 128, 8, NUM.gamma, NUM.xi
+    bs = NUM.r["ar_union_blocks"]
+    AR_U = {int(B): [round(u, 1) for u in row] for B, row in NUM.r["ar_union"].items()}
+    TD_U = {B: round(u, 1) for B, u in NUM.td_u.items()}
     c0 = K_ * (1 - math.exp(-G_)) / (1 - math.exp(-G_ * E_))
     law = lambda N: sum(1 - (1 - c0 * math.exp(-G_ * j)) ** N for j in range(E_))
     uni = lambda N: E_ * (1 - (1 - K_ / E_) ** N)
@@ -914,11 +909,11 @@ def fig_ulaw():
     s.append(f'<circle cx="{lx[0] + 6}" cy="18" r="4" fill="{AR}"/>'
              f'<text x="{lx[0] + 18}" y="22" font-size="12" fill="{INK}">AR, the 16 fitting points</text>')
     s.append(f'<circle cx="{lx[1] + 6}" cy="18" r="3.6" fill="{BG}" stroke="{AR}" stroke-width="1.5"/>'
-             f'<text x="{lx[1] + 18}" y="22" font-size="12" fill="{INK}">AR, the 40 other points</text>')
+             f'<text x="{lx[1] + 18}" y="22" font-size="12" fill="{INK}">AR, the [[m:ar_points_other]] other points</text>')
     s.append(f'<path d="M{lx[0] + 6},{38 - 5.5} L{lx[0] + 11.5},38 L{lx[0] + 6},{38 + 5.5} L{lx[0] + 0.5},38 Z" fill="{TD}"/>'
              f'<text x="{lx[0] + 18}" y="42" font-size="12" fill="{INK}">TD, canvases of b = 256</text>')
     s.append(f'<line x1="{lx[1]}" y1="38" x2="{lx[1] + 13}" y2="38" stroke="{INK}" stroke-width="2.2"/>'
-             f'<text x="{lx[1] + 18}" y="42" font-size="12" fill="{INK}">law {sub("U", "exp")}, γ = 0.060, ξ = 0.86</text>')
+             f'<text x="{lx[1] + 18}" y="42" font-size="12" fill="{INK}">law {sub("U", "exp")}, γ = [[m:law_gamma]], ξ = [[m:law_xi]]</text>')
     s.append(f'<line x1="{lx[0]}" y1="58" x2="{lx[0] + 13}" y2="58" stroke="{MUT}" stroke-width="1.6" stroke-dasharray="5 4"/>'
              f'<text x="{lx[0] + 18}" y="62" font-size="12" fill="{INK}">independent, uniform routing (A3)</text>')
     # grid and axes
@@ -1530,15 +1525,16 @@ def fig_canvas_gain(d):
                      extra=f' data-cv="svg" data-grid="{grid}"')
 
 def fig_label_shares():
-    """Share of kernel time by attribution path, averaged over all full-batch points (campaign 4:
-    27 AR points / 81 runs and 25 TD points / 75 runs, H200, vLLM 0.28, FP8)."""
-    cats = [
-        ("Full four-part key (name, grid, block, occurrence)", AR, 75.873, 67.511, 1),
-        ("Own profiler range (lm_head, sampler)", GREEN, 7.922, 21.665, 1),
-        ("Compiler-fused kernels (triton_, other kernels)", AMBER, 11.712, 9.899, 1),
-        ("Fallbacks (router, name, unique key)", GEMM_C, 4.445, 0.436, 1),
-        ("Ambiguous or unmatched kernels", CRIT, 0.048, 0.489, 2),
-    ]
+    """Share of kernel time by attribution path, averaged over all full-batch points of the current campaign
+    (AR, and TD with the new kernels; H200, vLLM 0.28, FP8; _roofline/run-stats.json)."""
+    paths = NUM.r["traces"]["paths"]
+    cats = [(label, col, round(100 * paths["ar"][how], 3), round(100 * paths["td"][how], 3), prec) for label, col, how, prec in (
+        ("Full four-part key (name, grid, block, occurrence)", AR, "key", 1),
+        ("Own profiler range (lm_head, sampler)", GREEN, "own", 1),
+        ("Compiler-fused kernels (triton_, other kernels)", AMBER, "fused", 1),
+        ("Fallbacks (router, name, unique key)", GEMM_C, "fallback", 1),
+        ("Ambiguous or unmatched kernels", CRIT, "unmatched", 2),
+    )]
     W, H = 640, 282
     x0, bw, bh = 48, 574, 34
     s = []
@@ -1585,7 +1581,10 @@ def fig_label_shares():
         s.append(f'<text x="524" y="{ry}" text-anchor="end" font-size="12" fill="{INK}">{ar_v:.{prec}f}%</text>')
         s.append(f'<text x="{x0 + bw}" y="{ry}" text-anchor="end" font-size="12" fill="{INK}">{td_v:.{prec}f}%</text>')
 
-    return svg(W, H, "Share of GPU kernel time by attribution path averaged across all full-batch AR (27 points) and TD (25 points, new kernels) runs: full four-part key accounts for 75.9% in AR and 67.5% in TD; own profiler ranges account for 7.9% in AR and 21.7% in TD; compiler-fused triton kernels 11.7% and 9.9%; fallbacks and memcpy 4.4% and 0.4%; ambiguous or unmatched 0.05% and 0.49%", "".join(s))
+    return svg(W, H, "Share of GPU kernel time by attribution path averaged across all full-batch AR ([[m:points_ar]] points) and TD ([[m:points]] points, new kernels) runs: "
+               + "; ".join(f"{what} {cat[2]:.{cat[4]}f}% {ar}and {cat[3]:.{cat[4]}f}%{td}" for cat, (what, ar, td) in zip(cats, (
+                   ("full four-part key accounts for", "in AR ", " in TD"), ("own profiler ranges account for", "in AR ", " in TD"),
+                   ("compiler-fused triton kernels", "", ""), ("fallbacks and memcpy", "", ""), ("ambiguous or unmatched", "", "")))), "".join(s))
 
 
 def fig_decoders():
@@ -2453,7 +2452,7 @@ def t_eta(d, comp):
         nb = lambda x: f'<span class="nobr">{x}</span>'
         rows.append([name] + [nb(rng([v.get(c) for k, v in e["td"].items() if big(k)])) for e in (e2, e3)]
                     + [nb(rng([v.get(c) for k, v in e3["ar"].items() if int(k.split(",")[0]) >= 8]))])
-    return table(f"Table 3. Complete efficiency (Definition 7) over the {sum(1 for k in e3['td'] if big(k))} points with batch 8 and above that both runs of TD measured: one run with vLLM's kernels, the median of three repeats with the new kernels. AR runs vLLM's kernels throughout.",
+    return table(f"Table 3. Complete efficiency (Definition 7) over the {sum(1 for k in e3['td'] if big(k))} points with batch 8 and above that both runs of TD measured: [[m:median_stock]] with vLLM's kernels, [[m:median_td]] with the new kernels. AR runs vLLM's kernels throughout.",
                  ["component", "TD, vLLM's kernels", "TD, new kernels", "AR"], rows)
 
 
@@ -2513,7 +2512,7 @@ def t_vs2(d):
         xs = [x["ratio"] for k, x in v[m].items() if Bp(int(k.split(",")[0])) and int(k.split(",")[1]) == C]
         return rng(xs)
     rows = [[kc(C), r("td", lambda b: b == 1, C), r("td", lambda b: b >= 2, C)] for C in d["Cs"]]
-    return table("Table 4. TD's throughput with the new kernels over its throughput with vLLM's kernels, at the same batch and context: the median of three repeats, each on its own prompts, over one run on the first repeat's prompts.",
+    return table("Table 4. TD's throughput with the new kernels over its throughput with vLLM's kernels, at the same batch and context: [[m:median_td]], each on its own prompts, over [[m:median_stock_prompts]].",
                  ["context", "B = 1", "B = 2–64"], rows)
 
 
@@ -2789,9 +2788,9 @@ def blocks():
                    "Each box links to its chapter."),
         "toy": fig("fig-toy", "Figure 5", "The gain is constant while TD is memory-bound, then falls as \\(1/B\\) and crosses 1 long before AR is compute-bound.", "", fig_toy(),
                    "The toy model with \\(b = 32\\), \\(\\omega = 10\\), \\(s_w = 2\\) and \\(\\calI^\\star = 206\\)."),
-        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The complete gain lies within a factor 1.5 of the measured gain, against 2.3 for the exact roofline gain.", "Choose a context; hover over or tap a batch to read the exact roofline gain, the complete gain and the two measured gains.",
+        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The complete gain lies within a factor [[m:complete_within]] of the measured gain, against [[m:exact_within]] for the exact roofline gain.", "Choose a context; hover over or tap a batch to read the exact roofline gain, the complete gain and the two measured gains.",
                       '<div data-mfig="ladder" data-series="a,b,c,d"></div>',
-                      "DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the exact roofline gain, with datasheet rates and independent routing (A3); (b) is the complete gain of Definition 6 (Part 6), with the launch counts of vLLM's kernels; (c) and (d), in magenta, are the gains measured in vLLM with its own kernels and with the new kernels of Part 7. Over the 25 measured points, (a) lies between 1/2.3 and 2.2 times (c), and (b) between 1.09 and 1.48 times (c). Logarithmic batch axis."),
+                      "DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the exact roofline gain, with datasheet rates and independent routing (A3); (b) is the complete gain of Definition 6 (Part 6), with the launch counts of vLLM's kernels; (c) and (d), in magenta, are the gains measured in vLLM with its own kernels and with the new kernels of Part 7. Over the [[m:points]] measured points, (a) lies between 1/[[m:exact_lo_inv]] and [[m:exact_hi]] times (c), and (b) between [[m:complete_lo]] and [[m:complete_hi]] times (c). Logarithmic batch axis."),
         "roofline": fig("fig-eff-roofline", "Figure 20", "Empirical and datasheet rooflines.", "", fig_eff_roofline(d),
                         ""),
         "runs": fig("fig-eff-runs", "Figure 23", "Burst and sustained runs.", "", fig_run_protocol(),
@@ -2812,7 +2811,7 @@ def blocks():
         "lorenz": fig("fig-eff-lorenz", "Figure 27 · interactive", "Selections concentrate on a few experts, far from uniform routing.", "Choose the batch and context.",
                       '<div data-mfig="lorenz"></div>',
                       ""),
-        "ulaw": fig("fig-eff-ulaw", "Figure 28", "The law fitted on 16 AR points follows the other 40 AR points and lies 1–12% above TD's canvases.", "", fig_ulaw(),
+        "ulaw": fig("fig-eff-ulaw", "Figure 28", "The law fitted on 16 AR points follows the other [[m:ar_points_other]] AR points and lies [[m:law_above]]% above TD's canvases.", "", fig_ulaw(),
                     ""),
         "terms": fig("fig-terms", "Figure 30 · interactive", "Overhead predominates for AR at low batch size.", "",
                      '<div data-mfig="terms"></div>',
@@ -2827,7 +2826,7 @@ def blocks():
         "labels": fig("fig-labels", "Figure 18", "Each graph-mode kernel takes the module of the eager kernel with the same key.", "", fig_labels(),
                       ""),
         "label_shares": fig("fig-label-shares", "Figure 19", "The labelling rule leaves almost no kernel time unmatched.", "", fig_label_shares(),
-                            "Averages over the 27 full-batch AR points and the 25 full-batch TD points with the new kernels (Part 7)."),
+                            "Averages over the [[m:points_ar]] full-batch AR points and the [[m:points]] full-batch TD points with the new kernels (Part 7)."),
         "run": fig("fig-run", "Figure 17", "From prefill to timed window.", "", fig_run(),
                    ""),
         "sum_one": fig("fig-sum-one", "Exercise 8, Question 2", "\\(T_{\\mathrm{sum}}\\) exceeds \\(T_{\\mathrm{one}}\\) most, by about 1.5×, at \\(B \\approx 6\\), and equals it from \\(B \\approx 13\\).", "", fig_sum_one(),

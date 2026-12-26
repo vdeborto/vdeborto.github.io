@@ -1130,7 +1130,7 @@
   // The complete roofline (Definition 6): launch floor per kernel (Part 5), and the routing law fitted on
   // AR's steps (Gemma 4 26B-A4B, Part 5), used for DiffusionGemma and its sparse variant only; other models use (A3).
   const T_LAUNCH = 3e-6;  // the default launch floor, measured on the H200 (Part 5)
-  const LAW = { gamma: 0.060, xi: 0.86 }, LAW_MODELS = ['dgemma', 'dgemma_sparse'];
+  const LAW = { gamma: 0.058, xi: 0.85 }, LAW_MODELS = ['dgemma', 'dgemma_sparse'];
   const withLaw = (m) => {
     if (!(m.E > 0) || !$('m-law').checked) return m;
     const g = parseFloat($('m-gamma').value), x = parseFloat($('m-xi').value);
@@ -1502,6 +1502,6 @@
     ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach((e) => addEventListener(e, () => { moved = true; }, { once: true, passive: true }));
     addEventListener('load', () => { if (window.MathJax && MathJax.startup && MathJax.startup.promise) MathJax.startup.promise.then(() => setTimeout(() => { if (!moved) land(); }, 50)); });
   }
-  window.BDR = { HW, HWBYID, REF, omega, fmt, comma, kTok, css, model };
+  window.BDR = { HW, HWBYID, REF, LAW, omega, fmt, comma, kTok, css, model };
   init();
 })();

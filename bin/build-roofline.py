@@ -31,6 +31,11 @@ Generated (do not edit by hand; rerun this script):
                                                                and contents
   notes/block-diffusion-rooflines-6f924020/<chapter>/index.html one page per section of the note
 
+No measured number is typed: the text files hold marks, [[m:NAME]], which bin/roofline_numbers.py fills from the
+data of the current campaign. The build stops on an unknown mark, and when the data contradict a statement of the text
+(roofline_numbers.claims); ROOFLINE_PREVIEW=1 builds anyway, to look at the pages of a new campaign before the text is
+corrected. bin/update-roofline-numbers recomputes the data and reports what changes.
+
 The note is published as a short book: CHAPTERS below maps each section of the source to a page,
 with "Part N of" and previous / next links, a contents rail listing every chapter, and links
 between chapters rewritten to the right page. Old single-page links (#prop1, ?B=64) are
@@ -48,12 +53,14 @@ then preview, commit and push.
 import hashlib
 import html
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mdlite  # Markdown on top of the HTML of the text files (bin/mdlite.py)  # noqa: E402
+import roofline_numbers  # the measured numbers, [[m:NAME]] in the text files  # noqa: E402
 
 SRC = Path.home() / "code/diffusion-roofline/site/block-diffusion-rooflines.html"
 ROOT = Path(__file__).resolve().parent.parent
@@ -199,16 +206,40 @@ def scope_css(css):
     return "\n".join(res) + "\n"
 
 
+# ---------------------------------------------------------------- measured numbers
+def read_text(path):
+    """A text file with its measured numbers filled in."""
+    return fill(path.read_text(), path.name)
+
+
+def fill(text, where):
+    unknown = []
+    text = roofline_numbers.fill(text, unknown=unknown)
+    problems.extend(f"{where}: unknown number {m}" for m in dict.fromkeys(unknown))
+    return text
+
+
+def check_claims():
+    """The statements of the text that depend on the data hold for the current campaign."""
+    for place, statement, holds, seen in roofline_numbers.claims():
+        if not holds:
+            note = f"the data contradict {place}: \u201c{statement}\u201d ({seen}); rewrite the passage"
+            if os.environ.get("ROOFLINE_PREVIEW"):
+                print("note:", note, file=sys.stderr)
+            else:
+                problems.append(note)
+
+
 # ---------------------------------------------------------------- figures markup
 def figures():
-    text = FIGS.read_text()
+    text = read_text(FIGS)
     blocks = re.split(r"<!-- fig:([\w-]+) -->\n", text)
     return {blocks[i]: mdlite.render(blocks[i + 1].rstrip()) + "\n" for i in range(1, len(blocks), 2)}
 
 
 def add_cards(body):
     """Insert each card's "more" panel just before the card's closing tag."""
-    blocks = re.split(r"<!-- card:(.+?) -->\n", CARDS.read_text())
+    blocks = re.split(r"<!-- card:(.+?) -->\n", read_text(CARDS))
     for i in range(1, len(blocks), 2):
         prefix, more = blocks[i], mdlite.render(blocks[i + 1].rstrip())
         pat = re.compile(r'(<div class="card[^"]*"><div class="card-k">' + re.escape(prefix) + r'.*?</p>)(</div>)', re.S)
@@ -273,7 +304,7 @@ def add_practice(body):
     note is replaced by bin/roofline_practice.py's block NAME."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import roofline_practice
-    blocks = roofline_practice.blocks()
+    blocks = {name: fill(text, f"roofline_practice.py, {name}") for name, text in roofline_practice.blocks().items()}
     used = set()
     def put(m):
         name = m.group(1)
@@ -416,7 +447,8 @@ def write_outputs():
 
 
 def main():
-    src = SRC.read_text()
+    src = read_text(SRC)
+    check_claims()
     figs = figures()
 
     # CSS
@@ -453,7 +485,7 @@ def main():
     js = sub_once(js, "    initTheme();\n", "", "initTheme call")
     js = sub_once(js, "    initRail();\n", "", "initRail call")
     js = sub_once(js, ".box[id] > .title, section.wide[id] > .col > h2", ".box[id] > .bdr-title, section.wide[id] > .bdr-col > h2", "anchor selector")
-    js = sub_once(js, "  init();\n})();", "  window.BDR = { HW, HWBYID, REF, omega, fmt, comma, kTok, css, model };\n  init();\n})();", "expose internals")
+    js = sub_once(js, "  init();\n})();", "  window.BDR = { HW, HWBYID, REF, LAW, omega, fmt, comma, kTok, css, model };\n  init();\n})();", "expose internals")
     # Each page holds one chapter: a missing element is a detached stand-in, the maps and charts
     # skip elements that are not on the page, and the calculator is wired only where it is.
     js = sub_once(js, "  const $ = (id) => document.getElementById(id);\n",
@@ -855,7 +887,7 @@ def split_book(body):
             return f'<p class="chapter-intro">{one.group(1)}</p>'
         return f'<div class="chapter-intro">{h}</div>'
 
-    blocks = re.split(r"<!-- intro:([\w-]+) -->\n", INTROS.read_text())
+    blocks = re.split(r"<!-- intro:([\w-]+) -->\n", read_text(INTROS))
     intros = {blocks[i]: blocks[i + 1].strip() for i in range(1, len(blocks), 2)}
     intros[""] = intros.pop("introduction", "")  # the Introduction is the first page
     for slug in intros:

@@ -235,25 +235,25 @@ f_{\mathrm{clk}}
   rank: 551
 
 \hat\pi
-  what: empirical compute ceiling: the highest burst FLOP rate measured on this H200 (FP8 1,598, BF16 833, attention 760 TFLOP/s)
+  what: empirical compute ceiling: the highest burst FLOP rate measured on this H200 (FP8 [[m:pi_fp8_burst]], BF16 [[m:pi_bf16_burst]], attention [[m:pi_attn_burst]] TFLOP/s)
   in: Part 5
   match: \\hat\{?\\pi\}?(?!\^\{\\mathrm\{s)
   rank: 550
 
 \hat\beta
-  what: empirical bandwidth: 4.26 TB/s measured on this H200
+  what: empirical bandwidth: [[m:beta_burst]] TB/s measured on this H200
   in: Part 5
   match: \\hat\{?\\beta\}?(?!\^\{\\mathrm\{s)
   rank: 560
 
 \hat\pi^\rms_c
-  what: sustained compute ceiling of a component (FP8 1,327, BF16 690, attention 650 TFLOP/s)
+  what: sustained compute ceiling of a component (FP8 [[m:pi_fp8_sust]], BF16 [[m:pi_bf16_sust]], attention [[m:pi_attn_sust]] TFLOP/s)
   in: Part 5
   match: \\hat\\pi\^\{\\mathrm\{s\}\}
   rank: 549
 
 \hat\beta^\rms
-  what: sustained bandwidth: 4.27 TB/s on this H200
+  what: sustained bandwidth: [[m:beta_sust]] TB/s on this H200
   in: Part 5
   match: \\hat\\beta\^\{\\mathrm\{s\}\}
   rank: 559
@@ -470,13 +470,13 @@ U_\rmexp
   rank: 611
 
 \gamma
-  what: exponential decay rate of single-token expert popularity (0.060 fitted on the AR steps of Gemma 4 26B-A4B); at most \(\gamma_{\max}\) (0.1335 for \(E = 128\), \(k = 8\)), at which \(\rho_{(1)} = 1\)
+  what: exponential decay rate of single-token expert popularity ([[m:law_gamma]] fitted on the AR steps of Gemma 4 26B-A4B); at most \(\gamma_{\max}\) (0.1335 for \(E = 128\), \(k = 8\)), at which \(\rho_{(1)} = 1\)
   in: Part 5
   match: \\gamma
   rank: 608
 
 \xi
-  what: effective-canvas exponent, \(b_{\mathrm{eff}}(b) = b^{\xi}\) (0.86 fitted on the AR steps of Gemma 4 26B-A4B)
+  what: effective-canvas exponent, \(b_{\mathrm{eff}}(b) = b^{\xi}\) ([[m:law_xi]] fitted on the AR steps of Gemma 4 26B-A4B)
   in: Part 5
   match: \\xi
   rank: 609

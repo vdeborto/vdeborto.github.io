@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Fill the Rooflines book with the numbers of a measurement campaign.
+
+    bin/update-roofline-numbers --try TAG         what TAG would change; the book is not touched
+    bin/update-roofline-numbers TAG               make TAG the book's campaign, recompute its data and rebuild the pages
+    bin/update-roofline-numbers                   recompute the data of the current campaign and rebuild
+    ... TAG --runs DIR                            first analyze the raw runs in DIR (campaigns/book/analyze_runs.py), for a new TAG
+
+A campaign is campaigns/book/results/c2/TAG of the roofscope library. The steps, each a script that also runs on its own:
+
+    library  report_data.py          records, ceilings, targets, routing  ->  data/report_data.json
+             export.py               ->  _roofline/practice-data.json
+             run_stats.py            statistics of the runs and traces, routing law  ->  _roofline/run-stats.json
+    site     roofline_prop1.js       Proposition 1 at the measured points  ->  _roofline/prop1-data.json
+             roofline_complete.py    complete roofline  ->  _roofline/complete-data.json
+             roofline_numbers.py     every number of the text, and the statements that must hold
+             build-roofline.py       pages and figures
+
+The command prints every number that changes and every statement of the text that the new data contradict. When there is one,
+the data are written but the pages are not rebuilt, since that passage has to be rewritten by hand first. Nothing is committed.
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+SITE = Path(__file__).resolve().parent.parent
+LIB = Path.home() / "code/roofscope-library"
+BOOK = LIB / "campaigns/book"
+PY = LIB / ".venv/bin/python"
+
+
+def run(*cmd, env=None, cwd=SITE, quiet=False):
+    e = dict(os.environ, PYTHONPATH=str(LIB / "src"), OMP_NUM_THREADS="1", **(env or {}))
+    r = subprocess.run([str(c) for c in cmd], cwd=cwd, env=e, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if r.returncode and not quiet:
+        sys.exit(f"{r.stdout}\nfailed: {' '.join(map(str, cmd))}")
+    return r
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("tag", nargs="?")
+    ap.add_argument("--runs", help="directory of the raw runs of a new campaign")
+    ap.add_argument("--try", dest="trial", action="store_true", help="compute everything in a copy of the site and report")
+    a = ap.parse_args()
+    current = json.loads((BOOK / "campaign.json").read_text())["tag"]
+    tag = a.tag or current
+    if a.runs:
+        if not a.tag or tag == current:
+            sys.exit("--runs needs the tag of a new campaign")
+        print(run(PY, BOOK / "analyze_runs.py", tag, Path(a.runs).expanduser().resolve(), cwd=LIB).stdout, end="")
+    if not (BOOK / "results/c2" / tag / "analysis2.json").exists():
+        sys.exit(f"no records for campaign {tag!r} in {BOOK / 'results/c2'}")
+
+    site = SITE
+    env = {"BOOK_TAG": tag}
+    if a.trial:
+        site = Path(tempfile.mkdtemp(prefix=f"roofline-{tag}-")) / "site"
+        for d in ("bin", "_roofline", "assets", "notes"):
+            shutil.copytree(SITE / d, site / d)
+        env["BOOK_REPORT_DATA"] = str(site.parent / "report_data.json")
+    numbers = lambda where: json.loads(run(sys.executable, where / "bin/roofline_numbers.py", "--json", "-").stdout)
+    before = numbers(SITE)
+    steps = [
+        ("records, ceilings and routing", (PY, BOOK / "report_data.py")),
+        ("data of the figures", (PY, BOOK / "export.py", site / "_roofline/practice-data.json")),
+        ("statistics of the runs and traces", (PY, BOOK / "run_stats.py", "--tag", tag, site / "_roofline/run-stats.json")),
+        ("Proposition 1", ("node", site / "bin/roofline_prop1.js")),
+        ("complete roofline", (PY, "-I", site / "bin/roofline_complete.py")),
+    ]
+    for name, cmd in steps:
+        print(f"{name} ...", flush=True)
+        run(*cmd, env=env, cwd=site)
+    if not a.trial and tag != current:
+        (BOOK / "campaign.json").write_text(json.dumps({"tag": tag}) + "\n")
+
+    after = numbers(site)
+    changed = [k for k in after if before.get(k) != after[k]]
+    print(f"\ncampaign {tag}: {len(changed)} of {len(after)} numbers of the text change")
+    for k in changed:
+        print(f"  {k:22} {before.get(k, '-'):>16}  ->  {after[k]}")
+    check = run(sys.executable, site / "bin/roofline_numbers.py", "--claims", quiet=True)
+    print("\n" + check.stdout, end="")
+    if check.returncode and not a.trial:
+        sys.exit("\nThe data are updated and the pages are not rebuilt: rewrite the passages above, then run python3 -I bin/build-roofline.py\n"
+                 "(ROOFLINE_PREVIEW=1 builds them as they are).")
+    out = run(sys.executable, "-I", site / "bin/build-roofline.py", env={"ROOFLINE_PREVIEW": "1"} if a.trial else None, cwd=site)
+    print("\n" + out.stdout.strip().splitlines()[-1])
+    if a.trial:
+        print(f"trial copy: {site}")
+
+
+if __name__ == "__main__":
+    main()
