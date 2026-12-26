@@ -22,7 +22,7 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
 <script defer src="/assets/roofline/canvas.js?v=db9ce5e9b4"></script>
 <script defer src="/assets/roofline/figures.js?v=f3da506fd8"></script>
-<script defer src="/assets/roofline/symbols.js?v=549ae72d0c"></script>
+<script defer src="/assets/roofline/symbols.js?v=998ea697c9"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -57,7 +57,13 @@ sitemap: false
 
 <ul><li>the first one with the gate and up matrices \(W_g, W_u\), </li><li>the second one with the down matrix \(W_d\). </li></ul>
 
-<p>For each expert \(e\), we stack the inputs \(x_i\) of the tokens routed to \(e\) as the rows of a matrix, and multiply this matrix by the weights of \(e\). On FP8 weights the intensity of these GEMMs is \(2\mu\), where \(\mu\) is the average number of rows per touched expert, so the layer is compute-bound above about 156 rows per expert, i.e., half the sustained FP8 ridge point. This is the case from batch 8 on in the measured runs. However, vLLM's expert path only reaches about 40% of its complete roofline (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/optimised-kernels/#figure-32">Figure 32</a>). At batch 32, its two GEMMs are as fast as ours, but its large intermediate tensors are written to HBM by one kernel and read back by the next (<a class="xref" href="#figure-63">Figure 63</a>).</p>
+<p>For each expert \(e\), we stack the inputs \(x_i\) of the tokens routed to \(e\) as the rows of a matrix, and multiply this matrix by the weights of \(e\).</p>
+
+<p>We know that roughly the expert arithmetic intensity (with matrix multiplication in FP8 precision and weights in FP8 precision) is given by \(\frac{2Nk}{E}\) for a pass that routes \(N\) tokens and touches all the experts. For DiffusionGemma that means that we have an arithmetic intensity of \(32B\), where \(B\) is the batch size. Hence, we need \(B \geq 1{,}327/(32 \times 4.27) \approx 9.7\) in order for the GEMM to be compute-bound, see <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/measured-inputs/">Part 5</a>. However, even at these batch sizes, vLLM's expert path only reaches about 40% of its complete roofline (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/optimised-kernels/#figure-32">Figure 32</a>). This inefficiency can be attributed to two main causes:</p>
+
+<ul><li>GEMMs themselves being suboptimal,</li><li>large intermediate tensors written to HBM by one kernel and read back by the next (<a class="xref" href="#figure-63">Figure 63</a>).</li></ul>
+
+<p>We propose a kernel to address the second limitation.</p>
   <div class="bdr-fig pfig" id="fig-moe">
     <div class="fig-k" id="figure-63">Figure 63</div>
     <p class="fig-title">We fuse the activation and the sum with the two GEMMs.</p>

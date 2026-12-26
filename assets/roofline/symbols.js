@@ -165,7 +165,6 @@ window.BDR_SYMBOLS = [
   ["(^|[^\\\\A-Za-z_])a(\\^\\{\\\\mathrm\\{\\w+\\}\\})?_\\{\\\\mathrm\\{act\\}\\}", "a^c_\\act", "activation elements per token summed over the layers of block <span class=\"nobr\">\\(c \\in \\{\\attn, \\rmD, \\rmE\\}\\),</span> or over all blocks for <span class=\"nobr\">\\(c = \\tot\\)</span> (Exercise 9)", "T"],
   ["\\\\rho(\\^(X|\\{\\\\mathrm\\{(AR|TD)\\}\\}))?_(?!\\{\\()", "\\rho_{\\ell,e}", "probability that a token selects expert <span class=\"nobr\">\\(e\\)</span> in layer <span class=\"nobr\">\\(\\ell\\)</span>", "P"],
   ["\\\\Phi_", "\\Phi_\\ell(j)", "share of the selections of layer <span class=\"nobr\">\\(\\ell\\)</span> taken by its <span class=\"nobr\">\\(j\\)</span> most selected experts", "P"],
-  ["\\\\mu(?![A-Za-z])", "\\mu", "rows per touched expert, <span class=\"nobr\">\\(Nk/U\\)</span>", "P"],
   ["f_\\{\\\\mathrm\\{E\\}\\}", "f_\\rmE", "width of one expert (704 for DiffusionGemma)", ""],
   ["\\\\Delta t_c", "\\Delta t_c", "recoverable time of a component, <span class=\"nobr\">\\(\\max(0,\\ t_c - \\bar\\tau_c/\\eta^\\star_c)\\)</span>", "P"],
   ["M_q|M_k|M_\\{?[qk]", "M_q,\\ M_k", "query rows and keys of one attention tile", "P"],
