@@ -251,7 +251,7 @@
   // ---------------------------------------------------------------- efficiency of each component
   const COMPS = [['experts', 'experts'], ['attnG', 'global attention'], ['dense', 'dense GEMMs and router'], ['attnW', 'window attention'], ['head', 'head, sampler, self-cond.']];
   // target efficiency of each component, Definition 7
-  const TARGET = (dec, comp) => (comp === 'experts' ? (dec === 'td' ? 0.90 : 0.70) : comp === 'attnG' && dec === 'td' ? 0.72 : 0.8);
+  const TARGET = (dec, comp) => (comp === 'experts' ? (dec === 'td' ? 0.90 : 0.58) : comp === 'attnG' && dec === 'td' ? 0.72 : 0.8);
   function mComp(root) {
     const src0 = root.dataset.src || 'eta3';
     const st = { C: Cs[0], focus: 'experts', mode: src0 === 'eta2' ? 'td2' : 'td3' };
@@ -368,7 +368,7 @@
         { label: 'exponential law', color: c.ink, width: 1.8, dash: '1 3', ys: Bs.map((B) => v(B, 'exp')) },
         { label: `${st.m.toUpperCase()}, measured`, color: col, width: 2.8, dots: true, bold: true, ys: Bs.map((B) => v(B, 'meas')) },
       ], {
-        W: widthOf(pic), H: 300, y0: 0, y1: 128, ticks: [0, 32, 64, 96, 128], yFmt: (x) => String(x), yTitle: 'distinct experts per layer and pass, U (of 128)',
+        W: widthOf(pic), H: 300, y0: 0, y1: 128, ticks: [0, 32, 64, 96, 128], yFmt: (x) => String(x), yTitle: widthOf(pic) < 480 ? 'distinct experts per layer, U (of 128)' : 'distinct experts per layer and pass, U (of 128)',
         areas: [{ lo: Bs.map((B) => v(B, 'meas_lo')), hi: Bs.map((B) => v(B, 'meas_hi')), color: col }], out,
         aria: `Distinct experts per layer against batch, ${st.m.toUpperCase()}, context ${kc(st.C)}`,
         hover: (i) => {
@@ -977,7 +977,7 @@
           s += `<text x="${(px + (ci + 0.5) * cw).toFixed(1)}" y="${py + ph + 15}" text-anchor="middle" style="fill:${c.muted};font-size:11px">${kc(C)}</text>`;
         });
       });
-      s += `<text x="${(ylw + (W - padR)) / 2}" y="${H - 3}" text-anchor="middle" style="fill:${c.muted};font-size:12px">context C</text>`;
+      s += `<text x="${(ylw + (W - padR)) / 2}" y="${H - 3}" text-anchor="middle" style="fill:${c.muted};font-size:12px">context C (tokens)</text>`;
       s += `<text transform="translate(13 ${(topBar + (H - topBar) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" style="fill:${c.muted};font-size:12px">batch B</text>`;
       pic.innerHTML = `${s}</svg>`;
       pic.querySelectorAll('.eg-cell').forEach((g) => {
@@ -1171,7 +1171,7 @@
         });
         Cs.forEach((C, ci) => { s += `<text x="${(px + (ci + 0.5) * cw).toFixed(1)}" y="${py + ph + 15}" text-anchor="middle" style="fill:${c.muted};font-size:11px">${kc(C)}</text>`; });
       });
-      s += `<text x="${(ylw + (W - padR)) / 2}" y="${H - 3}" text-anchor="middle" style="fill:${c.muted};font-size:12px">context C</text>`;
+      s += `<text x="${(ylw + (W - padR)) / 2}" y="${H - 3}" text-anchor="middle" style="fill:${c.muted};font-size:12px">context C (tokens)</text>`;
       s += `<text transform="translate(13 ${(topBar + (H - topBar) / 2).toFixed(1)}) rotate(-90)" text-anchor="middle" style="fill:${c.muted};font-size:12px">batch B</text>`;
       pic.innerHTML = `${s}</svg>`;
       pic.querySelectorAll('.eg-cell').forEach((g) => {

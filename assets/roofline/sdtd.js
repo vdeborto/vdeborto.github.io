@@ -45,7 +45,7 @@
       `<text x="${f(x)}" y="${f(y)}" text-anchor="${anc}" style="fill:${col};font-size:${fs}px;font-weight:${w}">${t}</text>`;
     // the two curves, named above the plot
     const names = [[C.td, `TD: canvas b = ${p.b}, S = ${p.S} passes, ω = ${M.om}`],
-      [C.sd, `SD: ${sub('b', 'SD')} = ${p.bsd}, ${sub('n', 'SD')} = ${nfmt(p.nsd)}, r = ${m.r}, ${sub('ω', 'SD')} = (1 + r)${sub('b', 'SD')}/${sub('n', 'SD')} = ${M.omSd.toFixed(2)}`]];
+      [C.sd, `SD: ${sub('b', 'SD')} = ${p.bsd}, ${sub('n', 'SD')} = ${nfmt(p.nsd)}, ${sub('r', 'SD')} = ${m.r}, ${sub('ω', 'SD')} = (1 + ${sub('r', 'SD')})${sub('b', 'SD')}/${sub('n', 'SD')} = ${M.omSd.toFixed(2)}`]];
     names.forEach(([col, t], i) => {
       const y = 16 + 20 * i;
       s.push(`<line x1="${ml}" y1="${y - 4}" x2="${ml + 26}" y2="${y - 4}" stroke="${col}" stroke-width="2.4"/>` + text(ml + 34, y, t, col, 'start', 600));

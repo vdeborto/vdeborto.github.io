@@ -480,7 +480,7 @@ def fig_attn_rate(d):
     if pa_s:
         pa_s /= 1e12
         s.append(f'<line x1="{X(pa_s)}" y1="{mt}" x2="{X(pa_s)}" y2="{H - mb}" stroke="{MUT}" stroke-width="1.4" stroke-dasharray="4 4"/>')
-        s.append(f'<text x="{X(pa_s) - 6}" y="{H - mb - 8}" text-anchor="end" font-size="11.5" fill="{MUT}">sustained {pa_s:,.0f}</text>')
+        s.append(f'<text x="{X(pa_s) - 6}" y="{H - mb - 8}" text-anchor="end" font-size="12" fill="{MUT}">sustained {pa_s:,.0f}</text>')
     for i, (lines, pred) in enumerate(groups):
         y = mt + (i + 0.5) * row_h
         s.append(f'<text x="{ml - 12}" y="{y - 2}" text-anchor="end" font-size="12" fill="{INK}">{lines[0]}</text>')
@@ -965,16 +965,16 @@ def fig_ulaw():
 def fig_sum_one():
     """Exercise 8, Question 2: T_sum / T_one against the batch for TD's linear layers of DiffusionGemma at a 1k
     context on an H200 in FP8 (datasheet 1,979 TFLOP/s and 4.8 TB/s), b = 256, W_ne = 1.7 B (all active),
-    W_exp = 22.8 B read, L k W^e = 1.44 B active. T_sum sums the roofline time of each component; T_one takes
+    W_exp = 22.8 B read, L k W^e = 1.43 B active. T_sum sums the roofline time of each component; T_one takes
     one roofline over the summed FLOPs and bytes."""
     pi, beta, b = 1979e12, 4.8e12, 256
     nF, nQ = 2 * 1.7e9 * b / pi * 1e3, 1.7e9 / beta * 1e3
-    eF, eQ = 2 * 1.44e9 * b / pi * 1e3, 22.8e9 / beta * 1e3
+    eF, eQ = 2 * 1.43e9 * b / pi * 1e3, 22.8e9 / beta * 1e3
     T_sum = lambda B: max(nF * B, nQ) + max(eF * B, eQ)
     T_one = lambda B: max((nF + eF) * B, nQ + eQ)
     ratio = lambda B: T_sum(B) / T_one(B)
     B_ridge, B_exp = (nQ + eQ) / (nF + eF), eQ / eF
-    assert abs(ratio(8) - 1.272) < 1e-3 and abs(B_ridge - 6.28) < 0.01
+    assert abs(ratio(8) - 1.276) < 1e-3 and abs(B_ridge - 6.30) < 0.01
     Wd, H = 640, 340
     ml, mr, top, ph = 58, 24, 30, 236
     pw, yb, y0, y1, Bmax = Wd - ml - mr, top + ph, 0.9, 1.6, 16
@@ -1366,7 +1366,7 @@ def fig_sd_td():
                 f'<input type="range" min="{lo}" max="{hi}" step="{step}" value="{val}" data-sdtd="{key}"{extra}></label>')
     ctl = ('<div class="fig-controls" style="display:grid;grid-template-columns:1fr 1fr">'
            + rng("b", "TD canvas length <i>b</i>", p0["b"], 0, len(SDTD_B) - 1, 1, SDTD_B.index(p0["b"]),
-                 f' data-values="{",".join(map(str, SDTD_B))}" aria-label="TD canvas length b"')
+                 f' data-values="{",".join(map(str, SDTD_B))}" aria-label="TD canvas length b" aria-valuetext="{p0["b"]} tokens"')
            + rng("S", "TD denoising passes <i>S</i>", p0["S"], 1, 64, 1, p0["S"], ' aria-label="TD denoising passes S"')
            + rng("bsd", "SD block size <i>b</i><sub>SD</sub>", p0["bsd"], 2, 16, 1, p0["bsd"], ' aria-label="SD block size"')
            + rng("nsd", "SD acceptance length <i>n</i><sub>SD</sub>", p0["nsd"], 1, p0["bsd"], 0.1, p0["nsd"], ' aria-label="SD acceptance length"')
@@ -1556,7 +1556,7 @@ def fig_label_shares():
                          f'<title>{name} · {label}: {v:.2f}%</title></rect>')
             if w >= 38:
                 txt = f"{v:.1f}%"
-                s.append(f'<text x="{x + w / 2:.2f}" y="{y + bh / 2 + 4}" text-anchor="middle" font-size="11.5" font-weight="600" style="fill:{"#232228" if c == AMBER else BG}">{txt}</text>')
+                s.append(f'<text x="{x + w / 2:.2f}" y="{y + bh / 2 + 4}" text-anchor="middle" font-size="12" font-weight="600" style="fill:{"#232228" if c == AMBER else BG}">{txt}</text>')
             x += w
         s.append(f'<rect x="{x0}" y="{y}" width="{bw}" height="{bh}" fill="none" stroke="{RULE}" stroke-width="1"/>')
 
@@ -1569,14 +1569,14 @@ def fig_label_shares():
     for pct in (0, 20, 40, 60, 80, 100):
         tx = x0 + bw * pct / 100.0
         s.append(f'<line x1="{tx:.2f}" y1="{ay}" x2="{tx:.2f}" y2="{ay + 4}" stroke="{MUT}" stroke-width="1"/>')
-        s.append(f'<text x="{tx:.2f}" y="{ay + 18}" text-anchor="middle" font-size="11.5" fill="{MUT}">{pct}%</text>')
+        s.append(f'<text x="{tx:.2f}" y="{ay + 18}" text-anchor="middle" font-size="12" fill="{MUT}">{pct}%</text>')
     s.append(f'<text x="{x0 + bw / 2:.2f}" y="{ay + 35}" text-anchor="middle" font-size="12" fill="{INK2}">share of kernel time (%)</text>')
 
     # Aligned legend and mean percentages below the axis
     ly = 166
-    s.append(f'<text x="{x0}" y="{ly}" font-size="11.5" font-weight="600" fill="{MUT}">Attribution path</text>')
-    s.append(f'<text x="524" y="{ly}" text-anchor="end" font-size="11.5" font-weight="600" fill="{INK}">AR mean</text>')
-    s.append(f'<text x="{x0 + bw}" y="{ly}" text-anchor="end" font-size="11.5" font-weight="600" fill="{INK}">TD mean</text>')
+    s.append(f'<text x="{x0}" y="{ly}" font-size="12" font-weight="600" fill="{MUT}">Attribution path</text>')
+    s.append(f'<text x="524" y="{ly}" text-anchor="end" font-size="12" font-weight="600" fill="{INK}">AR mean</text>')
+    s.append(f'<text x="{x0 + bw}" y="{ly}" text-anchor="end" font-size="12" font-weight="600" fill="{INK}">TD mean</text>')
     s.append(f'<line x1="{x0}" y1="{ly + 6}" x2="{x0 + bw}" y2="{ly + 6}" stroke="{RULE}" stroke-width="1"/>')
     for i, (label, c, ar_v, td_v, prec) in enumerate(cats):
         ry = ly + 24 + i * 20
@@ -1833,7 +1833,7 @@ def fig_stack():
 
     # Column headings
     s.append(f'<text x="10" y="15" font-size="12" font-weight="600" letter-spacing=".04em" fill="{MUT}">SOURCES (ONE GPU)</text>')
-    s.append(f'<text x="278" y="15" font-size="12" font-weight="600" letter-spacing=".04em" fill="{MUT}">ROOFLINE NUMERATOR &amp; DEFINITION 7 RATIOS</text>')
+    s.append(f'<text x="278" y="15" font-size="12" font-weight="600" letter-spacing=".04em" fill="{MUT}">ROOFLINE TIME &amp; EFFICIENCIES</text>')
 
     # 1. Offline hardware calibration (Part 5, once per GPU)
     s.append(box(10, 28, 218, 52, "GPU microbenchmarks",
@@ -2046,7 +2046,7 @@ def fig_toy(b=32, omega=10, s_w=2, ridge=206):
     s.append(f'<line x1="{ml}" x2="{W - mr}" y1="{Y(1):.1f}" y2="{Y(1):.1f}" stroke="{MUT}" stroke-dasharray="1.5 3"/>')
     pts = [1, b_td] + [b_td * (b_ar / b_td) ** (k / 60) for k in range(1, 61)] + [10 ** u1]
     s.append('<path d="M' + "L".join(f"{X(B):.1f},{Y(gain(B)):.1f}" for B in pts) + f'" fill="none" stroke="{INK}" stroke-width="2.2"/>')
-    bs = lambda k: "B⋆" + f'<tspan baseline-shift="super" font-size="0.75em">{k}</tspan>'
+    bs = lambda k: f'B<tspan baseline-shift="super" font-size="0.75em">{k}</tspan><tspan baseline-shift="sub" font-size="1.2em">⋆</tspan>'
     s.append(f'<text x="{(X(1) + X(b_td)) / 2:.1f}" y="{Y(b / omega) + 20:.1f}" text-anchor="middle" font-size="13" fill="{INK}">Γ = b/ω = {b / omega:g}</text>')
     s.append(f'<text x="{X(11.5):.1f}" y="{Y(gain(11.5)) - 10:.1f}" font-size="13" fill="{INK}">Γ = {even:g}/B</text>')
     s.append(f'<text x="{(X(b_ar) + X(10 ** u1)) / 2:.1f}" y="{Y(1 / omega) - 10:.1f}" text-anchor="middle" font-size="13" fill="{INK}">Γ = 1/ω = {1 / omega:g}</text>')
@@ -2120,7 +2120,7 @@ def fig_hw_bound(omega=15, s_w=1):
            f'<input type="range" min="1" max="32" step="1" value="{S0}" data-hw="S" aria-label="denoising passes S"></label></div>')
     below = [f"{l.replace('|', ' ')} ({fl / bw:,.0f}{', against ' + str(omega) if '16-bit' in l else ''})" for l, bw, fl, *_ in HW_CHIPS if fl / bw < 2 * omega / (2 if '16-bit' in l else 1)]
     out = (f'<p class="readout" aria-live="polite" data-hw="out" data-chips="{chips}">ω = {omega}: the break-even ridge is {2 * omega} FLOP/byte '
-           f'with 1-byte weights and {omega} with 2-byte weights. Below it, TD loses at every batch: {", ".join(below)}.</p>')
+           f'with 1-byte weights. Below it, TD loses at every batch: {", ".join(below)}.</p>')
     return ctl + svg(round(W), round(H), "Accelerators by memory bandwidth and peak FP8 rate on log-log axes; the diagonals are constant ridge points; the three SRAM chips lie below the break-even ridge of 30 FLOP/byte and the H200 and B200 above it", "".join(s)) + out
 
 
@@ -2835,7 +2835,7 @@ def blocks():
         "sd_td": fig("fig-sd-td", "Exercise 11, Question 2", "Comparing DiffusionGemma and DFlash2.", "", fig_sd_td(),
                      "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint: \\(W(N)\\) for every pass, \\(\\calI^\\AR \\approx B/8\\) at large batch. TD wins at small batch (2.2 against 1.1 at \\(B = 1\\)); SD overtakes TD at \\(B \\approx 30\\) and reaches parity much later (760 against 110)."),
         "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch grows, and no longer depends on the batch at long context.", "", fig_canvas_ridge(cvd),
-                            "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). Hatched cells do not fit TD's weights. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas length, see Question 5."),
+                            "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). In hatched cells, TD does not fit in memory. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas length, see Question 5."),
         "canvas_gain": fig("fig-canvas-gain", "Exercise 12", "A larger \\(\\delta\\) raises the gain where \\(b^\\circ \\lt 256\\) and lowers it where \\(b^\\circ \\gt 256\\).", "", fig_canvas_gain(cvd),
                            "Roofline gain \\(\\Gamma^\\star\\) at the ridge canvas of Figure 49, with \\(\\omega(b^\\circ) = 15\\,(b^\\circ/256)^\\delta\\), at least 1, in the accounting of Figure 38."),
         "mla": fig("fig-mla", "Exercise 13", "Every query head reads the same cached row.", "", f'<div class="pfig-scroll">{fig_mla()}</div>',

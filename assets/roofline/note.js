@@ -673,7 +673,8 @@
 
 
   // the two charts are drawn at the width at which they are shown, so that their labels keep their size
-  const chartWidth = () => Math.max(innerWidth <= 600 ? 460 : 330, Math.min(720, $('ch-thr').clientWidth || $('ch-pareto').clientWidth || 520));
+  let chartW = 0;
+  const chartWidth = () => Math.max(innerWidth <= 600 ? 460 : 330, Math.min(720, $('ch-thr').clientWidth || $('ch-pareto').clientWidth || chartW || 520));
   function lineChart(el, series, opts) {
     if (!el.isConnected) return;
     const W = chartWidth(), H = 280, m = { l: 56, r: 16, t: opts.yLabel ? 24 : 12, b: 34 };
@@ -1415,6 +1416,7 @@
     const showC = () => {
       const txt = `${comma(+$('c-C').value)} tokens`;
       $('c-Cv').textContent = txt;
+      ['c-Cr', 'c-Cr-p'].forEach((id) => { if ($(id)) $(id).setAttribute('aria-valuetext', txt); });
       if ($('c-Cv-p')) $('c-Cv-p').textContent = txt;
     };
     const syncSliderC = (val) => {
@@ -1487,7 +1489,6 @@
       $('c-share-msg').textContent = ok ? 'Copied.' : 'Copy the page address: it holds these settings.';
       setTimeout(() => { $('c-share-msg').textContent = ''; }, 4000);
     });
-    let chartW = 0;
     const chartRO = new ResizeObserver(() => { const w = $('ch-thr').clientWidth || $('ch-pareto').clientWidth; if (w && Math.abs(w - chartW) > 4) { chartW = w; commit(); } });
     ['ch-thr', 'ch-pareto'].forEach((id) => chartRO.observe($(id)));
     initPrint();

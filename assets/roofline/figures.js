@@ -349,7 +349,7 @@
       s += logGrid(ys, m.l, W - m.r, ylo, yhi, (v) => (v >= 1000 ? `${v / 1000}k` : v), c, [1]);
       for (const C2 of [1024, 4096, 16384, 65536, 262144, 1 << 20]) s += `<text x="${xs(C2)}" y="${H - m.b + 15}" text-anchor="middle">${kctx(C2)}</text>`;
       s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">${W < 480 ? 'context C, tokens (log scale)' : 'context C, tokens in the KV cache (log scale)'}</text>`;
-      s += `<text x="4" y="13" class="ink">arithmetic intensity, FLOP per byte (log scale)</text>`;
+      s += `<text x="4" y="13" class="ink">arithmetic intensity, ${W < 480 ? 'FLOP/byte (log)' : 'FLOP per byte (log scale)'}</text>`;
       s += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys(Is)}" y2="${ys(Is)}" stroke="${c.ink}" stroke-width="1.5"/>`;
       s += `<text class="ink halo" x="${W - m.r - 4}" y="${ys(Is) - 6}" text-anchor="end">ridge ${CALT}${STAR} = ${fmt(Is)}${W < 480 ? '' : ': compute-bound above'}</text>`;
       s += `<line x1="${W - m.r - 196}" x2="${W - m.r - 172}" y1="${m.t}" y2="${m.t}" stroke="${c.muted}" stroke-width="2" stroke-dasharray="4 3"/><text class="halo" x="${W - m.r - 166}" y="${m.t + 4}">dashed: exceeds memory</text>`;
@@ -429,7 +429,7 @@
       s += `<line x1="${xs(P.Is)}" x2="${xs(P.Is)}" y1="${m.t}" y2="${H - m.b}" stroke="${c.hi}" stroke-width="2"/><path d="M${xs(P.Is) - 7},${H - m.b} l7,-11 l7,11 z" fill="${c.hi}"/></g>`;
       // every dot is labelled: in ridge order, each label takes the first free slot above or below its dot,
       // with a leader line when it is not the nearest slot
-      const placed = [], narrowDots = W < 560;
+      const placed = [{ x0: W - m.r - 132, x1: W - m.r, y0: ys(1) + 2, y1: ys(1) + 18 }], narrowDots = W < 560;
       const name = (id) => (narrowDots ? NARROW[id] || SHORT[id] : SHORT[id]);
       const slots = [-13, 22, -28, 37, -43, 52, -58, 67];
       const free = (b) => b.x0 >= 2 && b.x1 <= W - 2 && b.y0 >= m.t - 14 && b.y1 <= H - m.b && placed.every((q) => b.x1 < q.x0 - 3 || b.x0 > q.x1 + 3 || b.y1 < q.y0 - 1 || b.y0 > q.y1 + 1);
@@ -1005,7 +1005,7 @@
       if (val) val.textContent = String(even);
       if (sOut) sOut.textContent = `${S}  (ω = ${om})`;
       const below = chips.filter((ch) => ch.ridge <= 2 * om / ch.sw), above = chips.filter((ch) => ch.ridge > 2 * om / ch.sw);
-      out.textContent = `ω = ${om}: the break-even ridge is ${even} FLOP/byte with 1-byte weights and ${om} with 2-byte weights. `
+      out.textContent = `ω = ${om}: the break-even ridge is ${even} FLOP/byte with 1-byte weights. `
         + (below.length ? `At or below it, TD cannot beat AR: ${list(below, om)}.` : 'Every chip lies above it.')
         + (below.length && above.length ? ` Above it: ${list(above, om)}.` : '');
     }
@@ -1025,7 +1025,7 @@
       inNsd.max = String(bsd);  // the acceptance length is at most the block size
       if (+inNsd.value > bsd) inNsd.value = String(bsd);
       const p = { b: bs[+inB.value], S: +inS.value, bsd, nsd: +inNsd.value };
-      set('b', p.b); set('S', p.S); set('bsd', p.bsd); set('nsd', p.nsd.toFixed(1));
+      set('b', p.b); set('S', p.S); set('bsd', p.bsd); set('nsd', p.nsd.toFixed(1)); inB.setAttribute('aria-valuetext', `${p.b} tokens`);
       const d = window.sdtdDraw(p, m);
       svgEl.innerHTML = d.body;
     }

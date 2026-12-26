@@ -224,7 +224,7 @@ s_t
 M
   what: HBM left for weights and caches (127 GB on an H200)
   in: Part 10
-  match: (^|[^\\A-Za-z_])(?<!\\mathcal\{)(?<!\\mathbf\{)M(?![A-Za-z_])
+  match: (^|[^\\A-Za-z_])(?<!\\mathcal\{)(?<!\\mathbf\{)(?<!\\text\{)M(?![A-Za-z_])
   rank: 168
   scope: T
 
@@ -647,7 +647,7 @@ a'_\ell
   scope: T
 
 a^c_\act
-  what: activation elements per token summed over the layers of block \(c \in \{\attn, \rmne, \rmE\}\), or over all blocks for \(c = \tot\) (Exercise 9)
+  what: activation elements per token summed over the layers of block \(c \in \{\attn, \rmD, \rmE\}\), or over all blocks for \(c = \tot\) (Exercise 9)
   in: Part 9
   match: (^|[^\\A-Za-z_])a(\^\{\\mathrm\{\w+\}\})?_\{\\mathrm\{act\}\}
   rank: 627
@@ -890,7 +890,7 @@ T_\mathrm{pass},\ T_\mathrm{one},\ T_\mathrm{sum}
 \tau^X(B)
   what: time of one AR step or TD commit pass over \(B\) sequences, under the roofline (the measured time is \(t^X\))
   in: Part 10
-  match: \\tau\^(?!\{F\}|F_)(?!\{\\mathrm\{(AR|TD)\}\}_\{\\mathrm\{(comm|ideal)\}\})
+  match: \\tau\^(?!\{[FQ]\}|[FQ]_)(?!\{\\mathrm\{(AR|TD)\}\}_\{\\mathrm\{(comm|ideal)\}\})
   rank: 245
   scope: T
 
@@ -902,10 +902,10 @@ t^X
   scope: T
   page: no
 
-\tau^F_c
-  what: compute time of component \(c\) under its roofline, \(F_c/\pi_c\) (Exercise 8)
+\tau^F_c,\ \tau^Q_c
+  what: compute time \(F_c/\pi_c\) and memory time \(Q_c/\beta\) of component \(c\) under its roofline (Exercise 8)
   in: Part 9
-  match: \\tau\^(\{F\}|F)_
+  match: \\tau\^(\{[FQ]\}|[FQ])_
   rank: 241
 
 \tau_c
@@ -923,7 +923,7 @@ t^X
 
 t^X
   what: measured time of a step of decoder \(X\) (in Part 1, its roofline time), written \(t\) when the decoder is clear
-  in: Definition 7
+  in: Part 4
   match: (^|[^\\A-Za-z_])(?<!\\Delta )t(?![A-Za-z_{(])
   rank: 580
   scope: P

@@ -51,7 +51,7 @@
 
   const cellBC = (j, i) => ({ C: 2 ** (CX0 + ((CX1 - CX0) * (j + 0.5)) / NX), B: 2 ** ((BY1 * (i + 0.5)) / NY) });
   const omegaAt = (b, delta) => Math.max(1, 15 * Math.pow(b / 256, delta));
-  const gainOf = (c, delta) => c[0] / (c[1] + (omegaAt(c[0], delta) - 2) * c[2] + c[3]);  // b t_AR / (t_0 + (S - 1) t_1 + t_commit), S = omega - 1
+  const gainOf = (c, delta) => { const om = omegaAt(c[0], delta); return c[0] / (om < 2 ? (om - 1) * c[1] + c[3] : c[1] + (om - 2) * c[2] + c[3]); };  // b t_AR / (t_0 + (S - 1) t_1 + t_commit), S = omega - 1
   // the cell nearest to (B, C)
   const nearest = (g, B, C) => {
     const j = Math.max(0, Math.min(NX - 1, Math.round(((Math.log2(C) - CX0) / (CX1 - CX0)) * NX - 0.5)));

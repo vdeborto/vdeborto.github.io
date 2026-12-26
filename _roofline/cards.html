@@ -15,12 +15,12 @@
 <!-- card:Linear penalty, -->
 <div class="card-more" hidden>
   <div class="eq">\[ \begin{gathered} \Pi_\lin(B) = \frac{W^\TD(B)}{W^\AR(B)},\\[4pt] W^\AR(B) = W_\rmne + L\,U_{E,k}(B)\,W^\expert,\\[2pt] W^\TD(B) = W_\rmne + L\,U_{E,k}(Bb)\,W^\expert,\\[4pt] U_{E,k}(N) = E\Bigl[1 - \bigl(1 - \tfrac{k}{E}\bigr)^{N}\Bigr]. \end{gathered} \]</div>
-  <p>\(U_{E,k}(N)\) is the expected number of distinct experts that \(N\) positions touch in one layer. A TD step routes \(Bb\) positions, and an AR step routes \(B\) positions and touches at most \(kB\) experts. The dense part \(W_\rmne\) is read by both and dilutes the penalty incurred by TD. Dense models have \(\Pi_\lin = 1\). The penalty \(\Pi_\lin\) divides the gain when both TD and AR are memory-bound. Hence the effect is mostly felt at small batch sizes.</p>
+  <p>\(U_{E,k}(N)\) is the expected number of distinct experts that \(N\) positions touch in one layer. A TD pass routes \(Bb\) positions, and an AR step routes \(B\) positions and touches at most \(kB\) experts. The dense part \(W_\rmne\) is read by both and dilutes the penalty incurred by TD. Dense models have \(\Pi_\lin = 1\). The penalty \(\Pi_\lin\) divides the gain when both TD and AR are memory-bound. Hence the effect is mostly felt at small batch sizes.</p>
 </div>
 <!-- card:Attention penalty, -->
 <div class="card-more" hidden>
   <div class="eq">\[ \begin{gathered} \Pi_\attn(C) - 1 = \frac{\nu_\rmS\,\bigl[\,U_{C,m}(b) - \min(C,m)\,\bigr]}{Q^\AR_\attn(C)},\\[4pt] U_{C,m}(b) = C\Bigl[1 - \bigl(1 - \tfrac{m}{C}\bigr)^{b}\Bigr] \quad (C \ge m). \end{gathered} \]</div>
-  <p>This is the counterpart of the linear penalty on the attention side, when the attention is sparse. Each query selects its own \(m\) cached tokens. A TD step reads \(U_{C,m}(b)\) tokens (up to \(\min(bm, C)\)), while an AR step reads only \(m\) (since there is only one query). The penalty is 1 while \(C \le m\), largest for \(m \lt C \lesssim bm\), and returns to 1 as \(C \to \infty\), since the union saturates at \(bm\) while the AR attention bytes grow linearly in \(C\) because of the indexer scan.</p>
+  <p>This is the counterpart of the linear penalty on the attention side, when the attention is sparse. Each query selects its own \(m\) cached tokens. A TD pass reads \(U_{C,m}(b)\) tokens (up to \(\min(bm, C)\)), while an AR step reads only \(m\) (since there is only one query). The penalty is 1 while \(C \le m\), largest for \(m \lt C \lesssim bm\), and returns to 1 as \(C \to \infty\), since the union saturates at \(bm\) while the AR attention bytes grow linearly in \(C\) because of the indexer scan.</p>
 </div>
 <!-- card:Batch, -->
 <div class="card-more" hidden>
