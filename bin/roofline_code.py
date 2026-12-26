@@ -23,7 +23,7 @@ REPO = "vdeborto/roofscope"
 CLONE = Path.home() / "code/roofscope"
 LIB_CLONE = Path.home() / "code/roofscope-library"
 SHA = "35877fe200f3bb12484cb78073097034b7e791b4"
-LIB_BRANCH = "library"
+LIB_BRANCH = "main"
 GH = f"https://github.com/{REPO}"
 # While the repository is private its GitHub links would 404 for readers: print the commit and
 # line numbers as plain text, and set PUBLIC = True (then rebuild) once it is public.
