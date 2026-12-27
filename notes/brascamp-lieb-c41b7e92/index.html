@@ -1,0 +1,647 @@
+---
+layout: page
+title: "The Brascamp–Lieb inequality"
+description: ""
+permalink: /notes/brascamp-lieb-c41b7e92/
+robots: noindex, nofollow
+sitemap: false
+---
+<!-- Unlisted: linked from nowhere, noindex, not in the sitemap. The style is the one of the notes: note.css and theme.css. -->
+<link rel="stylesheet" href="/assets/roofline/note.css?v=e00672431b">
+<link rel="stylesheet" href="/assets/roofline/theme.css?v=6f80e6c9f6">
+<style>
+/* one colour per projection, on the whole page: xy (then C), yz (then B), xz (then A) */
+.bl { --xy: var(--bdr-td); --yz: var(--bdr-int-mem); --xz: var(--bdr-ar); }
+.bl mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.bl .bdr-fig svg text { font-size: 13px; }
+.bl .bdr-fig svg text.t { fill: var(--ink); }
+.bl .bdr-fig svg text.hd { fill: var(--ink); font-weight: 600; }
+.bl .bdr-fig svg { max-width: 640px; margin: 0 auto; }
+.bl .out { font: 13.5px/1.7 var(--bdr-font-ui); color: var(--ink); margin: 8px 0 0; min-height: 3.4em; text-align: center; }
+.bl .out b { font-weight: 600; }
+.bl .cxy { color: var(--xy); } .bl .cyz { color: var(--yz); } .bl .cxz { color: var(--xz); }
+.bl .fig-controls, .bl .fig-controls > .seg { align-items: center; align-self: center; }
+.bl .algo { border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); padding: 0 0 8px; margin: 18px 0 28px; font-size: 1rem; }
+.bl .algo p { margin: 8px 0 4px; }
+.bl .algo .algo-t { margin: 0; padding: 6px 0; border-bottom: 1px solid var(--ink); }
+.bl .algo ol { margin: 0; padding-left: 28px; }
+.bl .algo li { padding-left: calc(6px + var(--d, 0) * 22px); line-height: 1.8; margin: 0; }
+.bl .algo li::marker { font: 12px var(--bdr-font-ui); color: var(--bdr-muted); }
+.bl .algo i { font-style: normal; font-size: .9em; color: var(--bdr-muted); }
+.bl th, .bl td, .bl th:first-child { text-align: left; white-space: normal; }
+.bl td { font-size: 1rem; }
+.bl .refs li { margin: 6px 0; font-size: .95rem; }
+.bl #g-hit line { stroke: transparent; stroke-width: 14; cursor: pointer; }
+@media (max-width: 520px) { .bl .bdr-fig svg text { font-size: 17px; } .bl .seg button { min-height: 38px; } }
+</style>
+<script defer src="/assets/roofline/mathjax.js?v=29e3369dcb"></script>
+{% raw %}
+<div class="bdr bl" id="top">
+<p class="lede">A finite set of points in \(\mathbb{Z}^3\) cannot be large if its three projections onto the coordinate planes are small. The Brascamp–Lieb inequality extends this statement to more variables, to general linear maps and to functions. We prove it with entropy: first for three discrete variables, then for discrete variables and any linear maps, then on \(\mathbb{R}^n\). Its consequences include bounds on the triangles of a graph, on the size of a database join and on the sections of a cube, and a lower bound on the data that a matrix multiplication moves between two levels of memory.</p>
+
+<h2 id="three">Three discrete variables</h2>
+<h3 id="lw">The Loomis–Whitney inequality</h3>
+<p>Let \(E \subset \mathbb{Z}^3\) be a finite set and denote by \(|E|\) its number of points. Its projections onto the coordinate planes are</p>
+<div class="eq">\[ \begin{aligned} \pi_{xy}(E) &= \{(x,y) \ : \ (x,y,z) \in E\}, \\ \pi_{yz}(E) &= \{(y,z) \ : \ (x,y,z) \in E\}, \\ \pi_{xz}(E) &= \{(x,z) \ : \ (x,y,z) \in E\}. \end{aligned} \]</div>
+<div class="box prop" id="prop1">
+<div class="bdr-title"><span class="tag">Proposition 1</span>Loomis and Whitney (1949)</div>
+<p>For any finite set \(E \subset \mathbb{Z}^3\),</p>
+<div class="eq">\[ |E|^2 \le |\pi_{xy}(E)|\, |\pi_{yz}(E)|\, |\pi_{xz}(E)|. \]</div>
+<p>Equality holds when \(E\) is a box \(I \times J \times K\).</p>
+</div>
+<p>For a box, each side is \((|I|\,|J|\,|K|)^2\). For other sets the inequality can be far from tight, see <a href="#fig-shadows">Figure 1</a>.</p>
+
+<div class="bdr-fig" id="fig-shadows">
+<div class="fig-k">Figure 1</div>
+<p class="fig-title">A set of points and its three projections</p>
+<div class="fig-controls"><div class="seg" id="s-shape"></div><button class="fig-btn" id="s-play">Project</button></div>
+<svg id="s-svg" viewBox="0 20 640 430" role="img" aria-label="Unit cubes for the points of E, with their projections onto the three coordinate planes"></svg>
+<div class="out" id="s-out" aria-live="polite"></div>
+<p class="fig-cap">Each cube is a point of \(E\). Each face of a cube has the colour of the plane onto which it projects: <span class="cxy">\(\pi_{xy}\),</span> <span class="cyz">\(\pi_{yz}\),</span> <span class="cxz">\(\pi_{xz}\).</span> Cubes aligned along an axis share one projected cell. Of these sets, only the box attains equality.</p>
+</div>
+
+<h3 id="entropy">Entropy</h3>
+<div class="box def" id="def1">
+<div class="bdr-title"><span class="tag">Definition 1</span>Entropy</div>
+<p>Let \(X\) be a random variable with finitely many values and law \(p\). Its entropy is</p>
+<div class="eq">\[ \mathrm{H}(X) = -\sum_x p(x) \log p(x). \]</div>
+<p>For a pair \((X,Y)\), the conditional entropy is \(\mathrm{H}(Y \mid X) = \mathrm{H}(X,Y) - \mathrm{H}(X)\).</p>
+</div>
+<p>The proofs in the discrete case use four properties:</p>
+<ul>
+<li><b>Chain rule:</b> \(\mathrm{H}(X,Y) = \mathrm{H}(X) + \mathrm{H}(Y \mid X)\).</li>
+<li><b>Conditioning reduces entropy:</b> \(\mathrm{H}(Y \mid X, Z) \le \mathrm{H}(Y \mid X)\).</li>
+<li><b>Positivity:</b> \(\mathrm{H}(Y \mid X) \ge 0\).</li>
+<li><b>Support:</b> if \(X\) takes at most \(r\) values, then \(\mathrm{H}(X) \le \log r\), with equality if and only if \(X\) is uniform on \(r\) values.</li>
+</ul>
+<p>The support property turns a statement on entropies into a statement on cardinalities.</p>
+
+<h3 id="proof3">Proof of Proposition 1</h3>
+<p>Let \((X,Y,Z)\) be uniform on \(E\), so that \(\mathrm{H}(X,Y,Z) = \log |E|\). The chain rule splits this entropy in three terms:</p>
+<div class="eq">\[ \mathrm{H}(X,Y,Z) = \mathrm{H}(X) + \mathrm{H}(Y \mid X) + \mathrm{H}(Z \mid X,Y). \]</div>
+<p>We bound the entropy of each pair from below with the same three terms. The chain rule, then the fact that conditioning reduces entropy, give</p>
+<div class="eq">\[ \begin{aligned}
+\mathrm{H}(X,Y) &= \mathrm{H}(X) + \mathrm{H}(Y \mid X), \\
+\mathrm{H}(Y,Z) &= \mathrm{H}(Y) + \mathrm{H}(Z \mid Y) \ge \mathrm{H}(Y \mid X) + \mathrm{H}(Z \mid X,Y), \\
+\mathrm{H}(X,Z) &= \mathrm{H}(X) + \mathrm{H}(Z \mid X) \ge \mathrm{H}(X) + \mathrm{H}(Z \mid X,Y).
+\end{aligned} \]</div>
+<p>Each of the three terms appears twice on the right. Summing the three lines, we get</p>
+<div class="eq">\[ 2\,\mathrm{H}(X,Y,Z) \le \mathrm{H}(X,Y) + \mathrm{H}(Y,Z) + \mathrm{H}(X,Z). \tag{1} \]</div>
+<p>The pair \((X,Y)\) takes its values in \(\pi_{xy}(E)\), hence \(\mathrm{H}(X,Y) \le \log |\pi_{xy}(E)|\), and similarly for the two other pairs. Therefore</p>
+<div class="eq">\[ 2 \log |E| \le \log |\pi_{xy}(E)| + \log |\pi_{yz}(E)| + \log |\pi_{xz}(E)|. \qquad \blacksquare \]</div>
+
+<div class="bdr-fig" id="fig-blocks">
+<div class="fig-k">Figure 2</div>
+<p class="fig-title">Three pairs contain two copies of the full entropy</p>
+<div class="fig-controls"><button class="fig-btn primary" id="b-play">Play the proof</button><button class="fig-btn" id="b-reset">Reset</button></div>
+<svg id="b-svg" viewBox="0 0 640 330" role="img" aria-label="Entropies of the three pairs, split into the terms of the chain rule, which regroup into two copies of the entropy of the triple"></svg>
+<p class="fig-cap">Lengths are entropies, to scale, for \((X,Y,Z)\) uniform on the 20 points with \(x, y, z \ge 0\) and \(x + y + z \le 3\). The outline is the entropy of the pair. The hatched part is what conditioning removes. The six blocks form two copies of \(\mathrm{H}(X,Y,Z)\), which is (1).</p>
+</div>
+
+<p>Inequality (1) holds for any law of \((X,Y,Z)\) with finitely many values, since the uniform law is used only in the last step. The extensions below start from this entropy form.</p>
+
+<h2 id="extension">Extension to more variables and linear maps</h2>
+<h3 id="shearer">Any family of coordinates</h3>
+<p>Let \(X = (X_1, \dots, X_d)\) be a random vector with finitely many values and, for \(S \subset \{1, \dots, d\}\), denote \(X_S = (X_i)_{i \in S}\).</p>
+<div class="box prop" id="prop2">
+<div class="bdr-title"><span class="tag">Proposition 2</span>Shearer's inequality, weighted form</div>
+<p>Let \(S_1, \dots, S_m\) be subsets of \(\{1, \dots, d\}\) and \(c_1, \dots, c_m \ge 0\) be weights that cover each coordinate:</p>
+<div class="eq">\[ \sum_{j \,:\, i \in S_j} c_j \ge 1 \qquad \text{for any } i \in \{1, \dots, d\}. \]</div>
+<p>Then</p>
+<div class="eq">\[ \mathrm{H}(X) \le \sum_{j=1}^m c_j\, \mathrm{H}(X_{S_j}). \]</div>
+<details class="proof" open><summary>Proof</summary>
+<p>Denote \(X_{\lt i} = (X_1, \dots, X_{i-1})\). The chain rule in increasing order of the indices, then conditioning on more variables, give for any \(j\)</p>
+<div class="eq">\[ \mathrm{H}(X_{S_j}) = \sum_{i \in S_j} \mathrm{H}\big(X_i \mid (X_\ell)_{\ell \in S_j,\, \ell \lt i}\big) \ge \sum_{i \in S_j} \mathrm{H}(X_i \mid X_{\lt i}). \]</div>
+<p>Multiply by \(c_j\), sum over \(j\) and exchange the two sums:</p>
+<div class="eq">\[ \sum_{j=1}^m c_j\, \mathrm{H}(X_{S_j}) \ge \sum_{i=1}^d \Big( \sum_{j \,:\, i \in S_j} c_j \Big) \mathrm{H}(X_i \mid X_{\lt i}) \ge \sum_{i=1}^d \mathrm{H}(X_i \mid X_{\lt i}) = \mathrm{H}(X). \]</div>
+<p>The second inequality uses the covering condition and positivity. \(\blacksquare\)</p></details>
+</div>
+<p>With \(X\) uniform on a finite set \(E \subset \mathbb{Z}^d\) and \(\pi_S\) the projection on the coordinates of \(S\), the support property gives</p>
+<div class="eq">\[ |E| \le \prod_{j=1}^m |\pi_{S_j}(E)|^{c_j}. \tag{2} \]</div>
+<p>Note the following cases:</p>
+<ul>
+<li><b>Loomis–Whitney in dimension \(d\):</b> the \(d\) subsets of size \(d-1\), with \(c_j = 1/(d-1)\).</li>
+<li><b>Subadditivity:</b> the \(d\) singletons, with \(c_j = 1\), that is \(\mathrm{H}(X) \le \sum_i \mathrm{H}(X_i)\).</li>
+<li><b>Shearer's lemma</b> (Chung et al., 1986)<b>:</b> each coordinate belongs to at least \(k\) subsets, with \(c_j = 1/k\).</li>
+</ul>
+
+<div class="bdr-fig" id="fig-cover">
+<div class="fig-k">Figure 3</div>
+<p class="fig-title">Each term of the chain rule is counted once per subset that contains it</p>
+<div class="fig-controls"><div class="seg" id="c-fam"></div></div>
+<svg id="c-svg" viewBox="0 0 640 330" role="img" aria-label="Table of subsets against coordinates, with the number of subsets that contain each coordinate"></svg>
+<div class="out" id="c-out" style="min-height:1.7em" aria-live="polite"></div>
+<p class="fig-cap">Four variables. Row \(S_j\) shows the terms \(\mathrm{H}(X_i \mid X_{\lt i})\) that bound \(\mathrm{H}(X_{S_j})\) from below. The last row counts each column, and its smallest count is \(k\).</p>
+</div>
+
+<h3 id="duality">From sets to functions</h3>
+<p>Entropy inequalities and inequalities on sums of products are two forms of one statement. Let \(\Omega\) and \(\Omega_1, \dots, \Omega_m\) be countable sets, \(\varphi_j : \Omega \to \Omega_j\) be maps, \(c_j \gt 0\) be weights and \(D \in \mathbb{R}\).</p>
+<div class="box prop" id="prop3">
+<div class="bdr-title"><span class="tag">Proposition 3</span>Duality (Carlen and Cordero-Erausquin, 2009)</div>
+<p>The two following statements are equivalent.</p>
+<ol>
+<li>For any functions \(f_j : \Omega_j \to [0, \infty)\) with finite support,
+<div class="eq">\[ \sum_{x \in \Omega} \prod_{j=1}^m f_j(\varphi_j(x))^{c_j} \le \mathrm{e}^D \prod_{j=1}^m \Big( \sum_{y \in \Omega_j} f_j(y) \Big)^{c_j}. \]</div></li>
+<li>For any random variable \(X\) with finitely many values in \(\Omega\),
+<div class="eq">\[ \mathrm{H}(X) \le \sum_{j=1}^m c_j\, \mathrm{H}(\varphi_j(X)) + D. \]</div></li>
+</ol>
+<details class="proof" open><summary>Proof</summary>
+<p><b>2 implies 1.</b> Denote \(g(x) = \prod_j f_j(\varphi_j(x))^{c_j}\) and \(A = \{x \ : \ g(x) \gt 0\}\). The set \(A\) is finite: otherwise, \(X\) uniform on \(r\) points of \(A\) has entropy \(\log r\), whereas \(\varphi_j(X)\) stays in the support of \(f_j\), which contradicts 2 for \(r\) large. Let \(Z = \sum_x g(x)\), assume \(Z \gt 0\), and let \(X\) have law \(g/Z\). Then \(\mathrm{H}(X) = \log Z - \sum_j c_j\, \mathbb{E}[\log f_j(\varphi_j(X))]\). Denoting by \(q_j\) the law of \(\varphi_j(X)\), statement 2 and Jensen's inequality give</p>
+<div class="eq">\[ \begin{aligned} \log Z &\le D + \sum_{j=1}^m c_j \big( \mathrm{H}(\varphi_j(X)) + \mathbb{E}[\log f_j(\varphi_j(X))] \big) \\ &= D + \sum_{j=1}^m c_j\, \mathbb{E}\Big[ \log \frac{f_j(\varphi_j(X))}{q_j(\varphi_j(X))} \Big] \le D + \sum_{j=1}^m c_j \log \sum_{y \in \Omega_j} f_j(y). \end{aligned} \]</div>
+<p><b>1 implies 2.</b> Let \(p\) be the law of \(X\) and take \(f_j = q_j\), the law of \(\varphi_j(X)\), which sums to 1. With \(g\) and \(Z\) as above, statement 1 gives \(Z \le \mathrm{e}^D\). Hence</p>
+<div class="eq">\[ 0 \le \mathrm{KL}(p \,|\, g/Z) = -\mathrm{H}(X) + \sum_{j=1}^m c_j\, \mathrm{H}(\varphi_j(X)) + \log Z, \]</div>
+<p>and \(\log Z \le D\). \(\blacksquare\)</p></details>
+</div>
+<p>For instance, (1) is statement 2 with \(c_j = 1/2\) and \(D = 0\). Applied to \(f^2, g^2, h^2\), statement 1 reads</p>
+<div class="eq">\[ \sum_{x,y,z} f(x,y)\, g(y,z)\, h(x,z) \le \Big( \sum_{x,y} f(x,y)^2 \Big)^{1/2} \Big( \sum_{y,z} g(y,z)^2 \Big)^{1/2} \Big( \sum_{x,z} h(x,z)^2 \Big)^{1/2}. \tag{3} \]</div>
+
+<h3 id="linear">General linear maps</h3>
+<p>The maps of <a class="xref" href="#prop2">Proposition 2</a> are coordinate projections. Consider now linear maps \(\varphi_j : \mathbb{Z}^d \to \mathbb{Z}^{d_j}\), that is, matrices with integer entries, such as \((x,y) \mapsto x - y\). The covering condition becomes a condition on dimensions.</p>
+<div class="box prop" id="prop4">
+<div class="bdr-title"><span class="tag">Proposition 4</span>Discrete Brascamp–Lieb inequality</div>
+<p>Let \(c_1, \dots, c_m \ge 0\). The two following statements are equivalent.</p>
+<ol>
+<li>For any random variable \(X\) with finitely many values in \(\mathbb{Z}^d\), \(\mathrm{H}(X) \le \sum_{j} c_j\, \mathrm{H}(\varphi_j(X))\).</li>
+<li>For any subspace \(W \subset \mathbb{Q}^d\), \(\dim W \le \sum_j c_j \dim \varphi_j(W)\).</li>
+</ol>
+<p>In that case, \(|E| \le \prod_j |\varphi_j(E)|^{c_j}\) for any finite set \(E \subset \mathbb{Z}^d\).</p>
+<details class="proof" open><summary>Proof</summary>
+<p><b>1 implies 2.</b> Let \(w_1, \dots, w_r \in \mathbb{Z}^d\) be a basis of \(W\) and let \(X\) be uniform on the \(R^r\) points \(\sum_i a_i w_i\) with \(0 \le a_i \lt R\). Then \(\mathrm{H}(X) = r \log R\). The points \(\varphi_j(X)\) lie in a lattice of rank \(\dim \varphi_j(W)\), at distance \(O(R)\) from the origin, hence \(\mathrm{H}(\varphi_j(X)) \le \dim \varphi_j(W) \log R + O(1)\). Divide by \(\log R\) and let \(R \to \infty\).</p>
+<p><b>2 implies 1.</b> We proceed by induction on \(d\), for \(X\) with values in a vector space \(V\) of dimension \(d\) over \(\mathbb{Q}\). The case \(d = 0\) is immediate.</p>
+<p><i>Reduction to extreme points.</i> We can assume \(c_j \le 1\). Indeed, replace \(c_1 \gt 1\) by 1. For a subspace \(W\), statement 2 applied to \(W \cap \ker \varphi_1\) gives \(\dim (W \cap \ker \varphi_1) \le \sum_{j \ge 2} c_j \dim \varphi_j(W)\), and adding \(\dim \varphi_1(W)\) to both sides shows that 2 still holds. The inequality to prove becomes stronger. The set of weights \(c \in [0,1]^m\) that satisfy 2 is a polytope, since the dimensions take finitely many values. The inequality in 1 is affine in \(c\), so it is enough to prove it at the extreme points of this polytope.</p>
+<p><i>Case A: equality in 2 for some \(W\) with \(\{0\} \ne W \ne V\).</i> The condition 2 holds on \(W\), and by subtraction it holds on \(V/W\) with the induced maps \(\bar\varphi_j : V/W \to \varphi_j(V)/\varphi_j(W)\). Let \(\bar X\) be the class of \(X\) modulo \(W\). Given \(\bar X\), the variable \(X\) is a translate of a variable with values in \(W\). The induction hypothesis on \(V/W\) and on \(W\) gives</p>
+<div class="eq">\[ \mathrm{H}(X) = \mathrm{H}(\bar X) + \mathrm{H}(X \mid \bar X) \le \sum_{j=1}^m c_j \big( \mathrm{H}(\bar\varphi_j(\bar X)) + \mathrm{H}(\varphi_j(X) \mid \bar X) \big). \]</div>
+<p>Since \(\bar\varphi_j(\bar X)\) is a function of \(\varphi_j(X)\) and also a function of \(\bar X\), the chain rule and conditioning give</p>
+<div class="eq">\[ \mathrm{H}(\varphi_j(X)) = \mathrm{H}(\bar\varphi_j(\bar X)) + \mathrm{H}(\varphi_j(X) \mid \bar\varphi_j(\bar X)) \ge \mathrm{H}(\bar\varphi_j(\bar X)) + \mathrm{H}(\varphi_j(X) \mid \bar X). \]</div>
+<p><i>Case B: no such \(W\).</i> At an extreme point, \(m\) linearly independent constraints are equalities. At most one of them is the constraint of \(W = V\), so at least \(m - 1\) weights are in \(\{0, 1\}\). Let \(K\) be the intersection of the kernels of the maps with \(c_j = 1\). At most one map has a weight in \((0,1)\), hence statement 2 gives \(\dim K \le c_k \dim \varphi_k(K)\) with \(c_k \lt 1\), so that \(K = \{0\}\). Therefore \(X\) is a function of the variables \(\varphi_j(X)\) with \(c_j = 1\), and \(\mathrm{H}(X) \le \sum_{j : c_j = 1} \mathrm{H}(\varphi_j(X))\). \(\blacksquare\)</p></details>
+</div>
+<p>The proof uses the chain rule and conditioning only, as for three variables. The constant is 1, that is \(D = 0\), for any choice of linear maps. The condition is due to Bennett et al. (2008), whose induction on the subspaces with equality we follow, and the constant 1 to Christ et al. (2013).</p>
+<p>As an example, consider the three maps \(x\), \(y\) and \(x - y\) on \(\mathbb{Z}^2\), with weights \(2/3\). Each line is in the kernel of at most one map, hence \(1 \le 4/3\) for lines, and \(2 \le 3 \times 2/3\) for the plane. <a class="xref" href="#prop4">Proposition 4</a> gives</p>
+<div class="eq">\[ |E| \le \big( |\{x\}|\, |\{y\}|\, |\{x-y\}| \big)^{2/3}, \tag{4} \]</div>
+<p>where \(|\{x\}|\) is the number of values that \(x\) takes on \(E\), and similarly for \(y\) and \(x-y\).</p>
+
+<div class="bdr-fig" id="fig-plane">
+<div class="fig-k">Figure 4</div>
+<p class="fig-title">Projections along three directions of the plane</p>
+<div class="fig-controls"><div class="seg" id="p-shape"></div></div>
+<svg id="p-svg" viewBox="0 0 640 402" role="img" aria-label="Points of the plane with the values taken by x, y and x minus y"></svg>
+<div class="out" id="p-out" aria-live="polite"></div>
+<p class="fig-cap">Dots in the plane are the points of \(E\). Dots on the three axes are the values of <span class="cxy">\(x\)</span>, <span class="cyz">\(y\)</span> and <span class="cxz">\(x-y\)</span>. The third map is not a coordinate projection, so <a class="xref" href="#prop2">Proposition 2</a> does not apply, whereas <a class="xref" href="#prop4">Proposition 4</a> does.</p>
+</div>
+
+<h2 id="continuous">The continuous case</h2>
+<h3 id="diff-entropy">Differential entropy</h3>
+<p>Let \(X\) be a random variable on \(\mathbb{R}^n\) with density \(p\). Its differential entropy is</p>
+<div class="eq">\[ \mathrm{h}(X) = -\int_{\mathbb{R}^n} p(x) \log p(x) \, \mathrm{d}x. \]</div>
+<p>In this section, the random variables have a finite second moment and a finite differential entropy. The chain rule still holds and conditioning still reduces entropy. Two properties change:</p>
+<ul>
+<li><b>Sign:</b> \(\mathrm{h}\) can be negative. For instance, \(\mathrm{h}(X) = \log a\) for \(X\) uniform on \([0,a]\).</li>
+<li><b>Scaling:</b> \(\mathrm{h}(aX) = \mathrm{h}(X) + n \log a\) for any \(a \gt 0\).</li>
+</ul>
+<p>Hence the covering condition of <a class="xref" href="#prop2">Proposition 2</a> becomes an equality,</p>
+<div class="eq">\[ \sum_{j \,:\, i \in S_j} c_j = 1 \qquad \text{for any } i \in \{1, \dots, n\}. \]</div>
+<p>It is necessary: multiplying the coordinate \(X_i\) by \(a\) adds \(\log a\) to \(\mathrm{h}(X)\) and \(\sum_{j : i \in S_j} c_j \log a\) to the right side, for any \(a \gt 0\). It is sufficient, since the proof of <a class="xref" href="#prop2">Proposition 2</a> then no longer needs positivity. In particular, the three lines of the proof of <a class="xref" href="#prop1">Proposition 1</a> give \(2\,\mathrm{h}(X,Y,Z) \le \mathrm{h}(X,Y) + \mathrm{h}(Y,Z) + \mathrm{h}(X,Z)\). For \(E \subset \mathbb{R}^3\) bounded, with \(|\cdot|\) the volume of \(E\) and the areas of its projections, we get \(|E|^2 \le |\pi_{xy}(E)|\, |\pi_{yz}(E)|\, |\pi_{xz}(E)|\).</p>
+
+<h3 id="statement">The Brascamp–Lieb inequality</h3>
+<p>Let \(B_j \in \mathbb{R}^{n_j \times n}\) be matrices of rank \(n_j\) and \(c_j \gt 0\) be weights, for \(1 \le j \le m\). The Brascamp–Lieb inequality with constant \(\mathrm{e}^D\) is</p>
+<div class="eq">\[ \int_{\mathbb{R}^n} \prod_{j=1}^m f_j(B_j x)^{c_j} \, \mathrm{d}x \le \mathrm{e}^D \prod_{j=1}^m \Big( \int_{\mathbb{R}^{n_j}} f_j(y) \, \mathrm{d}y \Big)^{c_j} \qquad \text{for any } f_j \ge 0. \tag{5} \]</div>
+<p>The proof of <a class="xref" href="#prop3">Proposition 3</a> applies with integrals in place of sums, first for \(f_j\) bounded with compact support, then by monotone convergence. Hence (5) is equivalent to</p>
+<div class="eq">\[ \mathrm{h}(X) \le \sum_{j=1}^m c_j\, \mathrm{h}(B_j X) + D \qquad \text{for any } X. \tag{6} \]</div>
+<p>Two theorems, which we do not prove here, describe the best constant:</p>
+<ul>
+<li><b>Value</b> (Lieb, 1990)<b>:</b> it is enough to test (5) on centred Gaussian functions, that is
+<div class="eq">\[ \mathrm{e}^{2D} = \sup_{A_j \succ 0} \frac{\prod_j \det(A_j)^{c_j}}{\det\big( \sum_j c_j B_j^\top A_j B_j \big)}. \]</div></li>
+<li><b>Finiteness</b> (Bennett et al., 2008)<b>:</b> \(D \lt \infty\) if and only if \(n = \sum_j c_j n_j\) and \(\dim W \le \sum_j c_j \dim (B_j W)\) for any subspace \(W \subset \mathbb{R}^n\).</li>
+</ul>
+<p>The second condition is the one of <a class="xref" href="#prop4">Proposition 4</a>. The first one comes from scaling, as above. Contrary to the discrete case, the constant depends on the maps:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Inequality</th><th>Maps</th><th>Weights</th><th>\(\mathrm{e}^D\)</th></tr></thead>
+<tbody>
+<tr><td>Hölder</td><td>\(x \mapsto x\), \(m\) times</td><td>\(\sum_j c_j = 1\)</td><td>1</td></tr>
+<tr><td>Loomis–Whitney</td><td>\((x,y,z) \mapsto (x,y),\, (y,z),\, (x,z)\)</td><td>\(c_j = 1/2\)</td><td>1</td></tr>
+<tr><td>Young (convolution)</td><td>\((x,y) \mapsto x,\, y,\, x-y\)</td><td>\(c_j = 1/p_j \lt 1\), \(\sum_j c_j = 2\)</td><td>\(\prod_j \alpha_{p_j} \lt 1\)</td></tr>
+</tbody>
+</table></div>
+<p>Here \(\alpha_p = \big( p^{1/p} / p'^{\,1/p'} \big)^{1/2}\) with \(1/p + 1/p' = 1\) (Beckner, 1975; Brascamp and Lieb, 1976). For the weights \(2/3\) of (4), we get \(\mathrm{e}^D = \sqrt{3}/2\), against 1 in the discrete case.</p>
+
+<h3 id="heat">Proof by heat flow in the geometric case</h3>
+<p>The maps are said to be <i>geometric</i> when</p>
+<div class="eq">\[ B_j B_j^\top = \mathrm{Id} \ \text{ for any } j, \qquad \sum_{j=1}^m c_j B_j^\top B_j = \mathrm{Id}. \tag{7} \]</div>
+<p>The maps of Hölder and Loomis–Whitney satisfy (7). Taking the trace gives \(n = \sum_j c_j n_j\). For general maps there is no common system of coordinates in which to expand the entropies. The chain rule is replaced by a differential identity along the heat flow.</p>
+<div class="box prop" id="prop5">
+<div class="bdr-title"><span class="tag">Proposition 5</span>Geometric Brascamp–Lieb inequality</div>
+<p>Assume (7). Then (6) holds with \(D = 0\), that is \(\mathrm{h}(X) \le \sum_j c_j\, \mathrm{h}(B_j X)\).</p>
+<details class="proof" open><summary>Proof</summary>
+<p>Let \(X_t = X + W_t\) with \((W_t)_{t \ge 0}\) a Brownian motion independent of \(X\), let \(p_t\) be the density of \(X_t\) and \(s_t = \nabla \log p_t\) its score. Denote</p>
+<div class="eq">\[ \delta(t) = \sum_{j=1}^m c_j\, \mathrm{h}(B_j X_t) - \mathrm{h}(X_t). \]</div>
+<p>We show that \(\delta\) is non-increasing with limit 0, which implies \(\delta(0) \ge 0\).</p>
+<p><i>Step 1: derivative of the entropy.</i> The heat equation \(\partial_t p_t = \tfrac12 \Delta_x p_t\) and an integration by parts give de Bruijn's identity, \(\tfrac{\mathrm{d}}{\mathrm{d}t} \mathrm{h}(X_t) = \tfrac12 \mathbb{E}[\|s_t(X_t)\|^2]\). Since \(B_j B_j^\top = \mathrm{Id}\), the process \(B_j W_t\) is a Brownian motion on \(\mathbb{R}^{n_j}\), and the same identity holds for \(B_j X_t\) with its own score \(s_t^j\).</p>
+<p><i>Step 2: projecting reduces the Fisher information.</i> The density of \(B_j X_t\) is the integral of \(p_t\) over the fibres of \(B_j\). Differentiating under the integral gives</p>
+<div class="eq">\[ s_t^j(y) = \mathbb{E}\big[ B_j s_t(X_t) \mid B_j X_t = y \big]. \]</div>
+<p>Hence, by Jensen's inequality,</p>
+<div class="eq">\[ \mathbb{E}[\|s_t^j(B_j X_t)\|^2] \le \mathbb{E}[\|B_j s_t(X_t)\|^2]. \]</div>
+<p><i>Step 3: sum over \(j\).</i> By (7),</p>
+<div class="eq">\[ \sum_{j=1}^m c_j\, \mathbb{E}[\|B_j s_t(X_t)\|^2] = \mathbb{E}\Big[ s_t(X_t)^\top \Big( \sum_{j=1}^m c_j B_j^\top B_j \Big) s_t(X_t) \Big] = \mathbb{E}[\|s_t(X_t)\|^2]. \]</div>
+<p>Combining the three steps, \(\delta'(t) \le 0\) for any \(t \gt 0\).</p>
+<p><i>Step 4: limits.</i> Let \(\Sigma\) be the covariance of \(X\). Conditioning on \(X\), and the fact that Gaussians maximise the entropy at fixed covariance, give</p>
+<div class="eq">\[ \tfrac{n}{2} \log(2 \pi \mathrm{e} t) \le \mathrm{h}(X_t) \le \tfrac12 \log \det\big( 2 \pi \mathrm{e} (t\, \mathrm{Id} + \Sigma) \big), \]</div>
+<p>so that \(\mathrm{h}(X_t) = \tfrac{n}{2} \log(2\pi \mathrm{e} t) + o(1)\) when \(t \to \infty\), and similarly for \(B_j X_t\) with \(n_j\). Since \(n = \sum_j c_j n_j\), we get \(\delta(t) \to 0\). When \(t \to 0\), \(\mathrm{h}(X_t) \to \mathrm{h}(X)\) and \(\mathrm{h}(B_j X_t) \to \mathrm{h}(B_j X)\), because the second moments converge and the entropy is upper semicontinuous under this convergence, while \(\mathrm{h}(X_t) \ge \mathrm{h}(X)\). \(\blacksquare\)</p></details>
+</div>
+<p>Step 2 plays the role of "conditioning reduces entropy". The identity for \(s_t^j\) is the one of denoising score matching: the score of a marginal is the conditional expectation of a score.</p>
+
+<div class="bdr-fig" id="fig-heat">
+<div class="fig-k">Figure 5</div>
+<p class="fig-title">The deficit decreases to zero along the heat flow</p>
+<div class="fig-controls"><button class="fig-btn primary" id="h-play">Play</button><label class="wide"><span>Time <i>t</i> = <output id="h-t">0</output></span><input type="range" id="h-r" min="0" max="100" value="0" aria-label="Time t"></label></div>
+<svg id="h-svg" viewBox="0 0 640 410" role="img" aria-label="Density of X at time t in the plane, with its three marginals along directions at 120 degrees"></svg>
+<svg id="h-cur" viewBox="0 0 640 230" role="img" aria-label="Deficit as a function of time, decreasing to zero"></svg>
+<p class="fig-cap">Top: density of \(X_t\) in \(\mathbb{R}^2\), started from a mixture of four Gaussians, and the densities of its projections on three unit vectors \(u_1, u_2, u_3\) at 120 degrees. The maps \(B_j = u_j^\top\) with \(c_j = 2/3\) satisfy (7). Bottom: \(\delta(t) = \tfrac23 \sum_j \mathrm{h}(u_j^\top X_t) - \mathrm{h}(X_t)\), computed by quadrature.</p>
+</div>
+
+<p>When the supremum of Lieb's formula is attained, a linear change of variables in \(\mathbb{R}^n\) and in each \(\mathbb{R}^{n_j}\) reduces the general case to (7), see Bennett et al. (2008). The heat flow proof is due to Carlen et al. (2004) and Bennett et al. (2008). Barthe (1998) gives a proof by optimal transport, and Lehec (2014) a proof by stochastic control, with the Föllmer drift.</p>
+
+<h2 id="consequences">Consequences</h2>
+<h3 id="graphs">Graph theory: triangles</h3>
+<p>Let \(G\) be a graph with \(q\) edges and \(T\) triangles. Let \(E\) be the set of triples \((x,y,z)\) of vertices that form a triangle. Each triangle gives 6 triples, hence \(|E| = 6T\). Each projection of \(E\) is contained in the set of ordered edges, which has \(2q\) elements. <a class="xref" href="#prop1">Proposition 1</a> gives \((6T)^2 \le (2q)^3\), that is</p>
+<div class="eq">\[ T \le \frac{\sqrt{2}}{3}\, q^{3/2}. \]</div>
+<p>The constant is sharp: the complete graph on \(r\) vertices has \(q \sim r^2/2\) and \(T \sim r^3/6\), and both sides are then equivalent to \(r^3/6\). The same argument with <a class="xref" href="#prop2">Proposition 2</a> bounds the number of copies of any fixed graph (Friedgut and Kahn, 1998).</p>
+
+<div class="bdr-fig" id="fig-graph">
+<div class="fig-k">Figure 6</div>
+<p class="fig-title">Edges bound triangles</p>
+<div class="fig-controls"><div class="seg" id="g-set"></div></div>
+<svg id="g-svg" viewBox="0 0 640 330" role="img" aria-label="Graph on seven vertices with its triangles shaded"><g id="g-draw"></g><g id="g-hit"></g></svg>
+<div class="out" id="g-out" style="min-height:1.7em" aria-live="polite"></div>
+<p class="fig-cap">Select a segment between two vertices to add or remove an edge. The triangles are shaded.</p>
+</div>
+
+<h3 id="joins">Databases: size of a join</h3>
+<p>Let \(R(x,y)\), \(S(y,z)\) and \(U(x,z)\) be three tables, seen as sets of pairs. Their join is the set of triples \((x,y,z)\) with \((x,y) \in R\), \((y,z) \in S\) and \((x,z) \in U\). Its projections are contained in the three tables, hence it has at most \(\sqrt{|R|\,|S|\,|U|}\) rows. With tables of \(r\) rows, this is \(r^{3/2}\), whereas joining \(R\) and \(S\) first can create \(r^2\) intermediate rows. For a general join, the subsets \(S_j\) of <a class="xref" href="#prop2">Proposition 2</a> are the columns of each table, and the best bound minimises \(\sum_j c_j \log |R_j|\) over the weights that cover each column (Atserias et al., 2013). Algorithms that run in time proportional to this bound, up to logarithmic factors, exist (Ngo et al., 2018).</p>
+
+<h3 id="surface">Geometry: volume and surface</h3>
+<p>Let \(E\) be a finite union of \(|E|\) unit cubes of the grid of \(\mathbb{R}^3\), and \(\mathrm{A}(E)\) the area of its boundary. A line parallel to an axis that meets the interior of a cube of \(E\) crosses at least two faces of the boundary. Therefore, by the inequality between arithmetic and geometric means, then <a class="xref" href="#prop1">Proposition 1</a>,</p>
+<div class="eq">\[ \begin{aligned} \mathrm{A}(E) &\ge 2 \big( |\pi_{xy}(E)| + |\pi_{yz}(E)| + |\pi_{xz}(E)| \big) \\ &\ge 6 \big( |\pi_{xy}(E)|\, |\pi_{yz}(E)|\, |\pi_{xz}(E)| \big)^{1/3} \ge 6\, |E|^{2/3}, \end{aligned} \]</div>
+<p>with equality for cubes. Loomis and Whitney (1949) introduced their inequality in relation to this isoperimetric inequality. The communication bounds below follow the same principle: operations are a volume, and data are a surface.</p>
+
+<h3 id="sobolev">Analysis: a Sobolev inequality</h3>
+<p>Let \(u : \mathbb{R}^d \to \mathbb{R}\) be smooth with compact support, with \(d \ge 2\). For any \(i\), integrating \(\partial_i u\) from both sides gives</p>
+<div class="eq">\[ |u(x)| \le f_i(x) = \frac12 \int_{\mathbb{R}} |\partial_i u| \, \mathrm{d}x_i, \]</div>
+<p>where \(f_i\) does not depend on the coordinate \(x_i\). Hence \(|u|^{d/(d-1)} \le \prod_i f_i^{1/(d-1)}\), and the functional form of Loomis–Whitney in dimension \(d\), with weights \(1/(d-1)\), yields</p>
+<div class="eq">\[ \Big( \int_{\mathbb{R}^d} |u|^{\frac{d}{d-1}} \, \mathrm{d}x \Big)^{\frac{d-1}{d}} \le \frac12 \prod_{i=1}^d \Big( \int_{\mathbb{R}^d} |\partial_i u| \, \mathrm{d}x \Big)^{1/d}. \]</div>
+
+<h3 id="cube">Convex geometry: sections of the cube</h3>
+<p>Let \(Q = [-\tfrac12, \tfrac12]^n\) and let \(F \subset \mathbb{R}^n\) be a subspace of dimension \(k\). Denote by \(P\) the orthogonal projection on \(F\), by \((e_i)_{i=1}^n\) the canonical basis, and let \(c_i = \|P e_i\|^2\) and \(u_i = P e_i / \|P e_i\|\) when \(c_i \gt 0\). Then \(\sum_i c_i u_i u_i^\top\) is the identity of \(F\), which is (7), and \(\sum_i c_i = k\). For \(x \in F\), the constraint \(|\langle x, e_i \rangle| \le 1/2\) reads \(|\langle x, u_i \rangle| \le 1/(2 \sqrt{c_i})\). <a class="xref" href="#prop5">Proposition 5</a> applied to the indicators of these intervals gives</p>
+<div class="eq">\[ \mathrm{vol}_k(Q \cap F) \le \prod_{i=1}^n \Big( \frac{1}{\sqrt{c_i}} \Big)^{c_i} \le \Big( \frac{n}{k} \Big)^{k/2}. \]</div>
+<p>The second inequality holds since \(\sum_i c_i \log c_i\), at fixed sum \(k\), is minimal for \(c_i = k/n\). This bound is due to Ball (1989).</p>
+
+<div class="bdr-fig" id="fig-cube">
+<div class="fig-k">Figure 7</div>
+<p class="fig-title">Area of a central section of the cube against the Brascamp–Lieb bound</p>
+<div class="fig-controls"><label class="wide"><span>Direction <i>θ</i> normal to the plane: <output id="q-t"></output></span><input type="range" id="q-r" min="0" max="200" value="130" aria-label="Normal direction, from an axis to the main diagonal"></label></div>
+<svg id="q-svg" viewBox="0 0 640 330" role="img" aria-label="Unit cube cut by a plane through its centre"></svg>
+<div class="out" id="q-out" style="min-height:1.7em" aria-live="polite"></div>
+<p class="fig-cap">Here \(n = 3\), \(k = 2\) and \(c_i = 1 - \theta_i^2\) for a unit normal \(\theta\). The direction goes from \((0,0,1)\) to \((0,1,1)/\sqrt2\), then to \((1,1,1)/\sqrt3\). The first bound is attained for \((0,0,1)\), with area 1, and for \((0,1,1)/\sqrt2\), with area \(\sqrt2\).</p>
+</div>
+
+<h2 id="communication">Communication lower bounds</h2>
+<p>A processor computes only on data held in a small fast memory. Moving data to and from this memory often takes longer than the arithmetic. <a class="xref" href="#prop1">Proposition 1</a> bounds from below the number of words moved by a matrix multiplication, whatever the order of the operations.</p>
+<h3 id="model">Model and notation</h3>
+<p>Let \(A \in \mathbb{R}^{n_1 \times n_2}\), \(B \in \mathbb{R}^{n_2 \times n_3}\) and \(C = AB \in \mathbb{R}^{n_1 \times n_3}\).</p>
+<ul>
+<li><b>Operation \((i,j,k)\):</b> the multiply-add \(C_{ij} \leftarrow C_{ij} + A_{ik} B_{kj}\), for \(1 \le i \le n_1\), \(1 \le j \le n_3\) and \(1 \le k \le n_2\).</li>
+<li><b>\(N = n_1 n_2 n_3\):</b> number of operations. All of them are computed, in any order. This excludes algorithms such as Strassen's.</li>
+<li><b>Slow memory:</b> unlimited. It holds \(A\) and \(B\) at the start, and \(C\) at the end.</li>
+<li><b>Fast memory:</b> at most \(M\) words. An operation requires \(A_{ik}\), \(B_{kj}\) and a partial sum of \(C_{ij}\) in fast memory.</li>
+<li><b>Move:</b> a load copies one word from slow to fast memory, and a store copies one word from fast to slow memory. No partial sum is discarded.</li>
+<li><b>\(Q\):</b> total number of moves, which is the quantity to bound.</li>
+<li><b>Segment:</b> consecutive part of the execution that contains exactly \(M\) moves. The last one contains at most \(M\) moves.</li>
+</ul>
+
+<div class="bdr-fig" id="fig-model">
+<div class="fig-k">Figure 8</div>
+<p class="fig-title">The execution is cut every \(M\) moves</p>
+<svg id="m-svg" viewBox="0 0 640 200" role="img" aria-label="Timeline of an execution from start to end, cut in segments of M moves"></svg>
+<p class="fig-cap">Example with \(M = 6\). Each tick is a move and each dot is an operation. A segment has a fixed number of moves and a variable number of operations. A bound on the operations of one segment gives a bound on the number of segments, hence on \(Q\).</p>
+</div>
+
+<h3 id="dictionary">Operations are points, matrix entries are projections</h3>
+<p>Let \(E \subset \mathbb{Z}^3\) be the set of operations \((i,j,k)\) of one segment. The entries that they use are the projections of \(E\):</p>
+<ul>
+<li><span class="cxz">entries of \(A\):</span> \(\{(i,k)\} = \pi_{xz}(E)\), of cardinality \(N_A\);</li>
+<li><span class="cyz">entries of \(B\):</span> \(\{(j,k)\} = \pi_{yz}(E)\), of cardinality \(N_B\);</li>
+<li><span class="cxy">entries of \(C\):</span> \(\{(i,j)\} = \pi_{xy}(E)\), of cardinality \(N_C\).</li>
+</ul>
+<p><a class="xref" href="#prop1">Proposition 1</a> reads \(|E| \le \sqrt{N_A N_B N_C}\): few entries allow few operations.</p>
+
+<h3 id="bound">The lower bound</h3>
+<div class="box prop" id="prop6">
+<div class="bdr-title"><span class="tag">Proposition 6</span>Words moved by a matrix multiplication</div>
+<p>In the model above, a segment contains at most \(M^{3/2}\) operations, and</p>
+<div class="eq">\[ Q \ge \frac{n_1 n_2 n_3}{\sqrt{M}} - M. \]</div>
+<details class="proof" open><summary>Proof</summary>
+<p><i>Step 1: entries available in a segment.</i> An entry of \(A\) or \(B\) used in the segment is in fast memory at its start or is loaded during it. A partial sum of \(C\) updated in the segment is in fast memory at its end or is stored during it. The fast memory holds at most \(M\) words at the start and at most \(M\) at the end, and there are at most \(M\) moves. Hence \(N_A + N_B + N_C \le 3M\).</p>
+<p><i>Step 2: operations in a segment.</i> By <a class="xref" href="#prop1">Proposition 1</a>, then the inequality between arithmetic and geometric means,</p>
+<div class="eq">\[ |E| \le \sqrt{N_A N_B N_C} \le \Big( \frac{N_A+N_B+N_C}{3} \Big)^{3/2} \le M^{3/2}. \]</div>
+<p><i>Step 3: number of segments.</i> Let \(r\) be the number of segments with exactly \(M\) moves. All the operations are in these segments and in at most one other, so \(N \le (r+1) M^{3/2}\). Therefore \(Q \ge rM \ge N/\sqrt{M} - M\). \(\blacksquare\)</p></details>
+</div>
+<p>The order \(N/\sqrt{M}\) is due to Hong and Kung (1981). The proof by Loomis–Whitney is due to Irony et al. (2004), and Ballard et al. (2011) extend it to the other algorithms of dense linear algebra. For square matrices, the sharp leading term is \(2N/\sqrt{M}\) (Smith et al., 2017).</p>
+
+<h3 id="attained">An algorithm that attains the order</h3>
+<p>The bound \(\sqrt{N_A N_B N_C}\) is attained by boxes, which suggests computing \(C\) by tiles. Let \(b\) be the largest integer with \(b^2 + b + 1 \le M\), and assume that \(b\) divides \(n_1\) and \(n_3\).</p>
+<div class="algo">
+<p class="algo-t"><b>Algorithm 1</b> Matrix multiplication by tiles of \(C\)</p>
+<p><b>Input:</b> \(A\) and \(B\) in slow memory. <b>Output:</b> \(C\) in slow memory.</p>
+<ol>
+<li><b>for</b> each tile \(I \times J\) of \(C\), with \(|I| = |J| = b\) <b>do</b></li>
+<li style="--d:1">\(C_{ij} \leftarrow 0\) in fast memory, for \((i,j) \in I \times J\) <i>▷ \(b^2\) words</i></li>
+<li style="--d:1"><b>for</b> \(k = 1, \dots, n_2\) <b>do</b></li>
+<li style="--d:2">load \((A_{ik})_{i \in I}\) <i>▷ \(b\) words</i></li>
+<li style="--d:2"><b>for</b> \(j \in J\) <b>do</b></li>
+<li style="--d:3">load \(B_{kj}\) <i>▷ 1 word</i></li>
+<li style="--d:3">\(C_{ij} \leftarrow C_{ij} + A_{ik} B_{kj}\) for \(i \in I\)</li>
+<li style="--d:1">store \((C_{ij})_{(i,j) \in I \times J}\)</li>
+</ol>
+</div>
+<p>For each tile and each \(k\), the algorithm loads \(2b\) words and computes \(b^2\) operations. Hence</p>
+<div class="eq">\[ Q = \frac{2 n_1 n_2 n_3}{b} + n_1 n_3, \]</div>
+<p>and \(b \sim \sqrt{M}\) gives the sharp leading term \(2N/\sqrt{M}\) when \(M\) and \(n_2/\sqrt{M}\) are large. By contrast, computing the entries of \(C\) one by one, as inner products of a row and a column, loads \(B\) once per row of \(A\).</p>
+
+<div class="bdr-fig" id="fig-seg">
+<div class="fig-k">Figure 9</div>
+<p class="fig-title">Operations of one segment, for two orders of the same computation</p>
+<div class="fig-controls"><div class="seg" id="o-kind"></div><button class="fig-btn primary" id="o-play">Play</button><label class="wide"><span>Segment <output id="o-n"></output></span><input type="range" id="o-r" min="1" value="3" aria-label="Segment"></label></div>
+<svg id="o-svg" viewBox="0 20 640 440" role="img" aria-label="Operations of the selected segment as cubes, with the entries of A, B and C that they use"></svg>
+<div class="out" id="o-out" aria-live="polite"></div>
+<p class="fig-cap">Matrices \(10 \times 10\), hence \(N = 1000\), and a fast memory of \(M = 31\) words, hence \(b = 5\). Each cube is an operation. The projections are the entries of <span class="cxz">\(A\)</span>, <span class="cyz">\(B\)</span> and <span class="cxy">\(C\)</span> that the segment uses. With the same 31 moves, the tiles compute more operations, since their set is closer to a cube.</p>
+</div>
+
+<h3 id="intensity">Arithmetic intensity</h3>
+<p>The arithmetic intensity \(\mathcal{I}\) is the number of floating-point operations (FLOPs) per byte moved. An operation \((i,j,k)\) counts 2 FLOPs and a word has \(w\) bytes, so that \(\mathcal{I} = 2N/(wQ)\). When \(N\) is large compared with \(M^{3/2}\), <a class="xref" href="#prop6">Proposition 6</a> and its sharp version give</p>
+<div class="eq">\[ \mathcal{I} \lesssim \frac{2\sqrt{M}}{w} \quad \text{(Proposition 6)}, \qquad \mathcal{I} \lesssim \frac{\sqrt{M}}{w} \quad \text{(sharp)}. \]</div>
+
+<div class="bdr-fig" id="fig-int">
+<div class="fig-k">Figure 10</div>
+<p class="fig-title">Operations per word moved grow as the square root of the fast memory</p>
+<svg id="i-svg" viewBox="0 0 640 360" role="img" aria-label="Operations per word moved against the size of the fast memory"></svg>
+<p class="fig-cap">Ratio \(N/Q\) when \(n_1, n_2, n_3 \to \infty\) at fixed \(M\). The steps of <a class="xref" href="#attained">Algorithm 1</a> are the integer values of \(b\), with \(N/Q = b/2\). Inner products load two words per operation when neither a row of \(A\) nor a column of \(B\) fits in fast memory.</p>
+</div>
+
+<p>In the roofline model, a processor with peak rate \(\varpi\) (FLOP/s) and memory bandwidth \(\beta\) (byte/s) runs at most at \(\min(\varpi, \beta\, \mathcal{I})\). It reaches its peak only if \(\mathcal{I} \ge \varpi/\beta\). For large matrices this requires</p>
+<div class="eq">\[ M \ge \Big( \frac{w\, \varpi}{\beta} \Big)^2. \]</div>
+<p>Hence, if the ratio of compute to bandwidth doubles, the fast memory must be four times larger to keep matrix multiplication at its peak, as noted by Kung (1986).</p>
+<p>The size of the batch gives a second limit. Suppose that \(A\) is a fixed matrix of weights and that the \(n_3\) columns of \(B\) are the inputs processed together. Each entry of \(A\) that is not in fast memory at the start is loaded at least once, so \(Q \ge n_1 n_2 - M\). When \(n_1 n_2\) is large compared with \(M\), this gives \(\mathcal{I} \lesssim 2 n_3 / w\). Hence the intensity is limited by the batch when \(n_3\) is small compared with \(\sqrt{M}\), and by the fast memory when it is large.</p>
+
+<h3 id="parallel">Several processors</h3>
+<p>The same argument bounds the words exchanged by \(P\) processors, each with its own memory. Let the matrices be \(n \times n\), and assume that each processor holds at most \(3n^2/P\) words of inputs at the start and outputs at the end. One processor computes at least \(n^3/P\) operations. By <a class="xref" href="#prop1">Proposition 1</a>, the entries that it uses satisfy \(\sqrt{N_A N_B N_C} \ge n^3/P\), hence \(N_A + N_B + N_C \ge 3(N_A N_B N_C)^{1/3} \ge 3n^2/P^{2/3}\). The entries that it does not hold are sent or received, so that this processor communicates at least</p>
+<div class="eq">\[ \frac{3n^2}{P^{2/3}} - \frac{3n^2}{P} \]</div>
+<p>words, whatever the size of its memory. Al Daas et al. (2022) prove that this constant is tight, and treat rectangular matrices.</p>
+
+<h3 id="loops">Other loops</h3>
+<p><a class="xref" href="#prop4">Proposition 4</a> extends the bound to any nested loop whose iterations \(z \in \mathbb{Z}^d\) access the entries \(\varphi_1(z), \dots, \varphi_m(z)\) of \(m\) arrays, where the maps \(\varphi_j\) are linear (Christ et al., 2013). In one segment, at most \(2M\) entries of each array are available: at most \(M\) in fast memory, at the start for an input or at the end for an output, and at most \(M\) moved. For any weights \(c\) that satisfy the condition of <a class="xref" href="#prop4">Proposition 4</a>, a segment contains at most \((2M)^\sigma\) iterations, where \(\sigma = \sum_j c_j\). Therefore, with \(N\) iterations in total,</p>
+<div class="eq">\[ Q \ge M \Big( \frac{N}{(2M)^\sigma} - 1 \Big). \]</div>
+<p>The best exponent is the minimum of \(\sigma\) over the weights, which is a linear program. The number of iterations per word moved is then at most of order \(M^{\sigma - 1}\).</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Loop</th><th>Maps</th><th>Best weights</th><th>\(\sigma\)</th><th>\(N/Q\)</th></tr></thead>
+<tbody>
+<tr><td>Matrix–vector product<br>\(y_i \leftarrow y_i + A_{ij} x_j\)</td><td>\((i,j),\ i,\ j\)</td><td>\((1, 0, 0)\)</td><td>\(1\)</td><td>\(O(1)\)</td></tr>
+<tr><td>Matrix multiplication<br>\(C_{ij} \leftarrow C_{ij} + A_{ik} B_{kj}\)</td><td>\((i,j),\ (i,k),\ (j,k)\)</td><td>\((\tfrac12, \tfrac12, \tfrac12)\)</td><td>\(\tfrac32\)</td><td>\(O(\sqrt{M})\)</td></tr>
+<tr><td>Convolution<br>\(y_i \leftarrow y_i + g_k x_{i-k}\)</td><td>\(i,\ k,\ i-k\)</td><td>\((\tfrac23, \tfrac23, \tfrac23)\)</td><td>\(2\)</td><td>\(O(M)\)</td></tr>
+<tr><td>Interactions of all pairs<br>\(F_i \leftarrow F_i + f(x_i, x_j)\)</td><td>\(i,\ j\)</td><td>\((1, 1)\)</td><td>\(2\)</td><td>\(O(M)\)</td></tr>
+</tbody>
+</table></div>
+<p>For the matrix–vector product, a larger fast memory does not increase the order of the intensity, since each entry of \(A\) is used once. The convolution uses the maps of (4).</p>
+
+<h2 id="references">References</h2>
+<ul class="refs">
+<li>Al Daas, H., Ballard, G., Grigori, L., Kumar, S. and Rouse, K. (2022). <a href="https://arxiv.org/abs/2205.13407">Tight memory-independent parallel matrix multiplication communication lower bounds</a>. SPAA.</li>
+<li>Atserias, A., Grohe, M. and Marx, D. (2013). <a href="https://doi.org/10.1137/110859440">Size bounds and query plans for relational joins</a>. SIAM Journal on Computing 42.</li>
+<li>Ball, K. (1989). <a href="https://doi.org/10.1007/bfb0090058">Volumes of sections of cubes and related problems</a>. Geometric Aspects of Functional Analysis, Lecture Notes in Mathematics.</li>
+<li>Ballard, G., Demmel, J., Holtz, O. and Schwartz, O. (2011). <a href="https://doi.org/10.1137/090769156">Minimizing communication in numerical linear algebra</a>. SIAM Journal on Matrix Analysis and Applications 32.</li>
+<li>Barthe, F. (1998). <a href="https://doi.org/10.1007/s002220050267">On a reverse form of the Brascamp–Lieb inequality</a>. Inventiones Mathematicae 134.</li>
+<li>Beckner, W. (1975). <a href="https://doi.org/10.2307/1970980">Inequalities in Fourier analysis</a>. Annals of Mathematics 102.</li>
+<li>Bennett, J., Carbery, A., Christ, M. and Tao, T. (2008). <a href="https://arxiv.org/abs/math/0505065">The Brascamp–Lieb inequalities: finiteness, structure and extremals</a>. Geometric and Functional Analysis 17.</li>
+<li>Brascamp, H. J. and Lieb, E. H. (1976). <a href="https://doi.org/10.1016/0001-8708(76)90184-5">Best constants in Young’s inequality, its converse, and its generalization to more than three functions</a>. Advances in Mathematics 20.</li>
+<li>Carlen, E. A. and Cordero-Erausquin, D. (2009). <a href="https://arxiv.org/abs/0710.0870">Subadditivity of the entropy and its relation to Brascamp–Lieb type inequalities</a>. Geometric and Functional Analysis 19.</li>
+<li>Carlen, E. A., Lieb, E. H. and Loss, M. (2004). <a href="https://doi.org/10.1007/bf02922101">A sharp analog of Young’s inequality on S<sup>N</sup> and related entropy inequalities</a>. Journal of Geometric Analysis 14.</li>
+<li>Christ, M., Demmel, J., Knight, N., Scanlon, T. and Yelick, K. (2013). <a href="https://arxiv.org/abs/1308.0068">Communication lower bounds and optimal algorithms for programs that reference arrays, Part 1</a>. arXiv.</li>
+<li>Chung, F. R. K., Graham, R. L., Frankl, P. and Shearer, J. B. (1986). <a href="https://doi.org/10.1016/0097-3165(86)90019-1">Some intersection theorems for ordered sets and graphs</a>. Journal of Combinatorial Theory, Series A 43.</li>
+<li>Friedgut, E. and Kahn, J. (1998). <a href="https://doi.org/10.1007/bf02780332">On the number of copies of one hypergraph in another</a>. Israel Journal of Mathematics 105.</li>
+<li>Hong, J.-W. and Kung, H. T. (1981). <a href="https://doi.org/10.1145/800076.802486">I/O complexity: the red-blue pebble game</a>. STOC.</li>
+<li>Irony, D., Toledo, S. and Tiskin, A. (2004). <a href="https://doi.org/10.1016/j.jpdc.2004.03.021">Communication lower bounds for distributed-memory matrix multiplication</a>. Journal of Parallel and Distributed Computing 64.</li>
+<li>Kung, H. T. (1986). <a href="https://doi.org/10.1145/17356.17362">Memory requirements for balanced computer architectures</a>. ACM SIGARCH Computer Architecture News 14.</li>
+<li>Lehec, J. (2014). <a href="https://doi.org/10.4153/cmb-2013-040-x">Short probabilistic proof of the Brascamp–Lieb and Barthe theorems</a>. Canadian Mathematical Bulletin 57.</li>
+<li>Lieb, E. H. (1990). <a href="https://doi.org/10.1007/bf01233426">Gaussian kernels have only Gaussian maximizers</a>. Inventiones Mathematicae 102.</li>
+<li>Loomis, L. H. and Whitney, H. (1949). <a href="https://doi.org/10.1090/s0002-9904-1949-09320-5">An inequality related to the isoperimetric inequality</a>. Bulletin of the American Mathematical Society 55.</li>
+<li>Ngo, H. Q., Porat, E., Ré, C. and Rudra, A. (2018). <a href="https://doi.org/10.1145/3180143">Worst-case optimal join algorithms</a>. Journal of the ACM 65.</li>
+<li>Smith, T. M., Lowery, B., Langou, J. and van de Geijn, R. A. (2017). <a href="https://arxiv.org/abs/1702.02017">A tight I/O lower bound for matrix multiplication</a>. arXiv.</li>
+</ul>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const f1 = (x, d = 1) => (+x).toFixed(d);
+const sub = (s, i) => `${s}<tspan dy="4" font-size="10">${i}</tspan><tspan dy="-4">\u200b</tspan>`;
+const T = (x, y, s, a = 'middle', cls = 't', st = '') => `<text x="${f1(x)}" y="${f1(y)}" text-anchor="${a}" class="${cls}" style="${st}">${s}</text>`;
+const L = (x1, y1, x2, y2, c = 'var(--bdr-muted)', w = 1, e = '') => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${c}" stroke-width="${w}" ${e}/>`;
+const seg = (el, names, pick) => { names.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { [...el.children].forEach((x, k) => x.setAttribute('aria-pressed', k === i)); pick(i); }; el.append(b); }); return i => el.children[i].click(); };
+// run step(u), u from 0 to 1, over ms milliseconds; returns a function that stops it
+const animate = (ms, step, end = () => {}) => { let on = true, t0; if (still) { step(1); end(); return () => {}; }
+  const go = t => { if (!on) return; t0 ??= t; const u = Math.min(1, (t - t0) / ms); step(u); u < 1 ? requestAnimationFrame(go) : end(); }; requestAnimationFrame(go); return () => { on = false; }; };
+const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+
+// ---- unit cubes with their projections on three planes placed behind them (Figures 1 and 9)
+// faces: xy (top), yz (side x+1), xz (side y+1); q = progress of the three projections
+function cubes(E, n, g, s, ox, oy, lab, q = [1, 1, 1], grid = true) {
+  const P = (x, y, z) => [ox + (x - y) * .866 * s, oy + (x + y) * .5 * s - z * s];
+  const poly = (pts, c, o, st = 'var(--bdr-bg)', w = .8) => `<polygon points="${pts.map(p => p.map(v => f1(v)).join()).join(' ')}" fill="${c}" fill-opacity="${o}" stroke="${st}" stroke-width="${w}"/>`;
+  const face = { xy: (x, y, z) => [P(x, y, z), P(x + 1, y, z), P(x + 1, y + 1, z), P(x, y + 1, z)], yz: (x, y, z) => [P(x, y, z), P(x, y + 1, z), P(x, y + 1, z + 1), P(x, y, z + 1)], xz: (x, y, z) => [P(x, y, z), P(x + 1, y, z), P(x + 1, y, z + 1), P(x, y, z + 1)] };
+  let h = '';
+  const whole = { xy: [P(0, 0, -g), P(n, 0, -g), P(n, n, -g), P(0, n, -g)], yz: [P(-g, 0, 0), P(-g, n, 0), P(-g, n, n), P(-g, 0, n)], xz: [P(0, -g, 0), P(n, -g, 0), P(n, -g, n), P(0, -g, n)] };
+  for (const k in whole) h += poly(whole[k], `var(--${k})`, .05, `var(--${k})`, 1);
+  if (grid) for (let i = 1; i < n; i++) for (const [k, a, b] of [['xy', P(i, 0, -g), P(i, n, -g)], ['xy', P(0, i, -g), P(n, i, -g)], ['yz', P(-g, i, 0), P(-g, i, n)], ['yz', P(-g, 0, i), P(-g, n, i)], ['xz', P(i, -g, 0), P(i, -g, n)], ['xz', P(0, -g, i), P(n, -g, i)]]) h += L(...a, ...b, `var(--${k})`, .5, 'stroke-opacity=".35"');
+  const S = { xy: new Map(), yz: new Map(), xz: new Map() };
+  for (const [x, y, z] of E) { S.xy.set(x + ',' + y, [x, y, -g]); S.yz.set(y + ',' + z, [-g, y, z]); S.xz.set(x + ',' + z, [x, -g, z]); }
+  Object.keys(S).forEach((k, i) => { if (q[i] >= 1) for (const p of S[k].values()) h += poly(face[k](...p), `var(--${k})`, .62); });
+  const o = [...E].sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]);
+  // faces in flight, behind the cubes
+  const fly = ['xy', 'yz', 'xz'].map((k, i) => q[i] > 0 && q[i] < 1 ? o.map(([x, y, z]) => poly(face[k](k === 'yz' ? x + (-g - x) * q[i] : x, k === 'xz' ? y + (-g - y) * q[i] : y, k === 'xy' ? z + (-g - z) * q[i] : z), `var(--${k})`, .3, `var(--${k})`, .5)).join('') : '').join('');
+  h += fly;
+  for (const [x, y, z] of o) h += poly(face.xy(x, y, z + 1), 'var(--bdr-bg)', 1, 'none') + poly(face.yz(x + 1, y, z), 'var(--bdr-bg)', 1, 'none') + poly(face.xz(x, y + 1, z), 'var(--bdr-bg)', 1, 'none')
+    + poly(face.xy(x, y, z + 1), 'var(--xy)', .55, 'var(--bdr-bg)', 1) + poly(face.yz(x + 1, y, z), 'var(--yz)', .75, 'var(--bdr-bg)', 1) + poly(face.xz(x, y + 1, z), 'var(--xz)', .9, 'var(--bdr-bg)', 1);
+  const c = P(n, n, -g), l = P(-g, n, n), r = P(n, -g, n);
+  h += T(c[0], c[1] + 20, lab[0], 'middle', 't', 'fill:var(--xy);font-weight:600') + T(l[0] + 4, l[1] - 12, lab[1], 'end', 't', 'fill:var(--yz);font-weight:600') + T(r[0] - 4, r[1] - 12, lab[2], 'start', 't', 'fill:var(--xz);font-weight:600');
+  return { h, a: S.xy.size, b: S.yz.size, c: S.xz.size };
+}
+
+// ---- Figure 1
+{
+  const n = 5, grid = f => { const E = []; for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) for (let z = 0; z < n; z++) if (f(x, y, z)) E.push([x, y, z]); return E; };
+  let seed = 7, E, stop = () => {};
+  const sets = [() => grid((x, y, z) => x < 4 && y < 3 && z < 3), () => grid((x, y, z) => x + y + z < 5), () => grid((x, y, z) => (x === 0) + (y === 0) + (z === 0) >= 2), () => grid((x, y, z) => x === y && y === z), () => { const r = rng(seed += 12); return grid(() => r() < .2); }];
+  const draw = (q = [1, 1, 1]) => { const lab = [sub('π', 'xy') + '(E)', sub('π', 'yz') + '(E)', sub('π', 'xz') + '(E)'], o = cubes(E, n, 4.2, 25, 320, 205, lab, q); $('s-svg').innerHTML = o.h; const p = o.a * o.b * o.c, e = E.length;
+    $('s-out').innerHTML = q.every(v => v >= 1) ? `|E| = ${e}, projections <span class="cxy">${o.a}</span>, <span class="cyz">${o.b}</span>, <span class="cxz">${o.c}</span><br><b>|E|² = ${e * e} ${e * e === p ? '=' : '&lt;'} ${p} = <span class="cxy">${o.a}</span> × <span class="cyz">${o.b}</span> × <span class="cxz">${o.c}</span></b>` : `|E| = ${e}<br>&nbsp;`; };
+  const pick = seg($('s-shape'), ['Box', 'Staircase', 'Three axes', 'Diagonal', 'Random'], i => { stop(); E = sets[i](); draw(); });
+  $('s-play').onclick = () => { stop(); stop = animate(3600, u => { const v = u * 3; draw([0, 1, 2].map(i => { const w = Math.min(1, Math.max(0, (v - i) / .85)); return w * w * (3 - 2 * w); })); }); };
+  pick(1);
+}
+
+// ---- Figure 2
+{
+  const E = []; for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) for (let z = 0; z < 4; z++) if (x + y + z <= 3) E.push([x, y, z]);
+  const H = ix => { const m = {}; E.forEach(p => { const k = ix.map(i => p[i]).join(); m[k] = (m[k] || 0) + 1; }); return -Object.values(m).reduce((s, c) => s + c / E.length * Math.log(c / E.length), 0); };
+  const hx = H([0]), hy = H([0, 1]) - hx, hz = H([0, 1, 2]) - H([0, 1]), X0 = 104, K = 520 / Math.max(hx + hy + hz, H([1, 2]));
+  const w = [hx * K, hy * K, hz * K], col = ['var(--bdr-s4)', 'var(--bdr-int-comp)', 'var(--bdr-meas)'], name = ['H(X)', 'H(Y | X)', 'H(Z | X,Y)'];
+  const rows = [[H([0, 1]), [0, 1], 'H(X,Y)', 'xy'], [H([1, 2]), [1, 2], 'H(Y,Z)', 'yz'], [H([0, 2]), [0, 2], 'H(X,Z)', 'xz']];
+  const Y = [22, 76, 130], YB = [220, 270], h = 32, at = [0, w[0], w[0] + w[1]];
+  // target copy (0 or 1) of each block: each copy receives the three terms once
+  const goal = [[0, 0], [1, 0], [1, 1]];
+  let stop = () => {};
+  const draw = (a, b) => { // a: rows revealed (0..3), b: move to the copies (0..1)
+    let s = `<defs><pattern id="b-hat" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--bdr-muted)" stroke-width="1.2" stroke-opacity=".6"/></pattern></defs>`, bl = '';
+    rows.forEach(([H0, t, nm, cl], r) => { const u = Math.min(1, Math.max(0, a - r)), full = H0 * K; s += T(X0 - 12, Y[r] + 21, nm, 'end', 'hd', `fill:var(--${cl})`) + `<rect x="${X0}" y="${Y[r]}" width="${f1(full)}" height="${h}" fill="url(#b-hat)" stroke="var(--${cl})" stroke-width="1.5"/>`;
+      let x = X0; t.forEach((k, i) => { const x1 = X0 + at[k], y1 = YB[goal[r][i]], e = b * b * (3 - 2 * b), px = x + (x1 - x) * e, py = Y[r] + (y1 - Y[r]) * e; if (b > 0) s += `<g opacity=".5"><rect x="${f1(x)}" y="${Y[r]}" width="${f1(w[k])}" height="${h}" fill="var(--bdr-bg)"/><rect x="${f1(x)}" y="${Y[r]}" width="${f1(w[k])}" height="${h}" fill="${col[k]}" fill-opacity=".25" stroke="${col[k]}" stroke-width="1.2"/>${T(x + w[k] / 2, Y[r] + 21, name[k])}</g>`; bl += `<g opacity="${f1(u, 2)}"><rect x="${f1(px)}" y="${f1(py)}" width="${f1(w[k])}" height="${h}" fill="var(--bdr-bg)"/><rect x="${f1(px)}" y="${f1(py)}" width="${f1(w[k])}" height="${h}" fill="${col[k]}" fill-opacity=".3" stroke="${col[k]}" stroke-width="1.5"/>${T(px + w[k] / 2, py + 21, name[k])}</g>`; x += w[k]; }); });
+    s += T(X0, 206, 'Two copies of H(X,Y,Z)', 'start', 'hd');
+    YB.forEach((y, i) => { s += `<rect x="${X0}" y="${y}" width="${f1(w[0] + w[1] + w[2])}" height="${h}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="${b >= 1 ? 0 : '4 4'}"/>` + T(X0 - 12, y + 21, 'copy ' + (i + 1), 'end'); });
+    $('b-svg').innerHTML = s + bl;
+  };
+  $('b-play').onclick = () => { stop(); stop = animate(6500, u => draw(Math.min(3, u * 6), Math.max(0, Math.min(1, (u - .6) / .36)))); };
+  $('b-reset').onclick = () => { stop(); draw(3, 0); };
+  draw(3, 1);
+}
+
+// ---- Figure 3
+{
+  const fam = [['All pairs', [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]], ['Triples', [[1, 2, 3], [1, 2, 4], [1, 3, 4], [2, 3, 4]]], ['Cycle', [[1, 2], [2, 3], [3, 4], [1, 4]]], ['Singletons', [[1], [2], [3], [4]]]];
+  const nm = ['H(X₁)', 'H(X₂ | X₁)', 'H(X₃ | X₁,X₂)', 'H(X₄ | X₁,X₂,X₃)'].map((_, i) => 'H(' + sub('X', i + 1) + (i ? ' | ' + sub('X', '&lt;' + (i + 1)) : '') + ')');
+  seg($('c-fam'), fam.map(f => f[0]), i => { const F = fam[i][1], X = 130, W = 118, R = 34; let s = ''; const n = [0, 0, 0, 0];
+    nm.forEach((t, k) => s += T(X + W * (k + .5), 20, t));
+    F.forEach((S, r) => { const y = 34 + r * R; s += T(X - 14, y + 21, `${sub('S', r + 1)} = {${S.join(',')}}`, 'end'); for (let k = 0; k < 4; k++) { const on = S.includes(k + 1); n[k] += on; s += `<rect x="${X + W * k + 3}" y="${y + 3}" width="${W - 6}" height="${R - 6}" rx="2" fill="${on ? 'var(--bdr-int-comp)' : 'none'}" fill-opacity=".45" stroke="var(--rule)"/>`; } });
+    const y = 34 + F.length * R + 8; s += L(X - 118, y, X + 4 * W, y, 'var(--ink)', 1) + T(X - 14, y + 24, 'count', 'end', 'hd'); n.forEach((c, k) => s += T(X + W * (k + .5), y + 24, c, 'middle', 'hd'));
+    $('c-svg').setAttribute('viewBox', `0 0 640 ${y + 38}`); $('c-svg').innerHTML = s; const k = Math.min(...n), Xs = S => `H(${S.map(v => `X<sub>${v}</sub>`).join(',')})`;
+    $('c-out').innerHTML = `<b>${k > 1 ? k + ' ' : ''}H(X) ≤ ${F.map(Xs).join(' + ')}</b>`; })(0);
+}
+
+// ---- Figure 4
+{
+  const sets = [['Square', (x, y) => Math.abs(x) <= 2 && Math.abs(y) <= 2], ['Hexagon', (x, y) => Math.abs(x) <= 2 && Math.abs(y) <= 2 && Math.abs(x - y) <= 2], ['Diagonal', (x, y) => x === y], ['Random', null]]; let seed = 5;
+  seg($('p-shape'), sets.map(s => s[0]), i => { const r = rng(seed += 9), E = []; for (let x = -3; x <= 3; x++) for (let y = -3; y <= 3; y++) if (sets[i][1] ? sets[i][1](x, y) : r() < .3) E.push([x, y]);
+    const s0 = 31, cx = 270, cy = 242, P = (x, y) => [cx + x * s0, cy - y * s0]; let s = '';
+    for (let k = -3; k <= 3; k++) s += L(...P(k, -3.4), ...P(k, 3.4), 'var(--rule)') + L(...P(-3.4, k), ...P(3.4, k), 'var(--rule)');
+    const ax = { xy: v => P(v, -4.6), yz: v => P(-4.8, v), xz: v => P(3.9 + v / 2, 3.9 - v / 2) }, val = { xy: new Set(E.map(p => p[0])), yz: new Set(E.map(p => p[1])), xz: new Set(E.map(p => p[0] - p[1])) };
+    const D = 3.9; for (const v of val.xy) s += L(...P(v, 3.4), ...ax.xy(v), 'var(--xy)', 1.2, 'stroke-opacity=".45"'); for (const v of val.yz) s += L(...P(3.4, v), ...ax.yz(v), 'var(--yz)', 1.2, 'stroke-opacity=".45"');
+    for (const v of val.xz) { const t = Math.min(3.4 + (v < 0 ? v : 0), 3.4), a = v >= 0 ? [-3.4 + v, -3.4] : [-3.4, -3.4 - v]; s += L(...P(...a), ...ax.xz(v), 'var(--xz)', 1.2, 'stroke-opacity=".45"'); }
+    s += L(...ax.xy(-3.5), ...ax.xy(3.5), 'var(--xy)', 1.5) + L(...ax.yz(-3.5), ...ax.yz(3.5), 'var(--yz)', 1.5) + L(...ax.xz(-6.5), ...ax.xz(6.5), 'var(--xz)', 1.5);
+    for (const k in val) for (const v of val[k]) { const p = ax[k](v); s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="6" fill="var(--${k})"/>`; }
+    for (const p of E) { const q = P(...p); s += `<circle cx="${q[0]}" cy="${q[1]}" r="7" fill="var(--ink)" stroke="var(--bdr-bg)" stroke-width="1.5"/>`; }
+    let p = ax.xy(3.5); s += T(p[0] + 14, p[1] + 5, 'x', 'start', 'hd', 'fill:var(--xy)'); p = ax.yz(3.5); s += T(p[0], p[1] - 10, 'y', 'middle', 'hd', 'fill:var(--yz)'); p = ax.xz(6.5); s += T(p[0] + 10, p[1] + 14, 'x − y', 'start', 'hd', 'fill:var(--xz)');
+    $('p-svg').innerHTML = s; const [a, b, c] = [val.xy.size, val.yz.size, val.xz.size];
+    $('p-out').innerHTML = `|E| = ${E.length}, values <span class="cxy">${a}</span>, <span class="cyz">${b}</span>, <span class="cxz">${c}</span><br><b>|E| = ${E.length} ≤ ${f1((a * b * c) ** (2 / 3))} = (<span class="cxy">${a}</span> × <span class="cyz">${b}</span> × <span class="cxz">${c}</span>)<sup>2/3</sup></b>`; })(1);
+}
+
+// ---- Figure 5: mixture of Gaussians of variance v0, at time t each component has variance v0 + t
+{
+  const mix = [[-1.5, 1.0, .35], [1.3, 1.25, .2], [.9, -1.3, .3], [-1.0, -1.0, .15]], v0 = .05, TM = 3, NT = 60, R = 118, LM = 4.2, U = [90, 210, 330].map(a => a * Math.PI / 180 - Math.PI / 2).map(a => [Math.cos(a), Math.sin(a)]);
+  const mu = [0, 1].map(k => mix.reduce((s, m) => s + m[2] * m[k], 0)); mix.forEach(m => { m[0] -= mu[0]; m[1] -= mu[1]; });
+  const p2 = (x, y, v) => { let s = 0; for (const m of mix) s += m[2] * Math.exp(-((x - m[0]) ** 2 + (y - m[1]) ** 2) / (2 * v)); return s / (2 * Math.PI * v); };
+  const p1 = (z, u, v) => { let s = 0; for (const m of mix) s += m[2] * Math.exp(-((z - u[0] * m[0] - u[1] * m[1]) ** 2) / (2 * v)); return s / Math.sqrt(2 * Math.PI * v); };
+  const deficit = t => { const v = v0 + t, B = 2.2 + 6 * Math.sqrt(v), n = Math.min(260, Math.ceil(2 * B / (.3 * Math.sqrt(v)))), d = 2 * B / n; let h = 0, g = 0; const e = p => p > 1e-300 ? p * Math.log(p) : 0;
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) h -= e(p2(-B + i * d, -B + j * d, v)); h *= d * d;
+    for (const u of U) for (let i = 0; i <= 4 * n; i++) g -= e(p1(-B + i * d / 4, u, v)) * d / 4; return 2 / 3 * g - h; };
+  const curve = Array.from({ length: NT + 1 }, (_, i) => { const t = TM * (i / NT) ** 2; return [t, deficit(t)]; }), top = Math.ceil(curve[0][1] * 5) / 5;
+  const cv = document.createElement('canvas'), N = 120; cv.width = cv.height = N; const cx = cv.getContext('2d'), CX = 320, CY = 212, sc = R / LM; let stop = () => {};
+  const draw = t => { const v = v0 + t, c = getComputedStyle($('h-svg')).getPropertyValue('--bdr-int-comp').trim(), rgb = [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)), im = cx.createImageData(N, N); let mx = 0; const val = new Float64Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + .5) / N * 2 * LM - LM, y = LM - (j + .5) / N * 2 * LM; if (x * x + y * y < LM * LM) mx = Math.max(mx, val[j * N + i] = p2(x, y, v)); }
+    val.forEach((q, k) => { im.data.set([...rgb, 235 * Math.sqrt(q / mx)], 4 * k); }); cx.putImageData(im, 0, 0);
+    let s = `<image href="${cv.toDataURL()}" x="${CX - R}" y="${CY - R}" width="${2 * R}" height="${2 * R}"/><circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="var(--rule)"/>`;
+    const cl = ['var(--xy)', 'var(--yz)', 'var(--xz)']; U.forEach((u, k) => { const w = [-u[1], u[0]], Q = (z, h) => [CX + (u[0] * z * sc + w[0] * (R + 10 + h)), CY - (u[1] * z * sc + w[1] * (R + 10 + h))], pk = 1 / Math.sqrt(2 * Math.PI * v0) * .36; let d = '';
+      for (let i = 0; i <= 160; i++) { const z = -LM + 2 * LM * i / 160; d += (i ? 'L' : 'M') + Q(z, p1(z, u, v) / pk * 62).map(q => f1(q)).join(); }
+      s += `<path d="${d}L${Q(LM, 0).map(q => f1(q))}L${Q(-LM, 0).map(q => f1(q))}Z" fill="${cl[k]}" fill-opacity=".22" stroke="${cl[k]}" stroke-width="1.6"/>`; const a = Q(LM, 0), b = Q(LM + .55, 0), n = Q(LM + 1.15, 0), q = [a[0] - b[0], a[1] - b[1]], m = Math.hypot(...q);
+      s += L(...a, ...b, cl[k], 1.6) + `<polygon points="${f1(b[0])},${f1(b[1])} ${f1(b[0] + (q[0] * .9 - q[1] * .5) / m * 7)},${f1(b[1] + (q[1] * .9 + q[0] * .5) / m * 7)} ${f1(b[0] + (q[0] * .9 + q[1] * .5) / m * 7)},${f1(b[1] + (q[1] * .9 - q[0] * .5) / m * 7)}" fill="${cl[k]}"/>` + T(n[0], n[1] + 4, sub('u', k + 1), 'middle', 'hd', `fill:${cl[k]}`); });
+    $('h-svg').innerHTML = s;
+    const X = t => 70 + t / TM * 530, Y = d => 180 - d / top * 150; let c2 = L(70, 180, 610, 180, 'var(--ink)') + L(70, 180, 70, 22, 'var(--ink)');
+    for (let k = 0; k <= TM; k++) c2 += L(X(k), 180, X(k), 185, 'var(--ink)') + T(X(k), 201, k); for (let k = 0; k <= top + 1e-9; k += .2) c2 += L(65, Y(k), 70, Y(k), 'var(--ink)') + T(60, Y(k) + 4, f1(k), 'end');
+    c2 += T(335, 224, 'time t') + T(78, 18, 'deficit δ(t), in nats', 'start') + `<path d="${curve.map((q, i) => (i ? 'L' : 'M') + f1(X(q[0])) + ',' + f1(Y(q[1]), 2)).join('')}" fill="none" stroke="var(--bdr-int-comp)" stroke-width="2.4"/>`;
+    const i = Math.max(1, curve.findIndex(q => q[0] >= t)), [a, b] = [curve[i - 1], curve[i]], d = a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]); c2 += `<circle cx="${f1(X(t))}" cy="${f1(Y(d))}" r="6" fill="var(--bdr-hi)" stroke="var(--bdr-bg)" stroke-width="2"/>` + T(X(t) + (t > 2.5 ? 0 : 14), Y(d) + (t > 2.5 ? -14 : 5), `δ = ${d < .0005 ? '&lt; 0.001' : f1(d, 3)}`, t > 2.5 ? 'end' : 'start', 'hd halo');
+    $('h-cur').innerHTML = c2; $('h-t').textContent = f1(t, 2); };
+  const tm = u => TM * u * u; $('h-r').oninput = e => { stop(); draw(tm(e.target.value / 100)); };
+  $('h-play').onclick = () => { stop(); stop = animate(7000, u => { $('h-r').value = 100 * u; draw(tm(u)); }); };
+  $('h-r').value = 25; draw(tm(.25));
+  new MutationObserver(() => draw(tm($('h-r').value / 100))).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+
+// ---- Figure 6
+{
+  const n = 7, P = [...Array(n)].map((_, i) => [320 + 135 * Math.cos(2 * Math.PI * i / n - Math.PI / 2), 165 + 135 * Math.sin(2 * Math.PI * i / n - Math.PI / 2)]); let A = new Set(), seed = 3; const all = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) all.push([i, j]);
+  const draw = () => { const has = (i, j) => A.has(i + ',' + j); let s = '', t = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) if (has(i, j) && has(j, k) && has(i, k)) { t++; s += `<polygon points="${[i, j, k].map(v => P[v].map(q => f1(q)).join()).join(' ')}" fill="var(--bdr-int-comp)" fill-opacity=".1"/>`; }
+    for (const [i, j] of all) s += has(i, j) ? L(...P[i], ...P[j], 'var(--bdr-int-comp)', 2.2) : L(...P[i], ...P[j], 'var(--bdr-muted)', 1, 'stroke-dasharray="2 5" stroke-opacity=".6"'); P.forEach(p => s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="8" fill="var(--ink)"/>`);
+    $('g-draw').innerHTML = s; const m = A.size; $('g-out').innerHTML = `${m} edges, ${t} triangles: <b>T = ${t} ≤ ${f1(Math.SQRT2 / 3 * m ** 1.5)} = (√2/3) × ${m}<sup>3/2</sup></b>`; };
+  $('g-hit').innerHTML = all.map(([i, j]) => `<line data-e="${i},${j}" x1="${f1(P[i][0])}" y1="${f1(P[i][1])}" x2="${f1(P[j][0])}" y2="${f1(P[j][1])}"/>`).join('');
+  $('g-hit').onclick = e => { const k = e.target.dataset.e; if (!k) return; A.has(k) ? A.delete(k) : A.add(k); [...$('g-set').children].forEach(b => b.setAttribute('aria-pressed', false)); draw(); };
+  const set = f => { A = new Set(all.filter(f).map(e => e.join())); draw(); };
+  seg($('g-set'), ['Complete, 7 vertices', 'Complete, 5 vertices', 'Bipartite', 'Random'], i => { const r = rng(seed += 11); set([() => true, ([a, b]) => b < 5, ([a, b]) => a % 2 !== b % 2, () => r() < .55][i]); })(0);
+}
+
+// ---- Figure 7
+{
+  const cam = (() => { const a = -.5, b = .42; return ([x, y, z]) => { const X = Math.cos(a) * x - Math.sin(a) * y, Y = Math.sin(a) * x + Math.cos(a) * y; return [320 + 205 * X, 165 - 205 * (Math.cos(b) * z + Math.sin(b) * Y)]; }; })();
+  const draw = () => { const s0 = $('q-r').value / 100; let t = s0 <= 1 ? [0, s0, 1] : [s0 - 1, 1, 1]; const m = Math.hypot(...t); t = t.map(v => v / m); const pts = [];
+    for (let k = 0; k < 3; k++) for (const a of [-.5, .5]) for (const b of [-.5, .5]) { const o = [0, 1, 2].filter(i => i !== k); if (Math.abs(t[k]) < 1e-9) continue; const z = -(t[o[0]] * a + t[o[1]] * b) / t[k]; if (Math.abs(z) <= .5 + 1e-9) { const p = [0, 0, 0]; p[k] = z; p[o[0]] = a; p[o[1]] = b; if (!pts.some(q => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1e-6)) pts.push(p); } }
+    const e1 = Math.abs(t[0]) < .9 ? [0, t[2], -t[1]] : [t[2], 0, -t[0]], l = Math.hypot(...e1), u = e1.map(v => v / l), w = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    pts.sort((a, b) => Math.atan2(dot(a, w), dot(a, u)) - Math.atan2(dot(b, w), dot(b, u))); let A = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; A += dot(p, u) * dot(q, w) - dot(q, u) * dot(p, w); }); A = Math.abs(A) / 2;
+    const c = t.map(v => 1 - v * v), B = c.reduce((r, v) => v > 1e-12 ? r * v ** (-v / 2) : r, 1); let s = ''; const V = []; for (const x of [-.5, .5]) for (const y of [-.5, .5]) for (const z of [-.5, .5]) V.push([x, y, z]);
+    const hid = [-.5, .5, -.5], E = []; V.forEach((a, i) => V.forEach((b, j) => { if (j > i && a.filter((v, k) => v !== b[k]).length === 1) E.push([a, b, [a, b].some(p => p.every((v, k) => v === hid[k]))]); }));
+    E.filter(e => e[2]).forEach(e => s += L(...cam(e[0]), ...cam(e[1]), 'var(--bdr-muted)', 1, 'stroke-dasharray="4 4"')); s += `<polygon points="${pts.map(p => cam(p).map(q => f1(q)).join()).join(' ')}" fill="var(--bdr-int-comp)" fill-opacity=".35" stroke="var(--bdr-int-comp)" stroke-width="2"/>`;
+    E.filter(e => !e[2]).forEach(e => s += L(...cam(e[0]), ...cam(e[1]), 'var(--ink)', 1.3)); const o = cam([0, 0, 0]), a = cam(t.map(v => v * .8)); s += L(...o, ...a, 'var(--bdr-td)', 2.2) + `<circle cx="${f1(a[0])}" cy="${f1(a[1])}" r="4.5" fill="var(--bdr-td)"/>` + T(a[0] + 12, a[1] + 4, 'θ', 'start', 'hd halo', 'fill:var(--bdr-td)');
+    $('q-svg').innerHTML = s; $('q-t').textContent = `(${t.map(v => f1(v, 2)).join(', ')})`; $('q-out').innerHTML = `<b>area ${f1(A, 3)} ≤ ${f1(B, 3)} ≤ ${f1(1.5, 3)}</b> &nbsp;(section, first bound, 3/2)`; };
+  $('q-r').oninput = draw; draw();
+}
+
+// ---- Figure 8
+{
+  const ops = [[0, 0, 1, 2, 1, 2], [3, 2, 1, 3, 2, 1], [1, 0, 2, 1, 1, 0], [2, 1, 1, 1]], X0 = 62, W = 24, y = 92; let s = '', x = X0; const col = ['var(--xz)', 'var(--yz)'];
+  s += T(X0 - 10, y + 5, 'START', 'end', 'hd');
+  ops.forEach((g, i) => { const x0 = x; s += `<rect x="${x0}" y="${y - 38}" width="${g.length * W}" height="76" fill="${col[i % 2]}" fill-opacity=".1" stroke="${col[i % 2]}" stroke-opacity=".5"/>`; g.forEach(n => { s += L(x + 6, y - 11, x + 6, y + 11, 'var(--ink)', 2); for (let k = 0; k < n; k++) s += `<circle cx="${x + 15}" cy="${y - (n - 1) * 5 + k * 10}" r="3.4" fill="var(--bdr-td)"/>`; x += W; }); const c = (x0 + x) / 2, n = g.reduce((a, b) => a + b, 0); s += T(c, y - 64, i < 3 ? `segment ${i + 1}` : 'last one', 'middle', 'hd') + T(c, y - 46, `${g.length} moves`) + T(c, y + 58, `${n} ops`, 'middle', 't', 'fill:var(--bdr-td)'); });
+  s += L(X0, y, x + 2, y, 'var(--bdr-muted)', 1) + T(x + 8, y + 5, 'END', 'start', 'hd') + L(X0 + 150, 186, X0 + 150, 172, 'var(--ink)', 2) + T(X0 + 158, 184, 'move', 'start') + `<circle cx="${X0 + 250}" cy="180" r="3.4" fill="var(--bdr-td)"/>` + T(X0 + 260, 184, 'operation', 'start');
+  $('m-svg').innerHTML = s;
+}
+
+// ---- Figure 9: exact trace of the two orders, cut every M moves
+{
+  const n = 10, M = 31, b = 5; let D, K = 0, stop = () => {};
+  const trace = tile => { const S = [[]]; let mv = 0; const move = () => { if (mv === M) { S.push([]); mv = 0; } mv++; }, op = (...p) => S[S.length - 1].push(p);
+    if (!tile) for (let i = 0; i < n; i++) { for (let k = 0; k < n; k++) move(); for (let j = 0; j < n; j++) { for (let k = 0; k < n; k++) { move(); op(i, j, k); } move(); } }
+    else for (let I = 0; I < n; I += b) for (let J = 0; J < n; J += b) { for (let k = 0; k < n; k++) { for (let i = 0; i < b; i++) move(); for (let j = J; j < J + b; j++) { move(); for (let i = I; i < I + b; i++) op(i, j, k); } } for (let q = 0; q < b * b; q++) move(); }
+    return { S, Q: (S.length - 1) * M + mv }; };
+  const all = [trace(false), trace(true)];
+  const draw = (m = 1e9) => { const E = D.S[K].slice(0, m), o = cubes(E, n, 6.5, 13.6, 320, 212, ['C: (i, j)', 'B: (j, k)', 'A: (i, k)']); $('o-svg').innerHTML = o.h; $('o-n').textContent = `${K + 1} of ${D.S.length}`;
+    $('o-out').innerHTML = `This segment: <b>${E.length} operations</b> ≤ √(<span class="cxz">${o.c}</span> × <span class="cyz">${o.b}</span> × <span class="cxy">${o.a}</span>) = ${f1(Math.sqrt(o.a * o.b * o.c))} ≤ M<sup>3/2</sup> = ${f1(M ** 1.5)}<br>Whole computation: ${D.Q} moves, ${f1(n ** 3 / D.Q, 2)} operations per word`; };
+  seg($('o-kind'), ['Inner products', 'Tiles'], i => { stop(); D = all[i]; $('o-r').max = D.S.length; K = Math.min(K, D.S.length - 1); draw(); })(1); K = 0; $('o-r').value = 1; draw();
+  $('o-r').oninput = e => { stop(); K = e.target.value - 1; draw(); };
+  $('o-play').onclick = () => { stop(); if (K >= D.S.length - 1) K = 0; const run = () => { $('o-r').value = K + 1; const l = D.S[K].length; stop = animate(1300, u => draw(Math.ceil(u * 1.35 * l)), () => { if (!still && K < D.S.length - 1) { K++; run(); } }); }; run(); };
+}
+
+// ---- Figure 10
+{
+  const X = m => 70 + m / 400 * 470, Y = v => 300 - v / 20 * 265, path = (f, m0 = 3) => { let d = ''; for (let m = m0; m <= 400; m++) d += (d ? 'L' : 'M') + f1(X(m)) + ',' + f1(Y(f(m)), 2); return d; }; let s = L(70, 300, 548, 300, 'var(--ink)') + L(70, 300, 70, 28, 'var(--ink)');
+  for (let m = 0; m <= 400; m += 100) s += L(X(m), 300, X(m), 305, 'var(--ink)') + T(X(m), 321, m); for (let v = 0; v <= 20; v += 5) s += L(65, Y(v), 70, Y(v), 'var(--ink)') + T(60, Y(v) + 4, v, 'end');
+  s += T(305, 347, 'fast memory M, in words') + T(78, 20, 'operations per word moved, N/Q', 'start');
+  const C = [[m => Math.sqrt(m), 'var(--ink)', '√M', 'Proposition 6', '6 4'], [m => Math.sqrt(m) / 2, 'var(--bdr-td)', '√M / 2', 'sharp bound', '6 4'], [m => Math.floor((Math.sqrt(4 * m - 3) - 1) / 2) / 2, 'var(--bdr-int-mem)', 'Algorithm 1', '', ''], [() => .5, 'var(--bdr-ar)', 'inner products', '', '']];
+  C.forEach(([f, c, a, b, d]) => s += `<path d="${path(f)}" fill="none" stroke="${c}" stroke-width="2.2" stroke-dasharray="${d}"/>`);
+  s += T(X(400) + 8, Y(20) - 1, '√M', 'start', 'hd') + T(X(400) + 8, Y(20) + 15, 'Prop. 6', 'start') + T(X(400) + 8, Y(10) - 8, '√M/2', 'start', 'hd', 'fill:var(--bdr-td)') + T(X(400) + 8, Y(10) + 8, 'sharp', 'start', 't', 'fill:var(--bdr-td)') + T(X(310), Y(5.4) + 8, 'Algorithm 1 (tiles)', 'middle', 'hd', 'fill:var(--bdr-int-mem)') + T(X(300), Y(.5) - 10, 'inner products', 'middle', 'hd', 'fill:var(--bdr-ar)');
+  $('i-svg').innerHTML = s;
+}
+
+// Contents rail of the notes (wide screens), with the reading progress
+{
+  const heads = [...document.querySelectorAll('.bl h2[id]')], rail = document.createElement('nav');
+  rail.className = 'bdr-rail'; rail.setAttribute('aria-label', 'Contents');
+  rail.innerHTML = `<div class="rail-progress"><i></i></div><a class="rail-top" href="#top">The Brascamp–Lieb inequality</a><ol>${heads.map(h => { const s = []; for (let e = h.nextElementSibling; e && e.tagName !== 'H2'; e = e.nextElementSibling) if (e.tagName === 'H3') s.push(`<li><a href="#${e.id}">${e.textContent}</a></li>`); return `<li><a href="#${h.id}">${h.textContent}</a>${s.length ? `<ol class="sub">${s.join('')}</ol>` : ''}</li>`; }).join('')}</ol>`;
+  document.body.append(rail);
+  const li = [...rail.querySelectorAll(':scope > ol > li')], bar = rail.querySelector('i');
+  const spy = () => { const h = document.documentElement.scrollHeight - innerHeight; let cur = -1; heads.forEach((x, n) => { if (x.getBoundingClientRect().top < 140) cur = n; }); bar.style.width = `${h > 0 ? Math.min(100, 100 * scrollY / h) : 0}%`; li.forEach((a, n) => { a.classList.toggle('current', n === cur); a.firstElementChild.classList.toggle('active', n === cur); }); };
+  addEventListener('scroll', spy, { passive: true }); addEventListener('resize', spy); spy();
+}
+}
+</script>
+{% endraw %}
