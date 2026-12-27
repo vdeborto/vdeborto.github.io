@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Matrix multiply by tiles</title>
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FBFAF6,#17171A);--ink:light-dark(#1D1D22,#ECEAE4);--ink2:light-dark(#55545C,#B0AEB4);--soft:light-dark(#F1EEE6,#232327);--rule:light-dark(#DAD6CB,#3B3B41);--cell:light-dark(#fff,#1E1E22);
+--a:light-dark(#35617F,#8DB9D6);--as:light-dark(#DFE8EE,#263742);--am:light-dark(#9DB8C9,#456A82);
+--b:light-dark(#2F7D63,#79C5AA);--bs:light-dark(#DCEBE5,#223A32);--bm:light-dark(#93C2AF,#3D7562);
+--c:light-dark(#AB4A1E,#E8905F);--cs:light-dark(#F6E3D7,#45291B);--on:light-dark(#fff,#17171A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.band>*{max-width:1120px;margin-inline:auto}
+.soft{background:var(--soft)}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.08;margin-block:0 12px;text-wrap:balance}
+h2{font-size:26px;line-height:1.2;margin-block:0 14px}
+p{margin-block:0 14px}
+.text>*,.text .katex-display{max-width:700px}
+.lead{color:var(--ink2)}.lead span.w{display:block;max-width:700px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#FBFAF6;border:1px solid var(--rule);border-radius:8px}
+button{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--cell);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--c)}
+button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+button.on,button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--on);font-weight:600}
+#chap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 22px;margin-top:16px}
+#chap b{display:block;font-size:15px;margin-bottom:6px}
+#chap div div{display:flex;gap:6px}
+#chap button{flex:1;padding:6px 4px;white-space:nowrap}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding-block:4px;margin:14px 0 18px}
+.katex{font-size:1.08em}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.algo{border-block:2px solid var(--ink);padding:0 0 8px;font-size:16px}
+.algo h3{font-size:16px;margin:0;padding:7px 0;border-bottom:1px solid var(--ink);font-weight:400}
+.algo p{margin:8px 0 4px}
+.algo ol{margin:0;padding-left:28px;counter-reset:n}
+.algo li{padding-left:calc(6px + var(--d,0)*22px);line-height:1.75}
+.algo li::marker{font-size:13px;color:var(--ink2)}
+.algo i{color:var(--ink2);font-style:normal;font-size:14px}
+figure{margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;margin-bottom:14px}
+.ctl>span{display:flex;gap:6px;align-items:center}.ctl b{margin-right:4px;font-size:15px}
+.fig{overflow-x:auto}
+svg{display:block;width:100%;max-width:760px;height:auto;font-family:inherit}
+svg text{fill:var(--ink);font-size:15px}svg .big{font-size:20px}
+#cells rect{cursor:pointer}
+#eq{min-height:104px}
+figcaption{color:var(--ink2);font-size:15px;max-width:700px}
+.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(20px,3vw,44px);align-items:center}
+table{border-collapse:collapse;width:100%;max-width:700px;font-size:16px}
+td,th{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:14px;color:var(--ink2);font-weight:600}
+@media(max-width:860px){.cols,.two{grid-template-columns:minmax(0,1fr)}#chap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){svg text{font-size:22px}svg .big{font-size:30px}#chap{grid-template-columns:minmax(0,1fr)}body{font-size:16px}.katex{font-size:1em}}
+</style>
+</head>
+<body>
+<section class="band">
+<h1>Matrix multiply by tiles</h1>
+<p class="lead"><span class="w">A GPU computes \(C = AB\) tile by tile. The tiles go from the main memory (HBM) to the L2 cache, then to the processors (streaming multiprocessors, SMs), and the result returns to HBM.</span></p>
+<video id="v" controls playsinline preload="metadata" poster="poster.jpg" src="matmul.mp4"></video>
+<div id="chap" aria-label="Jump to a pass of the animation"></div>
+</section>
+
+<section class="band soft">
+<div class="cols">
+<div>
+<h2>Matrices and tiles</h2>
+<p>Consider \(A \in \mathbb{R}^{M \times N}\) and \(B \in \mathbb{R}^{N \times P}\), and therefore the output \(C = AB \in \mathbb{R}^{M \times P}\).</p>
+<p>Consider tile sizes \(t_x, t_y, t_z\), say \(64, 128, 128\), which divide \(M, N, P\), and denote</p>
+$$M_t = \frac{M}{t_x}, \qquad N_t = \frac{N}{t_y}, \qquad P_t = \frac{P}{t_z}.$$
+<p>Counted in tiles, \(A\) is \(M_t \times N_t\), \(B\) is \(N_t \times P_t\) and \(C\) is \(M_t \times P_t\). From here on, the indices denote tiles:</p>
+$$A_{i,\ell} \in \mathbb{R}^{t_x \times t_y}, \quad B_{\ell,j} \in \mathbb{R}^{t_y \times t_z}, \quad C_{i,j} \in \mathbb{R}^{t_x \times t_z}.$$
+<p>The matrices are stored in HBM.</p>
+</div>
+<div>
+<h2>Rounds</h2>
+<p>We have \(M_t P_t\) tiles of \(C\) to compute. Assume that we have \(K = k^2\) SMs, that each SM computes one tile of \(C\) at a time, and that \(k\) divides \(M_t\) and \(P_t\). Then the number of rounds is</p>
+$$\frac{M_t P_t}{K}.$$
+<p>In each round, we complete \(K\) tiles of \(C\), which form a block of \(k \times k\) tiles.</p>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="text">
+<h2>One round</h2>
+<p>Consider the first round, which computes \(C_{i,j}\) for \(1 \le i,j \le k\). It is composed of \(N_t\) passes, and the sums start at \(C_{i,j} = 0\).</p>
+<p><b>Pass 1.</b> First, we load into the L2 cache \((A_{i,1})_{i=1}^{k}\) and \((B_{1,j})_{j=1}^{k}\). Then, for any \(1 \le i,j \le k\), the SM \((i,j)\) computes</p>
+$$C_{i,j} \leftarrow C_{i,j} + A_{i,1} B_{1,j}.$$
+<p>That is, the SM multiplies its two tiles and adds the product to the sum held in its registers. Over the whole block, the pass adds the outer product, in tiles, of a column of \(A\) and a row of \(B\).</p>
+<p><b>Pass \(\ell\).</b> We load into the L2 cache \((A_{i,\ell})_{i=1}^{k}\) and \((B_{\ell,j})_{j=1}^{k}\). Then, for any \(1 \le i,j \le k\),</p>
+$$C_{i,j} \leftarrow C_{i,j} + A_{i,\ell} B_{\ell,j}.$$
+<p><b>End of the round.</b> After the \(N_t\) passes, we have</p>
+$$C_{i,j} = \sum_{\ell=1}^{N_t} A_{i,\ell} B_{\ell,j}, \qquad 1 \le i,j \le k,$$
+<p>and we can send these \(K\) tiles to HBM. The registers are then free for the next round, which does the same for another block of \(C\).</p>
+</div>
+</section>
+
+<section class="band soft">
+<h2>The tiles of one pass</h2>
+<figure>
+<div class="ctl"><span id="rs"><b>Round</b></span><span id="ps"><b>Pass \(\ell\)</b></span><button id="play">Play this pass in the animation</button></div>
+<div class="two">
+<div class="fig"><svg id="s" viewBox="0 0 640 452" role="img" aria-label="Tiles of A, B and C, with the tiles used by the selected round and pass highlighted"><g id="cells"></g><g id="over"></g></svg></div>
+<div><div id="eq" aria-live="polite"></div>
+<figcaption>The tiles in strong colour are in use: a pass needs one column of \(A\) and one row of \(B\), restricted to the block of the round. The arrows show the two tiles received by one SM. Select a tile of \(C\) to follow another SM.</figcaption></div>
+</div>
+</figure>
+</section>
+
+<section class="band">
+<div class="cols">
+<div>
+<h2>All the rounds</h2>
+<div class="algo">
+<h3><b>Algorithm 1</b> Tiled matrix multiply on \(K = k^2\) SMs</h3>
+<p><b>Input:</b> tiles of \(A\) and \(B\) in HBM. <b>Output:</b> tiles of \(C\) in HBM.</p>
+<ol>
+<li><b>for</b> \(r = 1, \dots, M_t/k\) and \(s = 1, \dots, P_t/k\) <b>do</b> <i>▷ one round</i></li>
+<li style="--d:1">\(I \leftarrow \{(r-1)k+1, \dots, rk\}\)</li>
+<li style="--d:1">\(J \leftarrow \{(s-1)k+1, \dots, sk\}\)</li>
+<li style="--d:1">\(C_{i,j} \leftarrow 0\) in registers, for \((i,j) \in I \times J\)</li>
+<li style="--d:1"><b>for</b> \(\ell = 1, \dots, N_t\) <b>do</b> <i>▷ one pass</i></li>
+<li style="--d:2">HBM → L2: \((A_{i,\ell})_{i \in I}\), \((B_{\ell,j})_{j \in J}\)</li>
+<li style="--d:2">L2 → SM \((i,j)\): \(A_{i,\ell}\), \(B_{\ell,j}\)</li>
+<li style="--d:2">\(C_{i,j} \leftarrow C_{i,j} + A_{i,\ell} B_{\ell,j}\) <i>▷ all SMs in parallel</i></li>
+<li style="--d:1">SMs → L2 → HBM: \((C_{i,j})_{(i,j) \in I \times J}\)</li>
+</ol>
+</div>
+</div>
+<div>
+<h2>Values in the animation</h2>
+<table>
+<thead><tr><th>Quantity</th><th>In the animation</th></tr></thead>
+<tbody>
+<tr><td>\((t_x, t_y, t_z)\)</td><td>\((128, 64, 256)\)</td></tr>
+<tr><td>\(A\), in tiles</td><td>\(M_t \times N_t = 22 \times 3\)</td></tr>
+<tr><td>\(B\), in tiles</td><td>\(N_t \times P_t = 3 \times 24\)</td></tr>
+<tr><td>\(C\), in tiles</td><td>\(M_t \times P_t = 22 \times 24 = 528\)</td></tr>
+<tr><td>SMs</td><td>\(K = 11 \times 12 = 132\)</td></tr>
+<tr><td>Rounds</td><td>\(528 / 132 = 4\)</td></tr>
+<tr><td>Passes per round</td><td>\(N_t = 3\)</td></tr>
+</tbody>
+</table>
+<p style="margin-top:16px">The 132 SMs of the H200 do not form a square. The block of a round is therefore \(11 \times 12\): \(i\) takes 11 values and \(j\) takes 12.</p>
+<p>The schedule is idealized in two ways. The SMs are in step here, whereas on the GPU each one advances on its own. The L2 is a cache: the program does not load it explicitly, a tile enters it when an SM first requests it.</p>
+</div>
+</div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), v = $('v');
+// Start of each pass and of the write of C, then end of the round, in seconds of the video
+const T = [[6.6, 21.7, 32.8, 46.5, 60.76], [67.76, 73.1, 78.43, 83.77, 90.95], [98.35, 102.76, 107.17, 111.58, 118.76], [126.16, 130.57, 134.97, 139.38, 146.56]];
+const NR = 11, NC = 12, NP = 3;                    // rows and columns of SMs, passes
+const AX = 34, BY = 34, CX = 134, CY = 128, AW = 24, BH = 22, CW = 20, CH = 14;
+let R = 0, L = 1, I = 4, J = 7;                    // round, pass, SM (row, column) inside the block
+
+const go = (r, p) => { v.currentTime = T[r][p] + .02; v.play().catch(() => {}); };
+$('chap').innerHTML = T.map((_, r) => `<div><b>Round ${r + 1}</b><div>${['Pass 1', '2', '3', 'Write C'].map((n, p) => `<button id="c${r}${p}" data-r="${r}" data-p="${p}" aria-label="Round ${r + 1}, ${p < 3 ? 'pass ' + (p + 1) : 'write C'}">${n}</button>`).join('')}</div></div>`).join('');
+$('chap').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.r, +b.dataset.p); });
+v.addEventListener('timeupdate', () => { const t = v.currentTime; T.forEach((x, r) => { for (let p = 0; p < 4; p++) $(`c${r}${p}`).classList.toggle('on', t >= x[p] && t < x[p + 1]); }); });
+
+const buttons = (el, n, set) => { for (let i = 0; i < n; i++) { const b = document.createElement('button'); b.textContent = i + 1; b.id = el.id + i; b.onclick = () => { set(i); draw(); }; el.append(b); } };
+buttons($('rs'), 4, i => R = i); buttons($('ps'), NP, i => L = i);
+$('play').onclick = () => { v.scrollIntoView({ block: 'center' }); go(R, L); };
+$('cells').addEventListener('click', e => { const d = e.target.dataset; if (d.i === undefined) return; const i = +d.i, j = +d.j; R = 2 * Math.floor(i / NR) + Math.floor(j / NC); I = i % NR; J = j % NC; draw(); });
+
+const rect = (x, y, w, h, f, extra = '') => `<rect x="${x + .75}" y="${y + .75}" width="${w - 1.5}" height="${h - 1.5}" rx="1.5" fill="var(--${f})" ${extra}/>`;
+const text = (x, y, s, f = 'ink', a = 'middle', z = '') => `<text x="${x}" y="${y}" text-anchor="${a}" class="${z}" style="fill:var(--${f})">${s}</text>`;
+function draw() {
+  const i0 = NR * Math.floor(R / 2), j0 = NC * (R % 2), i = i0 + I, j = j0 + J; let h = '';
+  const inI = x => x >= i0 && x < i0 + NR, inJ = x => x >= j0 && x < j0 + NC;
+  for (let x = 0; x < 2 * NR; x++) for (let l = 0; l < NP; l++) h += rect(AX + l * AW, CY + x * CH, AW, CH, l === L && inI(x) ? (x === i ? 'a' : 'am') : 'as');
+  for (let l = 0; l < NP; l++) for (let y = 0; y < 2 * NC; y++) h += rect(CX + y * CW, BY + l * BH, CW, BH, l === L && inJ(y) ? (y === j ? 'b' : 'bm') : 'bs');
+  for (let x = 0; x < 2 * NR; x++) for (let y = 0; y < 2 * NC; y++) h += rect(CX + y * CW, CY + x * CH, CW, CH, x === i && y === j ? 'c' : inI(x) && inJ(y) ? 'cs' : 'cell', `data-i="${x}" data-j="${y}"`);
+  $('cells').innerHTML = h;
+  const ax = AX + (L + 1) * AW, ay = CY + (i + .5) * CH, bx = CX + (j + .5) * CW, by = BY + (L + 1) * BH, cx = CX + j * CW, cy = CY + i * CH;
+  const line = (x1, y1, x2, y2, f) => { const H = y1 === y2, p = H ? `${x2 - 7},${y2 - 5} ${x2},${y2} ${x2 - 7},${y2 + 5}` : `${x2 - 5},${y2 - 7} ${x2},${y2} ${x2 + 5},${y2 - 7}`; return `<line x1="${x1}" y1="${y1}" x2="${H ? x2 - 6 : x2}" y2="${H ? y2 : y2 - 6}" stroke="var(--${f})" stroke-width="2.5"/><polygon points="${p}" fill="var(--${f})"/>`; };
+  let o = `<rect x="${CX + j0 * CW}" y="${CY + i0 * CH}" width="${NC * CW}" height="${NR * CH}" fill="none" stroke="var(--c)" stroke-width="2"/>`;
+  o += line(ax, ay, cx, ay, 'a') + line(bx, by, bx, cy, 'b');
+  for (let l = 0; l < NP; l++) o += text(AX + (l + .5) * AW, CY - 8, l + 1, l === L ? 'a' : 'ink2') + text(CX - 10, BY + (l + .5) * BH + 5, l + 1, l === L ? 'b' : 'ink2');
+  o += `<g font-weight="700">${text(16, CY + NR * CH + 6, 'A', 'a', 'middle', 'big')}${text(CX + NC * CW, 22, 'B', 'b', 'middle', 'big')}${text(626, CY + NR * CH + 6, 'C', 'c', 'middle', 'big')}</g>`;
+  $('over').innerHTML = `<g pointer-events="none">${o}</g>`;
+  [...$('rs').querySelectorAll('button')].forEach((b, n) => b.setAttribute('aria-pressed', n === R));
+  [...$('ps').querySelectorAll('button')].forEach((b, n) => b.setAttribute('aria-pressed', n === L));
+  const l = L + 1, tex = String.raw`\begin{aligned}&\text{In the L2: }(A_{i,${l}})_{i=${i0 + 1}}^{${i0 + NR}},\ (B_{${l},j})_{j=${j0 + 1}}^{${j0 + NC}}\\[6pt]&C_{${i + 1},${j + 1}}\leftarrow C_{${i + 1},${j + 1}}+A_{${i + 1},${l}}\,B_{${l},${j + 1}}\end{aligned}`;
+  if (window.katex) katex.render(tex, $('eq'), { displayMode: true, throwOnError: false });
+}
+draw();
+if (window.renderMathInElement) renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false });
+}
+</script>
+</body>
+</html>
