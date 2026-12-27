@@ -20,7 +20,7 @@ sitemap: false
 <script defer src="/assets/roofline/note.js?v=1fca711ee7"></script>
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
 <script defer src="/assets/roofline/canvas.js?v=db9ce5e9b4"></script>
-<script defer src="/assets/roofline/figures.js?v=f3da506fd8"></script>
+<script defer src="/assets/roofline/figures.js?v=02f31d7671"></script>
 <script defer src="/assets/roofline/symbols.js?v=3f6f0721ec"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 {% raw %}
@@ -125,7 +125,20 @@ sitemap: false
 
   <h2 id="toy-beyond">Beyond the toy model</h2>
 
-<p>The rest of the blogpost explores ideas around this central derivation. We go beyond the simple short context, dense case and explore how architectural decisions (such as MoE sparsity, sparse attention and KV compression design), model design choices (number of denoising passes, speculative decoding, optimal canvas length, self-conditioning) and serving frameworks (shared prefixes, kernel engineering, latency cost, parallelism) change this gain. Our goal is to go beyond this toy model and get into (some of) the nitty-gritty details of serving.</p>
+<p>The rest of the blogpost explores ideas around this central derivation. We go beyond the simple short context, dense case and explore how architectural decisions (such as MoE sparsity, sparse attention and KV compression design), model design choices (number of denoising passes, speculative decoding, optimal canvas length, self-conditioning) and serving frameworks (shared prefixes, kernel engineering, latency cost, parallelism) change this gain. To give a small idea on what awaits us, imagine that (for reasons that are yet to be revealed) the weights loaded by AR and TD differ, i.e., we have</p>
+
+<p>\[ \class{mj-ar}{Q^\AR} = W s_w , \qquad \class{mj-td}{Q^\TD} = W s_w \Pi(B,b) , \]</p>
+
+<p>where \(\Pi(B,b) \geq 1\) is a <em>penalty</em> factor. Then, this slight change affects the rest of the throughput gain analysis but only in the regime where both AR and TD are memory bound. In that case, the throughput is not \(\Gamma = \frac{b}{\omega}\) but</p>
+
+<p>\[ \Gamma = \frac{b}{\Pi(B,b) \omega} = \frac{\TPF}{\Pi(B,b)} . \]</p>
+
+<p><p>This can significantly affect our conclusions regarding the optimal batch size, the optimal throughput and overall model recommendations.</p>
+</p>
+
+
+
+<p>Our goal in the rest of this blogpost is to go beyond the toy model and get into (some of) the nitty-gritty details of serving.</p>
 
 </section>
 <nav class="book-nav" aria-label="Chapters"><a class="prev" href="/notes/block-diffusion-rooflines-6f924020/summary/"><span>Previous</span>Summary</a><a class="next" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/"><span>Next</span>2 · Setup and the gain</a></nav>
