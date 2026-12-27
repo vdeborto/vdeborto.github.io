@@ -113,7 +113,11 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
 
   <div class="box def widebox" id="def2">
     <div class="bdr-title"><span class="tag">Definition 2</span>FLOPs and bytes of a pass</div>
-    <p>\(F\) denotes FLOPs and \(Q\) bytes, per sequence and per pass, for an AR step and for a TD commit pass (a denoising pass costs \(r\) times as much), each split into a linear part and an attention part.</p>
+    <p>\(F\) denotes FLOPs and \(Q\) bytes, per sequence and per pass, for an AR step and for a TD commit pass (a denoising pass costs \(r\) times as much), each split into a linear part and an attention part. 
+
+<p>Importantly, the quantities we define are <strong>per sequence</strong>, which means that we divide their total over the batch by \(B\). Hence, since FLOPs for a whole batch are proportional to the batch \(B\), they do not depend on \(B\) when we define them <em>per sequence</em>. On the other hand, the weight bytes still depend on \(B\) due to weight sharing across sequences.</p>
+
+Note that we omit the activation, logit and probability bytes as a first approximation. We will add them and discuss their influence in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/">Part 6</a> (see also <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-vocab">Exercise 7</a> for the logits and probabilities, and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-activations">Exercise 9</a> for the activations).</p>
     <h3>Linear FLOPs</h3>
     <div class="eq">\[ \class{mj-ar}{F^\AR_\lin} = 2N_\act,\qquad \class{mj-td}{F^\TD_\lin} = 2b\,N_\act,\qquad N_\act = W_\rmne + L\,k\,W^\expert. \]</div>
 
