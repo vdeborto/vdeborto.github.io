@@ -453,7 +453,7 @@ Here, the idea is to perform some napkin maths, so the answers to those exercise
   </table></div>
 
   <h2 id="ex-roofline">Exercise 1: reading the roofline</h2>
-  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/">Part 2</a> · Setup and the gain</p>
+  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/">Parts 2</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">3</a> · Setup and the gain, weights and cache</p>
   <div class="bdr-fig wide" id="fig-roofline-ex">
     <div class="fig-k" id="figure-37">Figure 37 · interactive</div>
     <p class="fig-title">Roofline graph.</p>
@@ -503,7 +503,7 @@ Here, the idea is to perform some napkin maths, so the answers to those exercise
   </ol>
 
   <h2 id="ex-precision">Exercise 2: number formats</h2>
-  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/">Part 2</a> · Setup and the gain</p>
+  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/">Parts 2</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">3</a> · Setup and the gain, weights and cache</p>
   <p>We keep DiffusionGemma on the H200 at a 1k context, and change the format of the weights, of the KV cache and of the matrix multiplications. A format of \(s\) bytes per value multiplies the intensity of what it stores by \(2/s\):<sup class="fn-ref" id="fnref-bf16-ref"><a href="#fn-bf16-ref" title="The reference is BF16, which takes 2 bytes per value, hence the ratio.">1</a></sup> \(s_w\) acts on \(\calI_\lin\) and \(s_\kv\) on \(\calI_\attn = 4g/(\kappa^{\mathrm{c}}_\ell s_\kv)\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def1">Definitions 1</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def3">3</a>). </p>
 
 
