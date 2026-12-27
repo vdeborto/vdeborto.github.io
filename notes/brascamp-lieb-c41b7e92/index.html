@@ -356,6 +356,24 @@
 @media (max-width: 520px) { .bl .bdr-fig svg text { font-size: 17px; } .bl .seg button { min-height: 38px; } }
 </style>
 <script defer src="/assets/roofline/mathjax.js?v=29e3369dcb"></script>
+<script>
+// If the layout's MathJax script fails to load, load the same file (same hash) from cdnjs, once the deferred
+// configuration above has run.
+(() => {
+  let ready = false, failed = false, done = false;
+  const load = () => {
+    if (!ready || !failed || done) return;
+    done = true;
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js';
+    s.integrity = 'sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=';
+    s.crossOrigin = 'anonymous';
+    document.head.append(s);
+  };
+  addEventListener('error', (e) => { if (e.target && e.target.id === 'MathJax-script') { failed = true; load(); } }, true);
+  document.addEventListener('DOMContentLoaded', () => { ready = true; load(); });
+})();
+</script>
 
 <div class="bdr bl" id="top">
 <p class="lede">A finite set of points in \(\mathbb{Z}^3\) cannot be large if its three projections onto the coordinate planes are small. The Brascamp–Lieb inequality extends this statement to more variables, to general linear maps and to functions. We prove it with entropy: first for three discrete variables, then for discrete variables and any linear maps, then on \(\mathbb{R}^n\). Its consequences include bounds on the triangles of a graph, on the size of a database join and on the sections of a cube, and a lower bound on the data that a matrix multiplication moves between two levels of memory.</p>
