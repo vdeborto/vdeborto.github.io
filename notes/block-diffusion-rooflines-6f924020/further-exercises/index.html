@@ -28,7 +28,7 @@ sitemap: false
 <noscript><p>This page needs JavaScript for its equations, figures and calculator.</p></noscript>
 <p class="book-part">Part 10 of <a href="/notes/block-diffusion-rooflines-6f924020/">Decoding at the Ridge</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/core-exercises/" rel="prev">9 · Core exercises</a></span><span class="bl-row">Next: <a href="/notes/block-diffusion-rooflines-6f924020/conclusion/" rel="next">Conclusion</a></span></span></p>
 <section class="bdr-col" id="extensions">
-  <p class="chapter-intro">These exercises extend the rooflines of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/">Parts 2</a>–<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/">6</a> to memory capacity, other decoders, the choice of the canvas, other architectures, shared prefixes, several GPUs and the Pareto frontier. As in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/">Part 9</a>, the numbers come from <a class="xref" href="#ex-data-ext">Table 3</a>, repeated below, and the answers aim at the leading order.</p>
+  <p class="chapter-intro">These exercises extend the rooflines of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/">Parts 2</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">3</a> to memory capacity, other decoders, the choice of the canvas, other architectures, shared prefixes, several GPUs and the Pareto frontier. As in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/">Part 9</a>, the numbers come from <a class="xref" href="#ex-data-ext">Table 3</a>, repeated below, and the answers aim at the leading order.</p>
 
   <h2 id="ex-data-ext">Numbers and rules</h2>
   <div class="table-wrap"><table>
@@ -92,7 +92,7 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
   </ol>
 
   <h2 id="ex-speculative">Exercise 11: speculative decoding</h2>
-  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/">Part 2</a> · Setup and the gain</p>
+  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/">Parts 2</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">3</a> · Setup and the gain, weights and cache</p>
 
 <p>Speculative decoding (SD) is a common technique in AR serving workloads to make inference <em>more parallel</em>. We won't dive here into how speculative decoding works and why it is lossless (see <a href="https://arxiv.org/abs/2211.17192">Leviathan et al., 2023</a>, for instance). Here we will only compare the gains of SD with respect to AR with the gains of TD with respect to AR, written \(\Gamma_\SD\) and \(\class{mj-td}{\Gamma_\TD}\).</p>
 
@@ -393,7 +393,7 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
   </ol>
 
   <h2 id="ex-parallelism">Exercise 15: serving on several GPUs</h2>
-  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/">Parts 2</a>, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">3</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/">6</a> · Setup and the gain, weights and cache, the complete roofline</p>
+  <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/">Parts 2</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">3</a> · Setup and the gain, weights and cache</p>
   <p>So far we have served every model on a single GPU. In practice, large models require spreading the workload across \(P\) GPUs. We (very briefly) introduce three possible parallelisms during a decode step:</p>
   <ul>
     <li><b>Data parallelism (DP):</b> each GPU holds a full copy of the model and serves \(B_\tot/P\) sequences independently, with no communication during a pass.</li>
