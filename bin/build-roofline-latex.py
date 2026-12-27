@@ -340,7 +340,7 @@ def ref_tex(e, suffix=""):
              "\\emph{" + title_tex(title) + "}" if title else "",
              tex_escape(e.get("venue", "")) if e.get("venue") and not e.get("venue", "").startswith("arXiv") else "",
              f"\\href{{{url_escape(e['url'])}}}{{{tex_escape(e['venue'])}}}" if e.get("venue", "").startswith("arXiv")
-             else f"\\url{{{e['url']}}}"]
+             else f"\\url{{{url_escape(e['url'])}}}"]
     if not auth and e.get("year"):
         parts[1] += f" ({e['year']})"
     return ". ".join(p for p in parts if p) + "."

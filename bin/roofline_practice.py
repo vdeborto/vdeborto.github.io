@@ -2291,10 +2291,10 @@ def fig_moe():
     # the step, its name, and the tensor it passes on with its size in vLLM's path and in ours (None: stays in registers)
     steps = [("quantise x", None, f"{x_} in FP8", "23 MB", "23 MB"),
              (f'{g} = x {sub("W", "g,e")}{T}, {u} = x {sub("W", "u,e")}{T}', "GEMM 1", f"{g}, {u}", "185 MB", None),
-             (f"{a} = gelu({g}) ⊙ {u}", "activation", a, "92 MB", "101 MB"),
+             (f"{a} = gelu({g}) ⊙ {u}", "activation", f"{a} in BF16", "92 MB", "101 MB"),
              (f"quantise {a}", None, f"{a} in FP8", "46 MB", "50 MB"),
-             (f'{r} = {a} {sub("W", "d,e")}{T}', "GEMM 2", r, "369 MB", None),
-             (f'{y_} = {sub("Σ", e)} {p} {r}', "sum", y_, "46 MB", "46 MB")]
+             (f'{r} = {p} {a} {sub("W", "d,e")}{T}', "GEMM 2", r, "369 MB", None),
+             (f'{y_} = {sub("Σ", e)} {r}', "sum", y_, "46 MB", "46 MB")]
     H = top + len(steps) * pitch + 22
     s = [arrow_defs(63, TD), arrow_defs(6, MUT)]
     for col, (x0, name) in enumerate(((6, "vLLM's kernels"), (354, "our kernels (moe_ws)"))):
@@ -2358,8 +2358,8 @@ def fig_pair():
               f'<text x="{cx}" y="52" text-anchor="middle" font-size="12" fill="var(--bdr-ink-2)">{bsub("Q", r)} [{sub("M", "q")}, 256], {bsub("K", r)}, {bsub("V", r)} [{sub("M", "k")}, 256]</text>']
         # each step with the shapes of its factors and of its result
         steps = ((f'{bsub("Z", r)} = {bsub("Q", r)} {bsub("K", r)}<tspan baseline-shift="super" font-size="0.75em">T</tspan>', f'[{mq}, 256] [256, {mk}] → [{mq}, {mk}]'),
-                 (f'{b("Z")} = {bsub("Z", 0)} + {bsub("Z", 1)}, P = softmax({b("Z")})', f'[{mq}, {mk}]'),
-                 (f'{bsub("O", r)} += P {bsub("V", r)}', f'[{mq}, {mk}] [{mk}, 256] → [{mq}, 256]'))
+                 (f'{b("Z")} = {bsub("Z", 0)} + {bsub("Z", 1)}, {b("P")} = softmax({b("Z")})', f'[{mq}, {mk}]'),
+                 (f'{bsub("O", r)} += {b("P")} {bsub("V", r)}', f'[{mq}, {mk}] [{mk}, 256] → [{mq}, 256]'))
         for j, (y, (lab, dims)) in enumerate(zip(ys, steps)):
             s += [f'<rect x="{x0 + 12}" y="{y}" width="{bw - 24}" height="{bh}" rx="4" fill="none" stroke="{MUT}"/>',
                   f'<text x="{cx}" y="{y + 20}" text-anchor="middle" font-size="12" fill="{INK}">{fits(lab, 12, bw - 32, "pair")}</text>',
@@ -2400,7 +2400,7 @@ def fig_smem():
         y = y0 + 30
         fit = all(sum(k for _, k, _, _ in m) <= c for m, c in zip(mems, (cap_r - 1, cap_s)))
         s += [f'<text x="{xr}" y="{y0}" font-size="13" font-weight="600" fill="{INK}">{fits(title, 13, 500, "smem")}</text>',
-              f'<text x="{W - 8}" y="{y0}" text-anchor="end" font-size="13" font-weight="600" fill="{INK if fit else CRIT}">{f"{rate} TFLOP/s" if fit else "does not fit"}</text>',
+              f'<text x="{W - 8}" y="{y0}" text-anchor="end" font-size="13" font-weight="600" fill="{INK if fit else CRIT}">{f"timed alone: {rate} TFLOP/s" if fit else "does not fit"}</text>',
               f'<text x="{W - 8}" y="{y - 9}" text-anchor="end" font-size="12" fill="{INK2}">{note}</text>']
         for x0, cap, name, segs in ((xr, cap_r, "registers", mems[0]), (xs, cap_s, "shared memory", mems[1])):
             tot, x, groups = sum(k for _, k, _, _ in segs), x0, {}
@@ -2893,12 +2893,12 @@ def blocks():
         "chip": fig("fig-chip", "Figure 62", "The two kernels act on different levels of the memory.", "", fig_memory(), ""),
         "moe": fig("fig-moe", "Figure 63", "We fuse the activation and the sum with the two GEMMs.", "", fig_moe(),
                    ""),
-        "interleave": fig("fig-interleave", "Figure 64", "Interleaving puts the gate and up values of a column in the same CTA.", "", fig_interleave(),
-                   "Output columns of the first GEMM for one expert \\(e\\), where \\(g_e^{(j)}\\) and \\(u_e^{(j)}\\) denote the \\(j\\)-th blocks of 128 columns of \\(g_e\\) and \\(u_e\\) (Figure 63). Permuting the rows of the weights only permutes the output columns, so the activation is unchanged."),
+        "interleave": fig("fig-interleave", "Figure 64", "Interleaving puts the gate and up values of a hidden unit in the same CTA.", "", fig_interleave(),
+                   ""),
         "pair": fig("fig-pair", "Figure 66", "The two CTAs of a pair only exchange their partial scores.", "", fig_pair(),
-                    "Each CTA holds its tiles of \\(\\mathbf Q\\), \\(\\mathbf K\\) and \\(\\mathbf V\\) in shared memory, with \\(M_q = 128\\) queries and \\(M_k = 80\\) keys. The shapes are given in brackets. We omit the rescaling of \\(\\mathbf O_i\\) from one tile of keys to the next."),
+                    ""),
         "smem": fig("fig-smem", "Figure 67", "With the exchange, 128 queries fit in an SM.", "", fig_smem(),
-                    "Left: memory that a CTA needs on its SM at head dimension 512, in KB. The frames are the capacities of the SM. The elements of \\(\\mathbf O\\) take 4 bytes, the others 2 bytes. With the exchange, a CTA holds half of the columns of each matrix, and two buffers for the partial scores \\(\\mathbf Z\\). Right: rate of each kernel timed alone (batch 8, context 16k)."),
+                    ""),
         "stock_breakdown": fig("fig-stock-breakdown", "Figure 33 · interactive", "Experts and vocabulary at short context, global attention at long context.", "Choose a view and a batch; hover over or tap a bar to read its components.",
                                '<div data-mfig="breakdown"></div>',
                                ""),
@@ -2929,7 +2929,7 @@ def blocks():
                        ""),
         "attn_eff": fig("fig-attn-eff", "Figure 68", "Global attention goes from 0.5 to 0.7 of its ceiling with the pair kernel.", "",
                         fig_attn_eff(),
-                        "One run per point, with 64-token pages for FlashAttention 4 and 80-token pages for the pair kernel. The labels give the change in the step time of TD."),
+                        ""),
         "t_stock": t_stock(d), "t_eta": t_eta(d, comp), "t_vs2": t_vs2(d),
         "t_moe": t_moe(), "t_attn": t_attn(), "t_recover": t_recover(d),
     }
