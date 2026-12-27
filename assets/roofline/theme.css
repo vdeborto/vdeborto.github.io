@@ -442,6 +442,7 @@ html { scroll-behavior: smooth; }
 .bdr table.defs.ints td, .bdr table.defs.ints th { white-space: normal; }
 .bdr #labels-box table.ints th:first-child, .bdr #labels-box table.ints td:first-child { width: 30%; }
 .bdr #labels-box table.ints td.num { white-space: nowrap; }
+@media (max-width: 400px) { .bdr #ceilings-box td, .bdr #ceilings-box th, .bdr #labels-box td, .bdr #labels-box th { padding-left: 4px !important; padding-right: 4px !important; } }
 /* a display equation that still does not fit scrolls sideways instead of being clipped */
 .bdr .eq { max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 /* display math scrolls sideways only, through .eq; never a vertical scrollbar of its own */

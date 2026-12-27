@@ -964,7 +964,7 @@ t_\idle
   scope: P
 
 \eta^\star_c
-  what: target efficiency of component \(c\): the rate of the best kernel for \(c\) that we timed alone (Appendix C) over the sustained ceiling of \(c\). It is [[m:target_td_experts]] for TD's experts, [[m:target_td_attn]] for TD's global attention, [[m:target_ar_experts]] for AR's experts and [[m:target_other]] for the other components, for which we timed no kernel
+  what: target efficiency of component \(c\): the rate of a reference kernel for \(c\) that we timed alone (see Appendix C for TD's experts) over the sustained ceiling of \(c\). It is [[m:target_td_experts]] for TD's experts, [[m:target_td_attn]] for TD's global attention, [[m:target_ar_experts]] for AR's experts and [[m:target_other]] for the other components, for which we timed no kernel
   in: Definition 7
   match: \\eta\^\\star|\\eta_c\^\\star
   rank: 565
@@ -1050,6 +1050,7 @@ P
   in: Part 10
   match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)P(?![A-Za-z_])
   rank: 415
+  scope: T
 
 B_\tot
   what: total batch over the \(P\) GPUs
@@ -1128,11 +1129,18 @@ M_q,\ M_k
   rank: 685
   scope: P
 
-\mathbf{O}_i
-  what: half \(i\) of the head-dimension columns of the attention output tile (\(\mathbf{O}_0, \mathbf{O}_1\))
+\mathbf{O},\ \mathbf{O}_i
+  what: attention output tile, of shape \(M_q \times h\), and half \(i\) of its columns (\(\mathbf{O}_0, \mathbf{O}_1\))
   in: Appendix C
   match: \\mathbf(\{| )O
   rank: 686
+  scope: P
+
+\mathbf{P}
+  what: attention weights of one tile, \(\mathrm{softmax}(\mathbf{Q}\mathbf{K}^\top)\), of shape \(M_q \times M_k\) (bold: not the number of GPUs \(P\))
+  in: Appendix C
+  match: \\mathbf(\{| )P
+  rank: 681
   scope: P
 
 \mathbf{Z}
@@ -1143,10 +1151,24 @@ M_q,\ M_k
   scope: P
 
 h
-  what: head dimension \(h_\ell\) of a global layer, written \(h\) in Appendix C (512)
+  what: head dimension \(h_\ell\), written \(h\) in Appendix C (512 on the global layers, 256 on the window layers)
   in: Appendix C
   match: (^|[^\\A-Za-z_])h(?![A-Za-z_])
   rank: 690
+  scope: P
+
+x_i,\ y_i
+  what: input and output of the MoE layer for token \(i\)
+  in: Appendix C
+  match: (^|[^A-Za-z\\])[xy]_i
+  rank: 695
+  scope: P
+
+g_e,\ u_e
+  what: gate and up values of expert \(e\)
+  in: Appendix C
+  match: (^|[^A-Za-z\\])[gu]_e
+  rank: 696
   scope: P
 
 p_{i,e}

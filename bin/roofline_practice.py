@@ -2270,16 +2270,16 @@ def fig_memory():
     level(6, 108, "HBM", "141 GB", TD)
     level(158, 86, "L2 cache", "60 MiB")
     level(280, 116, "shared memory", "227 KB", AR)
-    level(418, 86, "registers", "256 KB")
+    level(418, 86, "registers", "256 KB", AR)
     level(526, 108, "tensor cores", "compute")
     for a, b in ((114, 158), (244, 280), (396, 418), (504, 526)):
         s.append(f'<line x1="{a + 1}" x2="{b - 1}" y1="{y + h / 2}" y2="{y + h / 2}" stroke="{INK}" stroke-width="1.5" marker-end="url(#pa62)"/>')
     for x, tx, col, name, what in ((60, 6, TD, "expert kernel", "fewer tensors go through HBM"),
-                                   (338, 280, AR, "global attention kernel", "more room for tiles of keys and values")):
+                                   (338, 280, AR, "global attention kernel", "128 queries per load instead of 64")):
         s.append(f'<line x1="{x}" x2="{x}" y1="{y + h + 2}" y2="180" stroke="{col}" stroke-width="2"/>'
                  f'<text x="{tx}" y="198" font-size="13" font-weight="600" fill="{INK}">{name}</text>'
                  f'<text x="{tx}" y="216" font-size="12" fill="{INK2}">{what}</text>')
-    return svg(W, H, "Data goes from HBM through the L2 cache, shared memory and registers to the tensor cores. The expert kernel sends fewer tensors through HBM; the global attention kernel frees shared memory", "".join(s))
+    return svg(W, H, "Data goes from HBM through the L2 cache, shared memory and registers to the tensor cores. The expert kernel sends fewer tensors through HBM; the global attention kernel frees registers and shared memory", "".join(s))
 
 
 def fig_moe():
