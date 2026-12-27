@@ -1,128 +1,91 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Matrix multiply by tiles</title>
-<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
-<meta name="referrer" content="no-referrer">
-<link rel="icon" href="data:,">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+---
+layout: page
+title: "Matrix multiply by tiles"
+description: ""
+permalink: /notes/matrix-multiply-tiles-e148857d/
+robots: noindex, nofollow
+sitemap: false
+---
+<!-- Unlisted: linked from nowhere, noindex, not in the sitemap. The style is the one of the notes: note.css and theme.css. -->
+<link rel="stylesheet" href="/assets/roofline/note.css?v=e00672431b">
+<link rel="stylesheet" href="/assets/roofline/theme.css?v=6f80e6c9f6">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#FBFAF6,#17171A);--ink:light-dark(#1D1D22,#ECEAE4);--ink2:light-dark(#55545C,#B0AEB4);--soft:light-dark(#F1EEE6,#232327);--rule:light-dark(#DAD6CB,#3B3B41);--cell:light-dark(#fff,#1E1E22);
---a:light-dark(#35617F,#8DB9D6);--as:light-dark(#DFE8EE,#263742);--am:light-dark(#9DB8C9,#456A82);
---b:light-dark(#2F7D63,#79C5AA);--bs:light-dark(#DCEBE5,#223A32);--bm:light-dark(#93C2AF,#3D7562);
---c:light-dark(#AB4A1E,#E8905F);--cs:light-dark(#F6E3D7,#45291B);--on:light-dark(#fff,#17171A)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}
-.band>*{max-width:1120px;margin-inline:auto}
-.soft{background:var(--soft)}
-h1{font-size:clamp(32px,5vw,46px);line-height:1.08;margin-block:0 12px;text-wrap:balance}
-h2{font-size:26px;line-height:1.2;margin-block:0 14px}
-p{margin-block:0 14px}
-.text>*,.text .katex-display{max-width:700px}
-.lead{color:var(--ink2)}.lead span.w{display:block;max-width:700px}
-video{display:block;width:100%;aspect-ratio:16/9;background:#FBFAF6;border:1px solid var(--rule);border-radius:8px}
-button{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--cell);color:var(--ink);cursor:pointer}
-button:hover{border-color:var(--c)}
-button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
-button.on,button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--on);font-weight:600}
-#chap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 22px;margin-top:16px}
-#chap b{display:block;font-size:15px;margin-bottom:6px}
-#chap div div{display:flex;gap:6px}
-#chap button{flex:1;padding:6px 4px;white-space:nowrap}
-.katex-display{overflow-x:auto;overflow-y:hidden;padding-block:4px;margin:14px 0 18px}
-.katex{font-size:1.08em}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
-.algo{border-block:2px solid var(--ink);padding:0 0 8px;font-size:16px}
-.algo h3{font-size:16px;margin:0;padding:7px 0;border-bottom:1px solid var(--ink);font-weight:400}
-.algo p{margin:8px 0 4px}
-.algo ol{margin:0;padding-left:28px;counter-reset:n}
-.algo li{padding-left:calc(6px + var(--d,0)*22px);line-height:1.75}
-.algo li::marker{font-size:13px;color:var(--ink2)}
-.algo i{color:var(--ink2);font-style:normal;font-size:14px}
-figure{margin:0}
-.ctl{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;margin-bottom:14px}
-.ctl>span{display:flex;gap:6px;align-items:center}.ctl b{margin-right:4px;font-size:15px}
-.fig{overflow-x:auto}
-svg{display:block;width:100%;max-width:760px;height:auto;font-family:inherit}
-svg text{fill:var(--ink);font-size:15px}svg .big{font-size:20px}
-#cells rect{cursor:pointer}
-#eq{min-height:104px}
-figcaption{color:var(--ink2);font-size:15px;max-width:700px}
-.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(20px,3vw,44px);align-items:center}
-table{border-collapse:collapse;width:100%;max-width:700px;font-size:16px}
-td,th{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
-th{font-size:14px;color:var(--ink2);font-weight:600}
-@media(max-width:860px){.cols,.two{grid-template-columns:minmax(0,1fr)}#chap{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){svg text{font-size:22px}svg .big{font-size:30px}#chap{grid-template-columns:minmax(0,1fr)}body{font-size:16px}.katex{font-size:1em}}
+.mm { --a: var(--bdr-ar); --b: var(--bdr-int-mem); --c: var(--bdr-td); --cell: color-mix(in srgb, var(--ink) 6%, var(--bdr-bg)); --ink2: var(--bdr-muted);
+  --as: color-mix(in srgb, var(--a) 14%, var(--bdr-bg)); --am: color-mix(in srgb, var(--a) 48%, var(--bdr-bg));
+  --bs: color-mix(in srgb, var(--b) 14%, var(--bdr-bg)); --bm: color-mix(in srgb, var(--b) 48%, var(--bdr-bg));
+  --cs: color-mix(in srgb, var(--c) 16%, var(--bdr-bg)); }
+.mm mjx-container { cursor: inherit; }
+.mm mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+/* the video is wider than the column, centred on it, as the wide tables are */
+.mm .film { --w: min(1000px, calc(100vw - 32px)); width: var(--w); margin: 24px 0 36px calc(50% - var(--w) / 2); }
+.mm video { display: block; width: 100%; aspect-ratio: 16/9; background: #fbfaf6; border: 1px solid var(--rule); border-radius: 3px; }
+.mm #chap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; margin-top: 14px; }
+.mm #chap b, .mm .fig-controls .ctl > span:first-child { display: block; font: 500 12px var(--bdr-font-ui); color: var(--bdr-ink-2); margin-bottom: 5px; }
+.mm #chap .seg { display: flex; flex-wrap: nowrap; }
+.mm #chap .seg button { flex: 1 1 auto; padding: 5px 6px; white-space: nowrap; }
+.mm .fig-controls .ctl { flex: 0 0 auto; min-width: 0; }
+.mm .bdr-fig svg text.big { font: 600 20px var(--bdr-font-body); }
+.mm .bdr-fig svg text { font-size: 14px; }
+.mm #cells rect { cursor: pointer; }
+.mm #eq { min-height: 92px; margin-top: 10px; }
+.mm .algo { border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); padding: 0 0 8px; margin: 18px 0 28px; font-size: 1rem; }
+.mm .algo p { margin: 8px 0 4px; }
+.mm .algo .algo-t { margin: 0; padding: 6px 0; border-bottom: 1px solid var(--ink); }
+.mm .algo ol { margin: 0; padding-left: 28px; }
+.mm .algo li { padding-left: calc(6px + var(--d, 0) * 22px); line-height: 1.8; margin: 0; }
+.mm .algo li::marker { font: 12px var(--bdr-font-ui); color: var(--bdr-muted); }
+.mm .algo i { font-style: normal; font-size: .9em; color: var(--bdr-muted); }
+.mm th, .mm td, .mm th:first-child { text-align: left; }
+.mm td { font-size: 1rem; }
+@media (max-width: 920px) { .mm #chap { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .mm #chap { grid-template-columns: minmax(0, 1fr); } .mm .seg button { min-height: 40px; min-width: 40px; }
+  .mm .bdr-fig svg text { font-size: 22px; } .mm .bdr-fig svg text.big { font-size: 30px; } }
 </style>
-</head>
-<body>
-<section class="band">
-<h1>Matrix multiply by tiles</h1>
-<p class="lead"><span class="w">A GPU computes \(C = AB\) tile by tile. The tiles go from the main memory (HBM) to the L2 cache, then to the processors (streaming multiprocessors, SMs), and the result returns to HBM.</span></p>
+<script defer src="/assets/roofline/mathjax.js?v=29e3369dcb"></script>
+{% raw %}
+<div class="bdr mm">
+<p class="lede">A GPU computes \(C = AB\) tile by tile. The tiles go from the main memory (HBM) to the L2 cache, then to the processors (streaming multiprocessors, SMs), and the result returns to HBM.</p>
+<div class="film">
 <video id="v" controls playsinline preload="metadata" poster="poster.jpg" src="matmul.mp4"></video>
 <div id="chap" aria-label="Jump to a pass of the animation"></div>
-</section>
+</div>
 
-<section class="band soft">
-<div class="cols">
-<div>
-<h2>Matrices and tiles</h2>
+<h2 id="tiles">Matrices and tiles</h2>
 <p>Consider \(A \in \mathbb{R}^{M \times N}\) and \(B \in \mathbb{R}^{N \times P}\), and therefore the output \(C = AB \in \mathbb{R}^{M \times P}\).</p>
 <p>Consider tile sizes \(t_x, t_y, t_z\), say \(64, 128, 128\), which divide \(M, N, P\), and denote</p>
-$$M_t = \frac{M}{t_x}, \qquad N_t = \frac{N}{t_y}, \qquad P_t = \frac{P}{t_z}.$$
+<p>\[M_t = \frac{M}{t_x}, \qquad N_t = \frac{N}{t_y}, \qquad P_t = \frac{P}{t_z}.\]</p>
 <p>Counted in tiles, \(A\) is \(M_t \times N_t\), \(B\) is \(N_t \times P_t\) and \(C\) is \(M_t \times P_t\). From here on, the indices denote tiles:</p>
-$$A_{i,\ell} \in \mathbb{R}^{t_x \times t_y}, \quad B_{\ell,j} \in \mathbb{R}^{t_y \times t_z}, \quad C_{i,j} \in \mathbb{R}^{t_x \times t_z}.$$
+<p>\[A_{i,\ell} \in \mathbb{R}^{t_x \times t_y}, \quad B_{\ell,j} \in \mathbb{R}^{t_y \times t_z}, \quad C_{i,j} \in \mathbb{R}^{t_x \times t_z}.\]</p>
 <p>The matrices are stored in HBM.</p>
-</div>
-<div>
-<h2>Rounds</h2>
-<p>We have \(M_t P_t\) tiles of \(C\) to compute. Assume that we have \(K = k^2\) SMs, that each SM computes one tile of \(C\) at a time, and that \(k\) divides \(M_t\) and \(P_t\). Then the number of rounds is</p>
-$$\frac{M_t P_t}{K}.$$
-<p>In each round, we complete \(K\) tiles of \(C\), which form a block of \(k \times k\) tiles.</p>
-</div>
-</div>
-</section>
 
-<section class="band">
-<div class="text">
-<h2>One round</h2>
+<h2 id="rounds">Rounds</h2>
+<p>We have \(M_t P_t\) tiles of \(C\) to compute. Assume that we have \(K = k^2\) SMs, that each SM computes one tile of \(C\) at a time, and that \(k\) divides \(M_t\) and \(P_t\). Then the number of rounds is</p>
+<p>\[\frac{M_t P_t}{K}.\]</p>
+<p>In each round, we complete \(K\) tiles of \(C\), which form a block of \(k \times k\) tiles.</p>
+
+<h2 id="one-round">One round</h2>
 <p>Consider the first round, which computes \(C_{i,j}\) for \(1 \le i,j \le k\). It is composed of \(N_t\) passes, and the sums start at \(C_{i,j} = 0\).</p>
 <p><b>Pass 1.</b> First, we load into the L2 cache \((A_{i,1})_{i=1}^{k}\) and \((B_{1,j})_{j=1}^{k}\). Then, for any \(1 \le i,j \le k\), the SM \((i,j)\) computes</p>
-$$C_{i,j} \leftarrow C_{i,j} + A_{i,1} B_{1,j}.$$
+<p>\[C_{i,j} \leftarrow C_{i,j} + A_{i,1} B_{1,j}.\]</p>
 <p>That is, the SM multiplies its two tiles and adds the product to the sum held in its registers. Over the whole block, the pass adds the outer product, in tiles, of a column of \(A\) and a row of \(B\).</p>
 <p><b>Pass \(\ell\).</b> We load into the L2 cache \((A_{i,\ell})_{i=1}^{k}\) and \((B_{\ell,j})_{j=1}^{k}\). Then, for any \(1 \le i,j \le k\),</p>
-$$C_{i,j} \leftarrow C_{i,j} + A_{i,\ell} B_{\ell,j}.$$
+<p>\[C_{i,j} \leftarrow C_{i,j} + A_{i,\ell} B_{\ell,j}.\]</p>
 <p><b>End of the round.</b> After the \(N_t\) passes, we have</p>
-$$C_{i,j} = \sum_{\ell=1}^{N_t} A_{i,\ell} B_{\ell,j}, \qquad 1 \le i,j \le k,$$
+<p>\[C_{i,j} = \sum_{\ell=1}^{N_t} A_{i,\ell} B_{\ell,j}, \qquad 1 \le i,j \le k,\]</p>
 <p>and we can send these \(K\) tiles to HBM. The registers are then free for the next round, which does the same for another block of \(C\).</p>
-</div>
-</section>
 
-<section class="band soft">
-<h2>The tiles of one pass</h2>
-<figure>
-<div class="ctl"><span id="rs"><b>Round</b></span><span id="ps"><b>Pass \(\ell\)</b></span><button id="play">Play this pass in the animation</button></div>
-<div class="two">
-<div class="fig"><svg id="s" viewBox="0 0 640 452" role="img" aria-label="Tiles of A, B and C, with the tiles used by the selected round and pass highlighted"><g id="cells"></g><g id="over"></g></svg></div>
-<div><div id="eq" aria-live="polite"></div>
-<figcaption>The tiles in strong colour are in use: a pass needs one column of \(A\) and one row of \(B\), restricted to the block of the round. The arrows show the two tiles received by one SM. Select a tile of \(C\) to follow another SM.</figcaption></div>
+<div class="bdr-fig" id="fig-pass">
+<div class="fig-k">Figure 1</div>
+<p class="fig-title">The tiles of one pass</p>
+<div class="fig-controls"><div class="ctl"><span>Round</span><div class="seg" id="rs"></div></div><div class="ctl"><span>Pass</span><div class="seg" id="ps"></div></div><button class="fig-btn" id="play">Play this pass in the animation</button></div>
+<svg id="s" viewBox="0 0 640 452" role="img" aria-label="Tiles of A, B and C, with the tiles used by the selected round and pass highlighted"><g id="cells"></g><g id="over"></g></svg>
+<div id="eq" aria-live="polite"></div>
+<p class="fig-cap">The tiles in strong colour are in use: a pass needs one column of \(A\) and one row of \(B\), restricted to the block of the round. The arrows show the two tiles received by one SM. Select a tile of \(C\) to follow another SM.</p>
 </div>
-</figure>
-</section>
 
-<section class="band">
-<div class="cols">
-<div>
-<h2>All the rounds</h2>
+<h2 id="all-rounds">All the rounds</h2>
 <div class="algo">
-<h3><b>Algorithm 1</b> Tiled matrix multiply on \(K = k^2\) SMs</h3>
+<p class="algo-t"><b>Algorithm 1</b> Tiled matrix multiply on \(K = k^2\) SMs</p>
 <p><b>Input:</b> tiles of \(A\) and \(B\) in HBM. <b>Output:</b> tiles of \(C\) in HBM.</p>
 <ol>
 <li><b>for</b> \(r = 1, \dots, M_t/k\) and \(s = 1, \dots, P_t/k\) <b>do</b> <i>▷ one round</i></li>
@@ -136,10 +99,9 @@ $$C_{i,j} = \sum_{\ell=1}^{N_t} A_{i,\ell} B_{\ell,j}, \qquad 1 \le i,j \le k,$$
 <li style="--d:1">SMs → L2 → HBM: \((C_{i,j})_{(i,j) \in I \times J}\)</li>
 </ol>
 </div>
-</div>
-<div>
-<h2>Values in the animation</h2>
-<table>
+
+<h2 id="values">Values in the animation</h2>
+<div class="table-wrap"><table>
 <thead><tr><th>Quantity</th><th>In the animation</th></tr></thead>
 <tbody>
 <tr><td>\((t_x, t_y, t_z)\)</td><td>\((128, 64, 256)\)</td></tr>
@@ -150,15 +112,10 @@ $$C_{i,j} = \sum_{\ell=1}^{N_t} A_{i,\ell} B_{\ell,j}, \qquad 1 \le i,j \le k,$$
 <tr><td>Rounds</td><td>\(528 / 132 = 4\)</td></tr>
 <tr><td>Passes per round</td><td>\(N_t = 3\)</td></tr>
 </tbody>
-</table>
-<p style="margin-top:16px">The 132 SMs of the H200 do not form a square. The block of a round is therefore \(11 \times 12\): \(i\) takes 11 values and \(j\) takes 12.</p>
+</table></div>
+<p>The 132 SMs of the H200 do not form a square. The block of a round is therefore \(11 \times 12\): \(i\) takes 11 values and \(j\) takes 12.</p>
 <p>The schedule is idealized in two ways. The SMs are in step here, whereas on the GPU each one advances on its own. The L2 is a cache: the program does not load it explicitly, a tile enters it when an SM first requests it.</p>
 </div>
-</div>
-</section>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id), v = $('v');
@@ -169,9 +126,9 @@ const AX = 34, BY = 34, CX = 134, CY = 128, AW = 24, BH = 22, CW = 20, CH = 14;
 let R = 0, L = 1, I = 4, J = 7;                    // round, pass, SM (row, column) inside the block
 
 const go = (r, p) => { v.currentTime = T[r][p] + .02; v.play().catch(() => {}); };
-$('chap').innerHTML = T.map((_, r) => `<div><b>Round ${r + 1}</b><div>${['Pass 1', '2', '3', 'Write C'].map((n, p) => `<button id="c${r}${p}" data-r="${r}" data-p="${p}" aria-label="Round ${r + 1}, ${p < 3 ? 'pass ' + (p + 1) : 'write C'}">${n}</button>`).join('')}</div></div>`).join('');
+$('chap').innerHTML = T.map((_, r) => `<div><b>Round ${r + 1}</b><div class="seg">${['Pass 1', '2', '3', 'Write C'].map((n, p) => `<button id="c${r}${p}" data-r="${r}" data-p="${p}" aria-label="Round ${r + 1}, ${p < 3 ? 'pass ' + (p + 1) : 'write C'}">${n}</button>`).join('')}</div></div>`).join('');
 $('chap').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.r, +b.dataset.p); });
-v.addEventListener('timeupdate', () => { const t = v.currentTime; T.forEach((x, r) => { for (let p = 0; p < 4; p++) $(`c${r}${p}`).classList.toggle('on', t >= x[p] && t < x[p + 1]); }); });
+v.addEventListener('timeupdate', () => { const t = v.currentTime; T.forEach((x, r) => { for (let p = 0; p < 4; p++) $(`c${r}${p}`).setAttribute('aria-pressed', t >= x[p] && t < x[p + 1]); }); });
 
 const buttons = (el, n, set) => { for (let i = 0; i < n; i++) { const b = document.createElement('button'); b.textContent = i + 1; b.id = el.id + i; b.onclick = () => { set(i); draw(); }; el.append(b); } };
 buttons($('rs'), 4, i => R = i); buttons($('ps'), NP, i => L = i);
@@ -180,6 +137,7 @@ $('cells').addEventListener('click', e => { const d = e.target.dataset; if (d.i 
 
 const rect = (x, y, w, h, f, extra = '') => `<rect x="${x + .75}" y="${y + .75}" width="${w - 1.5}" height="${h - 1.5}" rx="1.5" fill="var(--${f})" ${extra}/>`;
 const text = (x, y, s, f = 'ink', a = 'middle', z = '') => `<text x="${x}" y="${y}" text-anchor="${a}" class="${z}" style="fill:var(--${f})">${s}</text>`;
+let pending = new Promise(ok => { const wait = () => window.MathJax?.startup?.promise ? MathJax.startup.promise.then(ok) : setTimeout(wait, 50); wait(); });
 function draw() {
   const i0 = NR * Math.floor(R / 2), j0 = NC * (R % 2), i = i0 + I, j = j0 + J; let h = '';
   const inI = x => x >= i0 && x < i0 + NR, inJ = x => x >= j0 && x < j0 + NC;
@@ -197,11 +155,9 @@ function draw() {
   [...$('rs').querySelectorAll('button')].forEach((b, n) => b.setAttribute('aria-pressed', n === R));
   [...$('ps').querySelectorAll('button')].forEach((b, n) => b.setAttribute('aria-pressed', n === L));
   const l = L + 1, tex = String.raw`\begin{aligned}&\text{In the L2: }(A_{i,${l}})_{i=${i0 + 1}}^{${i0 + NR}},\ (B_{${l},j})_{j=${j0 + 1}}^{${j0 + NC}}\\[6pt]&C_{${i + 1},${j + 1}}\leftarrow C_{${i + 1},${j + 1}}+A_{${i + 1},${l}}\,B_{${l},${j + 1}}\end{aligned}`;
-  if (window.katex) katex.render(tex, $('eq'), { displayMode: true, throwOnError: false });
+  pending = pending.then(() => { const e = $('eq'); MathJax.typesetClear([e]); e.textContent = '\\[' + tex + '\\]'; return MathJax.typesetPromise([e]); });
 }
 draw();
-if (window.renderMathInElement) renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false });
 }
 </script>
-</body>
-</html>
+{% endraw %}
