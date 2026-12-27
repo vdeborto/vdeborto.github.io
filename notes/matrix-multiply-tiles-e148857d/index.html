@@ -17,7 +17,7 @@ sitemap: false
 .mm mjx-container { cursor: inherit; }
 .mm mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
 /* the video is wider than the column, centred on it, as the wide tables are */
-.mm .film { --w: min(1000px, calc(100vw - 32px)); width: var(--w); margin: 24px 0 36px calc(50% - var(--w) / 2); }
+.mm .film { width: var(--bdr-wide); margin: 24px 0 36px calc(50% - var(--bdr-wide) / 2); }
 .mm video { display: block; width: 100%; aspect-ratio: 16/9; background: #fbfaf6; border: 1px solid var(--rule); border-radius: 3px; }
 .mm #chap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; margin-top: 14px; }
 .mm #chap b, .mm .fig-controls .ctl > span:first-child { display: block; font: 500 12px var(--bdr-font-ui); color: var(--bdr-ink-2); margin-bottom: 5px; }
@@ -43,7 +43,7 @@ sitemap: false
 </style>
 <script defer src="/assets/roofline/mathjax.js?v=29e3369dcb"></script>
 {% raw %}
-<div class="bdr mm">
+<div class="bdr mm" id="top">
 <p class="lede">A GPU computes \(C = AB\) tile by tile. The tiles go from the main memory (HBM) to the L2 cache, then to the processors (streaming multiprocessors, SMs), and the result returns to HBM.</p>
 <div class="film">
 <video id="v" controls playsinline preload="metadata" poster="poster.jpg" src="matmul.mp4"></video>
@@ -52,7 +52,7 @@ sitemap: false
 
 <h2 id="tiles">Matrices and tiles</h2>
 <p>Consider \(A \in \mathbb{R}^{M \times N}\) and \(B \in \mathbb{R}^{N \times P}\), and therefore the output \(C = AB \in \mathbb{R}^{M \times P}\).</p>
-<p>Consider tile sizes \(t_x, t_y, t_z\), say \(64, 128, 128\), which divide \(M, N, P\), and denote</p>
+<p>Consider tile sizes \(t_x, t_y, t_z\), say \(128, 64, 256\), which divide \(M, N, P\), and denote</p>
 <p>\[M_t = \frac{M}{t_x}, \qquad N_t = \frac{N}{t_y}, \qquad P_t = \frac{P}{t_z}.\]</p>
 <p>Counted in tiles, \(A\) is \(M_t \times N_t\), \(B\) is \(N_t \times P_t\) and \(C\) is \(M_t \times P_t\). From here on, the indices denote tiles:</p>
 <p>\[A_{i,\ell} \in \mathbb{R}^{t_x \times t_y}, \quad B_{\ell,j} \in \mathbb{R}^{t_y \times t_z}, \quad C_{i,j} \in \mathbb{R}^{t_x \times t_z}.\]</p>
@@ -67,7 +67,7 @@ sitemap: false
 <p>Consider the first round, which computes \(C_{i,j}\) for \(1 \le i,j \le k\). It is composed of \(N_t\) passes, and the sums start at \(C_{i,j} = 0\).</p>
 <p><b>Pass 1.</b> First, we load into the L2 cache \((A_{i,1})_{i=1}^{k}\) and \((B_{1,j})_{j=1}^{k}\). Then, for any \(1 \le i,j \le k\), the SM \((i,j)\) computes</p>
 <p>\[C_{i,j} \leftarrow C_{i,j} + A_{i,1} B_{1,j}.\]</p>
-<p>That is, the SM multiplies its two tiles and adds the product to the sum held in its registers. Over the whole block, the pass adds the outer product, in tiles, of a column of \(A\) and a row of \(B\).</p>
+<p>That is, the SM copies its two tiles from the L2 to its shared memory, multiplies them and adds the product to the sum held in its registers. Over the whole block, the pass adds the outer product, in tiles, of \((A_{i,1})_{i=1}^{k}\) and \((B_{1,j})_{j=1}^{k}\).</p>
 <p><b>Pass \(\ell\).</b> We load into the L2 cache \((A_{i,\ell})_{i=1}^{k}\) and \((B_{\ell,j})_{j=1}^{k}\). Then, for any \(1 \le i,j \le k\),</p>
 <p>\[C_{i,j} \leftarrow C_{i,j} + A_{i,\ell} B_{\ell,j}.\]</p>
 <p><b>End of the round.</b> After the \(N_t\) passes, we have</p>
@@ -114,7 +114,7 @@ sitemap: false
 </tbody>
 </table></div>
 <p>The 132 SMs of the H200 do not form a square. The block of a round is therefore \(11 \times 12\): \(i\) takes 11 values and \(j\) takes 12.</p>
-<p>The schedule is idealized in two ways. The SMs are in step here, whereas on the GPU each one advances on its own. The L2 is a cache: the program does not load it explicitly, a tile enters it when an SM first requests it.</p>
+<p>The schedule is idealized in four ways. The SMs are in step here, whereas on the GPU each one advances on its own. The L2 is a cache: the program does not load it explicitly, a tile enters it when an SM first requests it. It is drawn with 1,120 KB, whereas the real one has 63 MB and would hold the whole example (38 MB), so that HBM would send each tile of \(A\) and \(B\) once. The rounds are blocks of \(11 \times 12\) tiles, whereas the first 132 tiles of NVIDIA's kernel are in rows 1 to 8 and columns 1 to 17.</p>
 </div>
 <script>
 {
@@ -154,10 +154,24 @@ function draw() {
   $('over').innerHTML = `<g pointer-events="none">${o}</g>`;
   [...$('rs').querySelectorAll('button')].forEach((b, n) => b.setAttribute('aria-pressed', n === R));
   [...$('ps').querySelectorAll('button')].forEach((b, n) => b.setAttribute('aria-pressed', n === L));
-  const l = L + 1, tex = String.raw`\begin{aligned}&\text{In the L2: }(A_{i,${l}})_{i=${i0 + 1}}^{${i0 + NR}},\ (B_{${l},j})_{j=${j0 + 1}}^{${j0 + NC}}\\[6pt]&C_{${i + 1},${j + 1}}\leftarrow C_{${i + 1},${j + 1}}+A_{${i + 1},${l}}\,B_{${l},${j + 1}}\end{aligned}`;
+  const l = L + 1, tex = String.raw`\begin{aligned}&\text{Loaded into the L2: }(A_{i,${l}})_{i=${i0 + 1}}^{${i0 + NR}},\ (B_{${l},j})_{j=${j0 + 1}}^{${j0 + NC}}\\[6pt]&C_{${i + 1},${j + 1}}\leftarrow C_{${i + 1},${j + 1}}+A_{${i + 1},${l}}\,B_{${l},${j + 1}}\end{aligned}`;
   pending = pending.then(() => { const e = $('eq'); MathJax.typesetClear([e]); e.textContent = '\\[' + tex + '\\]'; return MathJax.typesetPromise([e]); });
 }
 draw();
+
+// Contents rail of the notes (wide screens), with the reading progress
+const heads = [...document.querySelectorAll('.mm h2[id]')], rail = document.createElement('nav');
+rail.className = 'bdr-rail'; rail.setAttribute('aria-label', 'Contents');
+rail.innerHTML = `<div class="rail-progress"><i></i></div><a class="rail-top" href="#top">Matrix multiply by tiles</a><ol>${heads.map(h => `<li><a href="#${h.id}">${h.textContent}</a></li>`).join('')}</ol>`;
+document.body.append(rail);
+const links = [...rail.querySelectorAll('li a')], bar = rail.querySelector('i');
+const spy = () => {
+  const h = document.documentElement.scrollHeight - innerHeight; let cur = -1;
+  heads.forEach((x, n) => { if (x.getBoundingClientRect().top < 140) cur = n; });
+  bar.style.width = `${h > 0 ? Math.min(100, 100 * scrollY / h) : 0}%`;
+  links.forEach((a, n) => a.classList.toggle('active', n === cur));
+};
+addEventListener('scroll', spy, { passive: true }); addEventListener('resize', spy); spy();
 }
 </script>
 {% endraw %}
