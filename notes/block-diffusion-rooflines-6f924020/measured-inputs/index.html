@@ -593,7 +593,7 @@
   <p>Since each token selects \(k\) experts, \(\Phi_\ell(E) = 1\), and \(\Phi_\ell(j)\) is the probability that a selection falls on one of the \(j\) most selected experts, i.e., \(\Phi_\ell\) is the cumulative distribution function of the popularity rank of a selected expert. Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), \(\Phi_\ell(j) = j/E\); the more the selections concentrate, the faster \(\Phi_\ell\) rises. In <a class="xref" href="#figure-27">Figure 27</a>, we illustrate this concentration. </p>
   <div class="bdr-fig pfig" id="fig-eff-lorenz">
     <div class="fig-k" id="figure-27">Figure 27 · interactive</div>
-    <p class="fig-title">Selections concentrate on a few experts, far from uniform routing.</p>
+    <p class="fig-title">A few experts receive most of the selections.</p>
     <p class="fig-lede">Choose the batch and context.</p>
     <div data-mfig="lorenz"></div>
   </div>

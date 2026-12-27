@@ -462,7 +462,7 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
     <li>
 <p><b>The largest batch.</b> Give the largest batch \(B_{\max}(C)\) that fits on one H200, for both models, at \(C = 1\text{k}\), 16k, 64k and 256k. Above which context does DiffusionGemma fit more sequences, despite three times as many weights?</p>
       <details class="answer"><summary>Solution</summary>
-        <p>The cache gets the memory that the weights leave, so</p>
+        <p>At the largest batch, the weights and the cache fill the memory, so</p>
         <div class="eq">\[ B_{\max}(C) = \left\lfloor \frac{M - s_w(W_\tot + Vd)}{\nu_\rmW w + C\,\nu_\rmG} \right\rfloor . \]</div>
         <p>DiffusionGemma leaves 77 GB for the cache and Llama 3.1 8B 111 GB, which gives:</p>
         <ul>
