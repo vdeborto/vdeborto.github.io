@@ -357,7 +357,7 @@
 <script defer src="/assets/roofline/note.js?v=1fca711ee7"></script>
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
 <script defer src="/assets/roofline/canvas.js?v=db9ce5e9b4"></script>
-<script defer src="/assets/roofline/figures.js?v=f3da506fd8"></script>
+<script defer src="/assets/roofline/figures.js?v=02f31d7671"></script>
 <script defer src="/assets/roofline/symbols.js?v=3f6f0721ec"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 
@@ -470,11 +470,16 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
 
 
 
+
+
+
+
     <div class="table-wrap"><table class="defs">
       <tbody>
         <tr>
 <td>\(\alpha_\rmG = 4n_q\sum_{\ell\in\calL_\rmG}h_\ell\)</td>
-<td class="l">attention FLOPs per query and per cached token, global layers</td>
+<td class="l">attention FLOPs per query and per cached token, global layers<sup class="fn-ref" id="fnref-attn-flops"><a href="#fn-attn-flops">4</a></sup>
+</td>
 </tr>
         <tr>
 <td>\(\alpha_\rmW = 4n_q\sum_{\ell\in\calL_\rmW}h_\ell\)</td>
@@ -636,7 +641,7 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
     <p>We have that:</p>
     <ul>
 <li>\(\Pi_\lin\) relates to the <em>sparsity</em> in <strong>Mixture of Experts</strong> (MoE).</li>
-<li>\(\Pi_\attn\) relates to the <em>sparsity</em> in <strong>sparse attention layers</strong><sup class="fn-ref" id="fnref-pi-attn-one"><a href="#fn-pi-attn-one">4</a></sup>.</li>
+<li>\(\Pi_\attn\) relates to the <em>sparsity</em> in <strong>sparse attention layers</strong><sup class="fn-ref" id="fnref-pi-attn-one"><a href="#fn-pi-attn-one">5</a></sup>.</li>
 </ul>
 
 
@@ -705,7 +710,7 @@ However, we can also look at it in terms of hardware choice. In particular, the 
     <div class="fig-k" id="figure-8">Figure 8 · interactive</div>
     <p class="fig-title">Higher ridge, higher gains.</p>
     <div data-fig="accel"></div>
-    <p class="fig-cap">Solid: the exact roofline gain \(\Gamma_\exact\), i.e., the gain without the simplifications of <a class="xref" href="#prop1">Proposition 1</a>, at batch 1 and context 1M against the ridge point. Dashed: its limit as the context grows, \(\calI^\star/(\omega \calI_\attn)\). Filled dots: accelerators on which the model and a 1M-token cache fit.</p>
+    <p class="fig-cap">Solid: the exact roofline gain \(\Gamma_\exact\), i.e., the gain without the simplifications of <a class="xref" href="#prop1">Proposition 1</a>, at batch 1 and context 1M against the ridge point. Dashed: its limit as the context grows, \(\calI^\star/(\omega \calI_\attn)\). Filled dots: accelerators on which the model and a 1M-token cache fit. The peak rates, the weights and the KV cache are in BF16.</p>
   </div>
   <h3 id="gain-leave-out">What the formulas leave out</h3>
   <div class="table-wrap nofold"><table class="lo">
@@ -732,7 +737,7 @@ However, we can also look at it in terms of hardware choice. In particular, the 
 <td class="l lo-item">Keys equal to values on the global layers</td>
 <td class="l"><span class="lo-tag">★★★</span></td>
 <td class="l lo-ass">none: cache format \(\kappa^{\mathrm{c}}\)</td>
-<td class="l">DiffusionGemma's global layers use one tensor as both key and value, and we cache it twice (\(\kappa^{\mathrm{c}} = 2\))<sup class="fn-ref" id="fnref-kv-twice"><a href="#fn-kv-twice" title="As vLLM does; the global-attention kernel of Part 7 also reads keys and values as two tensors.">5</a></sup>. Caching it once would double \(\calI_\attn\) to 16 and halve the long-context limit \(\calI^\star/(\omega \calI_\attn)\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">Part 3</a>) from 1.72 to 0.86.</td>
+<td class="l">DiffusionGemma's global layers use one tensor as both key and value, and we cache it twice (\(\kappa^{\mathrm{c}} = 2\))<sup class="fn-ref" id="fnref-kv-twice"><a href="#fn-kv-twice" title="As vLLM does; the global-attention kernel of Part 7 also reads keys and values as two tensors.">6</a></sup>. Caching it once would double \(\calI_\attn\) to 16 and halve the long-context limit \(\calI^\star/(\omega \calI_\attn)\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">Part 3</a>) from 1.72 to 0.86.</td>
 </tr>
         <tr id="kernel-timing">
 <td class="l lo-item">Timing kernel by kernel</td>
@@ -750,7 +755,7 @@ However, we can also look at it in terms of hardware choice. In particular, the 
 <td class="l lo-item">Launches and activations</td>
 <td class="l"><span class="lo-tag">★★★</span></td>
 <td class="l lo-ass">(<a class="xref" href="#assume-a1">A1</a>), (<a class="xref" href="#assume-a2">A2</a>)</td>
-<td class="l">Each kernel takes at least about 3 µs (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/measured-inputs/">Part 5</a>), and activations move through HBM unless consecutive operations are fused<sup class="fn-ref" id="fnref-fused-activations"><a href="#fn-fused-activations" title="Activations stay in on-chip memory when consecutive operations are fused into one kernel.">6</a></sup>. The launch floor weighs most on AR's short steps at small batch: at batch 1 and context 1k, the two together nearly double the gain (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/">Part 6</a>).</td>
+<td class="l">Each kernel takes at least about 3 µs (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/measured-inputs/">Part 5</a>), and activations move through HBM unless consecutive operations are fused<sup class="fn-ref" id="fnref-fused-activations"><a href="#fn-fused-activations" title="Activations stay in on-chip memory when consecutive operations are fused into one kernel.">7</a></sup>. The launch floor weighs most on AR's short steps at small batch: at batch 1 and context 1k, the two together nearly double the gain (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/">Part 6</a>).</td>
 </tr>
         <tr>
 <td class="l lo-item">Adaptive step counts</td>
@@ -788,7 +793,7 @@ However, we can also look at it in terms of hardware choice. In particular, the 
     <div class="eq">\[ \Gamma = \min\Bigl(\frac{\TPF}{\Pi},\ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR}}\Bigr),\quad \TPF = \frac{b}{\omega}. \]</div>
 </li>
       <li>
-<p>Fix a context \(C\), restrict to the batches at which AR is memory-bound, assume that \(\Pi(\cdot, C)\) is non-increasing in the batch<sup class="fn-ref" id="fnref-pi-batch"><a href="#fn-pi-batch">7</a></sup>, and let \(\class{mj-td}{B^\TD_\star}(C)\) be the batch at which a TD pass reaches the ridge, \(\class{mj-td}{\calI^\TD} = \calI^\star\), if it exists<sup class="fn-ref" id="fnref-real-batch"><a href="#fn-real-batch">8</a></sup>. The batch that maximises \(\Gamma\) at this context is:</p>
+<p>Fix a context \(C\), restrict to the batches at which AR is memory-bound, assume that \(\Pi(\cdot, C)\) is non-increasing in the batch<sup class="fn-ref" id="fnref-pi-batch"><a href="#fn-pi-batch">8</a></sup>, and let \(\class{mj-td}{B^\TD_\star}(C)\) be the batch at which a TD pass reaches the ridge, \(\class{mj-td}{\calI^\TD} = \calI^\star\), if it exists<sup class="fn-ref" id="fnref-real-batch"><a href="#fn-real-batch">9</a></sup>. The batch that maximises \(\Gamma\) at this context is:</p>
         <ol type="a">
           <li>\(B = 1\), if \(\class{mj-td}{\calI^\TD} \ge \calI^\star\) already at \(B = 1\);</li>
           <li>the largest batch that fits, if \(\class{mj-td}{\calI^\TD} \lt \calI^\star\) at every batch that fits, since \(\Gamma = \TPF/\Pi\) is then non-decreasing in \(B\);</li>
@@ -826,6 +831,8 @@ However, we can also look at it in terms of hardware choice. In particular, the 
 <li id="fn-r-one">In the case of DiffusionGemma we always have \(r=1\). <a href="#fnref-r-one" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
 <li id="fn-sparse-example">There are no sparse attention layers in our running example with DiffusionGemma. However, since recent models such as <a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next" rel="external nofollow noopener" target="_blank">Qwen 3.8 Flash Next</a> use sparse attention layers and they impact the throughput gains, we include them in our analysis. <a href="#fnref-sparse-example" class="fn-back" aria-label="Back to the text">↩</a>
+</li>
+<li id="fn-attn-flops">For each head, a query \(q\) and a cached token \(j\) require a score \(q \cdot k_j\) and an update of the output \(o \leftarrow o + p_j v_j\), where \(p_j\) is the softmax of the scores. Each takes \(h_\ell\) multiplications and \(h_\ell\) additions, i.e., \(2h_\ell\) FLOPs, hence the factor 4. The indexer only computes scores, hence the factor 2 in \(\alpha_\rmI\). We neglect the FLOPs of the softmax. <a href="#fnref-attn-flops" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
 <li id="fn-pi-attn-one">In particular, in DiffusionGemma we have \(\Pi_\attn=1\). <a href="#fnref-pi-attn-one" class="fn-back" aria-label="Back to the text">↩</a>
 </li>
