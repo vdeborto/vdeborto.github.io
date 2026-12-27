@@ -353,7 +353,7 @@ def claims(d=None):
     over = r["records"]["over"]
     say("Part 4, Summing by component", "each run whose components exceed the step is a TD run, and there are at least two",
         len(over) >= 2 and all(o[0] != "ar" for o in over), len(over))
-    say("Figure 19", "almost no kernel time is unmatched", max(x["unmatched"] for x in r["traces"]["paths"].values()) < 0.01)
+    say("Figure 19", "under 1% of the kernel time is ambiguous or unmatched", max(x["unmatched"] for x in r["traces"]["paths"].values()) < 0.01)
     # Part 5
     ce, cs, src = p["ceil"], p["ceil_sust"], p["ceil_src"]
     say("Part 5, GEMM", "both GEMM ceilings are reached by cuBLAS on 4096 × 4096 × 32768, FP8 with fast accumulation",
