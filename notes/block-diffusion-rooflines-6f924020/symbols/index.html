@@ -362,7 +362,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
 <script defer src="/assets/roofline/canvas.js?v=279f71693b"></script>
 <script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=10a51fad37"></script>
+<script defer src="/assets/roofline/symbols.js?v=bca5365a31"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -412,9 +412,9 @@
 </td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/">Part 2</a></td>
 </tr>
-        <tr data-l="t" data-q="t ar t sd time per generated token of ar time of one sd round draft and verification which commits tokens exercise 11 part 10">
+        <tr data-l="t" data-q="t ar t sd time per generated token of ar and of sd exercise 11 part 10">
 <td>\(\class{mj-ar}{T^\AR},\ T^\SD\)</td>
-<td class="l">time per generated token of AR; <span class="nobr">\(T^\SD\):</span> time of one SD round, draft and verification, which commits <span class="nobr">\(n_\SD\)</span> tokens (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-speculative">Exercise 11</a>)</td>
+<td class="l">time per generated token of AR and of SD (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-speculative">Exercise 11</a>)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/">Part 10</a></td>
 </tr>
         <tr data-l="t" data-q="tps x b aggregate throughput in tokens per second part 1">
@@ -894,15 +894,9 @@
 </td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/">Part 9</a></td>
 </tr>
-        <tr data-l="w" data-q="w n weights in parameters that a pass routing positions per sequence reads proposition 9">
-<td>\(W_n\)</td>
-<td class="l">weights, in parameters, that a pass routing <span class="nobr">\(n\)</span> positions per sequence reads <span class="nobr">(\(W_1 = \class{mj-ar}{W^\AR}\),</span> <span class="nobr">\(W_b = \class{mj-td}{W^\TD}\))</span>
-</td>
-<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/#prop7">Proposition 9</a></td>
-</tr>
-        <tr data-l="d" data-q="d n c flops per sequence left for the weights once the cache reads are covered at the ridge proposition 9">
-<td>\(D_n(C)\)</td>
-<td class="l">FLOPs per sequence left for the weights once the cache reads are covered at the ridge, <span class="nobr">\(n\class{mj-ar}{F^\AR}(C) - \calI^\star \class{mj-ar}{Q^\AR_\attn}(C)\)</span>
+        <tr data-l="d" data-q="d x c flops per sequence left for the weights once the cache reads are covered at the ridge proposition 9">
+<td>\(D^X(C)\)</td>
+<td class="l">FLOPs per sequence left for the weights once the cache reads are covered at the ridge, <span class="nobr">\(F^X(C) - \calI^\star Q^X_\attn(C)\)</span>
 </td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/#prop7">Proposition 9</a></td>
 </tr>
@@ -993,11 +987,6 @@
 <td class="l">attention part of an intensity: attention FLOPs over KV-cache bytes</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def3">Definition 3</a></td>
 </tr>
-        <tr data-l="i" data-q="i intensity lin linear part of an ar step s intensity for diffusiongemma in bf16 1 0 at batch 1 and 8 2 at batch 64 the batch for a dense model in bf16 definition 3">
-<td>\(\calI_\lin\)</td>
-<td class="l">linear part of an AR step's intensity, <span class="nobr">\(\class{mj-ar}{\calI^\AR_\lin}\)</span> (for DiffusionGemma in BF16: 1.0 at batch 1 and 8.2 at batch 64; the batch <span class="nobr">\(B\)</span> for a dense model in BF16)</td>
-<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def3">Definition 3</a></td>
-</tr>
         <tr data-l="i" data-q="i intensity attn attention flops per cache byte for one query on a global layer 8 for diffusiongemma definition 3">
 <td>\(\calI_\attn\)</td>
 <td class="l">attention FLOPs per cache byte for one query on a global layer (8 for DiffusionGemma)</td>
@@ -1007,12 +996,6 @@
 <td>\(\calI_\win\)</td>
 <td class="l">attention FLOPs per cache byte for one query on a window layer (2 for DiffusionGemma)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def3">Definition 3</a></td>
-</tr>
-        <tr data-l="i" data-q="i intensity n intensity of a pass that routes positions per sequence proposition 9">
-<td>\(\calI_n\)</td>
-<td class="l">intensity of a pass that routes <span class="nobr">\(n\)</span> positions per sequence <span class="nobr">(\(\calI_1 = \class{mj-ar}{\calI^\AR}\),</span> <span class="nobr">\(\calI_b = \class{mj-td}{\calI^\TD}\))</span>
-</td>
-<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/#prop7">Proposition 9</a></td>
 </tr>
         <tr data-l="φ" data-q="phi φ x attainable flop s of a pass under the roofline the height of its point on the roofline graph exercise 1 part 9">
 <td>\(\Phi^X\)</td>
@@ -1274,8 +1257,8 @@
 <td class="l">attention intensity of an AR step with MLA: FLOPs per byte of the latent cache</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/">Part 10</a></td>
 </tr>
-        <tr data-l="f q" data-q="f mla q mla attention flops and cache bytes of one mla layer at context part 10">
-<td>\(F_\MLA,\ Q_\MLA\)</td>
+        <tr data-l="f q" data-q="f mla attn q mla attn attention flops and cache bytes of one mla layer at context part 10">
+<td>\(F^\MLA_\attn,\ Q^\MLA_\attn\)</td>
 <td class="l">attention FLOPs and cache bytes of one MLA layer at context <span class="nobr">\(C\)</span>
 </td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/">Part 10</a></td>

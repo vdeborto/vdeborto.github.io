@@ -362,7 +362,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
 <script defer src="/assets/roofline/canvas.js?v=279f71693b"></script>
 <script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=10a51fad37"></script>
+<script defer src="/assets/roofline/symbols.js?v=bca5365a31"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -373,7 +373,7 @@
 
   <h2 id="toy-throughput">Throughput of AR and TD</h2>
 
-<p>We are going to consider a dense model with \(W\) parameters. We assume that we work at very short context so that the network can be approximated by its linear layers. In order to introduce AR and TD, we simply mention that AR decodes one token at every pass of the network whereas TD <em>partially</em> decodes a canvas of \(b\) tokens. It takes \(\omega\) passes to fully decode the \(b\) tokens. We can think of \(\omega\) as the number of denoising steps needed to decode one block.</p>
+<p>We are going to consider a dense model with \(W\) parameters. We assume that we work at very short context so that the network can be approximated by its linear layers. In order to introduce AR and TD, we simply mention that AR decodes one token at every pass of the network whereas TD <em>partially</em> decodes a canvas of \(b\) tokens. It takes \(\omega\) passes to fully decode the \(b\) tokens. We can think of \(\omega\) as the number of denoising steps needed to decode one block, plus one commit step.</p>
 
 <p>We are going to compare the throughput of the two models. This is given by the following quantities (in tokens per second), for \(B\) concurrent requests, i.e., a batch size \(B\).</p>
 
@@ -399,7 +399,7 @@
 
 <p>\[ \class{mj-ar}{Q^\AR} = W s_w , \qquad \class{mj-td}{Q^\TD} = W s_w , \]</p>
 
-<p>where \(s_w\) is the precision of the weights. For instance \(s_w = 2 \) in BF16 precision, as one parameter is represented by two bytes.</p>
+<p>where \(s_w\) is the number of bytes per weight. For instance \(s_w = 2 \) in BF16 precision, as one parameter is represented by two bytes.</p>
 
 <p>Now, for the FLOPs, we recall that a matrix multiplication between \(M_1 \in \rset^{d_1 \times d_2}\) and \(M_2 \in \rset^{d_2 \times d_3}\) counts for \(2 d_1 d_2 d_3 \) FLOPs, i.e., two FLOPs per weight and per token. Hence, again neglecting all complexities that arise when taking into account the attention blocks, denoting \(\class{mj-ar}{F^\AR}\), respectively \(\class{mj-td}{F^\TD}\), the FLOPs performed for AR, respectively for TD, we get that</p>
 
@@ -477,11 +477,11 @@
 
 <p>The rest of the blogpost explores ideas around this central derivation. We go beyond the simple short context, dense case and explore how architectural decisions (such as MoE sparsity, sparse attention and KV compression design), model design choices (number of denoising passes, speculative decoding, optimal canvas length, self-conditioning) and serving frameworks (shared prefixes, kernel engineering, latency cost, parallelism) change this gain. To give a small idea of what awaits us, imagine that (for reasons that are yet to be revealed) the weights loaded by AR and TD differ, i.e., we have</p>
 
-<p>\[ \class{mj-ar}{Q^\AR} = W s_w , \qquad \class{mj-td}{Q^\TD} = W s_w \Pi(B,b) , \]</p>
+<p>\[ \class{mj-ar}{Q^\AR} = W s_w , \qquad \class{mj-td}{Q^\TD} = W s_w \Pi(B) , \]</p>
 
-<p>where \(\Pi(B,b) \geq 1\) is a <em>penalty</em> factor. Then, this slight change affects the rest of the throughput gain analysis but only in the regime where both AR and TD are memory-bound. In that case, the throughput gain is not \(\Gamma = \frac{b}{\omega}\) but</p>
+<p>where \(\Pi(B) \geq 1\) is a <em>penalty</em> factor. Then, this slight change affects the rest of the throughput gain analysis but only in the regime where both AR and TD are memory-bound. In that case, the throughput gain is not \(\Gamma = \frac{b}{\omega}\) but</p>
 
-<p>\[ \Gamma = \frac{b}{\Pi(B,b) \omega} = \frac{\TPF}{\Pi(B,b)} . \]</p>
+<p>\[ \Gamma = \frac{b}{\Pi(B) \omega} = \frac{\TPF}{\Pi(B)} . \]</p>
 
 <p>Moreover, TD becomes compute-bound at a larger batch size. This can significantly affect our conclusions regarding the optimal batch size, the optimal throughput and overall model recommendations.</p>
 
