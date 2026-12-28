@@ -60,7 +60,7 @@ plain A1–A3
   in: Part 2
 
 T^\AR,\ T^\SD
-  what: time per generated token of AR; \(T^\SD\): time of one SD round, draft and verification, which commits \(n_\SD\) tokens (Exercise 11)
+  what: time per generated token of AR and of SD (Exercise 11)
   in: Part 10
   match: (^|[^\\A-Za-z_])T\^\{\\mathrm\{(AR|TD|SD)\}\}(?![_A-Za-z])
   rank: 244
@@ -603,16 +603,10 @@ W(N)
   match: (^|[^\\A-Za-z_])W\(
   rank: 207
 
-W_n
-  what: weights, in parameters, that a pass routing \(n\) positions per sequence reads (\(W_1 = W^\AR\), \(W_b = W^\TD\))
+D^X(C)
+  what: FLOPs per sequence left for the weights once the cache reads are covered at the ridge, \(F^X(C) - \calI^\star Q^X_\attn(C)\)
   in: Proposition 9
-  match: (^|[^\\A-Za-z_])W_[nb1](?![A-Za-z])
-  rank: 206
-
-D_n(C)
-  what: FLOPs per sequence left for the weights once the cache reads are covered at the ridge, \(nF^\AR(C) - \calI^\star Q^\AR_\attn(C)\)
-  in: Proposition 9
-  match: (^|[^\\A-Za-z_])D_\{?[1nb]
+  match: (^|[^\\A-Za-z_])D\^(\{X\}|X)
   rank: 395
 
 \nu
@@ -710,12 +704,6 @@ Q^{+}_c
   match: \\mathcal\{I\}(\^(\{(\\mathrm\{(AR|TD|SD)\}|X)\}|X)_\{\\mathrm\{attn\}\}|_\{\\mathrm\{attn\}\}\^(\{(\\mathrm\{(AR|TD|SD)\}|X)\}|X))
   rank: 80
 
-\calI_\lin
-  what: linear part of an AR step's intensity, \(\calI^\AR_\lin\) (for DiffusionGemma in BF16: 1.0 at batch 1 and 8.2 at batch 64; the batch \(B\) for a dense model in BF16)
-  in: Definition 3
-  match: \\mathcal\{I\}_\{\\mathrm\{lin\}\}(?!\^)
-  rank: 290
-
 \calI_\attn
   what: attention FLOPs per cache byte for one query on a global layer (8 for DiffusionGemma)
   in: Definition 3
@@ -727,12 +715,6 @@ Q^{+}_c
   in: Definition 3
   match: \\mathcal\{I\}_\{\\mathrm\{win\}\}
   rank: 300
-
-\calI_n
-  what: intensity of a pass that routes \(n\) positions per sequence (\(\calI_1 = \calI^\AR\), \(\calI_b = \calI^\TD\))
-  in: Proposition 9
-  match: \\mathcal\{I\}_[nb1](?![A-Za-z])
-  rank: 66
 
 \Phi^X
   what: attainable FLOP/s of a pass under the roofline, \(\pi\min(1, \calI/\calI^\star)\): the height of its point on the roofline graph (Exercise 1)
@@ -890,7 +872,7 @@ b_\star
 \tau^X(B)
   what: time of one AR step or TD commit pass over \(B\) sequences, under the roofline (the measured time is \(t\))
   in: Part 1
-  match: (?<!\\bar)(?<!\\bar\{)\\tau(?![\^_A-Za-z])|\\tau\^(?!\{[FQ]\}|[FQ]_)(?!\{\\mathrm\{(AR|TD)\}\}_\{\\mathrm\{(comm|ideal|one|sum)\}\})
+  match: (?<!\\bar)(?<!\\bar\{)\\tau(?![\^_A-Za-z])|\\tau\^(?!\{[FQ]\}|[FQ]_)(?!(X|\{X\}|\{\\mathrm\{(AR|TD)\}\})_\{\\mathrm\{(comm|ideal|one|sum)\}\})
   rank: 245
   scope: T
 
@@ -1016,10 +998,10 @@ d_c,\ d_R,\ d_h
   match: \\mathcal\{I\}\^\{\\mathrm\{MLA\}\}_\{\\mathrm\{attn\}\}
   rank: 92
 
-F_\MLA,\ Q_\MLA
+F^\MLA_\attn,\ Q^\MLA_\attn
   what: attention FLOPs and cache bytes of one MLA layer at context \(C\)
   in: Part 10
-  match: [FQ]_\{\\mathrm\{MLA\}\}
+  match: [FQ]\^\{\\mathrm\{MLA\}\}_
   rank: 257
 
 C_\sys,\ C_\priv
@@ -1090,7 +1072,7 @@ Q_\comm,\ q_\comm,\ q_\EP
 \tau_\comm,\ \tau_\ideal
   what: communication time and communication-free step time of one pass under TP (Exercise 15, Question 4)
   in: Part 10
-  match: \\tau(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{(comm|ideal)\}\}|\\tau_\{\\mathrm\{(comm|ideal)\}\}\^
+  match: \\tau(\^(X|\{X\}|\{\\mathrm\{(AR|TD)\}\}))?_\{\\mathrm\{(comm|ideal)\}\}|\\tau_\{\\mathrm\{(comm|ideal)\}\}\^
   rank: 247
 
 \Gamma_\DP,\ \Gamma_\ideal,\ \Gamma_\comm,\ \Gamma_{\comm,\only},\ \Gamma_{\TP,\infty}

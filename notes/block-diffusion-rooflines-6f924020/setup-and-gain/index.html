@@ -21,7 +21,7 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
 <script defer src="/assets/roofline/canvas.js?v=279f71693b"></script>
 <script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=10a51fad37"></script>
+<script defer src="/assets/roofline/symbols.js?v=bca5365a31"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -157,9 +157,9 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
         <tr><td>\(\calI^\star = \pi/\beta\)</td><td class="l">the accelerator ridge point, with \(\pi\) its peak FLOP rate and \(\beta\) its memory bandwidth</td><td class="num">206</td></tr>
         <tr><td>\(\class{mj-ar}{\calI^\AR}(B,C) = \dfrac{\class{mj-ar}{F^\AR}(C)}{\class{mj-ar}{Q^\AR}(B,C)}\)</td><td class="l">one AR decode step at batch \(B\) and context \(C\)</td><td class="num">1.0 · 8.2</td></tr>
         <tr><td>\(\class{mj-td}{\calI^\TD}(B,C) = \dfrac{\class{mj-td}{F^\TD}(C)}{\class{mj-td}{Q^\TD}(B,C)}\)</td><td class="l">one TD pass at batch \(B\) and context \(C\), over a canvas of \(b\) positions per sequence</td><td class="num">32 · 2.1k</td></tr>
-        <tr><td>\(\calI^{X}_\lin(B) = \dfrac{F^{X}_\lin}{Q^{X}_\lin(B)}\)</td><td class="l">the linear part of the same passes, \(X \in \{\AR, \TD\}\); \(\calI_\lin(B)\) denotes \(\class{mj-ar}{\calI^\AR_\lin}(B)\)</td><td class="num">AR 1.0 · 8.2<br>TD 32 · 2.1k</td></tr>
+        <tr><td>\(\calI^{X}_\lin(B) = \dfrac{F^{X}_\lin}{Q^{X}_\lin(B)}\)</td><td class="l">the linear part of the same passes, \(X \in \{\AR, \TD\}\)</td><td class="num">AR 1.0 · 8.2<br>TD 32 · 2.1k</td></tr>
         <tr><td>\(\calI^{X}_\attn(C) = \dfrac{F^{X}_\attn(C)}{Q^{X}_\attn(C)}\)</td><td class="l">the attention part of the same passes</td><td class="num">as \(C \to \infty\):<br>AR 8, TD 2,048</td></tr>
-        <tr><td>\(\calI_\attn = \dfrac{\alpha_\rmG}{\nu_\rmG} = \dfrac{4g}{\kappa^{\mathrm{c}}_\ell s_\kv}\),<br>\(\calI_\win = \dfrac{\alpha_\rmW}{\nu_\rmW}\), \(\calI_\idx = \dfrac{\alpha_\rmI}{\nu_\rmI}\)</td><td class="l">attention FLOPs per cache byte for a single query, on a global layer, a window layer, an indexer; the form \(4g/(\kappa^{\mathrm{c}}_\ell s_\kv)\) holds when every global layer has the same \(n_{\kv,\ell}\) and \(\kappa^{\mathrm{c}}_\ell\)</td><td class="num">8, 2; 128 for the indexer of the sparse variant (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-sparse">Exercise 5</a>)</td></tr>
+        <tr><td>\(\calI_\attn = \dfrac{\alpha_\rmG}{\nu_\rmG} = \dfrac{4g}{\kappa^{\mathrm{c}} s_\kv}\),<br>\(\calI_\win = \dfrac{\alpha_\rmW}{\nu_\rmW}\), \(\calI_\idx = \dfrac{\alpha_\rmI}{\nu_\rmI}\)</td><td class="l">attention FLOPs per cache byte for a single query, on a global layer, a window layer, an indexer; the form \(4g/(\kappa^{\mathrm{c}} s_\kv)\) holds when every global layer has the same \(n_{\kv,\ell}\) and the same \(\kappa^{\mathrm{c}}_\ell\), written \(\kappa^{\mathrm{c}}\)</td><td class="num">8, 2; 128 for the indexer of the sparse variant (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-sparse">Exercise 5</a>)</td></tr>
       </tbody>
     </table></div>
   </div>
@@ -176,10 +176,10 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
       <p>
     Similarly, we have that 
       <div class="eq">\[ \calI^X_\lin(B) = \frac{\class{mj-ar}{F^\AR_\lin}}{s_w\,\dfrac{W^X(B)}{nB}}. \]</div>
-    <p>First, let us prove that \(\calI_\lin^X\) and \(\calI^X(B, C)\) are non-decreasing as a function of \(B\). Using the previous equalities, this is equivalent to proving that \(B \mapsto W^X(B)/(nB)\) is non-increasing. Recall that \(W^X(B) = W_\rmne + L\,U_{E,k}(nB)\,W^\expert\). Hence, it is enough to prove that \(B \mapsto U_{E,k}(nB) / B\) is non-increasing. Now, let \(c = -n \log(1-k/E) > 0\) (with \(c = +\infty\) if \(k = E\)) and define \(f(x) = (1- \exp[-cx])/x\). We have that \(U_{E,k}(nB) / B = E f(B)\) and</p>
-    <p>\[f(x) = \int_0^c \exp[-x t] \rmd t .\]</p>
+    <p>First, let us prove that \(\calI_\lin^X\) and \(\calI^X(B, C)\) are non-decreasing as a function of \(B\). Using the previous equalities, this is equivalent to proving that \(B \mapsto W^X(B)/(nB)\) is non-increasing. Recall that \(W^X(B) = W_\rmne + L\,U_{E,k}(nB)\,W^\expert\). Hence, it is enough to prove that \(B \mapsto U_{E,k}(nB) / B\) is non-increasing. Now, let \(c = -n \ln(1-k/E) > 0\) (with \(c = +\infty\) if \(k = E\)) and define \(f(x) = (1- \eul^{-cx})/x\). We have that \(U_{E,k}(nB) / B = E f(B)\) and</p>
+    <p>\[f(x) = \int_0^c \eul^{-x t} \rmd t .\]</p>
     <p>Then, we have that</p>
-    <p>\[f'(x) = \int_0^c -t \exp[-x t] \rmd t \lt 0 .\]</p>
+    <p>\[f'(x) = \int_0^c -t\, \eul^{-x t} \rmd t \lt 0 .\]</p>
     <p>Therefore, \(B \mapsto U_{E,k}(nB) / B\) is decreasing, and so is \(B \mapsto W^X(B) / B\).
     Similarly, we get that \(\class{mj-td}{W^\TD}(B)/(bB)\) is non-increasing as a function of \(b\) by exchanging the role of \(b\) and \(B\) in \(f\), which proves the result for \(\class{mj-td}{\calI_\lin^\TD}(B)\). For \(\class{mj-td}{\calI^\TD}(B, C)\), it remains to prove that \(\class{mj-td}{Q^\TD_\attn}(C)/b\) is non-increasing in \(b\). By <a class="xref" href="#def2">Definition 2</a>, the only term of \(\class{mj-td}{Q^\TD_\attn}(C)\) that can depend on \(b\) is \(\nu_\rmS\,U_{C,m}(b)\), and \(b \mapsto U_{C,m}(b)/b\) is non-increasing by the same argument, with \((C, m)\) instead of \((E, k)\). \(\blacksquare\)</p>
     </details>

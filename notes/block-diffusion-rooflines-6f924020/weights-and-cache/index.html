@@ -21,7 +21,7 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
 <script defer src="/assets/roofline/canvas.js?v=279f71693b"></script>
 <script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=10a51fad37"></script>
+<script defer src="/assets/roofline/symbols.js?v=bca5365a31"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -146,7 +146,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
         <div class="eq eq-narrow">\[ \begin{gathered} z_{i,j} = \sum_{a=1}^{n_\rmI} \psi_{i,a}\,\mathrm{ReLU}\bigl(q^\rmI_{i,a}\cdot k^\rmI_j\bigr),\\[4pt] q^\rmI_{i,a} = W^\rmI_{q,a}\,x_i,\qquad k^\rmI_j = W^\rmI_k\,x_j, \end{gathered} \]</div>
         with query-dependent weights \(\psi_{i,a}\).<sup class="fn-ref" id="fnref-dsa-latent"><a href="#fn-dsa-latent">4</a></sup> The scan's intensity for one query is \(\calI_\idx = \alpha_\rmI/\nu_\rmI = 2n_\rmI/s_\rmI\).<sup class="fn-ref" id="fnref-dsa-scale"><a href="#fn-dsa-scale">5</a></sup></li>
       <li><b>Select.</b> \(\mathcal{M}_i = \) the \(m\) cached tokens with the largest \(z_{i,j}\) (\(m = 2{,}048\) in DeepSeek-V3.2).<sup class="fn-ref" id="fnref-indexer-training"><a href="#fn-indexer-training" title="The indexer is trained to match the dense attention distribution (KL divergence, during a short dense warm-up and then during sparse training) and receives no gradient from the language-modelling loss.">6</a></sup></li>
-      <li><b>Attend.</b> Ordinary attention runs over the selected set, \(u_i = \mathrm{Attn}\bigl(q_i, \{k_j, v_j : j \in \mathcal{M}_i\}\bigr)\). It costs \(\alpha_\rmS = 4n_q\sum_{\ell\in\calL_\rmS}h_\ell\) FLOPs and \(\nu_\rmS\) KV bytes per selected token, summed over the sparse layers, the same constants as for a dense layer, over \(m\) tokens instead of \(C\).</li>
+      <li><b>Attend.</b> Ordinary attention runs over the selected set, \(o_i = \mathrm{Attn}\bigl(q_i, \{k_j, v_j : j \in \mathcal{M}_i\}\bigr)\). It costs \(\alpha_\rmS = 4n_q\sum_{\ell\in\calL_\rmS}h_\ell\) FLOPs and \(\nu_\rmS\) KV bytes per selected token, summed over the sparse layers, the same constants as for a dense layer, over \(m\) tokens instead of \(C\).</li>
     </ol>
 
 
@@ -266,7 +266,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
       <li><b>AR:</b> if \(\calI_\attn \lt \calI^\star\), \(\class{mj-ar}{B^\AR_\star}(C)\) is non-decreasing in \(C\), and infinite beyond some finite context.</li>
       <li><b>TD:</b> if \(b\,\calI_\attn \gt \calI^\star\), \(\class{mj-td}{B^\TD_\star}(C)\) is non-increasing in \(C\), and equal to 1 beyond some finite context.</li>
     </ol>
-    <details class="proof"><summary>Proof</summary><p>Write \(n = 1\) for AR and \(n = b\) for TD, \(W_n\) and \(\calI_n\) for the weights and the intensity of the pass, and \(D_n(C) = n\,\class{mj-ar}{F^\AR}(C) - \calI^\star \class{mj-ar}{Q^\AR_\attn}(C)\), the FLOPs per sequence left for the weights once its cache reads are covered at the ridge. Multiplying out \(\calI_n \ge \calI^\star\) gives \(B\,D_n(C) \ge \calI^\star s_wW_n(B)\). The right side is positive, so no batch works when \(D_n \le 0\). For \(C \ge w\), \(D_n\) is affine in \(C\) with slope \((n\calI_\attn - \calI^\star)\,\nu_\rmG\). A smaller \(D_n\) can only remove batches from the feasible set, so a negative slope makes the smallest compute-bound batch non-decreasing and eventually infinite; a positive slope makes the set grow until batch 1 works, once \(D_n \ge \calI^\star s_wW_n(1)\). The same argument shows that a TD pass with \(b\,\calI_\attn \lt \calI^\star\) behaves like AR. The argument does not use a closed form for \(W_n(B)\), so it covers MoE models. The inequality holds at every context, and only the slope of \(D_n\) needs \(C \ge w\). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary><p>Write \(n = 1\) for AR and \(n = b\) for TD, and, for \(X \in \{\AR, \TD\}\), \(D^X(C) = F^X(C) - \calI^\star Q^X_\attn(C)\), the FLOPs per sequence left for the weights once its cache reads are covered at the ridge. Multiplying out \(\calI^X \ge \calI^\star\) gives \(B\,D^X(C) \ge \calI^\star s_wW^X(B)\). The right side is positive, so no batch works when \(D^X \le 0\). For \(C \ge w\), \(D^X\) is affine in \(C\) with slope \((n\calI_\attn - \calI^\star)\,\nu_\rmG\). A smaller \(D^X\) can only remove batches from the feasible set, so a negative slope makes the smallest compute-bound batch non-decreasing and eventually infinite; a positive slope makes the set grow until batch 1 works, once \(D^X \ge \calI^\star s_wW^X(1)\). The same argument shows that a TD pass with \(b\,\calI_\attn \lt \calI^\star\) behaves like AR. The argument does not use a closed form for \(W^X(B)\), so it covers MoE models. The inequality holds at every context, and only the slope of \(D^X\) needs \(C \ge w\). \(\blacksquare\)</p></details>
   </div>
 
 

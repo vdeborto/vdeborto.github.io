@@ -21,7 +21,7 @@ sitemap: false
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
 <script defer src="/assets/roofline/canvas.js?v=279f71693b"></script>
 <script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=10a51fad37"></script>
+<script defer src="/assets/roofline/symbols.js?v=bca5365a31"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -63,7 +63,7 @@ sitemap: false
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">Part 3</a> · Weights and cache</p>
   <p><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a> assumes that the batch fits in HBM. Since any token can select any expert, an MoE model keeps all its parameters in HBM: DiffusionGemma stores 50 GB of BF16 weights for 3.1B active parameters, against 16 GB for Llama 3.1 8B (a dense model). We take NVIDIA's 141 GB as \(141 \times 10^9\) bytes, although the GPU reports 7% more, and reserve 10% for the engine, which leaves \(M = 127\,\text{GB}\), and neglect other bytes until Question 4. 
 
-A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\nu_\rmW w = 0.2\,\text{GB}\) and \(\nu_\rmG = 20\,\text{kB}\) for DiffusionGemma, and \(\nu_\rmW w = 0\) and \(\nu_\rmG = 131\,\text{kB}\) for Llama 3.1 8B.</p>
+A sequence at context \(C\) caches \(\nu_\rmW w + C\,\nu_\rmG\) bytes, with \(\nu_\rmW w = 0.2\,\text{GB}\) and \(\nu_\rmG = 20\,\text{kB}\) for DiffusionGemma, and \(\nu_\rmW w = 0\) and \(\nu_\rmG = 131\,\text{kB}\) for Llama 3.1 8B.</p>
   <ol class="exercise">
     <li><p><b>The largest batch.</b> Give the largest batch \(B_{\max}(C)\) that fits on one H200, for both models, at \(C = 1\text{k}\), 16k, 64k and 256k. Above which context does DiffusionGemma fit more sequences, despite three times as many weights?</p>
       <details class="answer"><summary>Solution</summary>
@@ -112,14 +112,14 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
       <details class="answer"><summary>Solution</summary>
         <p>First, let us consider the time for AR to generate one token.</p>
         <div class="eq">\[ \class{mj-ar}{T^\AR} = \max\left(\frac{\class{mj-ar}{F^\AR}}{\pi}, \frac{\class{mj-ar}{Q^\AR}}{\beta}\right). \]</div>
-        <p>Now, in order to generate \(n_\SD\) tokens with SD we have, with \(F^\SD\) and \(Q^\SD\) the FLOPs and bytes of the verification pass,</p>
-        <div class="eq">\[ T^\SD = (1+r_\SD)\max\left(\frac{F^\SD}{\pi}, \frac{Q^\SD}{\beta}\right). \]</div>
+        <p>Now, a round generates \(n_\SD\) tokens, so the time for SD to generate one token is, with \(F^\SD\) and \(Q^\SD\) the FLOPs and bytes of the verification pass,</p>
+        <div class="eq">\[ T^\SD = \frac{1+r_\SD}{n_\SD}\max\left(\frac{F^\SD}{\pi}, \frac{Q^\SD}{\beta}\right). \]</div>
         <p>We have that \(F^\SD = b_\SD \class{mj-ar}{F^\AR}\). Hence, we have that</p>
-        <div class="eq">\[ \begin{aligned} \frac{1}{T^\SD} &amp;= \frac{1}{1+r_\SD}\min\left(\frac{\pi}{F^\SD}, \frac{\beta}{Q^\SD}\right) = \frac{1}{1+r_\SD}\,\frac{\beta}{F^\SD}\min\left(\frac{\pi}{\beta}, \frac{F^\SD}{Q^\SD}\right) \\ &amp;= \frac{1}{1+r_\SD}\,\frac{\beta}{b_\SD \class{mj-ar}{F^\AR}}\min(\calI^\star, \calI^\SD). \end{aligned} \]</div>
+        <div class="eq">\[ \begin{aligned} \frac{1}{T^\SD} &amp;= \frac{n_\SD}{1+r_\SD}\min\left(\frac{\pi}{F^\SD}, \frac{\beta}{Q^\SD}\right) = \frac{n_\SD}{1+r_\SD}\,\frac{\beta}{F^\SD}\min\left(\frac{\pi}{\beta}, \frac{F^\SD}{Q^\SD}\right) \\ &amp;= \frac{n_\SD}{1+r_\SD}\,\frac{\beta}{b_\SD \class{mj-ar}{F^\AR}}\min(\calI^\star, \calI^\SD). \end{aligned} \]</div>
         <p>Similarly, we have that</p>
         <div class="eq">\[ \frac{1}{\class{mj-ar}{T^\AR}} = \frac{\beta}{\class{mj-ar}{F^\AR}}\min(\calI^\star, \class{mj-ar}{\calI^\AR}). \]</div>
         <p>Therefore, the throughput gain of SD is given by</p>
-        <div class="eq">\[ \Gamma_\SD = \frac{n_\SD\,\class{mj-ar}{T^\AR}}{T^\SD} = \frac{n_\SD}{(1+r_\SD)\,b_\SD}\,\frac{\min(\calI^\SD, \calI^\star)}{\min(\class{mj-ar}{\calI^\AR}, \calI^\star)}. \]</div>
+        <div class="eq">\[ \Gamma_\SD = \frac{\class{mj-ar}{T^\AR}}{T^\SD} = \frac{n_\SD}{(1+r_\SD)\,b_\SD}\,\frac{\min(\calI^\SD, \calI^\star)}{\min(\class{mj-ar}{\calI^\AR}, \calI^\star)}. \]</div>
         <p>This is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a> with</p>
         <div class="eq">\[ \omega_\SD = \frac{(1+r_\SD)\,b_\SD}{n_\SD} . \]</div>
         <p>A round is thus a TD canvas of \(b_\SD\) positions with a single denoising pass of relative cost \(r_\SD\) (the draft), which commits \(n_\SD\) of its \(b_\SD\) positions instead of all of them.</p>
@@ -206,7 +206,7 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
       <details class="answer"><summary>Solution</summary>
 <p>At long context, we have that the arithmetic intensity can be approximated by that of the attention as the model can be approximated by its attention component.</p>
 
-<p>Hence, for \(X \in \{\SD, \TD\}\) we have</p>
+<p>Hence, for \(X \in \{\SD, \TD\}\), with \(\class{mj-td}{b_\TD} = b\), we have</p>
 
 <p>\[\calI_\attn^X = b_X\class{mj-ar}{\calI_\attn^\AR} = b_X \frac{4 g }{\kappa^{\mathrm{c}} s_\kv} = 8 b_X  .\]</p>
 
@@ -297,7 +297,7 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
       <details class="answer"><summary>Solution</summary>
 <p>First, let's have a look at the bytes. We have that</p>
 
-<p>\[ Q_\MLA = C s_\kv (d_c + d_R) .\]</p>
+<p>\[ Q^\MLA_\attn = C s_\kv (d_c + d_R) .\]</p>
 
 <p>Now regarding the FLOPs. In order to generate \(q_i\) and \(q_i^R\) for any \(i \in \{1, \dots, n_q\}\), we need \(2 n_q dd_h + 2 n_q d d_R \) FLOPs. Now, in order to compute the score we recall the score computation from the exercise introduction</p>
 
@@ -311,7 +311,7 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
 
 <p>The terms that do not depend on \(C\) are products with weight matrices, which we count with the linear layers. Hence, at long context we can simplify the FLOPs and we have</p>
 
-<p>\[F_\MLA \approx 2 C n_q (2d_c + d_R) .\]</p>
+<p>\[F^\MLA_\attn \approx 2 C n_q (2d_c + d_R) .\]</p>
         <p>Dividing the FLOPs by the bytes gives</p>
         <div class="eq">\[ \calI^\MLA_\attn = \frac{2n_q}{s_\kv}\times\frac{2d_c + d_R}{d_c + d_R} \approx 1.89\,n_q . \]</div>
         <p>When \(d_R \ll d_c\), \(\calI^\MLA_\attn \approx 4n_q/s_\kv\), which is GQA with one KV head (\(g = n_q\)) and one cached tensor (\(\kappa^{\mathrm{c}} = 1\)).</p></details></li>
@@ -326,7 +326,7 @@ A sequence at context \(C\) caches \(q(C) = \nu_\rmW w + C\,\nu_\rmG\), with \(\
 
   <h2 id="ex-hydragen">Exercise 14: shared prefixes</h2>
   <p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">Part 3</a> · Weights and cache</p>
-  <p>In agentic serving, the \(B\) sequences of a batch often share a prefix of \(C_\sys\) tokens followed by private suffixes of \(C_\priv\) tokens. <a href="https://arxiv.org/abs/2402.05099">Hydragen</a> (Juravsky et al., 2024) splits exact attention into a prefix and a suffix part, merged via log-sum-exp, so the prefix KV cache is read once per batch rather than once per sequence. 
+  <p>In agentic serving, the \(B\) sequences of a batch often share a prefix of \(C_\sys\) tokens followed by private suffixes of \(C_\priv\) tokens, so that \(C = C_\sys + C_\priv\). <a href="https://arxiv.org/abs/2402.05099">Hydragen</a> (Juravsky et al., 2024) splits exact attention into a prefix and a suffix part, merged via log-sum-exp, so the prefix KV cache is read once per batch rather than once per sequence. 
 
 <p>We take DiffusionGemma on one H200 in BF16 with the numbers of <a class="xref" href="#ex-data-ext">Table 3</a>, write \(\nu_\rmG = 20\,\text{kB/tok}\) for its global cache per token and \(\nu_\rmW w = 0.2\,\text{GB}\) for its window cache per sequence, and take \(C_\priv = 4\text{k}\) (so \(C_\priv \ge w\)). Without sharing, \(\Gamma \to \Gamma_\infty = \calI^\star/(\omega\,\calI_\attn) \approx 1.72\) as \(C \to \infty\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/#cor3">Corollary 3</a>).</p>
   <div class="bdr-fig pfig" id="fig-fork">
