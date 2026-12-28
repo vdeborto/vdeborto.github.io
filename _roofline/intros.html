@@ -30,7 +30,7 @@ In Parts 6 and 7, we have evaluated the complete roofline at the points \((B,C)\
 
   <h3 id="intro-why">Why decoding speed matters</h3>
 
-Text diffusion (TD) is one of the popular alternatives to traditional autoregressive (AR) decoding when it comes to generative AI. The field mostly develops around the promise that one can design better algorithms more suited to the hardware at hand, making heavy use of parallel compute. It is fair to say that diffusion language models (dLMs), the models that TD decodes, are still mostly in their infancy and that many research questions are still open. We broadly classify them into two categories:
+Text diffusion (TD) is one of the popular alternatives to traditional autoregressive (AR) decoding when it comes to generative AI. The field mostly develops around the promise that one can design better algorithms more suited to the hardware at hand, making heavy use of parallel compute. It is fair to say that diffusion language models (dLMs) are still mostly in their infancy and that many research questions are still open. We broadly classify them into two categories:
 * **Capabilities:** Can dLMs deliver intelligent models on par with (or better than) their AR counterparts? Improving the capabilities of native dLMs is an active field of research. It is still unclear which diffusion model approach and representation will yield the best results: continuous/discrete modelling, vocabulary embedding or one-hot token representation, etc. 
 * **Serving speed:** How much faster can a dLM be compared with AR? This discussion is the topic of this blogpost. We will see that it requires a good understanding of rooflines, hardware specifications but also kernel engineering and serving software. 
 
@@ -57,7 +57,7 @@ Depending on your background and what you care about, you can explore the blogpo
 We try to follow a few conventions throughout the blogpost:
 
 * **Colours:** AR quantities are blue, TD quantities orange and measured quantities magenta, in the equations and in the figures.
-* **Symbols:** a click on a formula lists the symbols it uses, and the <a href="symbols/">Symbols</a> page lists the main ones.
+* **Symbols:** you can click on a formula to see definitions of the symbols it uses and the <a href="symbols/">Symbols</a> page lists the main ones.
 
 <!-- intro:measured-inputs -->
 In this part, we discuss some of the assumptions of Proposition 1. In particular, we compare the hardware ceilings announced in the datasheet with the ones we measure. Then, we discuss expert routing in practice instead of assuming uniform and independent expert selection[^expert-sel], and fit a law to it. Finally, we measure the minimum time of a kernel launch and count the launches of a step.
