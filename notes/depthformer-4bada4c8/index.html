@@ -339,17 +339,21 @@
 .df .bdr-fig svg text { font-size: 14px; fill: var(--ink); }
 .df .bdr-fig svg text.lab { font-size: 13px; fill: var(--bdr-ink-2); }
 .df .bdr-fig svg text tspan.sub { font-size: 11px; }
-.df #s .cell rect, .df #s .cell circle, .df #s .cell path { transition: fill .2s, stroke .2s, opacity .2s; }
-.df #s .cell rect, .df #s .cell circle { fill: var(--bdr-bg); stroke: var(--c); stroke-width: 1.2; }
-.df #s .cell.idle { opacity: .3; }
-.df #s .cell.kept rect, .df #s .cell.kept circle { fill: color-mix(in srgb, var(--c) 24%, var(--bdr-bg)); }
-.df #s .cell.active rect, .df #s .cell.active circle { fill: var(--c); }
-.df #s .cell.active text { fill: var(--bdr-bg); font-weight: 600; }
-.df #s .cell.active path { stroke: var(--bdr-bg); }
-.df #s .cell.emptied rect { stroke-dasharray: 3 3; }
-.df #s .cell.emptied { opacity: .5; }
-.df #s .track { fill: none; stroke: var(--rule); stroke-width: 1.2; }
-.df #s .flow { fill: none; stroke-width: 2; }
+.df .run .cell rect, .df .run .cell circle, .df .run .cell path { transition: fill .2s, stroke .2s, opacity .2s; }
+.df .run .cell rect, .df .run .cell circle { fill: var(--bdr-bg); stroke: var(--c); stroke-width: 1.2; }
+.df .run .cell.idle { opacity: .3; }
+.df .run .cell.kept rect, .df .run .cell.kept circle { fill: color-mix(in srgb, var(--c) 24%, var(--bdr-bg)); }
+.df .run .cell.active rect, .df .run .cell.active circle { fill: var(--c); }
+.df .run .cell.active text { fill: var(--bdr-bg); font-weight: 600; }
+.df .run .cell.active path { stroke: var(--bdr-bg); }
+.df .run .cell.emptied rect { stroke-dasharray: 3 3; }
+.df .run .cell.emptied { opacity: .5; }
+.df .run .track { fill: none; stroke: var(--rule); stroke-width: 1.2; }
+.df .run .flow { fill: none; stroke-width: 2; }
+.df #icap { margin: 0 0 14px; min-height: 1.6em; font-size: 1rem; }
+.df #im .cell rect { transition: none; }
+.df #or { margin-top: 14px; }
+.df #im { max-height: max(330px, calc(100vh - 300px)); }
 .df #s { max-height: max(400px, calc(100vh - 332px)); }
 .df #cap { display: grid; margin: 0 0 10px; }
 .df #cap > div { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
@@ -390,7 +394,7 @@
 <label class="wide"><span>Step <output id="stepno"></output></span><input type="range" id="pos" min="1" step="1" value="1"></label>
 </div>
 <div id="cap"></div>
-<svg id="s" role="img" aria-label="Generation of audio frames with four codebooks. In each frame, one pass of the temporal transformer gives a context vector, then four steps of the depthformer give the four tokens, which are an input of the next frame."></svg>
+<svg id="s" class="run" role="img" aria-label="Generation of audio frames with four codebooks. In each frame, one pass of the temporal transformer gives a context vector, then four steps of the depthformer give the four tokens, which are an input of the next frame."></svg>
 <div class="count">
 <span>Large passes <b id="nt">0</b></span><span>Small steps <b id="nd">0</b></span><span>Tokens <b id="na">0</b></span>
 </div>
@@ -471,6 +475,73 @@
 <p>\[\frac{K}{1 + K\rho},\]</p>
 <p>which is larger than 1 if and only if \(\rho \lt 1 - 1/K\), and is at most \(1/\rho\). The flattened sequence also makes the context of the large model \(K\) times longer.</p>
 
+<h2 id="images">Images</h2>
+<p>Image generators with discrete tokens have the same structure, with patches in place of frames. The tokenizer divides the picture into \(T\) patches and represents each of them by \(K\) tokens. The large transformer runs over the patches, and the depthformer runs over the \(K\) tokens of one patch. RQ-Transformer, whose construction Moshi uses, was proposed for images.</p>
+
+<h3 id="images-why">Why several tokens per patch</h3>
+<p>The large transformer makes one pass per patch, which favours few and large patches. However, one token is not enough to describe a large patch. The table gives the measurements of Lee et al. (2022) on ImageNet at resolution \(256 \times 256\), with codebooks of 16,384 entries. The rFID is the FID between the images and their reconstructions by the tokenizer (lower is better).</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Patches \(T\)</th>
+<th>Tokens per patch \(K\)</th>
+<th>Tokens \(KT\)</th>
+<th>rFID</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>\(16 \times 16\)</td>
+<td>1</td>
+<td>256</td>
+<td>4.32</td>
+</tr>
+<tr>
+<td>\(8 \times 8\)</td>
+<td>1</td>
+<td>64</td>
+<td>17.95</td>
+</tr>
+<tr>
+<td>\(8 \times 8\)</td>
+<td>4</td>
+<td>256</td>
+<td>4.73</td>
+</tr>
+</tbody>
+</table></div>
+<p>A larger codebook does not replace the additional tokens: with one token per patch and 131,072 entries, the rFID is still 17.09. Indeed, \(K\) tokens from codebooks of \(N\) entries describe up to \(N^K\) different patches, and a single softmax over \(N^K\) classes is out of reach.</p>
+<p>The first and third rows have the same number of tokens. With a depthformer, the third row takes 64 large passes and 256 small steps, whereas the first row takes 256 large passes. On one A100, and with 1.4 billion parameters in both models, Lee et al. (2022) measure that the third row is sampled 4.1 times faster at batch size 100 and 5.6 times faster at batch size 200. The speedup formula of the previous section is at most \(K = 4\). It assumes that a large pass takes the same time in both models, whereas the sequence of patches is here also four times shorter.</p>
+
+<div class="bdr-fig breakout" id="fig-image">
+<div class="fig-k">Animation</div>
+<p class="fig-title">One large pass per patch, then the depthformer refines the patch token by token</p>
+<div class="fig-controls">
+<button class="fig-btn primary" id="iplay">Play</button><div class="seg">
+<button id="iprev" aria-label="Previous step of the image animation">← Step</button><button id="inext" aria-label="Next step of the image animation">Step →</button>
+</div>
+<label class="wide"><span>Patch <output id="ino"></output></span><input type="range" id="ipos" min="1" max="64" step="1" value="1"></label>
+</div>
+<p id="icap"></p>
+<svg id="im" class="run" role="img" aria-label="A picture of 8 by 8 patches is generated in reading order. For each patch, one pass of the large transformer gives a context vector, then four steps of the depthformer give four tokens, and the patch becomes sharper with each token."></svg>
+<div class="count">
+<span>Large passes <b id="int">0</b></span><span>Small steps <b id="ind">0</b></span><span>Large passes of a flattened sequence <b id="inf">0</b></span>
+</div>
+<p class="fig-cap">The picture has \(T = 8 \times 8\) patches and \(K = 4\) tokens per patch. The thumbnail under each token is the sum of the codebook entries chosen so far. The last one is written in the picture, at the outlined place. The tokens are those of a fixed drawing, computed with a residual quantiser of 8 entries per codebook: no network is run here. The patches 1 and 41 are played slowly.</p>
+</div>
+
+<h3 id="images-order">Which transformer comes first</h3>
+<p>To generate a patch, the large transformer comes first, since the depthformer needs the context vector \(z_t\). This is the order of RQ-Transformer, VILA-U, UniTok and Intern Lumina U2. Before the large transformer, a module merges the \(K\) known tokens of each previous patch into one input vector. It is a sum of embeddings in RQ-Transformer, and a concatenation followed by a linear map in Intern Lumina U2.</p>
+<p>This module can also be a small transformer, and the order is then small, large, small. In DPAR, a first small transformer merges the tokens of each patch, the large transformer runs over the patches, and a second small transformer generates the tokens of the next patch. The two small transformers have different roles: the first one reads known tokens, the second one generates new tokens. Hence the first one does not replace the second one.</p>
+<div class="bdr-fig breakout" id="fig-order">
+<div class="fig-k">Figure</div>
+<p class="fig-title">A small transformer before the large one reads the tokens, the one after it generates them</p>
+<svg id="or" class="run" role="img" aria-label="Two pipelines with the same structure. RQ-Transformer: known tokens, sum of embeddings, large transformer of 24 layers, context vector, small transformer of 4 layers, new tokens. DPAR: known tokens, small transformer of 1 layer, large transformer of 8 layers, context vector, small transformer of 3 layers, new tokens."></svg>
+<p class="fig-cap">Generation of the tokens of patch \(t\) from those of the previous patches. The structures differ only in the second box. The numbers of layers are those of the RQ-Transformer with 821 million parameters and of DPAR-B. In DPAR, the tokens of a patch are up to four consecutive tokens of the picture, and not the \(K\) codebooks of one position.</p>
+</div>
+
+<h3 id="images-diffusion">Diffusion over the patches</h3>
+<p>The large transformer does not have to be autoregressive. Intern Lumina U2 uses masked diffusion over the patches, with \(K = 8\) tokens per patch. At each denoising step, one large pass gives the context vectors of all the masked patches, and a depthformer of 6 layers then generates the 8 tokens of each of them, in parallel over the patches. With \(S\) denoising steps, there are \(S\) large passes and \(KS\) sequential small steps, instead of \(T\) and \(KT\).</p>
+<p>The sequential loop of the depthformer can become the bottleneck when \(K\) is large. G-STAR therefore computes most layers of the small model in parallel over the \(K\) tokens, and keeps only the last layer autoregressive.</p>
+
 <h2 id="implementations">Implementations</h2>
 <div class="table-wrap"><table>
 <thead><tr>
@@ -507,7 +578,9 @@
 <li>LFM2-Audio: <a href="https://github.com/Liquid4All/liquid-audio/blob/main/src/liquid_audio/model/lfm2_audio.py" rel="external nofollow noopener" target="_blank">model code</a> and <a href="https://huggingface.co/LiquidAI/LFM2-Audio-1.5B/blob/main/config.json" rel="external nofollow noopener" target="_blank">configuration</a>.</li>
 <li>Magenta RealTime: <a href="https://github.com/magenta/magenta-realtime/blob/main/magenta_rt/jax/depthformer.py" rel="external nofollow noopener" target="_blank">model code</a>.</li>
 <li>Moshi and Mimi: <a href="https://arxiv.org/abs/2410.00037" rel="external nofollow noopener" target="_blank">Défossez et al. (2024)</a>, Table 1 and Section 3.4.1.</li>
-<li>RQ-Transformer: <a href="https://arxiv.org/abs/2203.01941" rel="external nofollow noopener" target="_blank">Lee et al. (2022)</a>.</li>
+<li>RQ-Transformer: <a href="https://arxiv.org/abs/2203.01941" rel="external nofollow noopener" target="_blank">Lee et al. (2022)</a>, Sections 3.2 and 4.3 and Table 4.</li>
+<li>Image models with a depth transformer: <a href="https://arxiv.org/abs/2409.04429" rel="external nofollow noopener" target="_blank">VILA-U</a>, <a href="https://arxiv.org/abs/2502.20321" rel="external nofollow noopener" target="_blank">UniTok</a>, <a href="https://arxiv.org/abs/2610.20818" rel="external nofollow noopener" target="_blank">Intern Lumina U2</a> and <a href="https://arxiv.org/abs/2611.13004" rel="external nofollow noopener" target="_blank">G-STAR</a>.</li>
+<li>DPAR: <a href="https://arxiv.org/abs/2512.21867" rel="external nofollow noopener" target="_blank">Srivastava et al. (2025)</a>, Section 3.2 and Table 1.</li>
 </ul>
 </div>
 <script>
@@ -654,6 +727,135 @@ const spy = () => {
   links.forEach((a, n) => a.classList.toggle('active', n === cur));
 };
 addEventListener('scroll', spy, { passive: true }); addEventListener('resize', spy); spy();
+}
+</script>
+<script>
+{
+// Image section: animation of the patches, and figure on the order of the transformers
+const $ = id => document.getElementById(id), G = 8, P = 12, K = 4, T = G * G, S = G * P, SLOW = [1, 41];
+const narrow = matchMedia('(max-width: 760px)'), still = matchMedia('(prefers-reduced-motion: reduce)');
+// Tokens (patch by patch) and codebook entries (K x 8 x P x P x 3, signed bytes / 127) of the toy residual quantiser
+const CODES = '4317431743174317431743174317431703710371037103710371037103710371061061242136003457175010562100311312131213121001600120152613230216511312137116141612302133413347721736513111311131111517311133617611767270547027702734173621730473317331731173117311731173117331';
+const BOOKS = Int8Array.from(atob('Qk5YQk5YQk5YQk5YQk5YQk5YQk5YQk5YQk5YQk5YQk5YQk5YQ09YQ09YQ09YQ09YQ09YQ09YQ09YQ09YQ09YQ09YQ09YQ09YRE9XRE9XRE9XRE9XRE9XRE9XRE9XRE9XRE9XRE9XRE9XRE9XRlBXRlBXRlBXRlBXRlBXRlBXRlBXRlBXRlBXRlBXRlBXRlBXR1BXR1BXR1BXR1BXR1BXR1BXR1BXR1BXR1BXR1BXR1BXR1BXSFFXSFFXSFFXSFFXSFFXSFFXSFFXSFFXSFFXSFFXSFFXSFFXR09VSVFWSVFWSVFWSVFWSVFWSVFWSVFWSVFWSVFWSVFWR09VSE9VSE9VS1JWS1JWS1JWS1JWS1JWS1JWS1JWSE9VSE9VSE9VSVBVSVBVSVBVTFJWTFJWTFJWTFJWTFJWSVBVSVBVSVBVSVBVSlBVSlBVSlBVSlBVTVNVTVNVSlBVSlBVSlBVSlBVSlBVSlBVS1FUS1FUS1FUS1FUS1FUS1FUS1FUS1FUS1FUS1FUS1FUS1FUTVFUTVFUTVFUTVFUTVFUTVFUTVFUTVFUTVFUTVFUTVFUTVFUOT1KOT1KOT1KOT1KNjpJNjpJOT1KOT1KOT1KOT1KOT1KOT1KOj1JOj1JOj1JNjpJNjpJNjpJNjpJOj1JOj1JOj1JOj1JOj1JOj9LOj9LNjxLP0BLP0BLP0BLP0BLP0BLQ0RMOj9LOj9LOj9LOj9LOj9LNjxLNjxLNjxLNjxLNjxLNjxLOj9LOj9LOj9LOj9LOj9LNjxKNjxKNjxKNjxKNjxKNjxKNjxKNjxKOj9LOj9LOj9LNTtKNTtKNTtKNTtKNTtKNTtKNTtKNTtKNTtKNTtKOj9LOj9LNTtKP0BLP0BLP0BLP0BLP0BLP0BLP0BLP0BLP0BLNjtGOj9LNTtKP0BLP0BLP0BLP0BLP0BLP0BLP0BLP0BLOj1GOj1GOj9LMThGMThGMThGMThGMThGMThGMThGNTtKNTtKMThFLzdDMzpIMThGMThGMThGMThGMThGMThGMThGMThGLTZDKzQ/LTVBMThGLTVCLzdEMThGMThGMThGLTVCLTVCLTVCLTVCKzQ/KzQ/KzQ/NztENztENTlCNTlCNTlCNztENztENztENDlANDlANDlANDlAamdcamdcamdcamdcamdcYV9XYV9XYV9XYV9XYV9XYV9XYV9Xa2dba2dba2dba2dba2dbYmBXYmBXYmBXYmBXYmBXYmBXYmBXdXBldXBla2dba2dbY2BXY2BXY2BXY2BXY2BXY2BXY2BXY2BXdXBldXBldXBldXBlbmlgbmlgbmlgZGBWZGBWZGBWZGBWZGBWdnFkdnFkdnFkbmpgbmpgbmpgbmpgbmpgbmpgX1tUZWFWZWFWdnFkdnFkdnFkb2pgb2pgb2pgb2pgb2pgb2pgX1tUX1tUX1tUdnFkdnFkcGpfcGpfcGpfcGpfcGpfcGpfcGpfYFtUYFtUYFtUZ2JYcGpfXltZXltZXltZXltZU1NYU1NYU1NYVVNSVVNSVVNST01NT01NT01NT01NRERMMzhGQkdSQkdSQkdSMzhGRUdMRUdMP0FHP0FHUE1NMzhGMzhGMzhGMzhGMzhGMzhGMzhGMzhGMzhGMzhGLjVBLjVBMzhGMzhGMzhGMzhGMzhGMzhGMzhGMzhGMzhGLjVBLjVBLjVBLjVBMzhGMzhGMzhGMzhGMzhGMzhGMzhGLjVBLTU9LTU9LTU9KzM6LTU9LTU9LzY+LzY+LzY+LzY+LTU9LTU9JDA7JDA7JDA7Ii44Ii44JDA7JDA7JDA7JDA7JDA7JDA7JDA7IjRAJDdFJDdFIjRAIjRAJDdFJDdFIjZDIjZDIDM/JDdFJDdFITRAIzZEIzZEITRAITRAIzZEITVDITVDITVDHzI+ITVDITVDKTg+KzpCITI8ITI8HzE7KjpEKjpEKjpEKjpEKDc/KjpEKThAKTc9KzpCIDI8HjE6HjE6HjE6IDM/IDM/KTlDKDc/KTlDKDhAIDE7IjRAHjA6HjA6HjA6HjA6IDM+IDM+IDM+HjA6HjA6HzE7Hi82Hi82Hi82Hi82Hi82HjA5IDI+IDI+HjA5HjA5HjA5HjE6HS82HCwyHS82HS82HS82HS82HzE6HzE6HS82HS82HS41HjA6HS42HCwxHS42HS42HS42HS42HS42HzE6HS42HS42HC01HjA5HS41GywxHS41HS41HS41HS41HS41HjA5HS41HS41HC01HC01HS41GysxGysxHS41HS41HS41HS41HS41HS41HS41HCw0HCw0LkZdLkZdLkZdLkZdLkZdLkZdLkZdLkZdLkZdLkZdLkZdLkZdL0ZcL0ZcL0ZcL0ZcL0ZcL0ZcL0ZcL0ZcL0ZcL0ZcL0ZcL0ZcMEdcMEdcMEdcMEdcMEdcMEdcMEdcMEdcMEdcMEdcMEdcMEdcMkdcMkdcMkdcMkdcMkdcMkdcMkdcMkdcMkdcMkdcMkdcMkdcM0hbM0hbM0hbM0hbM0hbM0hbM0hbM0hbM0hbM0hbM0hbM0hbNEhbNEhbNEhbNEhbNEhbNEhbNEhbNEhbNEhbNEhbNEhbNEhbNklbNklbNklbNklbNklbNklbNklbNklbNklbNklbNklbNklbN0pbN0pbN0pbN0pbN0pbN0pbN0pbN0pbN0pbN0pbN0pbN0pbOEpaOEpaOEpaOEpaOEpaOEpaOEpaOEpaOEpaOEpaOEpaOEpaOUtaOUtaOUtaOUtaOUtaOUtaOUtaOUtaOUtaOUtaOUtaOUtaO0taO0taO0taO0taO0taO0taO0taO0taO0taO0taO0taO0taPExZPExZPExZPExZPExZPExZPExZPExZPExZPExZPExZPExZTVNVTVNVTVNVXl9aXl9aXl9aXl9aXl9aXl9aTVNVTVNVTVNVXl9aXl9aXl9aXl9aXl9aXl9aXl9aXl9aXl9aXl9aXl9aTlNVb2xfX2BaX2BaX2BaX2BaX2BaX2BaX2BaX2BaX2BaX2Bab2xfcGxfcGxfYGBaYGBaYGBaYGBaYGBaYGBaYGBaYGBacGxfcGxfcGxecGxecGxeYWBZYWBZYWBZYWBZYWBZYWBZcGxecGxecGxecGxecGxecGxeYmFZYmFZYmFZYmFZYmFZcGxecGxecGxecGxecWxecWxecWxecWxeY2FZY2FZY2FZY2FZcWxecWxecWxecWxecW1ecW1ecW1ecW1eZGJZZGJZZGJZcW1ecW1ecW1ecW1ecW1ecm1ecm1ecm1ecm1ecm1eZWJZZWJZcm1ecm1ecm1ecm1ecm1ecm1ecm1ecm1ecm1ecm1eZWJYZWJYcm1ecm1ecm1ecm1ecm1ec21ec21ec21ec21ec21eZmNYZmNYc21ec21ec21ec21ec21ec21ec21ec21ec21ec21eZ2NYZ2NYc21ec21ec21ec21ec21eVVZUVVZUVVZUVVZUVVZUVVZUVVZUZmVdZmVdZmVdZmVdZmVdVldTVldTVldTVldTVldTVldTVldTZ2VcZ2VcZ2VcZ2Vce3hvV1dTV1dTV1dTV1dTV1dTV1dTV1dTZ2ZcZ2ZcZ2Zce3hve3hvWVhTWVhTWVhTWVhTWVhTWVhTWVhTWVhTaGZce3hve3hve3hvWlhSWlhSWlhSWlhSWlhSWlhSWlhSbGple3hve3hve3hve3hvW1lSW1lSW1lSbWplbWplbWplbWplbWplbWple3hve3hve3hvTkxNTkxNbWplbWplbWplbWplbWplbWplbWplbWple3hve3hvT0xNT0xNbmplbmplbmplbmplbmplbmplbmplbmplbmplW1pXT01NT01Nb2tlb2tlb2tlb2tlb2tlb2tlb2tlT01NT01NT01NODxLUE1Nb2tlb2tlb2tlb2tlb2tlb2tlUE1NUE1NODxLODxLODxLODxLcGtkcGtkcGtkUU1NUU1NUU1NUU1NODxLODxLODxLODxLODxLODxLUU5NUU5NUU5NUU5NODxLODxLODxLODxLODxLFicmFicmFiYmFygpFygpFicmFicmFicmFSUkFSUkFSUkGyklFiYmFiYmFiYmFygpFygpFiYmFiYmFSUjFSUkFCQjFSUkFSUkFSUiFiYlFSYkFicnFygnFicnFicnFSYkFSUkFCQjFCQjFSUkFicjFygmFygmFygmGCopFygkFiYhFSQdFiYgFiYgFiYgFiYgFicjFygjFygjFygjFygjFygjFiYhFSQdFiYgFiYgFiYgFiYgFiYeFygjFygjFygjFygjFygjFiYhFSQdFSQdFSUeFSUeFSUeFiYeFiYeFychFychFycjFychFiYeFSQbFSQbFSUeFSUeFSUeFiYeFiYeFiYfFiYfFiYeFiYeFSQbFSQbFSQbFSQbFSQbFSQbFiUeFiUeFiYfFiUeFiUeFiUeFSQbFSQbFSQbFSQbFSQbFSQbFiUeFiUeFiYfFiUeFiUeFiUeFSQbFSQbFSQbFSQbFSQbFSQbFiUeFiUeFiUeFiUeFiUeFiUeFSQbFSQbFSQbFSQbFSQbFSQbFiUeFiUeFiUeFiUeFiUeFiUeFSQbFSQbFSQbFSQbFSQbFSQbCAcKCAcKCAcKCwkKCwoKDQsLEA0MEg8NEg8NDw0MDQwLFBAMDAoLDAoLDAoLDAoKDAoKDQsLDQsLExAOEQ4MEQ4MEQ4MCwoJCAQCCgcFDAgHCwgGDAgHDAkKDAkKDAoKEA0KEQ4LDwsJDQoIBwMCCAUECgYFCgcFCwcFCgYDCQUCCgcEDwsFDQkDDAgCDAgCBgMCBwQCCAUDCwcECQUCCAQBCAUCBgQBCAUBDAgDCwcCCwcCBwMABwQCCAUDBwMABwMABwMABwQABwQBBQMACAX/DAf/DAcABgIACAQABQIABQIABgMABgP9BgP+BgP/BQL+BgT/DQkBDQkBBgMABAH///38//38AP79AP78Av/9AP78AP/9CQUBCQUBEg0EAv//AgD/AP39AgD+AwH+BgP/BQL+AwD9BAH+CQYCDgoEDgoDAf//AwEA//39AgD+BQL/BgP/BwQABgP/CQYCCgYDBwUCBwQBAgAAAwABAv/+AgD+AgD+CgcCCwcDCQYCCQYDBwQDBwUDBwUDAgAAAgABAgABBQMBBQMBCQYCCgcDBgQCBgQDBgQDBgQDBQMB9Pf89Pf89Pf89fn+9Pf89fn89Pj88fX68fX68fX68vb78vb7+vv9+vv9+vv9+/z/+/z/+/z++/z++Pn8+Pn8+Pn8+Pn8/Pz//wYL/gQH+f8D+wEG/AIH+wAD+wAD+f4D+f4D+wAG+wEF+wEFAAUK/gQH/gQHAAUKAQYL/wUIAQUJ/AEE+v8D/gQJ/QIG/QIG+gIL+AAI/wYMAAcNAgcO+gEI+gEI/QQL+wIJ9PwH9v4F9/8H+QIL+AAI/wUMBQoRBQoRBQoRAwgOAwgO/QQL9PwG8/sD9PsF/QML+wEIBAoRBAoRBAoRBAoRAwgOAwgOAwgO/AIL+gAJ+f8I9fwI/gUPBwwUBwwUBwwUBwwSBwwPBwwPCQ0S/gML/gML9vsF+v8J+gEM/wQN/wQNAQYNBAgOCg4SCg4SDA8U/gML+wEK+/8HAAQK/QMN/gQNAwgOAwgOAwgOAwgOAgYL/gMK/gMKAwYLAQQIAgUKBAcOBAgPAwcOAwcO/QIK/QIK/QEH/QIKAgUKAgYKAgYKAgULAwcNAwcN/gIK/QEK/QEK/QEKAQQKAQQKAQQKAgYLAwYLDgcSDgcSDggSDQYPDQYPDgcSDgcSDgcS+fby+fby+fby8/LxDggSDggSDggSDQYPDQYPDggSDggSDwkV+fby+vfz+fby+fbyDhYoDRUlDhUmDRQjDBMjDRQjDRQjDhUm+fby+vfz+vfz+fbyDBMmCxIjCxIjCxIjChAgCxIlDBQo+ff5+PX2+PX2+PX2+PX2CxMmChImChImChImChImChImCxQo+ff5+PX2+PX2+PX2+PX2CxMqChElChElChElChElChElCxMn+ff5+ff5+fb4+fb4+fb4ChIpChIpCREmCREmCREkCREmChIp+ff7+ff7+fb4+fb4+fb4ChEoChEoChEnChEnChEoChEo+ff7+ff7+ff7+ff7+ff7+ff7CREnCREnCRAmCREnCREnCREn+ff7+ff7+ff7+ff7+ff7+ff7CRAmCRAmCQ8lCRAmCRAmCRAm+ff7+ff7+ff7+ff7+ff7+ff7CBAmCBAmCBAmCBAmCBAmCBAm+ff7+ff7+ff7+ff7+ff7+ff7CA8lCA8lCA8lCA8lCA8lCA8l+ff7+ff7+ff7+ff7+ff7+ff7/v78/v78/f78/f37/f38/f79/f39/v7+/v///v///v///f7///79//79/v79/f37/f37/v79/v79/v7+//////////////////7+/v78/v38/Pz7/Pz7/f38/f38/v39/f7+///////////////+//79/v78/v37/v37/v79///+/wD///8A//8A//8A//8A//7+/v7+/v39/v79/v79/v7+/v7+/v////8A//8A/v8A/v8A/v///v79/v78//79//79//79///+AAD/////AAAB//8A//8AAAAA/f7//f39/f39/f39/f39/v7//v8A/v8A/wABAAECAAABAAAA//8A/v7+/v7+/v7+/v7+/v4A/v4A/v8A/wAC/wAC/wABAgEBAQEAAQAAAQAAAP8AAAAAAAABAAABAQABAgICAgIDAQEBAQEBAAAAAgH/AQAAAAAAAAAAAQEBAgECAgECAgIDAgICAQEBAQEBAAAAAAAAAQAAAQAAAQAAAQEBAgECAgECAgIDAgIDAgID/wAB/wAA//////////8A/wAAAAABAAECAAECAAECAQEDAQIDUDYTUDYTUDYTUjgWUDYTUDYTTjUSTjUSTjUSTjUSUDYTUDYT+QIG+QIG+QIG+wQJ+wQJ+QIG+QIG+QIG+QIG+QIG+QIG+QIG+v0A+Pr7+Pr7+v0A+v0A+Pr7+Pr7+vv9+vv9/P4B+Pr7+Pr7+vz/+Pr7+Pr7+vz/+vz/+Pr7+vv8+vv8+vv8/P4B+vv8+vv87u/f7O3b9vXh9vXh+PbiUzEMUzEMUzEMUzEMVTQRUzEMVDMQ7vDg7O3b9/Xh+fbj+fbj+fbj9/Te9/TeVDINVTQRVDINVTMQ9/bi9fPd+ffj+ffj+ffj+ffj9/Tf9/Tf9/Tf+ffj+ffj+Pbi+fjn+fjn+fjn+fjn+fjn+ffk9/Xf9/Xf+ffk+ffk+ffk+fbj+vjn+/vr+vjn+vjn+vjn+vjn+Pbj+Pbj+vjn+vjn+vno+ffj+vnn+/vs+vnn+vnn+vnn+vnn+vnn+Pbj+vnn+vnn+/ro+ffk+vno/Pvs+vno+vno+vno+vno+vno+ffk+vno+vno+/ro+/ro+vno/Pzs/Pzs+vno+vno+vno+vno+vno+vno+vno+/vp+/vp6/Hu6/Hu6/Hu6/Hu7vTv7vTv6/Hu6/Hu6/Hu6/Hu6/Hu6/Hu6vHv6vHv6vHv7vTv7vTv7vTv7vTv6vHv6vHv6vHv6vHv6vHv6fz/6fz/7f//PisFPisFPisFPisFPisFOicE6fz/6fz/6fz/6Pv+6Pv+7P7+7P7+7P7+7P7+7P7+7P7+6Pv+6Pv+6Pv+6Pv+5/v+6/7/6/7/6/7/6/7/6/7/6/7/6/7/6/7/5/v+5/v+5/v+7P7+7P7+7P7+7P7+7P7+7P7+7P7+7P7+7P7+7P7+5/r95/r96/39PisFPisFPisFPisFPisFPisFPisFPisFPisF6v0B5vn86/z8PisFPisFPisFPisFPisFPisFPisFPisFQy4KQy4K5vj77v7/7v7/7v7/7v7/7v7/7v7/7v7/6vv76vv77v4A8P8C7Pz97v3+7v3+7v3+7v3+7v3+7v3+7v3+7v3+8v8B9AEF8gAD7v3+8QAC7/4A7f3+7f3+7f3+8QAC8QAC8QAC8QAC8wEF8wEF8wEFRjAMRjAMSDIOSDIOSDIORjAMRjAMRjAMSTIQSTIQSTIQSTIQAAECAAECAAECAAIGAQMF/f4A/P0A+vv8+vv8/Pz8/P39+/z8AAECAAECAAECAwQGAwQG//8B//8B/Pz9/Pz9/Pz9/Pz9/v39AP/+//8AAQEBAAIG/gAF/P3//P3/+/v8+vr8+/n4/Pz8+/r7AP79AgEBAP8AAAAB//8D/f3//fz8/v39/Pz9+/n5+/r8+/r8CAP/CwcEAwID/v4B/v4B/Pz/+/v8+/v8+/v8+Pf4+fn8+Pj5CQT9CwcEAwID//4B//4B//4B/fz8/fz9+vr8+vn5+vr9+fj5Af/8AAAA/v7//v7//P0A/P0B+vv9+vv9+fr9+fn5+Pf2+Pj5AwD7/fv4AP/9AP/9/Pz8/Pz+/f3+/Pz9+/r69fX29fX2+vj6AP74Af/4AgH8Af/8AgD8+vv5+fn3+vr59vX19PTy8PDw9fX3AgD4AgD5AgH8/f36/f36+vv5+Pj59vf39PTy8vPw8/Px9/f5/v33/v34///7/f36/f369/j39/j49fb39PTz8vPw8fLw8fLw+fr1+fr2+vv3+vz6+vv58/b38/b38fLy7/Hw7/Hw7/Dw7/HwAAAAAAAAAAAA7/T77/T77/T77/T77/T77/T7AAAAAAAAAAAA8PT78PT78PT78PT78PT78PT78PT78PT78PT78PT78PT7AAAA4ej28fT78fT78fT78fT78fT78fT78fT78fT78fT78fT7EAwF4ej24ej28fT78fT78fT78fT78fT78fT78fT78fT7DwwFDwwF4un24un24un28fX78fX78fX78fX78fX78fX7DwwGDwwGDwwG4+n24+n24+n28fT78fT78fT78fT78fT7DwwGDwwGDwwGDwwG5Or25Or25Or25Or28vX78vX78vX78vX7DgwGDgwGDgwGDgwG5er15er15er15er18vX68vX68vX6DgsGDgsGDgsGDgsGDgsG5er15er15er15er15er18vX68vX6DQsGDQsGDQsGDQsGDQsG5+v15+v15+v15+v15+v19Pb79Pb7DQsGDQsGDQsGDQsGDQsG5+v05+v05+v05+v05+v09PX69PX6DAsGDAsGDAsGDAsGDAsG6Oz06Oz06Oz06Oz06Oz09Pb69Pb6DAsGDAsGDAsGDAsGDAsG+fj2+fj2+vj2+Pf2+ff2+vj3Af74CAcECAcECggECwgFBgYE9/b29/b29/b2+Pf2+Pf2+vj3+vj3BAH5CAcECAcFCAcEBgQB9/f39vX2+fj4+Pj4+fn5+fj3+fj3/Pz5BwYFCAcEBAQBBQQB9/f39vb29/b29/b2+Pf3+fj4+fj5+/r7CQgHBQQEBgUEBgUE+Pf3+ff4+Pf4+ff4+vj5+vn5+vn59/X1/P0BBwYEBwUEBwUE+fj5+ff4+ff49vX19vX19vX19vX19vX19/b2AAAECAcGCAcF/fv6+/r69vb29vb29fX19fX39fX29fX29vX3/PwBCAYFBwUEAf/9/v37/fz5/fz5/fv5/fv59PX49fb49fX48/X58/X5BQMACgcACgYBAwD8Av/7+fn6/Pv7+fj5+fj5+Pf4BAMC/f3//f3/+Pr7/f38BAD8/vz8/fv7/Pv7+/r7+/r7AwEABQQCAAAC/wAC+/z8/P39+/r5/vz8/vz8AgEBAgEBAwEBAwEA/v4AAAACAAAC+/z9+/z9/P3+AQD+BAIBAgAAAQAA/fwA/f0A/f0A/wABAQEEBAIBBAIBBAMBBQQBBAMABAL/AwL/AwL/AwL/AgH/AgH/AQD/BAMBBAMBBQMBBAMBBAMBAwL/AwL/AwMAAwIAAwIAAwL/AQH/AwMBBAMBBAQCAwMCAwMBAwIAAwIAAwMBAwIAAwIBAgH/AgH/AwMBAgIAAwIBAwMCAgIAAgH/AgIAAwIBAwIAAwIBAgIAAgIAAQIBAQEAAgIBAwIBAgEAAgH/AwIAAwEAAgH/AwMBAwIAAwIBAQEBAQEBAgICAgIBAgEAAgEAAgEAAgEAAgIABAMBAwIBAwMBAgIBAgEAAQEAAQEAAQEAAQEAAQEAAQEAAQEAAwIBBAMCAgIBBAMCAQEB/wAA/wAAAAAAAAAAAAD/AAD/AAAABAMCBAMCAwIBAgICAgICAQEBAQEBAgIBAgEBAAAAAAD//wAAAgECAwMCAgIBAgICAwMCAQECAQEBAQEBAgEBAQEBAAAAAQEBAgECAgEDAQEBAQEBAQICAQEBAQEBAQEBAQICAQEBAQEBAQIBAQECAQECAQECAQEBAQECAQICAQEBAQEBAQEBAQEBAAABAQECAQECAQECAAAC/gII/gII/gII+v8F+f0F+v8H+P4G9fsG9vwH+f8I9/0FAgMH+/8H+/8H+/8H+v4F+v4F+/8H+/8H9/wG9fsE9fsE9fsE/AEJAgIF+/v/+vv/+/v++/v9/P0D/P0D+PoB9vkB9voD+fwE9/oDAgIFAP8B+vv/+/v/+vv9+vr7+Pr6+fr79PX4+fr+9vj89vj8DgkHCwX///7++vr8+Pr69/n5+Pn6/P3/+Pn89vn+9vj89PX3DQgFCwX///79+/3++/3++/3+/P3//P7/+vz/+PoA9vn+9Pb5/wAD/v4AAgEBAgEB/f7+/f4A/v4B/v8B/P4B/v8D+fsB9vf6/P39/v79AwMAAwMA///+AAAC/v8B/f4B/v8D/f8E/f8E7/H2///+////AwMBAwMAAgEA/v7//f7//P3+/f8A+Pn89vf79PX4AQH+/f7+BAMBAwMBAgIA/v///////f7/+Pr8+Pr9/Pv8+vr5AgH+AgL+AgMBAwMBAwMB+fr7+fr7+Pn6+Pr8/f79/fz8/fz8AwL/BAP/BAP//v78/v79+/v7+vv8//79///9///9/v38/v39/fr2/fr2/Pn1+vf0+vf0+/j1+vj1+vf0+vj1+/n1/fv3+Pj2+vn2+vn2+ff0+fb0+fb0+vj1+vj1+ff1+ff1+vj1+/n2/Pr3AP78AP38+vj2+vj1+/j1+/j1+/j1+/n2+vj1+ff0+vj1/Pr2AgH+AgH9AgD9AQD9AgD8AwH/AwIA//79/f37/f37/v38/v38BAL+BAL/AgH+AgH+AwH/BAMABQMABgQCBAMA/Pv6AP/8AP77BAIBBAL/AgH/AgL/AgL/AgL/AwIAAwMBBQQC/vz8/fz9/fz8//7/BAMBBAMABAMABAP/BAMBBAMCBAQDBQQD/fz7+/r6/Pv7+Pj6AQAACAcDCAcDCAYDCAYDCggECgkFCggE//78//78/f38+/z7/Pv7/Pz7///9AQD9AgH9CggECwkECwkEAwH+//38//79/v38/v38+/v8//78AwH9AwH9AwH+AwL+AwL+AwH9AwH9BAL///78AP/9AP/9//79//79AwH9AwH+AwL+AwL+AwH9AwH9AwH9AP/9AP/9AP/9AP/+///8BAL9BAL+BAL+BAL9BAL9BAL9BQL++fv/+fv/+vv//P4D+vz/+vv+AgIGAQEFAQAEAQAEAwEFBAIFAQAAAQAAAgAABQMFBQMFAgAAAgAAAgD/CwYHCwYHCwYHCwYHA/z6Avn3Avr3Bv79Bv79A/r3A/r3BPv4Bfr3Bfz6C//9C//9BPv6Avr3A/r4Bf39Bf39A/r3BPr3BPn2BPr1Bv36BPr1BPr1/Pj8+/b4Bf//Bf7/B/8A/Pb2/Pb2/PX1+/X0/fj5/PX0/ff4/fj8+/b5Bv4AB/8BB/8BB/8BBfz7BPv6/Pb2/Pf4/Pb1/ff4BP39Bfz5CQEBCQEBCQEBCQEBBv37Bvz6Bvz6B/79Bv38Bf38Bv8CBwACCAEECAEECAEECAABBv76Bv76CP//B/79B/79B/39Bf4BBwEGBv8CBv8CBwACB/8CBf39Bf39Bv8BBf0ABf4ABf39Bv8BCAIHBf8DBgACBwACBwACBv8BA/z8Bf8ABf7/Bv8BBf3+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AAD/AAD/AAD////+///9//79///8AAD9AAD9AQD9AAD9///9AAD+AAD+AAD/AAD+AAD+AP/9AP/9AgH/AQD9AQD9AQD9AAD8AAEA/wD/AAAAAQD+AQD/AAD9AAD9AQH+AgH+AQH+AP/9AP/9AQEAAQEAAAH/AQAAAAD/AAD+AAD/AAAAAgH/AQH+AQD/AQD/AQEBAgEAAQEBAAEBAAD+///+/////v/+///+AAD+AAD+AAD+AgIBAQEAAQEBAAD////9///9///+/////v/+/wD/AQH/AQD/AgIBAgIBAAD/AAD////9///+////AP//AP//AAD/AQH/AgH/AwMBAgIBAAD/AAD/////////////////////AAD/AAD/AwMBAgIBAgMBAQEAAAAAAAAA/wD//v///v7//v//AAEAAQEAAQEBAQIAAgIBAQEAAAAAAAAA/wAAAAAAAAD/AQEAAAEA/wAAAAAAAQEBAQEBAQEAAAEAAAEAAQEAAQEBAQEAAQEA/wAA/wAA/wAAAQEBAQIBAQIBAgIBAgIBAQEBAQEBAAEAAAAAAAAA/wD//wD/AQEAAQEAAgAAAwMFAAEFAwQIAAEH/f0A/v0A/f0A/f3///7/AQEBAQEBAAEBAAEFAAEFAgMHAgMH/f0C/P3//P3//P0A/f0AAP/+AP///v3+/P0C/f8E/QAG/QAG+/0A9/n+/Pz//fz//f0AAf7/Af///v3+/vz9AQEEAgIFAP7/AP7//Pv9/Pz+/fz+/fz+AP7+/Pv9/vz9//7+AgEEAgEFAP8AAQABAP7//v3//fz+/vz+/vz+/fz9/v39AP//AgIFAgIFAQABAQAAAgAAAf///v39/vz//fz++fr9/P3//P3//gAE/gAE/P3//P3//f3//P3+AP4B/v3+/fz++vv//v4A/v4A/v8B/v8A+vwA+/wA+/wA/P0C/P0C+fn+AwEDBAEDBQIDBgQEAgADBgMFBgMEAwECBAICBQMFAgAD//7///0B/v0BBAIDBAIEBQMEBgMFBgQEBwUFBgMFBwQGBgQFAwEB//7/Af8BAwECBAIEBAIEBgMEBgMEBgQEBgMFCAUHCAUGCAUG+/z/+/z+/P0A/P0A/f4BAQADAQADAgIEBAMHBAMHBAIGBQMGEQ4FEQ4FEQ0FEAsBEAsD+/r8/fv8//0A//0A/v0A/vz/AP4AEA0GEA0GDw0GDQoCDQoC+vn6+vn6/fv9/fz9/fz9/fz+/fz+BwYABwb+DwwGEQwB+/f0/fv7/fv7/vz9//7+/v8B/v3///8ABwcBBgX+Bwf+BwX88fHu8/Tz8/T1+/z9/f3+/gAB////////AAIA/f/8BAP88/Hv9PLw9vTz9vT19vX19/X2CAYEAf//AgAB/wIC/f/7BAP78/Lu8/Pv8/Pv9fX09fXz+Pb0BgUCBwX+CAYCBgYDBwYA9fTy9fTy9/Xx9/Xw+ff0+ff0+vj0CAcCCAgECggCERMP+Pf4CQP6CQP6DAb7DAb5Fg37Fw78GBD+GBIGGBIGFBADFhEIFRAIFQ8FFhEFHxgG9fr46e7v6O3u7fLx+wH+7PT66PD0JRsOJBoNFQ8E8/j38/j39fr4+P34+//7/AH//QIA/AL++f74BgYN9/r99vn78/j38/j3+fz5+f35+//6/AD+/gIA/wMA/wMA/P4B/P7/+/z++/z89vr4/f/6/f/6AAT/AQQAAQQAAQUABwgFAgIBAgIBAgIBAgEAAwIBAgEBAAAB/wEG/wEG/wAG/wAG+/4FAAAAAAAAAQEBAQAAAQAAAAABAAAB+vv//QAG/QAG/QAGAQMJ/v3+AAABAQECAAAA//8AAAAAAAAA/f3+/f4F/gAHAgMJAgMJ/fz9/v0A//8A//7//v3+//4B//8CAAAD/P4HAQMNAQILAQIL/Pz8/f4B/v3//v3//v4AAQACAQACBQQGBAQLBAUNAgMLAwML/fz+/v0A/v3/AgEDAgEEAgEEAwIFAwIFBgQGBgYKAwIHAwMI9vf8+fn7AQADAQADAgEEAQAAAgEBAgEBAgEBBgcKBAQMAQIH+Pj+9fb8//7///7/AP8AAP8AAQEBAgEBAgIDCgkKCgkK+/v98/X78/T6+vv9////AP///v///v7/AAABAQEDAQEEAwIF//8A+vn89PX6+vv9+fr9/v7+//7/////AAAA+/v+/f8BBgUFAwH/+fj89/f6+Pn9+fr9+fr9+fn6+fn7+vr8+/v+AQABAwICAwIC9/j79/f69/f68vT58vT5+Pn6+Pn6///+AQAAAQAAAgIBAgIBCQj9CQj9CQf9BQT9BgT+DQwDCwoCCQgBCQgBDQsCDwwDCQkCBAT9BAT9AwT9BAT+BAT+DQsDDQsDBwX/CQgBCQgBCQgCEQ0F/wH8/P75BAUABgYBDQ0FDQ0DDQ0DDQsCCQkDCAgBCwwFDQ0GAAL8AAH7/QD5/f74BAb/BQgCBggCDg8JCQsJCw0KDQ4MDQ4MAgL9AQL+/wD8AwX/BggCBwkEBgcCCAkDBwgEERIMDA4MDA4LAQP/AQL9/wD7BwkDBwoEBwoEBwkEBwkDCQkEFBUQERQQERMPAQP//wIACQsFCQsFCAoFCAoICAoHCAoGCQsHFhcQDhENEBIODhAKCgwF3OT23OT22uP12uP24+r35ev45er2HR0PHR0PFRYN5e795e396PEA5u7/7/UA/QAF8fP78/X98/T7+v0BKSQSKiUU9voD8/cC6PH/AgMG/wEF/QAF/f8E/wEG+/0C+f0A/P4A/f8DAgMEBgUHBwcLAgMGAgMG+vsB+fwB+/0C+/wB/f8A/f4A/f4ABwYJBwYHBwUHBAMI/wAD+/0C+vwB/wAC/v8A/v8A/v8A8fb08vsH8vsH8/wI9PwH9f4J/AMN/gQNAQgQAQcPAAYP/QMMAgYN7/gH7/gH8PoJ7/oH7/oH9/8L9/8L+wMN+wMN+gIN+QEM9P0IAwQOBAcS8vYB8PT/9voC9/wG9/wG+f0F+v4G+f0E+PsE9vkDAAINAgMRAgQRAQMOBgkTBwkTBQgR8vX+9vgB8vP78vX98vX9AwMNBQUPAAAMBwYPBAYNCwoSCgoSBgYNCgkR6er29/f99vf8BAMKBQUPAAELAQIKAQIKAQIKAgQMAgMLBgYN5+n16er36Or2BQYMAgMN/wEK/wEK/wEL/wEJAAMLAAIK/wIK3+Px4+f04+f05ObxCAkMCgoKCgoKCgsKCgsMExEPExAOERAM5ujy5ujy8PH49PT68/P37u/26+z08vL1//v6IRsSIBoSHhkQBAD8+ff5+fj7+/r+/vv77/D1A/77//v6//v6//v5APz8BP/9BAD+//39AP7+BAH/BgH/BgD+A//6A//6BQH+BQH9BQEABQD9AP7+AP3+AP3+CAMCBwEABwEADAYCCQT/BAH+BAH9AP79AP7+AP7+//z9Av8B/gAC/gAC/v8C/v8D//8D/v8DAAAE/wAD/wADAAADAQEEBQQE/f8C/f8C/f8C/gAD/gAD/gAE/gAE/v8D/wAD/wAD/wAEAAEE/v8B/v8C/v8BAAAC/wAC/wAE/wAE/wAD/wAD/gACAAEEAAEE/f4B/gAC/gAC/gAC/wAD/wAC//8B/v8A/v8A/f////8A//8A/v4B/v8A//8A/v8A/wABAAAC/wAB/wAB/wAB/v7///8A//8A/v///v8A//8A/wAA/wAB/wAB/wAB/gAB/wAB/f7//v///v8A/v7+/wAAAAABAAABAAEBAAEBAAAAAAAAAAAA/v7+/P39/v///f3+/wD/AgEBAgEBAQEBAQEBAQEBAgIBAQEA/f39/f39/v///f7+/v7//////v///v///v//AAAAAAEBAAAA/v/+/P39/v4A/v7+/v7+/v///v///////v///v7//////v///v79/f79//8A/v////7+/////v///v///v/+/v///v///v7+/v79/v79/v79///////+/////wAA/wD///8A////AP////7+//7+/v/9///9'), c => c.charCodeAt(0));
+const tok = (t, k) => +CODES[(t - 1) * K + k - 1];
+
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+// thumbs[t][k]: patch t as the sum of its first k codebook entries
+const thumbs = [null]; const D = P * P * 3;
+for (let t = 1; t <= T; t++) {
+  const sum = new Float32Array(D), row = [null];
+  for (let k = 1; k <= K; k++) {
+    const o = ((k - 1) * 8 + tok(t, k)) * D, c = canvas(P, P), g = c.getContext('2d'), d = g.createImageData(P, P);
+    for (let i = 0; i < D; i++) sum[i] += BOOKS[o + i] / 127;
+    for (let i = 0; i < P * P; i++) { for (let j = 0; j < 3; j++) d.data[4 * i + j] = Math.max(0, Math.min(1, sum[3 * i + j])) * 255; d.data[4 * i + 3] = 255; }
+    g.putImageData(d, 0, 0); row.push({ c, url: c.toDataURL() });
+  }
+  thumbs.push(row);
+}
+const ev = []; let total = 0;
+for (let t = 1; t <= T; t++) for (let k = 0; k <= K; k++) { const s = SLOW.includes(t), d = s ? (k ? 1.1 : 1.5) : (k ? .04 : .06); ev.push({ t, k, s: total, d }); total += d; }
+
+const sub = (a, b) => `${a}<tspan class="sub" dy="4">${b}</tspan>`;
+const txt = (x, y, s, id = '', c = '') => `<text x="${x}" y="${y}" text-anchor="middle" class="${c}" ${id && `id="${id}"`}>${s}</text>`;
+const box = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`;
+const arrow = (pts, c, id = '') => {
+  const n = pts.length, [x1, y1] = pts[n - 2], [x2, y2] = pts[n - 1], dx = Math.sign(x2 - x1), dy = Math.sign(y2 - y1), p = pts.map(q => [...q]);
+  p[n - 1] = [x2 - 6 * dx, y2 - 6 * dy];
+  return `<g class="arr" ${id && `data-k="${id}"`} style="stroke:var(--${c});fill:var(--${c})"><path class="flow" d="M${p.map(q => q.join(' ')).join('L')}"/><polygon stroke="none" points="${x2},${y2} ${x2 - 8 * dx - 4.5 * dy},${y2 - 8 * dy - 4.5 * dx} ${x2 - 8 * dx + 4.5 * dy},${y2 - 8 * dy + 4.5 * dx}"/></g>`;
+};
+
+let now = 0, playing = false, last = 0, L;
+const board = canvas(S, S), bg = board.getContext('2d'); let drawn = [0, 0];
+function build() {
+  const n = narrow.matches;
+  // Picture (x, y, side), large model (x, y, width), context vector x, first column x, pitch, box width, thumbnail side
+  L = n ? { ix: 70, iy: 2, is: 240, lx: 40, ly: 272, lw: 170, zx: 250, cx: 2, dx: 99, w: 76, th: 70 } : { ix: 1, iy: 2, is: 288, lx: 336, ly: 2, lw: 190, zx: 572, cx: 336, dx: 126, w: 98, th: 84 };
+  const { ix, iy, is, lx, ly, lw, zx, cx, dx, w, th } = L, p = is / G, m = i => cx + i * dx + w / 2, y0 = ly + 86, y1 = y0 + 50, y2 = y1 + 48;
+  let h = `<rect x="${ix}" y="${iy}" width="${is}" height="${is}" fill="none" stroke="var(--rule)"/><image id="ipic" x="${ix}" y="${iy}" width="${is}" height="${is}" style="image-rendering:pixelated"/>`;
+  for (let i = 1; i < G; i++) h += `<path d="M${ix + i * p} ${iy}v${is}M${ix} ${iy + i * p}h${is}" stroke="var(--rule)" stroke-width=".7" opacity=".55" fill="none"/>`;
+  h += `<rect id="isel" width="${p}" height="${p}" fill="none" stroke="var(--t)" stroke-width="3"/>`;
+  h += n ? arrow([[lx + 85, iy + is], [lx + 85, ly]], 't', 0) : arrow([[ix + is, ly + 22], [lx, ly + 22]], 't', 0);
+  h += `<g class="cell" data-n="0" style="--c:var(--t)">${box(lx, ly, lw, 44)}${txt(lx + lw / 2, ly + 27, '', 'ilt')}</g>` + arrow([[lx + lw, ly + 22], [zx, ly + 22]], 't', 0);
+  h += `<g class="cell" data-n="z" style="--c:var(--t)">${box(zx, ly, 50, 44)}${txt(zx + 25, ly + 27, '', 'izt')}</g>`;
+  for (let i = 0; i < K; i++) {
+    const k = i + 1, x = m(i), z = zx + 25;
+    h += arrow([[z, ly + 44], [z, ly + 62], [x, ly + 62], [x, y0]].filter((q, j, a) => !j || q[0] !== a[j - 1][0] || q[1] !== a[j - 1][1]), 't', k);
+    if (i) h += arrow([[m(i - 1) + 34, y1 + 15], [cx + i * dx - (dx - w) / 2, y1 + 15], [cx + i * dx - (dx - w) / 2, y0 + 15], [cx + i * dx, y0 + 15]], 'a', k);
+    h += `<g class="cell" data-n="${k}" style="--c:var(--d)">${box(cx + i * dx, y0, w, 30)}${txt(x, y0 + 20, `k = ${k}`)}</g>` + arrow([[x, y0 + 30], [x, y1]], 'd', k);
+    h += `<g class="cell" data-n="a${k}" style="--c:var(--a)">${box(x - 34, y1, 68, 30)}${txt(x, y1 + 20, '', 'ia' + k)}</g>` + arrow([[x, y1 + 30], [x, y2]], 'a', k);
+    h += `<rect x="${x - th / 2}" y="${y2}" width="${th}" height="${th}" fill="none" stroke="var(--rule)"/><image id="ith${k}" x="${x - th / 2}" y="${y2}" width="${th}" height="${th}" style="image-rendering:pixelated"/>`;
+  }
+  $('im').setAttribute('viewBox', `0 0 ${n ? 380 : 814} ${n ? y2 + th + 4 : Math.max(is + 4, y2 + th + 4)}`); $('im').innerHTML = h; drawn = [0, 0]; bg.clearRect(0, 0, S, S);
+}
+function paint(t, k) { // the picture after token k of patch t
+  let [a, b] = drawn; if (a > t || (a === t && b > k)) { bg.clearRect(0, 0, S, S); a = 0; }
+  for (let s = Math.max(1, a); s <= t; s++) { const q = s < t ? K : k; if (q) bg.drawImage(thumbs[s][q].c, ((s - 1) % G) * P, Math.floor((s - 1) / G) * P); }
+  drawn = [t, k]; $('ipic').setAttribute('href', board.toDataURL());
+}
+const words = ['', 'one entry', 'two entries', 'three entries', 'four entries'];
+let shown = '';
+function draw() {
+  let i = ev.findIndex(e => now < e.s + e.d); if (i < 0) i = ev.length - 1;
+  const { t, k, s, d } = ev[i], u = (now - s) / d, have = k && u >= .55 ? k : Math.max(0, k - 1), key = [t, k, have, u >= .35, u >= .55, playing, now >= total - .01].join();
+  if (key === shown) return i; shown = key;
+  paint(t, have);
+  const p = L.is / G; $('isel').setAttribute('x', L.ix + ((t - 1) % G) * p); $('isel').setAttribute('y', L.iy + Math.floor((t - 1) / G) * p);
+  $('ilt').textContent = `large, pass ${t}`; $('izt').innerHTML = sub('z', t);
+  for (let j = 1; j <= K; j++) { $('ia' + j).textContent = j <= have ? tok(t, j) : ''; const e = $('ith' + j); j <= have ? e.setAttribute('href', thumbs[t][j].url) : e.removeAttribute('href'); }
+  $('im').querySelectorAll('.cell').forEach(c => {
+    const n = c.dataset.n; let st = 'idle';
+    if (n === '0') st = k === 0 ? 'active' : 'kept';
+    else if (n === 'z') st = k > 0 || u >= .55 ? 'active' : 'idle';
+    else if (n[0] === 'a') st = +n[1] < have || (+n[1] === have && have < k) ? 'kept' : +n[1] === have && have ? 'active' : 'idle';
+    else st = +n < k ? 'kept' : +n === k && u >= .2 ? 'active' : 'idle';
+    c.setAttribute('class', 'cell ' + st);
+  });
+  $('im').querySelectorAll('.arr').forEach(a => { const n = +a.dataset.k; a.style.opacity = n === k ? 1 : n < k ? .45 : .14; });
+  $('icap').textContent = k === 0
+    ? `Patch ${t} of ${T}. One pass of the large transformer over the ${t === 1 ? 'start vector' : t === 2 ? 'previous patch' : `${t - 1} previous patches`} gives the context vector.`
+    : `Patch ${t} of ${T}, codebook ${k}. One small step gives token ${tok(t, k)}, and the patch is the sum of ${words[k]}.`;
+  $('int').textContent = t; $('ind').textContent = (t - 1) * K + k; $('inf').textContent = (t - 1) * K + k;
+  $('ino').textContent = `${t} of ${T}`; $('ipos').value = t;
+  $('iprev').disabled = i === 0; $('inext').disabled = i === ev.length - 1;
+  $('iplay').textContent = playing ? 'Pause' : now >= total - .01 ? 'Replay' : 'Play';
+  return i;
+}
+const show = i => { playing = false; now = ev[i].s + ev[i].d * .999; draw(); };
+function tick(ts) {
+  if (!playing) return;
+  now += Math.min(.1, (ts - last) / 1000); last = ts;
+  if (now >= total) { now = total - .001; playing = false; }
+  draw(); if (playing) requestAnimationFrame(tick);
+}
+const start = () => { if (now >= total - .01) now = 0; playing = true; last = performance.now(); draw(); requestAnimationFrame(tick); };
+$('iplay').onclick = () => { if (playing) { playing = false; draw(); } else start(); };
+$('iprev').onclick = () => show(Math.max(0, draw() - 1));
+$('inext').onclick = () => { const i = draw(), end = now >= ev[i].s + ev[i].d * .99; show(Math.min(ev.length - 1, end ? i + 1 : i)); };
+$('ipos').oninput = e => show((+e.target.value - 1) * (K + 1) + K);
+
+function order() { // the two pipelines, left to right (top to bottom on a narrow screen)
+  const n = narrow.matches, rows = [
+    ['RQ-Transformer', ['o', 'sum of', 'embeddings'], ['t', 'large model', '24 layers'], ['d', 'small model', '4 layers']],
+    ['DPAR', ['d', 'small model', '1 layer'], ['t', 'large model', '8 layers'], ['d', 'small model', '3 layers']]];
+  let h = '';
+  rows.forEach(([name, merge, large, small], r) => {
+    const items = [['a', 'known tokens', 'patches < t'], merge, large, ['t', sub('z', 't'), ''], small, ['a', 'new tokens', 'patch t']];
+    let q = 28; const o = r * (n ? 196 : 104);
+    h += `<text x="${n ? o + 82 : 0}" y="${n ? 14 : o + 14}" text-anchor="${n ? 'middle' : 'start'}" class="lab">${name}</text>`;
+    items.forEach(([c, a, b], i) => {
+      const z = i === 3, w = n ? (z ? 50 : 144) : z ? 44 : 122, x = n ? o + 82 - w / 2 : (i === 0 ? 1 : i * 150 - (i > 3 ? 78 : 0)) + 0, y = n ? q : o + 26, H = n && z ? 32 : 50, m = x + w / 2;
+      h += `<g class="cell kept" style="--c:var(--${c})">${box(x, y, w, H)}${b ? txt(m, y + 21, a) + txt(m, y + 39, b, '', 'lab') : txt(m, y + H / 2 + 5, a)}</g>`;
+      if (i < 5) h += n ? arrow([[m, y + H], [m, y + H + 22]], 'o') : arrow([[x + w, y + 25], [i === 0 ? 150 : (i + 1) * 150 - (i + 1 > 3 ? 78 : 0), y + 25]], 'o');
+      q += H + 22;
+    });
+  });
+  $('or').setAttribute('viewBox', n ? '0 0 362 426' : '0 0 796 182'); $('or').innerHTML = h;
+}
+const all = () => { shown = ''; build(); order(); draw(); };
+narrow.addEventListener('change', () => { playing = false; all(); });
+all();
+if (still.matches) show(ev.length - 1);
+else { const io = new IntersectionObserver(x => { if (x.some(e => e.isIntersecting)) { io.disconnect(); if (now === 0) start(); } }, { threshold: .6 }); io.observe($('im')); }
 }
 </script>
 
