@@ -612,7 +612,12 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
     Similarly, we have that 
       </p>
 <div class="eq">\[ \calI^X_\lin(B) = \frac{\class{mj-ar}{F^\AR_\lin}}{s_w\,\dfrac{W^X(B)}{nB}}. \]</div>
-    <p>First, let us prove that \(\calI_\lin^X\) and \(\calI^X(B, C)\) are non-decreasing as a function of \(B\). Using the previous equalities, this is equivalent to proving that \(B \mapsto W^X(B)/(nB)\) is non-increasing. Recall that \(W^X(B) = W_\rmne + L\,U_{E,k}(nB)\,W^\expert\). Hence, it is enough to prove that \(B \mapsto U_{E,k}(nB) / B\) is non-increasing. Now, let \(c = -n \log(1-k/E) &gt; 0\) (with \(c = +\infty\) if \(k = E\)) and define \(f(x) = (1- \exp[-cx])/x\). We have that \(U_{E,k}(nB) / B = E f(B)\) and \[f(x) = \int_0^c \exp[-x t] \rmd t .\] Then, we have that \[f'(x) = \int_0^c -t \exp[-x t] \rmd t \lt 0 .\] Therefore, \(B \mapsto U_{E,k}(nB) / B\) is decreasing, and so is \(B \mapsto W^X(B) / B\). Similarly, we get that \(\class{mj-td}{W^\TD}(B)/(bB)\) is non-increasing as a function of \(b\) by exchanging the role of \(b\) and \(B\) in \(f\), which proves the result for \(\class{mj-td}{\calI_\lin^\TD}\). For \(\class{mj-td}{\calI^\TD}(B, C)\), it remains to prove that \(\class{mj-td}{Q^\TD_\attn}(C)/b\) is non-increasing in \(b\). By <a class="xref" href="#def2">Definition 2</a>, the only term of \(\class{mj-td}{Q^\TD_\attn}(C)\) that can depend on \(b\) is \(\nu_\rmS\,U_{C,m}(b)\), and \(b \mapsto U_{C,m}(b)/b\) is non-increasing by the same argument, with \((C, m)\) instead of \((E, k)\). \(\blacksquare\)</p>
+    <p>First, let us prove that \(\calI_\lin^X\) and \(\calI^X(B, C)\) are non-decreasing as a function of \(B\). Using the previous equalities, this is equivalent to proving that \(B \mapsto W^X(B)/(nB)\) is non-increasing. Recall that \(W^X(B) = W_\rmne + L\,U_{E,k}(nB)\,W^\expert\). Hence, it is enough to prove that \(B \mapsto U_{E,k}(nB) / B\) is non-increasing. Now, let \(c = -n \log(1-k/E) &gt; 0\) (with \(c = +\infty\) if \(k = E\)) and define \(f(x) = (1- \exp[-cx])/x\). We have that \(U_{E,k}(nB) / B = E f(B)\) and</p>
+    <p>\[f(x) = \int_0^c \exp[-x t] \rmd t .\]</p>
+    <p>Then, we have that</p>
+    <p>\[f'(x) = \int_0^c -t \exp[-x t] \rmd t \lt 0 .\]</p>
+    <p>Therefore, \(B \mapsto U_{E,k}(nB) / B\) is decreasing, and so is \(B \mapsto W^X(B) / B\).
+    Similarly, we get that \(\class{mj-td}{W^\TD}(B)/(bB)\) is non-increasing as a function of \(b\) by exchanging the role of \(b\) and \(B\) in \(f\), which proves the result for \(\class{mj-td}{\calI_\lin^\TD}(B)\). For \(\class{mj-td}{\calI^\TD}(B, C)\), it remains to prove that \(\class{mj-td}{Q^\TD_\attn}(C)/b\) is non-increasing in \(b\). By <a class="xref" href="#def2">Definition 2</a>, the only term of \(\class{mj-td}{Q^\TD_\attn}(C)\) that can depend on \(b\) is \(\nu_\rmS\,U_{C,m}(b)\), and \(b \mapsto U_{C,m}(b)/b\) is non-increasing by the same argument, with \((C, m)\) instead of \((E, k)\). \(\blacksquare\)</p>
     </details>
   </div>
 
@@ -691,14 +696,20 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
     \]</div>
     <details class="proof">
       <summary>Proof</summary>
-      <ol>
-        <li>For a pass with \(\calI = F/Q\): \(\max(F/\pi,\,Q/\beta) = \dfrac{F}{\beta}\max\Bigl(\dfrac{1}{\calI^\star},\dfrac{1}{\calI}\Bigr) = \dfrac{F}{\beta\,\min(\calI, \calI^\star)}\).</li>
-        <li>
-<i>AR.</i> A step costs \(B\class{mj-ar}{F^\AR}\) FLOPs at intensity \(\class{mj-ar}{\calI^\AR}\) and yields \(B\) tokens: \(\class{mj-ar}{T^\AR} = \class{mj-ar}{F^\AR}\,/\,\bigl(\beta\min(\class{mj-ar}{\calI^\AR}, \calI^\star)\bigr)\) per token.</li>
-        <li>
-<i>TD.</i> A commit pass costs \(B\class{mj-td}{F^\TD} = Bb\class{mj-ar}{F^\AR}\) FLOPs at intensity \(\class{mj-td}{\calI^\TD}\). A denoising pass multiplies both \(\class{mj-td}{F^\TD}\) and \(\class{mj-td}{Q^\TD}\) by \(r\), so it has the same intensity and takes \(r\) times as long. A canvas therefore takes \(\omega\) times one commit pass and yields \(Bb\) tokens: \(\class{mj-td}{T^\TD} = \omega \class{mj-ar}{F^\AR}\,/\,\bigl(\beta\min(\class{mj-td}{\calI^\TD}, \calI^\star)\bigr)\) per token.</li>
-        <li>\(\Gamma = \class{mj-ar}{T^\AR}/\class{mj-td}{T^\TD}\), and \(\class{mj-td}{\calI^\TD} = \class{mj-td}{F^\TD}/\class{mj-td}{Q^\TD} = b\class{mj-ar}{F^\AR}/(\Pi \class{mj-ar}{Q^\AR}) = b\class{mj-ar}{\calI^\AR}/\Pi\) by <a class="xref" href="#def4">Definition 4</a>. \(\blacksquare\)</li>
-      </ol>
+    Let \(\class{mj-ar}{\tau^\AR}\) be the time of an AR step and \(\class{mj-td}{\tau^\TD}\) the time of a TD commit pass, both over the batch. By (<a class="xref" href="#assume-a1">A1</a>), a denoising pass takes \(r \class{mj-td}{\tau^\TD}\), since both its FLOPs and its bytes are \(r\) times those of a commit pass. Hence, a canvas takes \((Sr+1)\class{mj-td}{\tau^\TD} = \omega \class{mj-td}{\tau^\TD}\) and the throughput is given by 
+    \[ \class{mj-ar}{\TPS^\AR} = \frac{B}{\class{mj-ar}{\tau^\AR}} , \qquad \class{mj-td}{\TPS^\TD} = \frac{Bb}{\omega \class{mj-td}{\tau^\TD}} . \]
+    Since \(F^X\) and \(Q^X\) are per sequence, a pass over the batch costs \(B F^X\) FLOPs and \(B Q^X\) bytes. Hence, by (<a class="xref" href="#assume-a1">A1</a>), we have that for \(X \in \{\AR, \TD\}\)
+    \[ \tau^X = \max\left( \frac{B F^X}{\pi}, \frac{B Q^X}{\beta}\right) = \frac{B F^X}{\beta} \max\left( \frac{1}{\calI^\star}, \frac{1}{\calI^X}\right). \]
+    Hence, we have that
+    \[ \frac{1}{\tau^X} = \frac{\beta}{B F^X} \min \left( \calI^X, \calI^\star\right) .\]
+    Since \(\class{mj-td}{F^\TD} = b \class{mj-ar}{F^\AR}\), we have that 
+    \[ \frac{\class{mj-ar}{\tau^\AR}}{\class{mj-td}{\tau^\TD}} = b \frac{\min(\class{mj-td}{\calI^\TD}, \calI^\star)}{\min(\class{mj-ar}{\calI^\AR}, \calI^\star)} . \] 
+    Hence, we get that 
+    \[ \Gamma = \frac{\class{mj-td}{\TPS^\TD}}{\class{mj-ar}{\TPS^\AR}} = \frac{b}{\omega} \frac{\class{mj-ar}{\tau^\AR}}{\class{mj-td}{\tau^\TD}} = \frac{1}{\omega} \times \frac{\min(\class{mj-td}{\calI^\TD}, \calI^\star)}{\min(\class{mj-ar}{\calI^\AR}, \calI^\star)} .\]
+    Using again that \(\class{mj-td}{F^\TD} = b \class{mj-ar}{F^\AR}\) and that \(\Pi = \class{mj-td}{Q^\TD}/\class{mj-ar}{Q^\AR}\) (<a class="xref" href="#def4">Definition 4</a>), we also have that
+    \[ \class{mj-td}{\calI^\TD} = \frac{\class{mj-td}{F^\TD}}{\class{mj-td}{Q^\TD}} = b\, \frac{\class{mj-ar}{F^\AR}}{\class{mj-ar}{Q^\AR}} \times \frac{\class{mj-ar}{Q^\AR}}{\class{mj-td}{Q^\TD}} = \frac{b}{\Pi}\, \class{mj-ar}{\calI^\AR} ,\]
+    which concludes the proof.
+      \(\blacksquare\)
     </details>
   </div>
 
