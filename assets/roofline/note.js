@@ -1134,7 +1134,7 @@
   const withLaw = (m) => {
     if (!(m.E > 0) || !$('m-law').checked) return m;
     const g = parseFloat($('m-gamma').value), x = parseFloat($('m-xi').value);
-    return { ...m, law: { gamma: g >= 0 ? Math.min(g, M.gammaMax(m.E, m.k)) : LAW.gamma, xi: x > 0 ? Math.min(1, x) : LAW.xi } };
+    return { ...m, law: { gamma: g >= 0 ? Math.min(g, M.gammaMax(m.E, m.k)) : LAW.gamma, xi: x >= 0 ? Math.min(1, x) : LAW.xi } };
   };
 
   function settings() {
@@ -1473,7 +1473,7 @@
     // b, S, r and xi: an out-of-range entry is replaced in the field by the value settings() and withLaw use
     ['c-b', 'c-S'].forEach((id) => $(id).addEventListener('change', () => { $(id).value = Math.max(1, Math.round(parseFloat($(id).value)) || 1); }));
     $('c-r').addEventListener('change', () => { $('c-r').value = Math.max(0.01, parseFloat($('c-r').value) || 1); });
-    $('m-xi').addEventListener('change', () => { const x = parseFloat($('m-xi').value); $('m-xi').value = x > 0 ? Math.min(1, x) : LAW.xi; });
+    $('m-xi').addEventListener('change', () => { const x = parseFloat($('m-xi').value); $('m-xi').value = x >= 0 ? Math.min(1, x) : LAW.xi; });
     // the same for the accelerator and k
     const keep = (id, f) => $(id).addEventListener('change', () => { $(id).value = f(parseFloat($(id).value)); });
     ['c-peak', 'c-mem'].forEach((id) => keep(id, (x) => Math.max(1, x || 1)));
