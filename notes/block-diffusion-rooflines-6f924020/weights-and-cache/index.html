@@ -54,7 +54,50 @@ Another specific setting in which the penalty disappears is for dense models whe
     <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), let \(\Pi_\lin(B) = \class{mj-td}{W^\TD}(B)/\class{mj-ar}{W^\AR}(B)\) be the linear penalty (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def4">Definition 4</a>), which depends on \(b\) through \(\class{mj-td}{W^\TD}\), \(\theta_\rmE = L\,U_{E,k}(B)\,W^\expert/\class{mj-ar}{W^\AR}(B) \in (0,1)\) the expert share of the weights an AR step reads, and \(\Pi_\rmE = U_{E,k}(Bb)/U_{E,k}(B)\) the expert penalty. Then</p>
     <div class="eq eq-wide">\[ \class{mj-td}{\calI^\TD_\lin} = \frac{b\,\class{mj-ar}{\calI^\AR_\lin}}{\Pi_\lin(B)},\qquad \Pi_\lin = 1 + \theta_\rmE\,(\Pi_\rmE - 1),\qquad 1 \le \Pi_\rmE \le \min\Bigl(b,\ \frac{E}{k}\Bigr). \]</div>
     <div class="eq eq-narrow">\[ \begin{gathered} \class{mj-td}{\calI^\TD_\lin} = \frac{b\,\class{mj-ar}{\calI^\AR_\lin}}{\Pi_\lin(B)},\qquad \Pi_\lin - 1 = \theta_\rmE\,(\Pi_\rmE - 1),\\[4pt] 1 \le \Pi_\rmE \le \min\Bigl(b,\ \frac{E}{k}\Bigr). \end{gathered} \]</div>
-    <details class="proof"><summary>Proof</summary><p>The first identity is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def4">Definition 4</a> restricted to the linear part; the split of \(\Pi_\lin - 1\) is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop2">Proposition 2</a>'s argument applied to the dense and expert parts of the weights, the dense part having penalty 1. \(U_{E,k}\) is non-decreasing and concave with \(U_{E,k}(0) = 0\) and \(U_{E,k}(N) \le \min(kN, E)\), so \(U_{E,k}(Bb)/U_{E,k}(B) \le b\) by concavity and \(\le E/U_{E,k}(B) \le E/k\). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary>
+
+<p>
+First, using the second part of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a>, specialised to the linear setting, we get</p>
+
+<p>\[ \class{mj-td}{\calI^\TD_\lin} = \frac{b \class{mj-ar}{\calI^\AR_\lin}}{\Pi_\lin(B)} . \]</p>
+
+<p>Second, we recall that</p>
+
+<p>\[ \class{mj-ar}{W^\AR}(B) = W_\mathrm{ne} + L U_{E,k}(B) W^\expert , \qquad \class{mj-td}{W^\TD}(B) = W_\mathrm{ne} + L U_{E,k}(Bb) W^\expert .\]</p>
+
+<p>Therefore, we get that</p>
+
+<p>\[ 
+\begin{aligned}
+\frac{\class{mj-td}{W^\TD}(B)}{\class{mj-ar}{W^\AR}(B)} &= \frac{W_\mathrm{ne} + L U_{E,k}(Bb) W^\expert}{\class{mj-ar}{W^\AR}(B)} \\
+&= 1-\theta_\rmE + \frac{L U_{E,k}(Bb)}{L U_{E,k}(B)} \frac{L U_{E,k}(B) W^\expert}{\class{mj-ar}{W^\AR}(B)} \\
+&= 1-\theta_\rmE + \theta_\rmE \Pi_\rmE .
+\end{aligned}
+\]</p>
+
+<p>Hence, we have that</p>
+
+<p>\[ \Pi_\lin = 1 + \theta_\rmE (\Pi_\rmE - 1) . \]</p>
+
+<p>Finally, for the last part of the proof, we have that \(U_{E,k}(Bb) \geq U_{E,k}(B)\), therefore \(\Pi_\rmE \geq 1\).</p>
+
+<p>For the upper bounds, writing \(q = (1- k/E)^B\), we have that</p>
+
+<p>\[ \Pi_\rmE = \frac{1 - q^b}{1-q} .\]</p>
+
+<p>Therefore, we have that</p>
+
+<p>\[\Pi_\rmE = \sum_{\ell=0}^{b-1} q^\ell \leq b .\]</p>
+
+<p>In addition, since \(B \geq 1\), we have that</p>
+
+<p>\[\Pi_\rmE = \frac{1-q^b}{1-q} \leq \frac{1}{1-q} = \frac{1}{1-(1-k/E)^B} \leq \frac{E}{k} , \]</p>
+
+<p>which concludes the proof. \(\blacksquare\)</p>
+
+<p></p>
+
+</details>
   </div>
   <div class="box prop" id="prop-lin-limits">
     <div class="bdr-title"><span class="tag">Proposition 4</span>The linear penalty at the extremes</div>
@@ -64,7 +107,38 @@ Another specific setting in which the penalty disappears is for dense models whe
       <li><b>Long canvas:</b> as \(b \to \infty\), a canvas touches every expert: \(\Pi_\rmE \to E/U_{E,k}(B)\), which at batch 1 is \(E/k\), and the linear penalty at batch 1 tends to the ratio of total to active parameters,<div class="eq">\[ \Pi_\lin(1) \to \frac{W_\tot}{W_{\mathrm{active}}},\qquad W_\tot = W_\rmne + L\,E\,W^\expert. \]</div></li>
       <li><b>Dense model</b> (\(k = E\)): \(\Pi_\lin \equiv 1\).</li>
     </ol>
-    <details class="proof"><summary>Proof</summary><p>(1) With \(q = (1-k/E)^B\), \(\Pi_\rmE = (1-q^b)/(1-q) = 1 + q + \dots + q^{b-1}\), which is increasing in \(q\), and \(q\) decreases with \(B\); and \(U_{E,k}(Bb) - U_{E,k}(B) \le E(1-k/E)^B \le E\eul^{-kB/E}\) with \(U_{E,k}(B) \ge k\). Since \(\theta_\rmE \le 1\), \(\Pi_\lin - 1 = \theta_\rmE(\Pi_\rmE - 1) \to 0\) as well (<a class="xref" href="#prop3">Proposition 3</a>). (2) \(E \ge U_{E,k}(Bb) \ge E(1 - \eul^{-kb/E}) \to E\) as \(b \to \infty\), and \(U_{E,k}(1) = k\); \(\class{mj-ar}{W^\AR}(1) = W_\rmne + LkW^\expert = W_{\mathrm{active}}\), while \(\class{mj-td}{W^\TD}(1) \to W_\rmne + LEW^\expert = W_\tot\). (3) \(U_{E,k}(N) = E\) for all \(N \ge 1\). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary>
+
+<p>
+Write \(q = (1-k/E)^B\). By the proof of <a class="xref" href="#prop3">Proposition 3</a>, we have that</p>
+
+<p>\[ \Pi_\rmE = \sum_{\ell=0}^{b-1} q^\ell = 1 + \frac{q - q^b}{1-q} . \]</p>
+
+<p>For (1), \(q\) is non-increasing as a function of \(B\) and the sum is non-decreasing as a function of \(q\). Hence, \(\Pi_\rmE\) is non-increasing as a function of \(B\). In addition, we have that \(q \leq \eul^{-kB/E}\) and, since \(B \geq 1\), that \(1-q \geq k/E\). Therefore, we get that</p>
+
+<p>\[ \Pi_\rmE \leq 1 + \frac{q}{1-q} \leq 1 + \frac{E}{k}\,\eul^{-kB/E} . \]</p>
+
+<p>Hence, \(\Pi_\rmE \to 1\) as \(B \to \infty\). Since \(\theta_\rmE \leq 1\), <a class="xref" href="#prop3">Proposition 3</a> gives</p>
+
+<p>\[ 0 \leq \Pi_\lin - 1 = \theta_\rmE\,(\Pi_\rmE - 1) \leq \Pi_\rmE - 1 , \]</p>
+
+<p>and therefore \(\Pi_\lin \to 1\) as \(B \to \infty\).</p>
+
+<p>For (2), assume that \(k \lt E\), the case \(k = E\) being (3). We have that \(U_{E,k}(Bb) = E\,[1 - (1-k/E)^{Bb}] \to E\) as \(b \to \infty\). Hence, \(\Pi_\rmE \to E/U_{E,k}(B)\), which is \(E/k\) at \(B = 1\) since \(U_{E,k}(1) = k\). In addition, at \(B = 1\), we have that</p>
+
+<p>\[
+\begin{aligned}
+\class{mj-ar}{W^\AR}(1) &= W_\rmne + L\,k\,W^\expert = W_{\mathrm{active}} , \\
+\class{mj-td}{W^\TD}(1) &= W_\rmne + L U_{E,k}(b) W^\expert \to W_\tot .
+\end{aligned}
+\]</p>
+
+<p>Hence, \(\Pi_\lin(1) = \class{mj-td}{W^\TD}(1)/\class{mj-ar}{W^\AR}(1) \to W_\tot/W_{\mathrm{active}}\).</p>
+
+<p><p>For (3), if \(k = E\) then \(U_{E,k}(N) = E\) for every \(N \geq 1\). Hence, \(\Pi_\rmE = 1\) and \(\Pi_\lin = 1\) by <a class="xref" href="#prop3">Proposition 3</a>. \(\blacksquare\)</p>
+</p>
+
+</details>
   </div>
   <p><a class="xref" href="#figure-9">Figure 9</a> shows the weights that each pass reads, \(\Pi_\rmE\) and \(\Pi_\lin\) at a given batch for DiffusionGemma: both fall to 1 as \(B\) grows (<a class="xref" href="#prop-lin-limits">Proposition 4</a>(1)).</p>
   <div class="bdr-fig" id="fig-weights">
@@ -95,7 +169,39 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), with dense attention and \(W_\rmne \gt 0\), let, for \(X \in \{\AR, \TD\}\) and \(x \in (0,1)\), \(B^X_\lin(C, x)\) be the unique real solution \(B \gt 0\) of</p>
     <div class="eq">\[ B = \frac{1-x}{x}\times\frac{s_wW^X(B)}{Q^X_\attn(C)}. \]</div>
     <p>Then \(\theta^X_\lin \ge x\) exactly when \(B \le B^X_\lin(C, x)\). Moreover, \(B^X_\lin(\cdot, x)\) is non-increasing in \(C\), \(\class{mj-td}{B^\TD_\lin} \ge \class{mj-ar}{B^\AR_\lin}\), and, if \(\nu_\rmG \gt 0\), \(B^X_\lin(C, x) \to 0\) as \(C \to \infty\).</p>
-    <details class="proof"><summary>Proof</summary><p>By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, \(\theta^X_\lin \ge x \iff s_wW^X(B)/B \ge \tfrac{x}{1-x}\,Q^X_\attn(C)\). The left-hand side is continuous and decreasing in \(B\) (proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#lemma1">Lemma 1</a>), from \(\infty\) as \(B \to 0\), since \(W^X(B) \ge W_\rmne \gt 0\), to 0 as \(B \to \infty\), since \(W^X(B) \le W_\tot\). Hence it equals the right-hand side at a single batch, \(B^X_\lin(C, x)\), and the inequality holds exactly up to this batch. The right-hand side is non-decreasing in \(C\), so \(B^X_\lin(\cdot, x)\) is non-increasing. With dense attention, \(\class{mj-ar}{Q^\AR_\attn} = \class{mj-td}{Q^\TD_\attn}\), and \(\class{mj-td}{W^\TD} \ge \class{mj-ar}{W^\AR}\), so \(\class{mj-td}{B^\TD_\lin} \ge \class{mj-ar}{B^\AR_\lin}\). Finally, \(B^X_\lin(C, x) \le \tfrac{1-x}{x}\,s_wW_\tot/Q^X_\attn(C)\), which tends to 0 as \(C \to \infty\) when \(\nu_\rmG \gt 0\). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary>
+
+<p>
+Let \(h^X(B) = s_w W^X(B)/B\), which is \(Q^X_\lin(B)\) by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>. Since \(\theta^X_\lin = h^X(B)/(h^X(B) + Q^X_\attn(C))\), we have that</p>
+
+<p>\[ \theta^X_\lin \geq x \iff h^X(B) \geq \frac{x\,Q^X_\attn(C)}{1-x} . \]</p>
+
+<p>First, let us prove that \(B^X_\lin(C, x)\) is well-defined. By the proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#lemma1">Lemma 1</a>, \(h^X\) is continuous and decreasing. In addition, using that \(W_\rmne \leq W^X(B) \leq W_\tot\), we have that</p>
+
+<p>\[ \frac{s_w W_\rmne}{B} \leq h^X(B) \leq \frac{s_w W_\tot}{B} . \]</p>
+
+<p>Since \(W_\rmne \gt 0\), \(h^X(B) \to \infty\) as \(B \to 0\) and \(h^X(B) \to 0\) as \(B \to \infty\). Hence, there exists a unique \(B \gt 0\) such that</p>
+
+<p>\[ h^X(B) = \frac{x}{1-x}\,Q^X_\attn(C) , \]</p>
+
+<p>which is the equation that defines \(B^X_\lin(C, x)\). Since \(h^X\) is decreasing, we get that \(\theta^X_\lin \geq x\) if and only if \(B \leq B^X_\lin(C, x)\).</p>
+
+<p>Second, \(Q^X_\attn(C)\) is non-decreasing as a function of \(C\) and \(h^X\) is decreasing. Hence, \(B^X_\lin(\cdot, x)\) is non-increasing.</p>
+
+<p>Third, we have that \(\class{mj-td}{h^\TD} \geq \class{mj-ar}{h^\AR}\) since \(\class{mj-td}{W^\TD} \geq \class{mj-ar}{W^\AR}\), and that \(\class{mj-td}{Q^\TD_\attn} = \class{mj-ar}{Q^\AR_\attn}\) since the attention is dense. Therefore, at \(B = \class{mj-ar}{B^\AR_\lin}(C, x)\), we get that</p>
+
+<p>\[ \class{mj-td}{h^\TD}(B) \geq \class{mj-ar}{h^\AR}(B) = \frac{x}{1-x}\,\class{mj-td}{Q^\TD_\attn}(C) , \]</p>
+
+<p>i.e., \(\class{mj-td}{\theta^\TD_\lin} \geq x\) at this batch. Hence, \(\class{mj-ar}{B^\AR_\lin}(C, x) \leq \class{mj-td}{B^\TD_\lin}(C, x)\).</p>
+
+<p>Finally, using the upper bound on \(h^X\) at \(B = B^X_\lin(C, x)\), we have that</p>
+
+<p>\[ B^X_\lin(C, x) \leq \frac{1-x}{x}\,\frac{s_w W_\tot}{Q^X_\attn(C)} . \]</p>
+
+<p><p>If \(\nu_\rmG \gt 0\), then \(Q^X_\attn(C) \geq \nu_\rmG C \to \infty\), and therefore \(B^X_\lin(C, x) \to 0\) as \(C \to \infty\). \(\blacksquare\)</p>
+</p>
+
+</details>
   </div>
 <p>Below in <a class="xref" href="#figure-10">Figure 10</a>, we illustrate <a class="xref" href="#prop4">Proposition 5</a>. In particular, we visualise that the linear layer regime dominates at short context and low batch size, i.e., as long as the KV cache of the whole batch is small compared with the weights read by the pass.</p>
   <div class="bdr-fig wide" id="fig-linmap">
@@ -118,7 +224,38 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
       <li><b>Best batch:</b> if \(\class{mj-td}{B^\TD_\star} \ge 1\) and a batch of that size fits, \(\Gamma\) is maximal at \(\class{mj-td}{B^\TD_\star}\), where it equals \(\TPF/\Pi_\lin(\class{mj-td}{B^\TD_\star})\); otherwise it is maximal at \(B = 1\), or at the largest batch that fits.</li>
       <li><b>Parity:</b> if \(\class{mj-td}{B^\TD_\star} \le B_\times\), then \(\Gamma = 1\) at \(B_\times = \class{mj-ar}{B^\AR_\star}/\omega\), with \(\class{mj-ar}{B^\AR_\star} = \calI^\star s_wW_\tot/(2W_{\mathrm{active}})\) the batch at which an AR step that touches every expert reaches the ridge.</li>
     </ol>
-    <details class="proof"><summary>Proof</summary><p>By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a> and <a class="xref" href="#prop3">Proposition 3</a>, \(\class{mj-ar}{\calI^\AR_\lin}(B) = 2BW_{\mathrm{active}}/(s_w\class{mj-ar}{W^\AR}(B))\) and \(\class{mj-td}{\calI^\TD_\lin}(B) = 2BbW_{\mathrm{active}}/(s_w\class{mj-td}{W^\TD}(B))\). Since \(\class{mj-ar}{\calI^\AR_\lin} \lt \calI^\star\), AR is memory-bound and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>(1) gives the formula. Its first term is the smaller exactly when \(\class{mj-td}{\calI^\TD_\lin} \lt \calI^\star\), i.e., \(B \lt \class{mj-td}{B^\TD_\star}\); it rises because \(\Pi_\lin\) is non-increasing, and the second term falls because \(\class{mj-ar}{W^\AR}(B)/B\) is non-increasing (proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#lemma1">Lemma 1</a>), as \(1/B\) when \(\class{mj-ar}{W^\AR} = W_\tot\). By the proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#lemma1">Lemma 1</a>, \(\class{mj-td}{\calI^\TD_\lin}\) is increasing in \(B\) when \(W_\rmne \gt 0\), so \(\class{mj-td}{B^\TD_\star}\) is unique. (1) is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>(2): case (c) when \(\class{mj-td}{B^\TD_\star} \ge 1\) fits, case (a) when \(\class{mj-td}{B^\TD_\star} \lt 1\), and case (b) when no batch that fits reaches the ridge. (2) With \(\class{mj-ar}{W^\AR} = W_\tot\), \(\calI^\star/(\omega \class{mj-ar}{\calI^\AR_\lin}) = 1\) gives \(B_\times = \class{mj-ar}{B^\AR_\star}/\omega\), which lies on the falling branch when \(\class{mj-td}{B^\TD_\star} \le B_\times\); otherwise \(\Gamma(B_\times) = \TPF/\Pi_\lin(B_\times) \lt 1\). Since \(\class{mj-ar}{W^\AR}(B) \le W_\tot\), the batch at which AR actually reaches the ridge is at most \(\class{mj-ar}{B^\AR_\star}\), and equal to it within rounding for DiffusionGemma, where \(U_{E,k}(1{,}640)\) differs from \(E\) by a relative amount \((15/16)^{1640}\). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary>
+
+<p>
+Since \(\class{mj-ar}{\calI^\AR_\lin} \lt \calI^\star\), AR is memory-bound and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a> (1), with \(\class{mj-ar}{\calI^\AR_\lin}\) and \(\Pi_\lin\) in place of \(\class{mj-ar}{\calI^\AR}\) and \(\Pi\), gives the formula. By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, we have that</p>
+
+<p>\[
+\begin{aligned}
+\class{mj-ar}{\calI^\AR_\lin}(B) &= \frac{2 B\,W_{\mathrm{active}}}{s_w \class{mj-ar}{W^\AR}(B)} , \\
+\class{mj-td}{\calI^\TD_\lin}(B) &= \frac{2 b B\,W_{\mathrm{active}}}{s_w \class{mj-td}{W^\TD}(B)} .
+\end{aligned}
+\]</p>
+
+<p>By the proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#lemma1">Lemma 1</a>, both are increasing as a function of \(B\). Hence, there is at most one batch at which \(\class{mj-td}{\calI^\TD_\lin} = \calI^\star\), and solving this equation for the factor \(B\) gives the expression of \(\class{mj-td}{B^\TD_\star}\).</p>
+
+<p>Since \(\class{mj-td}{\calI^\TD_\lin} = b\,\class{mj-ar}{\calI^\AR_\lin}/\Pi_\lin\) (<a class="xref" href="#prop3">Proposition 3</a>), we have that</p>
+
+<p>\[ \frac{\TPF}{\Pi_\lin} = \frac{\class{mj-td}{\calI^\TD_\lin}}{\omega\,\class{mj-ar}{\calI^\AR_\lin}} . \]</p>
+
+<p>Hence, the first term of the minimum is the smaller one if and only if \(\class{mj-td}{\calI^\TD_\lin} \leq \calI^\star\), i.e., \(B \leq \class{mj-td}{B^\TD_\star}\). It is non-decreasing as a function of \(B\) since \(\Pi_\lin\) is non-increasing by assumption. The second term is decreasing as a function of \(B\) since \(\class{mj-ar}{\calI^\AR_\lin}\) is increasing. Once an AR step touches every expert, i.e., \(\class{mj-ar}{W^\AR}(B) = W_\tot\), it is given by</p>
+
+<p>\[ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR_\lin}(B)} = \frac{\calI^\star s_w W_\tot}{2 \omega B\,W_{\mathrm{active}}} = \frac{\class{mj-ar}{B^\AR_\star}}{\omega B} , \]</p>
+
+<p>which falls as \(1/B\).</p>
+
+<p>For (1), we apply <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a> (2). If \(\class{mj-td}{B^\TD_\star} \geq 1\) and this batch fits, then \(\Gamma\) is maximal at \(\class{mj-td}{B^\TD_\star}\), where the two terms are equal to \(\TPF/\Pi_\lin(\class{mj-td}{B^\TD_\star})\). If \(\class{mj-td}{B^\TD_\star} \lt 1\), then TD is compute-bound at every batch and \(\Gamma\) is maximal at \(B = 1\). If no batch that fits reaches the ridge, then \(\Gamma\) is maximal at the largest one.</p>
+
+<p>For (2), assume that an AR step touches every expert at \(B_\times = \class{mj-ar}{B^\AR_\star}/\omega\). Then, the second term is equal to 1 at \(B_\times\). If \(\class{mj-td}{B^\TD_\star} \leq B_\times\), then the second term is the smaller one at \(B_\times\) and \(\Gamma = 1\). Otherwise, the first term is the smaller one and \(\Gamma = \TPF/\Pi_\lin(B_\times) \lt 1\).</p>
+
+<p><p>Note that, since \(\class{mj-ar}{W^\AR}(B) \leq W_\tot\), the batch at which AR reaches the ridge is at most \(\class{mj-ar}{B^\AR_\star}\). For DiffusionGemma, the two are equal within rounding, as \(U_{E,k}(1{,}640)\) differs from \(E\) by a relative amount \((15/16)^{1640}\). \(\blacksquare\)</p>
+</p>
+
+</details>
   </div>
 
 
@@ -179,7 +316,37 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), let \(\Pi_\attn(C) = \class{mj-td}{Q^\TD_\attn}(C)/\class{mj-ar}{Q^\AR_\attn}(C)\) be the attention penalty (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def4">Definition 4</a>). Then</p>
     <div class="eq eq-wide">\[ \class{mj-td}{\calI^\TD_\attn} = \frac{b\,\class{mj-ar}{\calI^\AR_\attn}}{\Pi_\attn(C)},\qquad \Pi_\attn(C) = 1 + \frac{\nu_\rmS\min(C, m)\,(\Pi_\sel - 1)}{\class{mj-ar}{Q^\AR_\attn}(C)},\qquad 1 \le \Pi_\attn(C) \le b. \]</div>
     <div class="eq eq-narrow">\[ \begin{gathered} \class{mj-td}{\calI^\TD_\attn} = \frac{b\,\class{mj-ar}{\calI^\AR_\attn}}{\Pi_\attn(C)},\qquad 1 \le \Pi_\attn(C) \le b,\\[4pt] \Pi_\attn(C) = 1 + \frac{\nu_\rmS\min(C, m)\,(\Pi_\sel - 1)}{\class{mj-ar}{Q^\AR_\attn}(C)}. \end{gathered} \]</div>
-    <details class="proof"><summary>Proof</summary><p>The identity is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definitions 2</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def4">4</a> on the attention part: \(\class{mj-td}{Q^\TD_\attn} - \class{mj-ar}{Q^\AR_\attn} = \nu_\rmS[U_{C,m}(b) - \min(C,m)]\). \(U_{C,m}\) is non-decreasing and concave with \(U_{C,m}(0) = 0\) and \(U_{C,m}(1) = \min(C, m)\), so \(\min(C,m) \le U_{C,m}(b) \le b\min(C,m)\), and \(\nu_\rmS \min(C,m) \le \class{mj-ar}{Q^\AR_\attn}\). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary>
+
+<p>
+First, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, we have that \(\class{mj-td}{F^\TD_\attn}(C) = b\,\class{mj-ar}{F^\AR_\attn}(C)\) and, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def4">Definition 4</a>, that \(\class{mj-td}{Q^\TD_\attn}(C) = \Pi_\attn(C)\,\class{mj-ar}{Q^\AR_\attn}(C)\). Hence, we get that</p>
+
+<p>\[ \class{mj-td}{\calI^\TD_\attn} = \frac{\class{mj-td}{F^\TD_\attn}(C)}{\class{mj-td}{Q^\TD_\attn}(C)} = \frac{b\,\class{mj-ar}{\calI^\AR_\attn}}{\Pi_\attn(C)} . \]</p>
+
+<p>Second, only the selected tokens of the sparse layers differ between the bytes of the two decoders in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>. Using that \(U_{C,m}(1) = \min(C,m)\) and \(\Pi_\sel = U_{C,m}(b)/U_{C,m}(1)\), we have that</p>
+
+<p>\[
+\begin{aligned}
+&\class{mj-td}{Q^\TD_\attn}(C) - \class{mj-ar}{Q^\AR_\attn}(C) \\
+&\quad = \nu_\rmS\,[U_{C,m}(b) - \min(C,m)] \\
+&\quad = \nu_\rmS \min(C,m)\,(\Pi_\sel - 1) .
+\end{aligned}
+\]</p>
+
+<p>Dividing by \(\class{mj-ar}{Q^\AR_\attn}(C)\), we get the expression of \(\Pi_\attn(C)\).</p>
+
+<p>For the bounds, if \(C \leq m\), then \(U_{C,m}(b) = U_{C,m}(1) = C\) and \(\Pi_\sel = 1\). If \(C \gt m\), writing \(p = 1 - m/C\), we have, as in the proof of <a class="xref" href="#prop3">Proposition 3</a>, that</p>
+
+<p>\[ \Pi_\sel = \frac{1-p^b}{1-p} = \sum_{\ell=0}^{b-1} p^\ell . \]</p>
+
+<p>Hence, in both cases, \(1 \leq \Pi_\sel \leq b\). Therefore, \(\Pi_\attn(C) \geq 1\) and, using that \(\nu_\rmS \min(C,m) \leq \class{mj-ar}{Q^\AR_\attn}(C)\), we get that</p>
+
+<p>\[ \Pi_\attn(C) \leq 1 + (\Pi_\sel - 1) = \Pi_\sel \leq b , \]</p>
+
+<p><p>which concludes the proof. \(\blacksquare\)</p>
+</p>
+
+</details>
   </div>
   <p><a class="xref" href="#figure-11">Figure 11</a> shows the cached tokens that a canvas reads in a dense, a window and a sparse layer.</p>
   <div class="bdr-fig" id="fig-attnread">
@@ -196,7 +363,31 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
       <li><b>Long context:</b> if \(\nu_\rmI \gt 0\), \(\Pi_\attn \to 1\) as \(C \to \infty\).</li>
       <li><b>Dense or windowed attention:</b> \(\Pi_\attn \equiv 1\).</li>
     </ol>
-    <details class="proof"><summary>Proof</summary><p>(1) For \(C \le m\), \(U_{C,m}(b) = C = \min(C,m)\). (2) For \(C \ge m\), \(0 \le (1-m/C)^b \le \eul^{-bm/C}\), so \(C(1 - \eul^{-bm/C}) \le U_{C,m}(b) \le C\) and \((\nu_\rmI + \nu_\rmS)C(1 - \eul^{-bm/C}) \le \class{mj-td}{Q^\TD_\attn} \le (\nu_\rmI + \nu_\rmS)C\), while \(\class{mj-ar}{Q^\AR_\attn} = \nu_\rmI C + \nu_\rmS m\). (3) As \(C \to \infty\), \(C\,[1-(1-m/C)^b] \to bm\), a constant, while \(\nu_\rmI C\) grows. (4) A dense or windowed layer reads the same cached bytes for one query and for \(b\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary>
+
+<p>
+For (1), if \(C \leq m\), then \(\Pi_\sel = 1\) (proof of <a class="xref" href="#prop5">Proposition 6</a>). Hence, \(\Pi_\attn = 1\) by <a class="xref" href="#prop5">Proposition 6</a>.</p>
+
+<p>For (2), if \(C \geq m\), we have that \(0 \leq (1-m/C)^b \leq \eul^{-bm/C}\). Hence, we get that</p>
+
+<p>\[ C\,(1 - \eul^{-bm/C}) \leq U_{C,m}(b) \leq C . \]</p>
+
+<p>For a model whose attention is a sparse layer, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a> gives \(\class{mj-td}{Q^\TD_\attn}(C) = \nu_\rmI C + \nu_\rmS\,U_{C,m}(b)\). Therefore, using that \(\nu_\rmI C \geq \nu_\rmI C\,(1 - \eul^{-bm/C})\), we have that</p>
+
+<p>\[ 1 - \eul^{-bm/C} \leq \frac{\class{mj-td}{Q^\TD_\attn}(C)}{(\nu_\rmI + \nu_\rmS)\,C} \leq 1 . \]</p>
+
+<p>We conclude using that \(\class{mj-td}{Q^\TD_\attn}(C) = \Pi_\attn(C)\,\class{mj-ar}{Q^\AR_\attn}(C)\) with \(\class{mj-ar}{Q^\AR_\attn}(C) = \nu_\rmI C + \nu_\rmS m\).</p>
+
+<p>For (3), let \(C \geq m\). Using <a class="xref" href="#prop5">Proposition 6</a>, \(\Pi_\sel \leq b\) and \(\class{mj-ar}{Q^\AR_\attn}(C) \geq \nu_\rmI C\), we have that</p>
+
+<p>\[ 0 \leq \Pi_\attn(C) - 1 \leq \frac{\nu_\rmS\,m\,(b-1)}{\nu_\rmI C} , \]</p>
+
+<p>which tends to 0 as \(C \to \infty\).</p>
+
+<p><p>For (4), a model without sparse layers has \(\nu_\rmS = 0\). Hence, \(\Pi_\attn = 1\) by <a class="xref" href="#prop5">Proposition 6</a>. \(\blacksquare\)</p>
+</p>
+
+</details>
   </div>
   <p><a class="xref" href="#figure-12">Figure 12</a> plots \(\Pi_\attn\) against the context: 1 up to \(m\), largest for \(m \lt C \lesssim bm\), and back to 1 as \(C \to \infty\) (<a class="xref" href="#prop-attn-limits">Proposition 7</a>).</p>
   <div class="bdr-fig wide" id="fig-sparse">
@@ -214,7 +405,15 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     <p>Under the assumptions of <a class="xref" href="#prop4">Proposition 5</a>, let, for \(X \in \{\AR, \TD\}\) and \(x \in (0,1)\), \(B^X_\attn(C, x) = B^X_\lin(C, 1-x)\), i.e., the unique real solution \(B \gt 0\) of</p>
     <div class="eq">\[ B = \frac{x}{1-x}\times\frac{s_wW^X(B)}{Q^X_\attn(C)}. \]</div>
     <p>Then \(\theta^X_\attn \ge x\) exactly when \(B \ge B^X_\attn(C, x)\). Moreover, \(B^X_\attn(\cdot, x)\) is non-increasing in \(C\), \(\class{mj-td}{B^\TD_\attn} \ge \class{mj-ar}{B^\AR_\attn}\), and, if \(\nu_\rmG \gt 0\), \(B^X_\attn(C, x) \to 0\) as \(C \to \infty\). Hence, at any batch, the attention layers dominate at a long enough context.</p>
-    <details class="proof"><summary>Proof</summary><p>\(\theta^X_\attn = 1 - \theta^X_\lin\), so \(\theta^X_\attn \ge x\) exactly when \(\theta^X_\lin \le 1-x\), and this is <a class="xref" href="#prop4">Proposition 5</a> with the share \(1-x\). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary>
+
+<p>
+Since \(\theta^X_\attn = 1 - \theta^X_\lin\), we have that \(\theta^X_\attn \geq x\) if and only if \(\theta^X_\lin \leq 1-x\). By the proof of <a class="xref" href="#prop4">Proposition 5</a>, \(\theta^X_\lin\) is decreasing as a function of \(B\) and is equal to \(1-x\) at \(B = B^X_\lin(C, 1-x)\). Hence, \(\theta^X_\attn \geq x\) if and only if \(B \geq B^X_\lin(C, 1-x) = B^X_\attn(C, x)\).</p>
+
+<p><p>The other properties are those of \(B^X_\lin(\cdot, 1-x)\) in <a class="xref" href="#prop4">Proposition 5</a>. In particular, if \(\nu_\rmG \gt 0\), then for any batch \(B\) we have that \(B^X_\attn(C, x) \leq B\) for \(C\) large enough, i.e., \(\theta^X_\attn \geq x\). \(\blacksquare\)</p>
+</p>
+
+</details>
   </div>
 
 
@@ -229,7 +428,38 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
       <li><b>Dense or sliding-window layers:</b> \(\Pi_\attn = 1\), and \(\Gamma = \TPF\) if \(b\,\calI_\attn \lt \calI^\star\), and \(\calI^\star/(\omega \calI_\attn)\) otherwise, with \(\calI_\win\) in place of \(\calI_\attn\) for windows.</li>
       <li><b>Sparse layers:</b> \(\Pi_\attn = \bigl(\nu_\rmI C + \nu_\rmS\,U_{C,m}(b)\bigr)/\bigl(\nu_\rmI C + \nu_\rmS m\bigr)\). As \(C \to \infty\), \(\Pi_\attn \to 1\) and \(\Gamma \to \calI^\star/(\omega \calI_\idx)\) whenever \(\calI_\idx \lt \calI^\star \lt b\,\calI_\idx\).</li>
     </ol>
-    <details class="proof"><summary>Proof</summary><p>The attention terms of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a> are per sequence, so neither the two intensities nor \(\Pi_\attn\) depend on \(B\), and the formula is <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>(1) with these intensities. (1) On a global layer, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a> gives \(\class{mj-td}{Q^\TD_\attn} = \class{mj-ar}{Q^\AR_\attn} = \nu_\rmG C\), so \(\Pi_\attn = 1\), \(\class{mj-ar}{\calI^\AR_\attn} = \alpha_\rmG/\nu_\rmG = \calI_\attn\) and \(\class{mj-td}{\calI^\TD_\attn} = b\,\calI_\attn\). Then \(\TPF = b/\omega \le \calI^\star/(\omega \calI_\attn)\) exactly when \(b\,\calI_\attn \le \calI^\star\). Windows are the same with \(\alpha_\rmW w\) and \(\nu_\rmW w\). (2) For \(C \ge m\), <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a> gives \(\class{mj-ar}{Q^\AR_\attn} = \nu_\rmI C + \nu_\rmS m\) and \(\class{mj-td}{Q^\TD_\attn} = \nu_\rmI C + \nu_\rmS\,U_{C,m}(b)\), hence \(\Pi_\attn\). Since \(U_{C,m}(b) \le bm\) stays bounded while \(\nu_\rmI C\) grows, \(\Pi_\attn \to 1\), \(\class{mj-ar}{\calI^\AR_\attn} \to \alpha_\rmI/\nu_\rmI = \calI_\idx\) and \(\class{mj-td}{\calI^\TD_\attn} \to b\,\calI_\idx\). When \(\calI_\idx \lt \calI^\star \lt b\,\calI_\idx\), AR is memory-bound and the second term of the minimum is the smaller. \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary>
+
+<p>
+Since \(\class{mj-ar}{\calI^\AR_\attn} \lt \calI^\star\), AR is memory-bound and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a> (1), with \(\class{mj-ar}{\calI^\AR_\attn}\) and \(\Pi_\attn\) in place of \(\class{mj-ar}{\calI^\AR}\) and \(\Pi\), gives the formula. By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, \(F^X_\attn(C)\) and \(Q^X_\attn(C)\) do not depend on \(B\). Hence, neither do \(\class{mj-ar}{\calI^\AR_\attn}\), \(\Pi_\attn\) and the formula.</p>
+
+<p>For (1), consider global layers. By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, we have that \(\class{mj-td}{Q^\TD_\attn} = \class{mj-ar}{Q^\AR_\attn} = \nu_\rmG C\) and \(\class{mj-ar}{F^\AR_\attn} = \alpha_\rmG C\). Hence, we get that</p>
+
+<p>\[ \Pi_\attn = 1 , \qquad \class{mj-ar}{\calI^\AR_\attn} = \frac{\alpha_\rmG}{\nu_\rmG} = \calI_\attn , \]</p>
+
+<p>and therefore, using that \(\TPF = b/\omega\),</p>
+
+<p>\[ \Gamma \approx \frac{\min(b\,\calI_\attn, \calI^\star)}{\omega\,\calI_\attn} . \]</p>
+
+<p>This is \(\TPF\) if \(b\,\calI_\attn \lt \calI^\star\) and \(\calI^\star/(\omega \calI_\attn)\) otherwise. For full windows, the same holds with \(\alpha_\rmW w\) and \(\nu_\rmW w\) in place of \(\alpha_\rmG C\) and \(\nu_\rmG C\), i.e., with \(\calI_\win\) in place of \(\calI_\attn\).</p>
+
+<p>For (2), let \(C \geq m\). By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, we have that</p>
+
+<p>\[
+\begin{aligned}
+\class{mj-ar}{Q^\AR_\attn}(C) &= \nu_\rmI C + \nu_\rmS m , \\
+\class{mj-td}{Q^\TD_\attn}(C) &= \nu_\rmI C + \nu_\rmS\,U_{C,m}(b) ,
+\end{aligned}
+\]</p>
+
+<p>which gives \(\Pi_\attn\). By <a class="xref" href="#prop-attn-limits">Proposition 7</a> (3), \(\Pi_\attn \to 1\) as \(C \to \infty\). In addition, we have that</p>
+
+<p>\[ \class{mj-ar}{\calI^\AR_\attn}(C) = \frac{\alpha_\rmI C + \alpha_\rmS m}{\nu_\rmI C + \nu_\rmS m} \to \frac{\alpha_\rmI}{\nu_\rmI} = \calI_\idx , \]</p>
+
+<p><p>and, by <a class="xref" href="#prop5">Proposition 6</a>, \(\class{mj-td}{\calI^\TD_\attn} = b\,\class{mj-ar}{\calI^\AR_\attn}/\Pi_\attn \to b\,\calI_\idx\). Hence, if \(\calI_\idx \lt \calI^\star \lt b\,\calI_\idx\), then AR is memory-bound and TD is compute-bound for \(C\) large enough. Therefore, \(\Gamma \approx \calI^\star/(\omega \class{mj-ar}{\calI^\AR_\attn}) \to \calI^\star/(\omega \calI_\idx)\). \(\blacksquare\)</p>
+</p>
+
+</details>
   </div>
 
   <p><a class="xref" href="#cor3">Corollary 3</a> assumes that attention carries most of the FLOPs as well as most of the bytes. By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop2">Proposition 2</a>, \(\calI^X = \theta^X_\lin \calI^X_\lin + \theta^X_\attn \calI^X_\attn\): the byte shares are only the weights of the average, and \(\class{mj-ar}{\calI^\AR_\lin}\) grows with the batch while \(\class{mj-ar}{\calI^\AR_\attn}(C)\) does not depend on it and stays below \(\calI_\attn = 8\), which it reaches only as \(C \to \infty\). Hence \(\calI^X \approx \calI^X_\attn\) needs \(\theta^X_\lin \calI^X_\lin \ll \theta^X_\attn \calI^X_\attn\), i.e., attention must also carry most of the FLOPs. This matters only when TD is compute-bound, where the gain \(\calI^\star/(\omega \class{mj-ar}{\calI^\AR})\) depends on \(\class{mj-ar}{\calI^\AR}\). When TD is memory-bound, \(\Gamma = \TPF/\Pi\), so it is enough that attention carries most of the bytes. With dense attention and full windows, attention carries at least a share \(x\) of a position's FLOPs, for AR and TD alike, exactly when</p>
@@ -266,7 +496,27 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
       <li><b>AR:</b> if \(\calI_\attn \lt \calI^\star\), \(\class{mj-ar}{B^\AR_\star}(C)\) is non-decreasing in \(C\), and infinite beyond some finite context.</li>
       <li><b>TD:</b> if \(b\,\calI_\attn \gt \calI^\star\), \(\class{mj-td}{B^\TD_\star}(C)\) is non-increasing in \(C\), and equal to 1 beyond some finite context.</li>
     </ol>
-    <details class="proof"><summary>Proof</summary><p>Write \(n = 1\) for AR and \(n = b\) for TD, and, for \(X \in \{\AR, \TD\}\), \(D^X(C) = F^X(C) - \calI^\star Q^X_\attn(C)\), the FLOPs per sequence left for the weights once its cache reads are covered at the ridge. Multiplying out \(\calI^X \ge \calI^\star\) gives \(B\,D^X(C) \ge \calI^\star s_wW^X(B)\). The right side is positive, so no batch works when \(D^X \le 0\). For \(C \ge w\), \(D^X\) is affine in \(C\) with slope \((n\calI_\attn - \calI^\star)\,\nu_\rmG\). A smaller \(D^X\) can only remove batches from the feasible set, so a negative slope makes the smallest compute-bound batch non-decreasing and eventually infinite; a positive slope makes the set grow until batch 1 works, once \(D^X \ge \calI^\star s_wW^X(1)\). The same argument shows that a TD pass with \(b\,\calI_\attn \lt \calI^\star\) behaves like AR. The argument does not use a closed form for \(W^X(B)\), so it covers MoE models. The inequality holds at every context, and only the slope of \(D^X\) needs \(C \ge w\). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary>
+
+<p>
+Write \(n = 1\) for AR and \(n = b\) for TD, and let \(X \in \{\AR, \TD\}\). Since \(Q^X(B, C) = s_w W^X(B)/B + Q^X_\attn(C)\), multiplying \(\calI^X \geq \calI^\star\) by \(B\,Q^X(B, C)\) shows that a pass is compute-bound if and only if</p>
+
+<p>\[ B\,D^X(C) \geq \calI^\star s_w W^X(B) , \]</p>
+
+<p>where \(D^X(C) = F^X(C) - \calI^\star Q^X_\attn(C)\) denotes the FLOPs per sequence left for the weights once its cache reads are covered at the ridge. Hence, \(B^X_\star(C)\) is the smallest \(B \geq 1\) that satisfies this inequality.</p>
+
+<p>With dense attention, for \(C \geq w\), the only terms of \(F^X(C)\) and \(Q^X_\attn(C)\) that depend on \(C\) are \(n\,\alpha_\rmG C\) and \(\nu_\rmG C\). Therefore, using that \(\alpha_\rmG = \calI_\attn \nu_\rmG\), \(D^X\) is affine in \(C\) with slope</p>
+
+<p>\[ n\,\alpha_\rmG - \calI^\star \nu_\rmG = (n\,\calI_\attn - \calI^\star)\,\nu_\rmG . \]</p>
+
+<p>For (1), \(n = 1\) and the slope is negative. Hence, a batch that satisfies the inequality at a context also satisfies it at every shorter context \(C \geq w\), and \(\class{mj-ar}{B^\AR_\star}(C)\) is non-decreasing. In addition, \(\class{mj-ar}{D^\AR}(C) \to -\infty\) as \(C \to \infty\). Since \(\calI^\star s_w \class{mj-ar}{W^\AR}(B) \gt 0\), no batch satisfies the inequality once \(\class{mj-ar}{D^\AR}(C) \leq 0\), and \(\class{mj-ar}{B^\AR_\star}(C) = \infty\) beyond some finite context.</p>
+
+<p>For (2), \(n = b\) and the slope is positive. Hence, a batch that satisfies the inequality at a context also satisfies it at every longer context, and \(\class{mj-td}{B^\TD_\star}(C)\) is non-increasing. In addition, \(\class{mj-td}{D^\TD}(C) \to \infty\) as \(C \to \infty\). Hence, beyond some finite context, \(\class{mj-td}{D^\TD}(C) \geq \calI^\star s_w \class{mj-td}{W^\TD}(1)\), i.e., \(B = 1\) satisfies the inequality and \(\class{mj-td}{B^\TD_\star}(C) = 1\).</p>
+
+<p><p>Note that the proof of (1) only uses the sign of the slope. Hence, if \(b\,\calI_\attn \lt \calI^\star\), a TD pass behaves like an AR step. In addition, the proof does not use the form of \(W^X(B)\), so it covers MoE models. \(\blacksquare\)</p>
+</p>
+
+</details>
   </div>
 
 
