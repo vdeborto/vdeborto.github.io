@@ -7,7 +7,7 @@
 </div>
 <!-- card:Canvas length, -->
 <div class="card-more" hidden>
-  <div class="eq">\[ \begin{gathered} \TPF = \frac{b}{\omega},\qquad \calI^\TD = \frac{b}{\Pi}\,\calI^\AR,\\[4pt] B^\TD_\star \approx \frac{\calI^\star s_wW^\TD}{2b\,N_\act}. \end{gathered} \]</div>
+  <div class="eq">\[ \begin{gathered} \TPF = \frac{b}{\omega},\qquad \calI^\TD = \frac{b}{\Pi}\,\calI^\AR,\\[4pt] B^\TD_\star \approx \frac{\calI^\star s_wW^\TD}{2b\,W_{\mathrm{active}}}. \end{gathered} \]</div>
   <p>While a TD pass is memory-bound, i.e., \(\calI^\TD \leq \calI^\star\), we have that \(\Gamma = \TPF/\Pi\). Hence, the gain grows with \(b\), linearly (without sparse layers) once a canvas touches every expert: TPF is linear in \(b\), and the penalty \(\Pi\) grows with \(b\) only until then. Once it is compute-bound, \(\Gamma = \calI^\star/(\omega \calI^\AR)\) no longer depends on \(b\). Additionally, a longer canvas reaches that regime at a smaller batch[^canvas-quality].</p>
 
 [^canvas-quality]: One trade-off that we deliberately leave out of the analysis is that the longer the canvas, the harder it is for TD to reach the quality of AR.
@@ -35,7 +35,7 @@
 <!-- card:AR compute-bound -->
 <div class="card-more" hidden>
   <p>Both passes run at the peak, so the time is proportional to the FLOPs, and a canvas spends \(\omega\) times AR's FLOPs per token: \(\Gamma \le 1/\omega\), equal to it under Proposition 1. We claim that this setting is unrealistic, but just how unrealistic is it? With \(W_\tot = 24.5\)B the parameters of all layers without the vocabulary (Part 3), AR becomes compute-bound at</p>
-  <div class="eq">\[ \begin{gathered} B^\AR_\star = \frac{\calI^\star s_wW_\tot}{2N_\act}\\[4pt] = \frac{206 \times 2 \times 24.5\text{B}}{2 \times 3.08\text{B}} \approx 1{,}640. \end{gathered} \]</div>
+  <div class="eq">\[ \begin{gathered} B^\AR_\star = \frac{\calI^\star s_wW_\tot}{2W_{\mathrm{active}}}\\[4pt] = \frac{206 \times 2 \times 24.5\text{B}}{2 \times 3.08\text{B}} \approx 1{,}640. \end{gathered} \]</div>
   <p>This is with zero context \(C\)! The batch that AR needs grows with the context, and there is usually even a point beyond which no batch size renders AR compute-bound. For instance, beyond about 135 tokens of context no batch makes an AR step compute-bound.</p>
 </div>
 <!-- card:Both memory-bound -->

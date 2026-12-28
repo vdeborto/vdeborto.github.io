@@ -983,7 +983,7 @@ def fig_sum_one():
         s.append(f'<line x1="{X(B):.1f}" y1="{yb}" x2="{X(B):.1f}" y2="{yb + 4}" stroke="{MUT}"/>'
                  f'<text x="{X(B):.1f}" y="{yb + 17}" text-anchor="middle" font-size="12" fill="{MUT}">{B}</text>')
     s.append(f'<text x="{ml + pw / 2:.1f}" y="{yb + 38}" text-anchor="middle" font-size="12" fill="{INK2}">batch B (sequences)</text>')
-    s.append(f'<text transform="translate(16 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">T<tspan baseline-shift="sub" font-size="10">sum</tspan> / T<tspan baseline-shift="sub" font-size="10">one</tspan></text>')
+    s.append(f'<text transform="translate(16 {top + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="{INK2}">τ<tspan baseline-shift="sub" font-size="10">sum</tspan> / τ<tspan baseline-shift="sub" font-size="10">one</tspan></text>')
     # the two batches where a regime changes: the whole pass reaches the ridge, then the experts do
     for Bx in (B_ridge, B_exp):
         s.append(f'<line x1="{X(Bx):.1f}" y1="{top}" x2="{X(Bx):.1f}" y2="{yb}" stroke="{MUT}" stroke-width="1" stroke-dasharray="6 4"/>')
@@ -996,8 +996,8 @@ def fig_sum_one():
     for B, dx, dy, anchor in ((1, 8, 16, "start"), (B_ridge, 8, -4, "start"), (8, 8, -6, "start")):
         r = ratio(B)
         name = "peak" if B == B_ridge else f"B = {B:g}"
-        s.append(f'<circle cx="{X(B):.1f}" cy="{Y(r):.1f}" r="3.5" fill="{TD}"><title>B = {B:.1f}: T_sum = {T_sum(B):.2f} ms, '
-                 f'T_one = {T_one(B):.2f} ms, ratio {r:.2f}</title></circle>'
+        s.append(f'<circle cx="{X(B):.1f}" cy="{Y(r):.1f}" r="3.5" fill="{TD}"><title>B = {B:.1f}: τ_sum = {T_sum(B):.2f} ms, '
+                 f'τ_one = {T_one(B):.2f} ms, ratio {r:.2f}</title></circle>'
                  f'<text x="{X(B) + dx:.1f}" y="{Y(r) + dy:.1f}" text-anchor="{anchor}" font-size="12" font-weight="600" fill="{TD}">{name}: {r:.1f}</text>')
     return svg(Wd, H, "Ratio of the summed per-component roofline times to the single roofline time against the batch, for TD's linear layers", "".join(s))
 
@@ -1399,7 +1399,7 @@ def canvas_data():
     assert 4.7 < pts[64, 1024][2] < 4.9 and 1.4 < pts[64, 1024][1] < 1.5, pts
     fits = {(p[0], p[1]): p[6] for p in d["g"]["pts"]}
     assert fits[16, 131072] and fits[8, 524288], "the long-context dots must lie where TD fits in HBM"
-    # Question 3: where TD fits, the smallest b° is about 31 at 128k and 39 at 1M; the limit I*/I_attn = 26 lies out of HBM
+    # Question 3: where TD fits, the smallest b⋆ is about 31 at 128k and 39 at 1M; the limit I*/I_attn = 26 lies out of HBM
     cs = d["g"]["cells"]
     lo = lambda cmin: min(c[0] for j in range(44) for c in cs[j * 40:(j + 1) * 40] if c[4] and 2 ** (9 + 11 * (j + 0.5) / 44) >= cmin)
     assert 30 < lo(131072) < 35 and 36 < lo(786432) < 41, (lo(131072), lo(786432))
@@ -2860,14 +2860,14 @@ def blocks():
                             "Averages over the [[m:points_ar]] full-batch AR points and the [[m:points]] full-batch TD points with the new kernels (Part 7)."),
         "run": fig("fig-run", "Figure 17", "From prefill to timed window.", "", fig_run(),
                    ""),
-        "sum_one": fig("fig-sum-one", "Exercise 8, Question 2", "\\(T_{\\mathrm{sum}}\\) exceeds \\(T_{\\mathrm{one}}\\) most, by about 1.5×, at \\(B \\approx 6\\), and equals it from \\(B \\approx 13\\).", "", fig_sum_one(),
-                       "Ratio \\(T^\\TD_{\\mathrm{sum}}/T^\\TD_{\\mathrm{one}}\\) against the batch \\(B\\), from the four times of Question 2."),
+        "sum_one": fig("fig-sum-one", "Exercise 8, Question 2", "\\(\\tau_{\\mathrm{sum}}\\) exceeds \\(\\tau_{\\mathrm{one}}\\) most, by about 1.5×, at \\(B \\approx 6\\), and equals it from \\(B \\approx 13\\).", "", fig_sum_one(),
+                       "Ratio \\(\\tau^\\TD_{\\mathrm{sum}}/\\tau^\\TD_{\\mathrm{one}}\\) against the batch \\(B\\), from the four times of Question 2."),
         "sd_td": fig("fig-sd-td", "Exercise 11, Question 2 · interactive", "Comparing DiffusionGemma and DFlash2.", "", fig_sd_td(),
                      "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint of Question 2: \\(W(N)\\) for every pass, \\(\\calI^\\AR \\approx B/8\\) at large batch. TD wins at small batch (2.2 against 1.1 at \\(B = 1\\)); SD overtakes TD at \\(B \\approx 30\\) and reaches parity much later (760 against 110)."),
         "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch grows, and depends less on the batch at long context.", "", fig_canvas_ridge(cvd),
-                            "Ridge canvas \\(b^\\circ\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). In hatched cells, TD does not fit in memory. Note that the ridge canvas \\(b^\\circ\\) might not be the only optimal canvas length, see the solution of Question 5."),
-        "canvas_gain": fig("fig-canvas-gain", "Exercise 12 · interactive", "A larger \\(\\delta\\) raises the gain where \\(b^\\circ \\lt 256\\) and lowers it where \\(b^\\circ \\gt 256\\).", "", fig_canvas_gain(cvd),
-                           "Roofline gain \\(\\Gamma^\\star\\) at the ridge canvas of Figure 49, with \\(\\omega(b^\\circ) = 15\\,(b^\\circ/256)^\\delta\\), at least 1, in the accounting of Figure 38."),
+                            "Ridge canvas \\(b_\\star\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). In hatched cells, TD does not fit in memory. Note that the ridge canvas \\(b_\\star\\) might not be the only optimal canvas length, see the solution of Question 5."),
+        "canvas_gain": fig("fig-canvas-gain", "Exercise 12 · interactive", "A larger \\(\\delta\\) raises the gain where \\(b_\\star \\lt 256\\) and lowers it where \\(b_\\star \\gt 256\\).", "", fig_canvas_gain(cvd),
+                           "Roofline gain \\(\\Gamma^\\star\\) at the ridge canvas of Figure 49, with \\(\\omega(b_\\star) = 15\\,(b_\\star/256)^\\delta\\), at least 1, in the accounting of Figure 38."),
         "mla": fig("fig-mla", "Exercise 13", "Every query head reads the same cached row.", "", f'<div class="pfig-scroll">{fig_mla()}</div>',
                    ""),
         "fork": fig("fig-fork", "Exercise 14", "A shared system prompt forks early, spawning sub-agents can fork late.", "", fig_fork(),

@@ -44,7 +44,7 @@ intro: This page lists the main symbols of the blogpost, with their meaning and 
   rank: 11
 
 \Gamma^\star
-  what: best gain over the canvas, reached at the ridge canvas \(b^\circ\)
+  what: best gain over the canvas, reached at the ridge canvas \(b_\star\)
   in: Part 10
   match: \\Gamma\^\\star
   rank: 12
@@ -113,7 +113,7 @@ C
 b
   what: canvas length, in tokens (256 by default; 32 in Part 1 and Exercise 3)
   in: Part 0
-  match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)b(?![A-Za-z]|\^\\circ|_c|_X|_\{\\mathrm\{(SD|eff)\}\})
+  match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)b(?![A-Za-z]|_\\star|_c|_X|_\{\\mathrm\{(SD|eff)\}\})
   rank: 490
 
 S
@@ -359,10 +359,10 @@ W_\rmne
   match: W_\{\\mathrm\{ne\}\}
   rank: 330
 
-N_\act
+W_{\mathrm{active}}
   what: parameters active per token, \(W_\rmne + LkW^\expert\) (3.08B for DiffusionGemma, without the vocabulary)
   in: Definition 2
-  match: N_\{\\mathrm\{act\}\}
+  match: W_\{\\mathrm\{active\}\}
   rank: 170
 
 W_\tot
@@ -598,7 +598,7 @@ W
   scope: T
 
 W(N)
-  what: weights, in parameters, that a pass routing \(N\) positions reads, \(W_\rmne + L\,U_{E,k}(N)\,W^\expert\): from \(W(1) = N_\act\) to \(W_\tot\); \(W^\AR = W(B)\), \(W^\TD = W(Bb)\)
+  what: weights, in parameters, that a pass routing \(N\) positions reads, \(W_\rmne + L\,U_{E,k}(N)\,W^\expert\): from \(W(1) = W_{\mathrm{active}}\) to \(W_\tot\); \(W^\AR = W(B)\), \(W^\TD = W(Bb)\)
   in: Part 9
   match: (^|[^\\A-Za-z_])W\(
   rank: 207
@@ -744,7 +744,7 @@ Q^{+}_c
 \theta
   what: share of the bytes of a pass carried by one of its parts
   in: Proposition 2
-  match: \\theta(?!_\{\\mathrm\{(E|dec)\}\})
+  match: \\theta(?!_\{\\mathrm\{(E|dec|ideal)\}\})
   rank: 240
 
 \theta_\rmE
@@ -760,7 +760,7 @@ x
   rank: 520
 
 \sigma
-  what: window layers' FLOPs per query over the linear FLOPs, \(\alpha_\rmW w/(2N_\act)\) (6.8% for DiffusionGemma)
+  what: window layers' FLOPs per query over the linear FLOPs, \(\alpha_\rmW w/(2W_{\mathrm{active}})\) (6.8% for DiffusionGemma)
   in: Part 3
   match: \\sigma
   rank: 410
@@ -818,7 +818,7 @@ B^\TD_\star
   rank: 140
 
 B^\AR_\star
-  what: batch at which an AR step reaches the ridge: \(\calI^\star s_wW_\tot/(2N_\act)\) when it touches every expert (Corollary 2); at context \(C\), the smallest compute-bound batch (Proposition 9)
+  what: batch at which an AR step reaches the ridge: \(\calI^\star s_wW_\tot/(2W_{\mathrm{active}})\) when it touches every expert (Corollary 2); at context \(C\), the smallest compute-bound batch (Proposition 9)
   in: Corollary 2
   match: B\^\{\\mathrm\{AR\}\}_\\star
   rank: 150
@@ -842,10 +842,10 @@ B_{\max}
   match: B_\{\\max\}
   rank: 161
 
-B^{\mathrm{opt}}_X
+B^X_{\mathrm{opt}}
   what: largest batch at which decoder \(X\) still meets the interactivity target \(v_{\min}\), the cheapest per token
   in: Part 10
-  match: B(\^\{\\mathrm\{opt\}\}|_\{\\mathrm\{(TD|AR)\}\}\^\{\\mathrm\{opt\}\})
+  match: B\^(\{X\}|X|\{\\mathrm\{(AR|TD)\}\})_\{\\mathrm\{opt\}\}
   rank: 166
 
 B^X_\lin(C, x)
@@ -872,35 +872,27 @@ C_{\mathrm{cap}}
   match: C_\{\\mathrm\{cap\}\}
   rank: 162
 
-b^\circ
-  what: ridge canvas: the canvas at which a TD pass reaches the ridge, \(\calI^\TD(b^\circ) = \calI^\star\)
+b_\star
+  what: ridge canvas: the canvas at which a TD pass reaches the ridge, \(\calI^\TD(b_\star) = \calI^\star\)
   in: Part 10
-  match: b\^\\circ
+  match: (^|[^\\A-Za-z_])b_\\star
   rank: 488
 
 == Step times
 
-T_\mathrm{pass},\ T_\mathrm{one},\ T_\mathrm{sum}
-  what: time of a pass under one roofline, \(\max(F/\pi,\ Q/\beta)\) (\(T_\mathrm{pass}\), \(T_\mathrm{one}\) when \(F, Q\) are sums over components), and under one roofline per component, \(\sum_c \max(F_c/\pi_c,\ Q_c/\beta)\) (Exercises 1, 7 and 8)
+\tau_{\mathrm{one}},\ \tau_{\mathrm{sum}}
+  what: time of a pass under one roofline, \(\max(F/\pi,\ Q/\beta)\) with \(F, Q\) summed over components, and under one roofline per component, \(\sum_c \max(F_c/\pi_c,\ Q_c/\beta)\) (Exercise 8)
   in: Part 9
-  match: T(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{(one|sum|pass)\}\}
+  match: \\tau(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{(one|sum)\}\}
   rank: 243
   scope: T
 
 \tau^X(B)
-  what: time of one AR step or TD commit pass over \(B\) sequences, under the roofline (the measured time is \(t^X\))
-  in: Part 10
-  match: \\tau\^(?!\{[FQ]\}|[FQ]_)(?!\{\\mathrm\{(AR|TD)\}\}_\{\\mathrm\{(comm|ideal)\}\})
+  what: time of one AR step or TD commit pass over \(B\) sequences, under the roofline (the measured time is \(t\))
+  in: Part 1
+  match: (?<!\\bar)(?<!\\bar\{)\\tau(?![\^_A-Za-z])|\\tau\^(?!\{[FQ]\}|[FQ]_)(?!\{\\mathrm\{(AR|TD)\}\}_\{\\mathrm\{(comm|ideal|one|sum)\}\})
   rank: 245
   scope: T
-
-t^X
-  what: time of one pass of decoder \(X\) under the roofline (Part 1)
-  in: Part 1
-  match: (^|[^\\A-Za-z_])(?<!\\Delta )t\^
-  rank: 248
-  scope: T
-  page: no
 
 \tau^F_c,\ \tau^Q_c
   what: compute time \(F_c/\pi_c\) and memory time \(Q_c/\beta\) of component \(c\) under its roofline (Exercise 8)
@@ -921,8 +913,8 @@ t^X
   match: \\bar\\tau
   rank: 542
 
-t^X
-  what: measured time of a step of decoder \(X\) (in Part 1, its roofline time), written \(t\) when the decoder is clear
+t
+  what: measured time of a step
   in: Part 4
   match: (^|[^\\A-Za-z_])(?<!\\Delta )t(?![A-Za-z_{(])
   rank: 580
@@ -1102,10 +1094,16 @@ Q_\comm,\ q_\comm,\ q_\EP
   rank: 247
 
 \Gamma_\DP,\ \Gamma_\ideal,\ \Gamma_\comm,\ \Gamma_{\comm,\only},\ \Gamma_{\TP,\infty}
-  what: gain under DP, ideal TP, TP with communication, communication alone (\((b/\omega)\,\tau^\AR_\comm/\tau^\TD_\comm\)), and the long-context TP limit; \(c = \tau^\TD_\ideal/(\tau^\TD_\ideal + \tau^\TD_\comm)\) is the weight of \(\Gamma_\ideal\) (Exercise 15)
+  what: gain under DP, ideal TP, TP with communication, communication alone (\((b/\omega)\,\tau^\AR_\comm/\tau^\TD_\comm\)), and the long-context TP limit (Exercise 15)
   in: Part 10
   match: \\Gamma_\{\\mathrm\{(DP|ideal|comm)\}\}|\\Gamma_\{\\mathrm\{(TP|comm)\},
   rank: 17
+
+\theta_\ideal
+  what: share of a TD pass's time under TP that is not communication, \(\tau^\TD_\ideal/(\tau^\TD_\ideal + \tau^\TD_\comm)\): the weight of \(\Gamma_\ideal\) in \(\Gamma_\comm\) (Exercise 15)
+  in: Part 10
+  match: \\theta_\{\\mathrm\{ideal\}\}
+  rank: 248
 
 B_\times^\DP
   what: total parity batch under data parallelism across \(P\) GPUs, \(P B_\times\) (Exercise 15, Question 1)

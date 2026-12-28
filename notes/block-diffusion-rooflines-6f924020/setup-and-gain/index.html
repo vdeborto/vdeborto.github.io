@@ -19,9 +19,9 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=de662bf0b0"></script>
 <script defer src="/assets/roofline/note.js?v=1238203248"></script>
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
-<script defer src="/assets/roofline/canvas.js?v=db9ce5e9b4"></script>
+<script defer src="/assets/roofline/canvas.js?v=279f71693b"></script>
 <script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=fff23d75a0"></script>
+<script defer src="/assets/roofline/symbols.js?v=a27afe8fa3"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -119,7 +119,7 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
 
     <p>Note that we omit the vocabulary matrix and the activation, logit and probability bytes as a first approximation. We will add them and discuss their influence in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/">Part 6</a> (see also <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-vocab">Exercise 7</a> for the vocabulary matrix, the logits and the probabilities, and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-activations">Exercise 9</a> for the activations).</p>
     <h3>Linear FLOPs</h3>
-    <div class="eq">\[ \class{mj-ar}{F^\AR_\lin} = 2N_\act,\qquad \class{mj-td}{F^\TD_\lin} = 2b\,N_\act,\qquad N_\act = W_\rmne + L\,k\,W^\expert. \]</div>
+    <div class="eq">\[ \class{mj-ar}{F^\AR_\lin} = 2W_{\mathrm{active}},\qquad \class{mj-td}{F^\TD_\lin} = 2b\,W_{\mathrm{active}},\qquad W_{\mathrm{active}} = W_\rmne + L\,k\,W^\expert. \]</div>
 
 
 
@@ -169,11 +169,15 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
     <p>For the FLOPs and bytes of <a class="xref" href="#def2">Definition 2</a>, fix the context \(C\) and let \(X \in \{\AR, \TD\}\). Then:</p>
     <ol>
       <li>\(\calI^X_\lin(B)\) and \(\calI^X(B, C)\) are non-decreasing in the batch \(B\);</li>
-      <li>at a fixed batch, \(\class{mj-td}{\calI^\TD_\lin}(B)\) and \(\class{mj-td}{\calI^\TD}(B, C)\) are non-decreasing in the canvas length \(b\).</li>
+      <li>\(\class{mj-td}{\calI^\TD_\lin}(B)\) and \(\class{mj-td}{\calI^\TD}(B, C)\) are non-decreasing in the canvas length \(b\).</li>
     </ol>
-    <details class="proof"><summary>Proof</summary><p>Write \(n = 1\) for AR and \(n = b\) for TD. By <a class="xref" href="#def2">Definition 2</a>, a pass costs \(n\,(\class{mj-ar}{F^\AR_\lin} + \class{mj-ar}{F^\AR_\attn}(C))\) FLOPs per sequence, so dividing its FLOPs and its bytes by \(n\) gives</p>
-      <div class="eq">\[ \calI^X(B, C) = \frac{\class{mj-ar}{F^\AR_\lin} + \class{mj-ar}{F^\AR_\attn}(C)}{s_w\,\dfrac{W^X(B)}{nB} + \dfrac{Q^X_\attn(C)}{n}}, \]</div>
-      <p>whose numerator depends on neither \(B\) nor \(b\). For \(0 \lt x \lt y\), a concave function \(U\) with \(U(0) = 0\) satisfies \(U(x) \ge (x/y)\,U(y)\), so \(U(x)/x\) is non-increasing. Applied to \(U_{E,k}\), with \(W^X(B) = W_\rmne + L\,U_{E,k}(nB)\,W^\expert\), this makes \(W^X(B)/(nB)\) non-increasing in \(nB\), hence in \(B\) and in \(b\), and decreasing when \(W_\rmne \gt 0\). The attention bytes \(\class{mj-ar}{Q^\AR_\attn}(C)\) depend on neither, and \(\class{mj-td}{Q^\TD_\attn}(C)/b\) is the sum of \((\nu_\rmG C + \nu_\rmW\min(C,w) + \nu_\rmI C)/b\) and \(\nu_\rmS\,U_{C,m}(b)/b\), both non-increasing in \(b\) by the same argument applied to \(U_{C,m}\). The denominator is therefore non-increasing in \(B\) and, for TD, in \(b\), and decreasing when \(W_\rmne \gt 0\). The linear intensities are the same ratio without the attention terms. \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary><p>Write \(n = 1\) for AR and \(n = b\) for TD. By <a class="xref" href="#def2">Definition 2</a>, a pass costs \(n\,(\class{mj-ar}{F^\AR_\lin} + \class{mj-ar}{F^\AR_\attn}(C))\) FLOPs per sequence. Therefore, we have</p>
+      <div class="eq">\[ \calI^X(B, C) = \frac{\class{mj-ar}{F^\AR_\lin} + \class{mj-ar}{F^\AR_\attn}(C)}{s_w\,\dfrac{W^X(B)}{nB} + \dfrac{Q^X_\attn(C)}{n}}. \]</div>
+      <p>
+    Similarly, we have that 
+      <div class="eq">\[ \calI^X_\lin(B) = \frac{\class{mj-ar}{F^\AR_\lin}}{s_w\,\dfrac{W^X(B)}{nB}}. \]</div>
+    <p>First, let us prove that \(\calI_\lin^X\) and \(\calI^X(B, C)\) are non-decreasing as a function of \(B\). Using the previous equalities, this is equivalent to proving that \(B \mapsto W^X(B)/(nB)\) is non-increasing. Recall that \(W^X(B) = W_\rmne + L\,U_{E,k}(nB)\,W^\expert\). Hence, it is enough to prove that \(B \mapsto U_{E,k}(nB) / B\) is non-increasing. Now, let \(c = -n \log(1-k/E) > 0\) (with \(c = +\infty\) if \(k = E\)) and define \(f(x) = (1- \exp[-cx])/x\). We have that \(U_{E,k}(nB) / B = E f(B)\) and \[f(x) = \int_0^c \exp[-x t] \rmd t .\] Then, we have that \[f'(x) = \int_0^c -t \exp[-x t] \rmd t \lt 0 .\] Therefore, \(B \mapsto U_{E,k}(nB) / B\) is decreasing, and so is \(B \mapsto W^X(B) / B\). Similarly, we get that \(\class{mj-td}{W^\TD}(B)/(bB)\) is non-increasing as a function of \(b\) by exchanging the role of \(b\) and \(B\) in \(f\), which proves the result for \(\class{mj-td}{\calI_\lin^\TD}\). For \(\class{mj-td}{\calI^\TD}(B, C)\), it remains to prove that \(\class{mj-td}{Q^\TD_\attn}(C)/b\) is non-increasing in \(b\). By <a class="xref" href="#def2">Definition 2</a>, the only term of \(\class{mj-td}{Q^\TD_\attn}(C)\) that can depend on \(b\) is \(\nu_\rmS\,U_{C,m}(b)\), and \(b \mapsto U_{C,m}(b)/b\) is non-increasing by the same argument, with \((C, m)\) instead of \((E, k)\). \(\blacksquare\)</p>
+    </details>
   </div>
 
   <div class="box def widebox" id="def4">

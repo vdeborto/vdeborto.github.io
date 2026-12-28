@@ -19,9 +19,9 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=de662bf0b0"></script>
 <script defer src="/assets/roofline/note.js?v=1238203248"></script>
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
-<script defer src="/assets/roofline/canvas.js?v=db9ce5e9b4"></script>
+<script defer src="/assets/roofline/canvas.js?v=279f71693b"></script>
 <script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=fff23d75a0"></script>
+<script defer src="/assets/roofline/symbols.js?v=a27afe8fa3"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -36,11 +36,11 @@ sitemap: false
 
 <p>We are going to compare the throughput of the two models. This is given by the following quantities (in tokens per second), for \(B\) concurrent requests, i.e., a batch size \(B\).</p>
 
-<p>\[ \class{mj-ar}{\TPS^\AR} = \frac{B}{\class{mj-ar}{t^\AR}} , \qquad \class{mj-td}{\TPS^\TD} = \frac{B b}{\omega \class{mj-td}{t^\TD}} ,\]</p>
+<p>\[ \class{mj-ar}{\TPS^\AR} = \frac{B}{\class{mj-ar}{\tau^\AR}} , \qquad \class{mj-td}{\TPS^\TD} = \frac{B b}{\omega \class{mj-td}{\tau^\TD}} ,\]</p>
 
-<p>where \(t^X\) is the time spent in one forward pass of the model. Hence, the throughput gain is given by</p>
+<p>where \(\tau^X\) is the time spent in one forward pass of the model. Hence, the throughput gain is given by</p>
 
-<p>\[ \Gamma = \frac{\class{mj-td}{\TPS^\TD}}{\class{mj-ar}{\TPS^\AR}} = \frac{b}{\omega} \frac{\class{mj-ar}{t^\AR}}{\class{mj-td}{t^\TD}} .\]</p>
+<p>\[ \Gamma = \frac{\class{mj-td}{\TPS^\TD}}{\class{mj-ar}{\TPS^\AR}} = \frac{b}{\omega} \frac{\class{mj-ar}{\tau^\AR}}{\class{mj-td}{\tau^\TD}} .\]</p>
 
 
   <h2 id="toy-costs">Compute and memory costs</h2>
@@ -63,7 +63,7 @@ sitemap: false
 
 <p>Now, the compute time is given by \(F^X / \pi\) and the memory time is given by \(Q^X / \beta\) for \(X \in \{\AR, \TD\}\). Hence, we have that</p>
 
-<p>\[ t^X = \max \left( \frac{F^X}{\pi}, \frac{Q^X}{\beta}\right) = \frac{F^X}{\beta} \max\left(  \frac{Q^X}{F^X}, \frac{\beta}{\pi}\right) .\]</p>
+<p>\[ \tau^X = \max \left( \frac{F^X}{\pi}, \frac{Q^X}{\beta}\right) = \frac{F^X}{\beta} \max\left(  \frac{Q^X}{F^X}, \frac{\beta}{\pi}\right) .\]</p>
 
 <p>Writing things this way, we can introduce the <strong>arithmetic intensity</strong> of the model \(\calI^X\) and the <strong>hardware ridge</strong> (or ridge point) of the accelerator, defined by</p>
 
@@ -71,13 +71,13 @@ sitemap: false
 
 <p>Both are expressed in FLOP/byte. The arithmetic intensity of a model represents how many operations it can do per byte loaded, whereas the hardware ridge represents how many operations per byte the accelerator supports. With those two definitions, we have that</p>
 
-<p>\[t^X = \frac{F^X}{\beta} \max\left( \frac{1}{\calI^X}, \frac{1}{\calI^\star}\right) . \]</p>
+<p>\[\tau^X = \frac{F^X}{\beta} \max\left( \frac{1}{\calI^X}, \frac{1}{\calI^\star}\right) . \]</p>
 
 <p>Finally, we can now rewrite the throughput gain as</p>
 
-<p>\[ \Gamma = \frac{b}{\omega} \frac{\class{mj-ar}{t^\AR}}{\class{mj-td}{t^\TD}} = \frac{1}{\omega} \frac{\min(\class{mj-td}{\calI^\TD}, \calI^\star)}{\min(\class{mj-ar}{\calI^\AR}, \calI^\star)} . \]</p>
+<p>\[ \Gamma = \frac{b}{\omega} \frac{\class{mj-ar}{\tau^\AR}}{\class{mj-td}{\tau^\TD}} = \frac{1}{\omega} \frac{\min(\class{mj-td}{\calI^\TD}, \calI^\star)}{\min(\class{mj-ar}{\calI^\AR}, \calI^\star)} . \]</p>
 
-<p>Note that if \( \calI^X \geq \calI^\star \) then \(t^X = F^X / \pi \) and we have that the model is compute-bound. If \( \calI^X \leq \calI^\star \) then \(t^X = Q^X / \beta \) and we have that the model is memory-bound. So the bottleneck is entirely given by comparing the arithmetic intensity of the model and the hardware ridge. Now we have that</p>
+<p>Note that if \( \calI^X \geq \calI^\star \) then \(\tau^X = F^X / \pi \) and we have that the model is compute-bound. If \( \calI^X \leq \calI^\star \) then \(\tau^X = Q^X / \beta \) and we have that the model is memory-bound. So the bottleneck is entirely given by comparing the arithmetic intensity of the model and the hardware ridge. Now we have that</p>
 
 <p>\[ \class{mj-ar}{\calI^\AR} = \frac{2}{s_w} B , \qquad \class{mj-td}{\calI^\TD} = \frac{2}{s_w} Bb = b \class{mj-ar}{\calI^\AR} . \]</p>
 
