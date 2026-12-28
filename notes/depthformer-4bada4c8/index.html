@@ -27,7 +27,8 @@ sitemap: false
 .df #s .cell.emptied { opacity: .5; }
 .df #s .track { fill: none; stroke: var(--rule); stroke-width: 1.2; }
 .df #s .flow { fill: none; stroke-width: 2; }
-.df #cap { display: grid; margin: 4px 0 18px; }
+.df #s { max-height: max(400px, calc(100vh - 332px)); }
+.df #cap { display: grid; margin: 0 0 10px; }
 .df #cap > div { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
 .df #cap > div.on { visibility: visible; }
 .df #cap p { margin: 0 0 2px; font-size: 1rem; }
@@ -135,7 +136,7 @@ sitemap: false
 {
 const $ = id => document.getElementById(id), R = String.raw, K = 4;
 const narrow = matchMedia('(max-width: 760px)'), still = matchMedia('(prefers-reduced-motion: reduce)');
-const W = 170, RY = 168, RH = 62, CY = 440;              // column width, first depth row, row height, decoder row
+const W = 170, RY = 168, RH = 54, CY = 416;              // column width, first depth row, row height, decoder row
 let T, ML, ev, total, flows, cells, now = 0, playing = false, last = 0;
 
 // Events of the run, in order. Durations in seconds.
@@ -179,7 +180,7 @@ function build() {
     for (let k = 1; k <= K; k++) {
       const e = E('D', t, k), y = mid(k);
       flow([[x + 35, 125], [x + 8, 125], [x + 8, y], [x + 26, y]], e, 0, .4, 't');
-      if (k > 1) flow([[x + 125, step(k - 1) + 34], [x + 125, step(k) - 16], [x + 55, step(k) - 16], [x + 55, step(k)]], e, 0, .4, 'a');
+      if (k > 1) flow([[x + 125, step(k - 1) + 34], [x + 125, step(k) - 12], [x + 55, step(k) - 12], [x + 55, step(k)]], e, 0, .4, 'a');
       cell('d', box(x + 26, step(k), 58, 34) + txt(x + 55, y + 5, `k = ${k}`), { on: e, from: .38, to: .75, after: 'kept', emptied: eF });
       flow([[x + 84, y], [x + 104, y]], e, .7, .86, 'd');
       cell('a', box(x + 104, step(k), 42, 34) + txt(x + 125, y + 4, sub('a', `${t},${k}`)), { on: e, from: .84, to: 1, after: 'kept' });
@@ -196,7 +197,7 @@ function build() {
     let w = ''; for (let i = 0; i <= 66; i++) { const u = i / 66, m = (x - ML) / W + u; w += `${i ? 'L' : 'M'}${(x + 14 + 132 * u).toFixed(1)} ${(CY + 50 + 11 * Math.sin(m * 19) * (.55 + .45 * Math.sin(m * 5 + 1))).toFixed(1)}`; }
     cell('o', `<path d="${w}" fill="none" stroke="var(--c)" stroke-width="1.8"/>` + (t === T ? txt(x + 146, CY + 82, 'end', 'lab', 'end') : ''), { on: eF, from: .84, to: .84, after: 'kept' });
   }
-  $('s').setAttribute('viewBox', `0 0 ${ML + T * W} ${CY + 90}`);
+  $('s').setAttribute('viewBox', `0 22 ${ML + T * W} ${CY + 66}`);
   $('s').innerHTML = tracks + over + boxes;
   flows.forEach((f, i) => { const g = $('s').querySelector(`[data-f="${i}"]`); f.g = g; f.p = g.querySelector('path'); f.h = g.querySelector('polygon'); });
   cells.forEach((c, i) => { c.g = $('s').querySelector(`[data-c="${i}"]`); });
