@@ -456,21 +456,17 @@
 </p>
 <p>We recall that the intensity of the attention is \(b\,\calI_\attn = 2{,}048\) FLOP/byte (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def3">Definition 3</a>), far above the sustained ridge point of attention, and therefore this operation should be compute-bound. However, FlashAttention 4 only reaches about half of the sustained attention ceiling (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/measured-inputs/#figure-25">Figure 25</a>), why?</p>
 
-The main reason is the head dimension. Indeed, each SM runs one CTA, which holds \(M_q\) queries \(\mathbf Q \in \mathbb{R}^{M_q \times h}\) and loops over tiles of \(M_k\) keys and values \(\mathbf K, \mathbf V \in \mathbb{R}^{M_k \times h}\). For each tile, up to the normalisation of the softmax, it computes
+<p>The main reason is the head dimension. Indeed, each SM runs one CTA, which holds \(M_q\) queries \(\mathbf Q \in \mathbb{R}^{M_q \times h}\) and loops over tiles of \(M_k\) keys and values \(\mathbf K, \mathbf V \in \mathbb{R}^{M_k \times h}\). For each tile, up to the normalisation of the softmax, it computes</p>
   <div class="eq eq-wide">\[ \mathbf P = \mathrm{softmax}(\mathbf Q \mathbf K^{\top}) \in \mathbb{R}^{M_q \times M_k}, \qquad \mathbf O \leftarrow \mathbf O + \mathbf P \mathbf V \in \mathbb{R}^{M_q \times h}. \]</div>
   <div class="eq eq-narrow">\[ \begin{gathered} \mathbf P = \mathrm{softmax}(\mathbf Q \mathbf K^{\top}) \in \mathbb{R}^{M_q \times M_k},\\[4pt] \mathbf O \leftarrow \mathbf O + \mathbf P \mathbf V \in \mathbb{R}^{M_q \times h}. \end{gathered} \]</div>
-<p>
-This operation uses:
+<p>This operation uses:</p>
 
-</p>
 <ul>
 <li>\(4 M_q M_k h\) FLOPs</li>
 <li>\(4 M_k h\) bytes of \(\mathbf K\) and \(\mathbf V\) loaded into shared memory </li>
 </ul>
 
 <p>Therefore, the arithmetic intensity of the tile is \(M_q\). At \(h = 512\), FlashAttention 4 <a href="https://github.com/vllm-project/flash-attention/blob/cb32b88131573a3d10784b851e583f3d8d47d406/flash_attn/cute/config.py#L274-L278" rel="external nofollow noopener" target="_blank">uses</a> \(M_q = M_k = 64\). A larger \(M_q\) would not fit in the memory (<a class="xref" href="#figure-67">Figure 67</a>). With that configuration, the tensor cores only run at 36% of their peak rate.  At \(h=256\) (which is what we serve for sliding window attention), \(M_q=128\) and \(M_k=64\), thereby increasing the arithmetic intensity of the tile computation and speeding up the attention mechanism. Can we achieve something similar at \(h=512\)?</p>
-
-<p></p>
   <p>This is what our pair kernel does. The kernel <code>attn512</code> is a modified FlashAttention 4. Both kernels are written in <a href="https://docs.nvidia.com/cutlass/latest/media/docs/pythonDSL/cute_dsl.html" rel="external nofollow noopener" target="_blank">CuTe DSL</a>, NVIDIA's Python-based language for GPU kernels. We split the head dimension into two halves of 256 columns, one for each CTA of a pair<sup class="fn-ref" id="fnref-flashmla"><a href="#fn-flashmla" title="DeepSeek's FlashMLA kernel write-up describes a similar idea for a 512-dimensional value head, where the output is split between two groups of threads of the same SM. We did not compare against it.">1</a></sup>. These two CTAs run on two SMs and can read and write each other's shared memory. With \(\mathbf Q = [\mathbf Q_0\ \mathbf Q_1]\), \(\mathbf K = [\mathbf K_0\ \mathbf K_1]\) and \(\mathbf V = [\mathbf V_0\ \mathbf V_1]\),</p>
 
 
