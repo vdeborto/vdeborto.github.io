@@ -811,11 +811,11 @@ However, we can also look at it in terms of hardware choice. In particular, the 
     <p>Under the assumptions of <a class="xref" href="#prop1">Proposition 1</a>:</p>
     <ol>
       <li>
-<p>If AR is compute-bound (\(\class{mj-ar}{\calI^\AR} \ge \calI^\star\)), then \(\Gamma \le 1/\omega\). Otherwise</p>
+<p>If AR is compute-bound (\(\class{mj-ar}{\calI^\AR} \ge \calI^\star\)), then \(\Gamma = 1/\omega\). Otherwise</p>
     <div class="eq">\[ \Gamma = \min\Bigl(\frac{\TPF}{\Pi},\ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR}}\Bigr),\quad \TPF = \frac{b}{\omega}. \]</div>
 </li>
       <li>
-<p>Fix a context \(C\), restrict to the batches at which AR is memory-bound, assume that \(\Pi(\cdot, C)\) is non-increasing in the batch<sup class="fn-ref" id="fnref-pi-batch"><a href="#fn-pi-batch">8</a></sup>, and let \(\class{mj-td}{B^\TD_\star}(C)\) be the batch at which a TD pass reaches the ridge, \(\class{mj-td}{\calI^\TD} = \calI^\star\), if it exists<sup class="fn-ref" id="fnref-real-batch"><a href="#fn-real-batch">9</a></sup>. The batch that maximises \(\Gamma\) at this context is:</p>
+<p>Fix a context \(C\), restrict to the batches at which AR is memory-bound, assume that \(\Pi(\cdot, C)\) is non-increasing in the batch<sup class="fn-ref" id="fnref-pi-batch"><a href="#fn-pi-batch">8</a></sup>, and let \(\class{mj-td}{B^\TD_\star}(C)\) be the batch at which a TD pass reaches the ridge, \(\class{mj-td}{\calI^\TD} = \calI^\star\), if it exists<sup class="fn-ref" id="fnref-real-batch"><a href="#fn-real-batch">9</a></sup>. A batch that maximises \(\Gamma\) at this context is:</p>
         <ol type="a">
           <li>\(B = 1\), if \(\class{mj-td}{\calI^\TD} \ge \calI^\star\) already at \(B = 1\);</li>
           <li>the largest batch that fits, if \(\class{mj-td}{\calI^\TD} \lt \calI^\star\) at every batch that fits;</li>
@@ -831,7 +831,32 @@ However, we can also look at it in terms of hardware choice. In particular, the 
 
 
 
-    <details class="proof"><summary>Proof</summary><p>(1) If \(\class{mj-ar}{\calI^\AR} \ge \calI^\star\), the denominator of <a class="xref" href="#prop1">Proposition 1</a> is \(\calI^\star\) and the numerator is at most \(\calI^\star\), so \(\Gamma \le 1/\omega\). Otherwise the denominator is \(\class{mj-ar}{\calI^\AR}\), and \(\min(b\class{mj-ar}{\calI^\AR}/\Pi,\,\calI^\star)/\class{mj-ar}{\calI^\AR} = \min(b/\Pi,\,\calI^\star/\class{mj-ar}{\calI^\AR})\); dividing by \(\omega\) gives the formula. (2) In \(\Gamma = \min(\TPF/\Pi,\ \calI^\star/(\omega \class{mj-ar}{\calI^\AR}))\), the first term is non-decreasing in \(B\) by the assumption on \(\Pi\), and the second is non-increasing by <a class="xref" href="#lemma1">Lemma 1</a>. Hence the minimum is maximal where they cross, i.e., where \(\class{mj-td}{\calI^\TD} = b\,\class{mj-ar}{\calI^\AR}/\Pi = \calI^\star\) (c). If the first term is already the larger at \(B = 1\), the maximum is at \(B = 1\) (a); if it is the smaller at every batch that fits, \(\Gamma\) is the first term, which is non-decreasing (b). \(\blacksquare\)</p></details>
+    <details class="proof"><summary>Proof</summary>
+
+<p>
+Let us recall the main result of <a class="xref" href="#prop1">Proposition 1</a>. We have that</p>
+
+<p>\[ \Gamma = \frac{1}{\omega} \frac{\min(\class{mj-td}{\calI^\TD}, \calI^\star)}{\min(\class{mj-ar}{\calI^\AR}, \calI^\star)} .\]</p>
+
+<p>Assume that AR is compute-bound, i.e., \(\class{mj-ar}{\calI^\AR} \geq \calI^\star\). For \(b=1\), a TD pass costs the same as an AR step (<a class="xref" href="#def2">Definition 2</a>). Hence, \(\class{mj-td}{\calI^\TD} \geq \class{mj-ar}{\calI^\AR} \geq \calI^\star\) by <a class="xref" href="#lemma1">Lemma 1</a> (2), and TD is compute-bound. Then, we get that \(\Gamma = 1/\omega\).</p>
+
+<p>Assume that AR is memory-bound. Recalling that \(\class{mj-td}{\calI^\TD} = b \class{mj-ar}{\calI^\AR} /  \Pi\), we have that</p>
+
+<p>\[ 
+\begin{aligned}
+\Gamma &amp;= \frac{1}{\omega} \frac{\min(b \class{mj-ar}{\calI^\AR} / \Pi, \calI^\star)}{\min(\class{mj-ar}{\calI^\AR}, \calI^\star)} \\
+&amp;= \frac{1}{\omega \class{mj-ar}{\calI^\AR}} \min\left(\frac{b \class{mj-ar}{\calI^\AR}}{\Pi}, \calI^\star\right) \\  
+&amp;=  \min\left(\frac{b}{\omega \Pi}, \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}}\right) ,
+\end{aligned}
+\]</p>
+
+<p>which concludes the first part of the proof, using that \(\TPF = b/\omega\).</p>
+
+<p>Now, we have that \(\Gamma = \TPF / \Pi\) if both AR and TD are memory-bound and \(\Gamma = \calI^\star / (\omega \class{mj-ar}{\calI^\AR})\) if AR is memory-bound and TD is compute-bound. Hence, if \(\class{mj-td}{\calI^\TD} \geq \calI^\star\) at \(B=1\), then this holds for every \(B\) by <a class="xref" href="#lemma1">Lemma 1</a>. We have that \(\Gamma = \calI^\star / (\omega \class{mj-ar}{\calI^\AR})\) and since \(\class{mj-ar}{\calI^\AR}\) is non-decreasing as a function of \(B\) we have that \(\Gamma\) is maximal for \(B=1\). Second, if for every batch that fits we have that TD is memory-bound, i.e., \(\class{mj-td}{\calI^\TD} \leq \calI^\star\), then we have \(\Gamma = \TPF / \Pi\) which is non-decreasing as a function of \(B\), since \(\Pi\) is non-increasing by assumption, and therefore we get that the batch size that maximises the throughput gain is the largest batch that fits. Finally, in the last setting, there exists a batch size \(\class{mj-td}{B_\star^\TD}\) at which TD reaches the ridge. By <a class="xref" href="#lemma1">Lemma 1</a>, TD is memory-bound below it and compute-bound above it. Since on \([1,\class{mj-td}{B_\star^\TD}]\) we have  \(\Gamma = \TPF / \Pi\) non-decreasing and for \(B \geq \class{mj-td}{B_\star^\TD}\), as long as AR is memory-bound, we have \(\Gamma = \calI^\star / (\omega \class{mj-ar}{\calI^\AR})\) non-increasing we have that the throughput gain is maximised at \(B=\class{mj-td}{B_\star^\TD}\). \(\blacksquare\)</p>
+
+<p></p>
+
+</details>
   </div>
 
 
