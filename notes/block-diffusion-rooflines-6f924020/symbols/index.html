@@ -111,7 +111,7 @@
 
 
 <!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
-<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=645e69c7ec137368293762098bbeeba8"></script>
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=a2ba664f23ee991b98bb1c445acfa520"></script>
 
 
   <!-- Dark Mode -->
@@ -358,9 +358,9 @@
 <script defer src="/assets/roofline/mathjax.js?v=de662bf0b0"></script>
 <script defer src="/assets/roofline/note.js?v=1238203248"></script>
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
-<script defer src="/assets/roofline/canvas.js?v=db9ce5e9b4"></script>
+<script defer src="/assets/roofline/canvas.js?v=279f71693b"></script>
 <script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=fff23d75a0"></script>
+<script defer src="/assets/roofline/symbols.js?v=a27afe8fa3"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -394,7 +394,7 @@
 </tr>
         <tr data-l="γ" data-q="gamma γ star best gain over the canvas reached at the ridge canvas part 10">
 <td>\(\Gamma^\star\)</td>
-<td class="l">best gain over the canvas, reached at the ridge canvas <span class="nobr">\(b^\circ\)</span>
+<td class="l">best gain over the canvas, reached at the ridge canvas <span class="nobr">\(b_\star\)</span>
 </td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/">Part 10</a></td>
 </tr>
@@ -670,8 +670,8 @@
 <td class="l">non-expert parameters of all layers (1.66B for DiffusionGemma)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def1">Definition 1</a></td>
 </tr>
-        <tr data-l="n" data-q="n act parameters active per token 3 08b for diffusiongemma without the vocabulary definition 2">
-<td>\(N_\act\)</td>
+        <tr data-l="w" data-q="w active parameters active per token 3 08b for diffusiongemma without the vocabulary definition 2">
+<td>\(W_{\mathrm{active}}\)</td>
 <td class="l">parameters active per token, <span class="nobr">\(W_\rmne + LkW^\expert\)</span> (3.08B for DiffusionGemma, without the vocabulary)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a></td>
 </tr>
@@ -888,7 +888,7 @@
 </tr>
         <tr data-l="w" data-q="w n weights in parameters that a pass routing positions reads from to part 9">
 <td>\(W(N)\)</td>
-<td class="l">weights, in parameters, that a pass routing <span class="nobr">\(N\)</span> positions reads, <span class="nobr">\(W_\rmne + L\,U_{E,k}(N)\,W^\expert\):</span> from <span class="nobr">\(W(1) = N_\act\)</span> to <span class="nobr">\(W_\tot\);</span> <span class="nobr">\(\class{mj-ar}{W^\AR} = W(B)\),</span> <span class="nobr">\(\class{mj-td}{W^\TD} = W(Bb)\)</span>
+<td class="l">weights, in parameters, that a pass routing <span class="nobr">\(N\)</span> positions reads, <span class="nobr">\(W_\rmne + L\,U_{E,k}(N)\,W^\expert\):</span> from <span class="nobr">\(W(1) = W_{\mathrm{active}}\)</span> to <span class="nobr">\(W_\tot\);</span> <span class="nobr">\(\class{mj-ar}{W^\AR} = W(B)\),</span> <span class="nobr">\(\class{mj-td}{W^\TD} = W(Bb)\)</span>
 </td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/">Part 9</a></td>
 </tr>
@@ -1034,7 +1034,7 @@
 </tr>
         <tr data-l="σ" data-q="sigma σ window layers flops per query over the linear flops 6 8 for diffusiongemma part 3">
 <td>\(\sigma\)</td>
-<td class="l">window layers' FLOPs per query over the linear FLOPs, <span class="nobr">\(\alpha_\rmW w/(2N_\act)\)</span> (6.8% for DiffusionGemma)</td>
+<td class="l">window layers' FLOPs per query over the linear FLOPs, <span class="nobr">\(\alpha_\rmW w/(2W_{\mathrm{active}})\)</span> (6.8% for DiffusionGemma)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">Part 3</a></td>
 </tr>
       </tbody>
@@ -1094,7 +1094,7 @@
 </tr>
         <tr data-l="b" data-q="b ar star batch at which an ar step reaches the ridge when it touches every expert corollary 2 at context the smallest compute bound batch proposition 9 corollary 2">
 <td>\(\class{mj-ar}{B^\AR_\star}\)</td>
-<td class="l">batch at which an AR step reaches the ridge: <span class="nobr">\(\calI^\star s_wW_\tot/(2N_\act)\)</span> when it touches every expert (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/#cor2">Corollary 2</a>); at context <span class="nobr">\(C\),</span> the smallest compute-bound batch (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/#prop7">Proposition 9</a>)</td>
+<td class="l">batch at which an AR step reaches the ridge: <span class="nobr">\(\calI^\star s_wW_\tot/(2W_{\mathrm{active}})\)</span> when it touches every expert (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/#cor2">Corollary 2</a>); at context <span class="nobr">\(C\),</span> the smallest compute-bound batch (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/#prop7">Proposition 9</a>)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/#cor2">Corollary 2</a></td>
 </tr>
         <tr data-l="b" data-q="b times parity batch beyond it ar is faster corollary 2">
@@ -1113,8 +1113,8 @@
 </td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/">Part 10</a></td>
 </tr>
-        <tr data-l="b" data-q="b opt x largest batch at which decoder still meets the interactivity target the cheapest per token part 10">
-<td>\(B^{\mathrm{opt}}_X\)</td>
+        <tr data-l="b" data-q="b x opt largest batch at which decoder still meets the interactivity target the cheapest per token part 10">
+<td>\(B^X_{\mathrm{opt}}\)</td>
 <td class="l">largest batch at which decoder <span class="nobr">\(X\)</span> still meets the interactivity target <span class="nobr">\(v_{\min}\),</span> the cheapest per token</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/">Part 10</a></td>
 </tr>
@@ -1140,9 +1140,9 @@
 <td class="l">context above which memory, not the ridge, caps the batch</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/">Part 10</a></td>
 </tr>
-        <tr data-l="b" data-q="b circle ridge canvas the canvas at which a td pass reaches the ridge part 10">
-<td>\(b^\circ\)</td>
-<td class="l">ridge canvas: the canvas at which a TD pass reaches the ridge, <span class="nobr">\(\class{mj-td}{\calI^\TD}(b^\circ) = \calI^\star\)</span>
+        <tr data-l="b" data-q="b star ridge canvas the canvas at which a td pass reaches the ridge part 10">
+<td>\(b_\star\)</td>
+<td class="l">ridge canvas: the canvas at which a TD pass reaches the ridge, <span class="nobr">\(\class{mj-td}{\calI^\TD}(b_\star) = \calI^\star\)</span>
 </td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/">Part 10</a></td>
 </tr>
@@ -1153,16 +1153,16 @@
     <h2 class="bdr-title" id="sym-step-times">Step times</h2>
     <div class="table-wrap"><table class="defs sym-defs">
       <tbody>
-        <tr data-l="t" data-q="t pass t one t sum time of a pass under one roofline when are sums over components and under one roofline per component exercises 1 7 and 8 part 9">
-<td>\(T_\mathrm{pass},\ T_\mathrm{one},\ T_\mathrm{sum}\)</td>
-<td class="l">time of a pass under one roofline, <span class="nobr">\(\max(F/\pi,\ Q/\beta)\)</span> <span class="nobr">(\(T_\mathrm{pass}\),</span> <span class="nobr">\(T_\mathrm{one}\)</span> when <span class="nobr">\(F, Q\)</span> are sums over components), and under one roofline per component, <span class="nobr">\(\sum_c \max(F_c/\pi_c,\ Q_c/\beta)\)</span> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-roofline">Exercises 1</a>, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-vocab">7</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-components">8</a>)</td>
+        <tr data-l="τ" data-q="tau τ one tau τ sum time of a pass under one roofline with summed over components and under one roofline per component exercise 8 part 9">
+<td>\(\tau_{\mathrm{one}},\ \tau_{\mathrm{sum}}\)</td>
+<td class="l">time of a pass under one roofline, <span class="nobr">\(\max(F/\pi,\ Q/\beta)\)</span> with <span class="nobr">\(F, Q\)</span> summed over components, and under one roofline per component, <span class="nobr">\(\sum_c \max(F_c/\pi_c,\ Q_c/\beta)\)</span> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-components">Exercise 8</a>)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/">Part 9</a></td>
 </tr>
-        <tr data-l="τ" data-q="tau τ x b time of one ar step or td commit pass over sequences under the roofline the measured time is part 10">
+        <tr data-l="τ" data-q="tau τ x b time of one ar step or td commit pass over sequences under the roofline the measured time is part 1">
 <td>\(\tau^X(B)\)</td>
-<td class="l">time of one AR step or TD commit pass over <span class="nobr">\(B\)</span> sequences, under the roofline (the measured time is <span class="nobr">\(t^X\))</span>
+<td class="l">time of one AR step or TD commit pass over <span class="nobr">\(B\)</span> sequences, under the roofline (the measured time is <span class="nobr">\(t\))</span>
 </td>
-<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/">Part 10</a></td>
+<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/toy-model/">Part 1</a></td>
 </tr>
         <tr data-l="τ" data-q="tau τ f c tau τ q c compute time and memory time of component under its roofline exercise 8 part 9">
 <td>\(\tau^F_c,\ \tau^Q_c\)</td>
@@ -1181,9 +1181,9 @@
 </td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/#def6">Definition 6</a></td>
 </tr>
-        <tr data-l="t" data-q="t x measured time of a step of decoder in part 1 its roofline time written when the decoder is clear part 4">
-<td>\(t^X\)</td>
-<td class="l">measured time of a step of decoder <span class="nobr">\(X\)</span> (in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/toy-model/">Part 1</a>, its roofline time), written <span class="nobr">\(t\)</span> when the decoder is clear</td>
+        <tr data-l="t" data-q="t measured time of a step part 4">
+<td>\(t\)</td>
+<td class="l">measured time of a step</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/measuring-a-step/">Part 4</a></td>
 </tr>
         <tr data-l="t" data-q="t c measured time of component per step part 4">
@@ -1341,9 +1341,14 @@
 <td class="l">communication time and communication-free step time of one pass under TP (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-parallelism">Exercise 15</a>, Question 4)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/">Part 10</a></td>
 </tr>
-        <tr data-l="γ" data-q="gamma γ dp gamma γ ideal gamma γ comm gamma γ comm only gamma γ tp infinity gain under dp ideal tp tp with communication communication alone and the long context tp limit is the weight of exercise 15 part 10">
+        <tr data-l="γ" data-q="gamma γ dp gamma γ ideal gamma γ comm gamma γ comm only gamma γ tp infinity gain under dp ideal tp tp with communication communication alone and the long context tp limit exercise 15 part 10">
 <td>\(\Gamma_\DP,\ \Gamma_\ideal,\ \Gamma_\comm,\ \Gamma_{\comm,\only},\ \Gamma_{\TP,\infty}\)</td>
-<td class="l">gain under DP, ideal TP, TP with communication, communication alone <span class="nobr">(\((b/\omega)\,\class{mj-ar}{\tau^\AR_\comm}/\class{mj-td}{\tau^\TD_\comm}\)),</span> and the long-context TP limit; <span class="nobr">\(c = \class{mj-td}{\tau^\TD_\ideal}/(\class{mj-td}{\tau^\TD_\ideal} + \class{mj-td}{\tau^\TD_\comm})\)</span> is the weight of <span class="nobr">\(\Gamma_\ideal\)</span> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-parallelism">Exercise 15</a>)</td>
+<td class="l">gain under DP, ideal TP, TP with communication, communication alone <span class="nobr">(\((b/\omega)\,\class{mj-ar}{\tau^\AR_\comm}/\class{mj-td}{\tau^\TD_\comm}\)),</span> and the long-context TP limit (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-parallelism">Exercise 15</a>)</td>
+<td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/">Part 10</a></td>
+</tr>
+        <tr data-l="θ" data-q="theta θ ideal share of a td pass s time under tp that is not communication the weight of in exercise 15 part 10">
+<td>\(\theta_\ideal\)</td>
+<td class="l">share of a TD pass's time under TP that is not communication, <span class="nobr">\(\class{mj-td}{\tau^\TD_\ideal}/(\class{mj-td}{\tau^\TD_\ideal} + \class{mj-td}{\tau^\TD_\comm})\):</span> the weight of <span class="nobr">\(\Gamma_\ideal\)</span> in <span class="nobr">\(\Gamma_\comm\)</span> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-parallelism">Exercise 15</a>)</td>
 <td class="l sym-in"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/">Part 10</a></td>
 </tr>
         <tr data-l="b" data-q="b times dp total parity batch under data parallelism across gpus exercise 15 question 1 part 10">
