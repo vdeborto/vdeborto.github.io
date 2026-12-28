@@ -2881,7 +2881,7 @@ def blocks():
         "tp_gain": fig("fig-tp-gain", "Exercise 15, Question 4", "TP communication lowers TD's gain.", "", fig_tp_gain(),
                        "Ratio \\(\\Gamma_\\comm/\\Gamma_\\ideal\\) against the total batch \\(B_\\tot\\), with the times of the solution of Question 4; it is below 1 at every batch."),
         "hw_bound": fig("fig-hw-bound", "Figure 57 · interactive", "Below the break-even ridge, TD's roofline gain is at most 1 at every batch (short context).", "", fig_hw_bound(),
-                        "Short context, FP8 weights. A chip's ridge is its peak FP8 rate over the bandwidth of the memory that holds the weights."),
+                        ""),
         "defects_waterfall": fig("fig-defects-waterfall", "Figure 58", "Step time of TD with each fix.", "", fig_defects_waterfall(d),
                                  "Only the last bar is measured. We obtain the other two by adding the time saved by each fix (Figures 60 and 61)."),
         "flags": fig("fig-flags", "Figure 59", "A CUDA graph replays the addresses it captured.", "", fig_flags(),
