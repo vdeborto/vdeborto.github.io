@@ -28,11 +28,11 @@ In Parts 6 and 7, we have evaluated the complete roofline at the points \((B,C)\
 [^parallelism]: We do not consider any parallelism at this stage. We will discuss the influence of parallelism in the context of serving in Exercise 15.
 <!-- intro:introduction -->
 
-  <h3 id="intro-why">Why decoding speed matters</h3>
+  <h3 id="intro-why">Why decoding speed matters?</h3>
 
-Text diffusion (TD) is one of the popular alternatives to traditional autoregressive (AR) decoding when it comes to generative AI. The field mostly develops around the promise that one can design better algorithms more suited to the hardware at hand, making heavy use of parallel compute. It is fair to say that diffusion language models (dLMs) are still mostly in their infancy and that many research questions are still open. We broadly classify them into two categories:
-* **Capabilities:** Can dLMs deliver intelligent models on par with (or better than) their AR counterparts? Improving the capabilities of native dLMs is an active field of research. It is still unclear which diffusion model approach and representation will yield the best results: continuous/discrete modelling, vocabulary embedding or one-hot token representation, etc. 
-* **Serving speed:** How much faster can a dLM be compared with AR? This discussion is the topic of this blogpost. We will see that it requires a good understanding of rooflines, hardware specifications but also kernel engineering and serving software. 
+Text diffusion (TD) is one of the popular alternatives to traditional autoregressive (AR) decoding when it comes to generative AI. The field mostly develops around the promise that one can design better algorithms more suited to the hardware at hand, making heavy use of parallel compute. It is fair to say that diffusion language models (dLMs) are still in their infancy and that many research questions are still open. We broadly classify them into two categories:
+* **Capabilities:** *Can dLMs deliver intelligent models on par with (or better than) their AR counterparts?* Improving the capabilities of native dLMs is an active field of research. It is still unclear which diffusion model approach and representation will yield the best results: continuous/discrete modelling, vocabulary embedding or one-hot token representation, etc. 
+* **Serving speed:** *How much faster can a dLM be compared with AR?* This discussion is the topic of this blogpost. We will see that it requires a good understanding of rooflines, hardware specifications but also kernel engineering and serving software. 
 
 Therefore, in the rest of this blogpost, *we do not concern ourselves with a discussion of the quality of dLMs*. Our only goal is to identify in which scenarios, both in theory and in practice, dLMs can provide substantial serving gains over AR.
 
