@@ -1,0 +1,280 @@
+---
+layout: page
+title: "Depthformer"
+description: ""
+permalink: /notes/depthformer-4bada4c8/
+robots: noindex, nofollow
+sitemap: false
+---
+<!-- Unlisted: linked from nowhere, noindex, not in the sitemap. The style is the one of the notes: note.css and theme.css. -->
+<link rel="stylesheet" href="/assets/roofline/note.css?v=e00672431b">
+<link rel="stylesheet" href="/assets/roofline/theme.css?v=6f80e6c9f6">
+<style>
+.df { --t: var(--bdr-ar); --d: var(--bdr-td); --a: var(--bdr-int-mem); --o: var(--bdr-muted); }
+.df mjx-container { cursor: inherit; }
+.df mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.df .bdr-fig svg text { font-size: 14px; fill: var(--ink); }
+.df .bdr-fig svg text.lab { font-size: 13px; fill: var(--bdr-ink-2); }
+.df .bdr-fig svg text tspan.sub { font-size: 11px; }
+.df #s .cell rect, .df #s .cell circle, .df #s .cell path { transition: fill .2s, stroke .2s, opacity .2s; }
+.df #s .cell rect, .df #s .cell circle { fill: var(--bdr-bg); stroke: var(--c); stroke-width: 1.2; }
+.df #s .cell.idle { opacity: .3; }
+.df #s .cell.kept rect, .df #s .cell.kept circle { fill: color-mix(in srgb, var(--c) 24%, var(--bdr-bg)); }
+.df #s .cell.active rect, .df #s .cell.active circle { fill: var(--c); }
+.df #s .cell.active text { fill: var(--bdr-bg); font-weight: 600; }
+.df #s .cell.active path { stroke: var(--bdr-bg); }
+.df #s .cell.emptied rect { stroke-dasharray: 3 3; }
+.df #s .cell.emptied { opacity: .5; }
+.df #s .track { fill: none; stroke: var(--rule); stroke-width: 1.2; }
+.df #s .flow { fill: none; stroke-width: 2; }
+.df #cap { display: grid; margin: 4px 0 18px; }
+.df #cap > div { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
+.df #cap > div.on { visibility: visible; }
+.df #cap p { margin: 0 0 2px; font-size: 1rem; }
+.df #cap mjx-container[display="true"] { margin: 8px 0 4px; }
+.df .count { display: flex; flex-wrap: wrap; gap: 4px 24px; font: 13px var(--bdr-font-ui); color: var(--bdr-ink-2); margin: 10px 0 0; }
+.df .count b { color: var(--ink); font-weight: 600; display: inline-block; min-width: 2ch; text-align: right; }
+.df .df-key { display: none; flex-wrap: wrap; gap: 4px 16px; font: 12px var(--bdr-font-ui); color: var(--bdr-ink-2); margin: 0 0 10px; }
+.df .df-key i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.df .algo { border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); padding: 0 0 8px; margin: 18px 0 28px; font-size: 1rem; }
+.df .algo p { margin: 8px 0 4px; }
+.df .algo .algo-t { margin: 0; padding: 6px 0; border-bottom: 1px solid var(--ink); }
+.df .algo ol { margin: 0; padding-left: 28px; }
+.df .algo li { padding-left: calc(6px + var(--n, 0) * 22px); line-height: 1.8; margin: 0; }
+.df .algo li::marker { font: 12px var(--bdr-font-ui); color: var(--bdr-muted); }
+.df .algo i { font-style: normal; font-size: .9em; color: var(--bdr-muted); }
+.df th, .df td, .df th:first-child { text-align: left; }
+.df td { font-size: 1rem; }
+@media (min-width: 761px) { .df #cap > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; align-items: center; } .df #cap mjx-container[display="true"] { margin: 0; } }
+@media (max-width: 760px) { .df .df-key { display: flex; } .df .seg button, .df .fig-btn { min-height: 40px; } }
+</style>
+<script defer src="/assets/roofline/mathjax.js?v=29e3369dcb"></script>
+{% raw %}
+<div class="bdr df" id="top">
+<p class="lede">An audio codec represents each frame of sound by several tokens. A depthformer is a small autoregressive transformer that generates the tokens of one frame, conditioned on the output of a large transformer that runs once per frame.</p>
+
+<div class="bdr-fig breakout" id="fig-run">
+<div class="fig-k">Animation</div>
+<p class="fig-title">The large model moves along time, the depthformer moves along the codebooks</p>
+<div class="df-key"><span><i style="background:var(--t)"></i>temporal transformer (large)</span><span><i style="background:var(--d)"></i>depthformer (small)</span><span><i style="background:var(--a)"></i>tokens</span></div>
+<div class="fig-controls"><button class="fig-btn primary" id="play">Play</button><div class="seg"><button id="prev" aria-label="Previous step">← Step</button><button id="next" aria-label="Next step">Step →</button></div><label class="wide"><span>Step <output id="stepno"></output></span><input type="range" id="pos" min="1" step="1" value="1"></label></div>
+<div id="cap"></div>
+<svg id="s" role="img" aria-label="Generation of audio frames with four codebooks. In each frame, one pass of the temporal transformer gives a context vector, then four steps of the depthformer give the four tokens, which are an input of the next frame."></svg>
+<div class="count"><span>Large passes <b id="nt">0</b></span><span>Small steps <b id="nd">0</b></span><span>Tokens <b id="na">0</b></span></div>
+<p class="fig-cap">The run starts at the top left and ends at the bottom right, with \(K = 4\) codebooks. A filled blue pass or orange step is held in the KV cache of its transformer: the passes of the temporal transformer stay there for the whole run, whereas the steps of the depthformer are removed at the end of each frame (dashed). The wiring is the one of LFM2-Audio, restricted to audio frames.</p>
+</div>
+
+<h2 id="tokens">The tokens of a frame</h2>
+<p>Let \(e_t\) be the output of the codec encoder for frame \(t\). A residual vector quantiser (RVQ) with \(K\) codebooks, whose entries are the vectors \(c_{k,j}\), sets \(r_1 = e_t\) and computes, for \(k = 1, \dots, K\),</p>
+<p>\[a_{t,k} = \operatorname*{argmin}_{j} \lVert r_k - c_{k,j} \rVert, \qquad r_{k+1} = r_k - c_{k,a_{t,k}}.\]</p>
+<p>Codebook \(k\) quantises the residual left by the first \(k-1\) codebooks. Hence the tokens \(a_t = (a_{t,1}, \dots, a_{t,K})\) of a frame are ordered, from coarse to fine, and dependent. The index \(k\) is called the depth, and gives its name to the depthformer.</p>
+
+<h2 id="model">The model</h2>
+<p>The <em>temporal transformer</em> is causal over the frames and summarises the past in one vector. The <em>depthformer</em> is causal over the codebooks and generates the frame from this vector:</p>
+<p>\[z_t = \mathrm{Temporal}(a_1, \dots, a_{t-1}),\]</p>
+<p>\[p(a_t \mid a_1, \dots, a_{t-1}) = \prod_{k=1}^{K} p_{\mathrm{depth}}(a_{t,k} \mid z_t, a_{t,1}, \dots, a_{t,k-1}).\]</p>
+<p>The product over \(k\) is the chain rule and involves no approximation. The restriction is that the depthformer sees the previous frames only through \(z_t\). In particular, its KV cache starts empty at each frame and holds at most \(K\) positions.</p>
+<div class="algo">
+<p class="algo-t"><b>Algorithm 1</b> Generation with a temporal transformer and a depthformer</p>
+<p><b>Input:</b> number of frames \(T\), number of codebooks \(K\), start vector \(u_1\). <b>Output:</b> tokens \(a_1, \dots, a_T\).</p>
+<ol>
+<li>\(\mathcal{C} \leftarrow \emptyset\) <i>▷ temporal KV cache</i></li>
+<li><b>for</b> \(t = 1, \dots, T\) <b>do</b></li>
+<li style="--n:1">\(z_t, \mathcal{C} \leftarrow \mathrm{Temporal}(u_t, \mathcal{C})\) <i>▷ one large pass</i></li>
+<li style="--n:1">\(\mathcal{D} \leftarrow \emptyset\) <i>▷ depth KV cache</i></li>
+<li style="--n:1"><b>for</b> \(k = 1, \dots, K\) <b>do</b></li>
+<li style="--n:2">\(x_k \leftarrow P_k z_t + E_{k-1}[a_{t,k-1}]\) <i>▷ only \(P_1 z_t\) for \(k = 1\)</i></li>
+<li style="--n:2">\(h_k, \mathcal{D} \leftarrow \mathrm{Depth}(x_k, \mathcal{D})\) <i>▷ one small step</i></li>
+<li style="--n:2">\(a_{t,k} \sim \mathrm{softmax}(W_k h_k)\)</li>
+<li style="--n:1">\(u_{t+1} \leftarrow \sum_{k=1}^{K} F_k[a_{t,k}]\) <i>▷ input of the next large pass</i></li>
+<li><b>return</b> \(a_1, \dots, a_T\)</li>
+</ol>
+</div>
+<p>Here \(P_k\) is a linear map from the width of the temporal transformer to the width of the depthformer, \(E_k\) and \(F_k\) are the embedding tables of codebook \(k\) in the depthformer and in the temporal transformer, and \(W_k\) is the output layer of codebook \(k\).</p>
+<p>In training, all the tokens are known. The temporal transformer computes \(z_1, \dots, z_T\) in one pass, and the depthformer then processes the \(T\) frames in parallel, as a batch of \(T\) sequences of length \(K\).</p>
+
+<h2 id="cost">Cost</h2>
+<p>There are two alternatives to the depthformer. The first one flattens the frames into a single sequence of \(KT\) tokens, which the large model generates one by one. The second one predicts the \(K\) tokens independently, with \(K\) output layers applied to \(z_t\). The table counts the sequential evaluations per frame and, in parentheses, per second of audio for the Mimi codec (\(K = 8\), 12.5 frames per second).</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Model</th><th>Large passes</th><th>Small steps</th><th>Dependence inside a frame</th></tr></thead>
+<tbody>
+<tr><td>Flattened sequence</td><td>\(K\) (100)</td><td>0</td><td>modelled</td></tr>
+<tr><td>Independent output layers</td><td>1 (12.5)</td><td>0</td><td>ignored</td></tr>
+<tr><td>Depthformer</td><td>1 (12.5)</td><td>\(K\) (100)</td><td>modelled</td></tr>
+</tbody>
+</table></div>
+<p>Let \(\rho\) be the time of a small step divided by the time of a large pass, and assume that a large pass takes the same time in the first and third rows. The speedup of the depthformer over the flattened sequence is</p>
+<p>\[\frac{K}{1 + K\rho},\]</p>
+<p>which is larger than 1 if and only if \(\rho \lt 1 - 1/K\), and is at most \(1/\rho\). The flattened sequence also makes the context of the large model \(K\) times longer.</p>
+
+<h2 id="implementations">Implementations</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Model</th><th>Name of the small model</th><th>Large model</th><th>Small model</th></tr></thead>
+<tbody>
+<tr><td>LFM2-Audio-1.5B</td><td>depthformer</td><td>16 layers, width 2048</td><td>6 layers, width 1024</td></tr>
+<tr><td>Moshi</td><td>Depth Transformer</td><td>32 layers, width 4096</td><td>6 layers, width 1024</td></tr>
+</tbody>
+</table></div>
+<p>The implementations differ in three respects.</p>
+<ul>
+<li>Name: in the code of Magenta RealTime, “Depthformer” is the whole model, and its decoder consists of a <code>temporal_body</code> and a <code>depth_body</code>.</li>
+<li>Conditioning: LFM2-Audio and Moshi add the context vector to the input of every small step. Magenta RealTime gives it once, as the first input of the depth body, and the next inputs are the token embeddings.</li>
+<li>Weights: Moshi uses different linear layers in the depth transformer for each codebook.</li>
+</ul>
+<p>Moshi presents the construction as an RQ-Transformer, after Lee et al. (2022). Two computer-vision papers on monocular depth estimation are also called DepthFormer and are unrelated.</p>
+
+<h2 id="sources">Sources</h2>
+<ul>
+<li>LFM2-Audio: <a href="https://github.com/Liquid4All/liquid-audio/blob/main/src/liquid_audio/model/lfm2_audio.py">model code</a> and <a href="https://huggingface.co/LiquidAI/LFM2-Audio-1.5B/blob/main/config.json">configuration</a>.</li>
+<li>Magenta RealTime: <a href="https://github.com/magenta/magenta-realtime/blob/main/magenta_rt/jax/depthformer.py">model code</a>.</li>
+<li>Moshi and Mimi: <a href="https://arxiv.org/abs/2410.00037">Défossez et al. (2024)</a>, Table 1 and Section 3.4.1.</li>
+<li>RQ-Transformer: <a href="https://arxiv.org/abs/2203.01941">Lee et al. (2022)</a>.</li>
+</ul>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id), R = String.raw, K = 4;
+const narrow = matchMedia('(max-width: 760px)'), still = matchMedia('(prefers-reduced-motion: reduce)');
+const W = 170, RY = 168, RH = 62, CY = 440;              // column width, first depth row, row height, decoder row
+let T, ML, ev, total, flows, cells, now = 0, playing = false, last = 0;
+
+// Events of the run, in order. Durations in seconds.
+function schedule() {
+  ev = []; let s = 0; const add = (type, t, k, d) => { ev.push({ type, t, k, s, d }); s += d; };
+  for (let t = 1; t <= T; t++) { add('T', t, 0, 1.8); for (let k = 1; k <= K; k++) add('D', t, k, 1.1); add('F', t, 0, 1.6); }
+  total = s;
+}
+const E = (type, t, k = 0) => ev.findIndex(e => e.type === type && e.t === t && e.k === k);
+
+const sub = (a, b) => `${a}<tspan class="sub" dy="4">${b}</tspan>`;
+const txt = (x, y, s, c = '', a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${s}</text>`;
+function build() {
+  T = narrow.matches ? 2 : 4; ML = narrow.matches ? 50 : 134; schedule();
+  let tracks = '', over = '', boxes = ''; flows = []; cells = [];
+  // An arrow of the figure: polyline, event during which it is drawn, start and end inside the event
+  const flow = (pts, e, a, b, c, head = true) => {
+    const n = pts.length, [x1, y1] = pts[n - 2], [x2, y2] = pts[n - 1], dx = Math.sign(x2 - x1), dy = Math.sign(y2 - y1);
+    const p = pts.map(q => [...q]); if (head) p[n - 1] = [x2 - 6 * dx, y2 - 6 * dy];
+    const d = 'M' + p.map(q => q.join(' ')).join('L');
+    const tri = head ? `${x2},${y2} ${x2 - 8 * dx - 4.5 * dy},${y2 - 8 * dy - 4.5 * dx} ${x2 - 8 * dx + 4.5 * dy},${y2 - 8 * dy + 4.5 * dx}` : '';
+    tracks += `<path class="track" d="${d}"/>` + (head ? `<polygon points="${tri}" fill="var(--rule)"/>` : '');
+    over += `<g data-f="${flows.length}" style="stroke:var(--${c});fill:var(--${c})"><path class="flow" d="${d}" pathLength="1" stroke-dasharray="1 1"/>${head ? `<polygon points="${tri}" stroke="none"/>` : ''}</g>`;
+    flows.push({ e, a, b, head });
+  };
+  const cell = (c, inner, o) => { boxes += `<g class="cell" data-c="${cells.length}" style="--c:var(--${c})">${inner}</g>`; cells.push(o); };
+  const box = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`;
+
+  const bx = narrow.matches ? 1 : 78;
+  boxes += `<g class="cell kept" style="--c:var(--o)">${box(bx, 62, 44, 24)}${txt(bx + 22, 78.5, 'start', 'lab')}</g>`;
+  if (!narrow.matches) {
+    boxes += txt(0, 34, 'Temporal model', 'lab', 'start') + txt(0, 50, '(large)', 'lab', 'start') + txt(0, 189, 'Depthformer', 'lab', 'start') + txt(0, 205, '(small), one', 'lab', 'start') + txt(0, 221, 'row per', 'lab', 'start') + txt(0, 237, 'codebook', 'lab', 'start') + txt(0, CY + 5, 'Codec decoder', 'lab', 'start') + txt(0, CY + 54, 'Audio', 'lab', 'start');
+  }
+  flow([[bx + 44, 74], [ML + 14, 74]], 0, 0, .4, 'o');
+  for (let t = 1; t <= T; t++) {
+    const x = ML + (t - 1) * W, eT = E('T', t), eF = E('F', t), step = k => RY + (k - 1) * RH, mid = k => step(k) + 17;
+    if (t > 1) flow([[x - W + 146, 44], [x + 14, 44]], eT, 0, .4, 't');
+    cell('t', box(x + 14, 30, 132, 60) + txt(x + 80, 65, `pass t = ${t}`), { on: eT, from: .35, to: .8, after: 'kept' });
+    flow([[x + 55, 90], [x + 55, 112]], eT, .75, .92, 't');
+    cell('t', box(x + 35, 112, 40, 26) + txt(x + 55, 129, sub('z', t)), { on: eT, from: .9, to: 1, until: E('D', t, K), after: 'kept' });
+    for (let k = 1; k <= K; k++) {
+      const e = E('D', t, k), y = mid(k);
+      flow([[x + 35, 125], [x + 8, 125], [x + 8, y], [x + 26, y]], e, 0, .4, 't');
+      if (k > 1) flow([[x + 125, step(k - 1) + 34], [x + 125, step(k) - 16], [x + 55, step(k) - 16], [x + 55, step(k)]], e, 0, .4, 'a');
+      cell('d', box(x + 26, step(k), 58, 34) + txt(x + 55, y + 5, `k = ${k}`), { on: e, from: .38, to: .75, after: 'kept', emptied: eF });
+      flow([[x + 84, y], [x + 104, y]], e, .7, .86, 'd');
+      cell('a', box(x + 104, step(k), 42, 34) + txt(x + 125, y + 4, sub('a', `${t},${k}`)), { on: e, from: .84, to: 1, after: 'kept' });
+      flow([[x + 146, y], [x + 160, y]], eF, 0, .15, 'a', false);
+    }
+    flow([[x + 160, mid(1)], [x + 160, CY], [x + 146, CY]], eF, .15, .6, 'a');
+    if (t < T) {
+      flow([[x + 160, mid(1)], [x + 160, 83]], eF, .15, .6, 'a', false);
+      cell('a', `<circle cx="${x + 160}" cy="74" r="9"/><path d="M${x + 155} 74h10M${x + 160} 69v10" fill="none" stroke="var(--ink)" stroke-width="1.4"/>`, { on: eF, from: .6, to: .8, after: 'kept' });
+      flow([[x + 169, 74], [x + W + 14, 74]], eF, .75, 1, 'a');
+    }
+    cell('o', box(x + 14, CY - 14, 132, 28) + txt(x + 80, CY + 5, `frame ${t}`), { on: eF, from: .58, to: .8, after: 'kept' });
+    flow([[x + 80, CY + 14], [x + 80, CY + 32]], eF, .75, .85, 'o');
+    let w = ''; for (let i = 0; i <= 66; i++) { const u = i / 66, m = (x - ML) / W + u; w += `${i ? 'L' : 'M'}${(x + 14 + 132 * u).toFixed(1)} ${(CY + 50 + 11 * Math.sin(m * 19) * (.55 + .45 * Math.sin(m * 5 + 1))).toFixed(1)}`; }
+    cell('o', `<path d="${w}" fill="none" stroke="var(--c)" stroke-width="1.8"/>` + (t === T ? txt(x + 146, CY + 82, 'end', 'lab', 'end') : ''), { on: eF, from: .84, to: .84, after: 'kept' });
+  }
+  $('s').setAttribute('viewBox', `0 0 ${ML + T * W} ${CY + 90}`);
+  $('s').innerHTML = tracks + over + boxes;
+  flows.forEach((f, i) => { const g = $('s').querySelector(`[data-f="${i}"]`); f.g = g; f.p = g.querySelector('path'); f.h = g.querySelector('polygon'); });
+  cells.forEach((c, i) => { c.g = $('s').querySelector(`[data-c="${i}"]`); });
+  $('pos').max = ev.length;
+  $('cap').innerHTML = ev.map(e => `<div>${caption(e)}</div>`).join('');
+  if (window.MathJax?.typesetPromise) MathJax.startup.promise.then(() => MathJax.typesetPromise([$('cap')]));
+}
+
+function caption({ type, t, k }) {
+  if (type === 'T') return t === 1
+    ? R`<p>Frame 1. One pass of the temporal transformer on the start vector \(u_1\) gives the context vector.</p>\[z_1 = \mathrm{Temporal}(u_1)\]`
+    : R`<p>Frame ${t}. One pass of the temporal transformer on \(u_${t}\), with the previous frames in its KV cache.</p>\[z_${t} = \mathrm{Temporal}(u_1, \dots, u_${t})\]`.replace(R`u_1, \dots, u_2`, 'u_1, u_2');
+  if (type === 'D') {
+    const seen = [`z_${t}`]; for (let j = 1; j < k; j++) seen.push(`a_{${t},${j}}`);
+    const x = k === 1 ? `P_1 z_${t}` : `P_${k} z_${t} + E_${k - 1}[a_{${t},${k - 1}}]`;
+    return R`<p>Frame ${t}, codebook ${k}. One small step of the depthformer${k > 1 ? ', with the previous codebooks in its KV cache' : ', whose KV cache is empty'}.</p>\[\begin{aligned} x_${k} &= ${x} \\ a_{${t},${k}} &\sim p_{\mathrm{depth}}(\,\cdot \mid ${seen.join(', ')}) \end{aligned}\]`;
+  }
+  return t < T
+    ? R`<p>Frame ${t} is complete. The decoder receives its ${K} tokens, the sum of their embeddings is the input of the next large pass, and the KV cache of the depthformer is emptied.</p>\[u_${t + 1} = \sum_{k=1}^{${K}} F_k[a_{${t},k}]\]`
+    : R`<p>Frame ${t} is complete, and the run ends after ${T} large passes and ${T * K} small steps.</p>\[a_${t} = (a_{${t},1}, \dots, a_{${t},${K}})\]`;
+}
+
+function draw() {
+  let i = ev.findIndex(e => now < e.s + e.d); if (i < 0) i = ev.length - 1;
+  const u = Math.min(1, (now - ev[i].s) / ev[i].d);
+  for (const f of flows) {
+    const p = f.e < i ? 1 : f.e > i ? 0 : Math.max(0, Math.min(1, (u - f.a) / (f.b - f.a)));
+    f.g.style.opacity = p === 0 ? 0 : f.e === i ? 1 : .45;
+    f.p.setAttribute('stroke-dashoffset', 1 - p); if (f.h) f.h.style.opacity = p >= 1 ? 1 : 0;
+  }
+  for (const c of cells) {
+    let s = 'idle';
+    if (c.on < i || (c.on === i && u >= c.from)) s = c.after;
+    if (c.on === i && u >= c.from && (u < c.to || c.to === 1)) s = 'active';
+    if (c.until !== undefined && i > c.on && i <= c.until) s = 'active';
+    if (c.emptied !== undefined && (i > c.emptied || (i === c.emptied && u > .6))) s = 'emptied';
+    if (c.s !== s) { c.g.setAttribute('class', 'cell ' + s); c.s = s; }
+  }
+  const done = (type, at) => ev.filter((e, n) => e.type === type && (n < i || (n === i && u >= at))).length;
+  $('nt').textContent = done('T', .35); $('nd').textContent = done('D', .38); $('na').textContent = done('D', .84);
+  $('stepno').textContent = `${i + 1} of ${ev.length}`; $('pos').value = i + 1;
+  [...$('cap').children].forEach((d, n) => d.classList.toggle('on', n === i));
+  $('prev').disabled = i === 0; $('next').disabled = i === ev.length - 1;
+  $('play').textContent = playing ? 'Pause' : now >= total - .01 ? 'Replay' : 'Play';
+  return i;
+}
+// The state at the end of step i
+const show = i => { playing = false; now = ev[i].s + ev[i].d - .001; draw(); };
+function tick(ts) {
+  if (!playing) return;
+  now += Math.min(.1, (ts - last) / 1000); last = ts;
+  if (now >= total) { now = total - .001; playing = false; }
+  draw(); if (playing) requestAnimationFrame(tick);
+}
+const start = () => { if (now >= total - .01) now = 0; playing = true; last = performance.now(); draw(); requestAnimationFrame(tick); };
+$('play').onclick = () => { if (playing) { playing = false; draw(); } else start(); };
+$('prev').onclick = () => { const i = draw(); show(Math.max(0, i - 1)); };
+$('next').onclick = () => { const i = draw(), end = now >= ev[i].s + ev[i].d - .01; show(Math.min(ev.length - 1, end ? i + 1 : i)); };
+$('pos').oninput = e => show(+e.target.value - 1);
+narrow.addEventListener('change', () => { playing = false; now = 0; build(); draw(); });
+build(); draw();
+// It starts by itself the first time that it is in view, unless reduced motion is asked for
+if (still.matches) show(ev.length - 1);
+else { const io = new IntersectionObserver(x => { if (x.some(e => e.isIntersecting)) { io.disconnect(); if (now === 0) start(); } }, { threshold: .5 }); io.observe($('s')); }
+
+// Contents rail of the notes (wide screens), with the reading progress
+const heads = [...document.querySelectorAll('.df h2[id]')], rail = document.createElement('nav');
+rail.className = 'bdr-rail'; rail.setAttribute('aria-label', 'Contents');
+rail.innerHTML = `<div class="rail-progress"><i></i></div><a class="rail-top" href="#top">Depthformer</a><ol>${heads.map(h => `<li><a href="#${h.id}">${h.textContent}</a></li>`).join('')}</ol>`;
+document.body.append(rail);
+const links = [...rail.querySelectorAll('li a')], bar = rail.querySelector('i');
+const spy = () => {
+  const h = document.documentElement.scrollHeight - innerHeight; let cur = -1;
+  heads.forEach((x, n) => { if (x.getBoundingClientRect().top < 140) cur = n; });
+  bar.style.width = `${h > 0 ? Math.min(100, 100 * scrollY / h) : 0}%`;
+  links.forEach((a, n) => a.classList.toggle('active', n === cur));
+};
+addEventListener('scroll', spy, { passive: true }); addEventListener('resize', spy); spy();
+}
+</script>
+{% endraw %}
