@@ -848,16 +848,16 @@ B^{\mathrm{opt}}_X
   match: B(\^\{\\mathrm\{opt\}\}|_\{\\mathrm\{(TD|AR)\}\}\^\{\\mathrm\{opt\}\})
   rank: 166
 
-C^X_\lin(B, x)
-  what: context below which the weights are at least a share \(x\) of a pass's bytes, for \(X \in \{\AR, \TD\}\)
+B^X_\lin(C, x)
+  what: batch up to which the weights are at least a share \(x\) of a pass's bytes at context \(C\), for \(X \in \{\AR, \TD\}\)
   in: Proposition 5
-  match: C\^(\{X\}|X|\{\\mathrm\{(AR|TD)\}\})_\{\\mathrm\{lin\}\}
+  match: B\^(\{X\}|X|\{\\mathrm\{(AR|TD)\}\})_\{\\mathrm\{lin\}\}
   rank: 225
 
-C^X_\attn(B, x)
-  what: context above which attention carries at least a share \(x\) of a pass's bytes, \(C^X_\lin(B, 1-x)\)
+B^X_\attn(C, x)
+  what: batch from which attention carries at least a share \(x\) of a pass's bytes at context \(C\), \(B^X_\lin(C, 1-x)\)
   in: Proposition 8
-  match: C\^(\{X\}|X|\{\\mathrm\{(AR|TD)\}\})_\{\\mathrm\{attn\}\}
+  match: B\^(\{X\}|X|\{\\mathrm\{(AR|TD)\}\})_\{\\mathrm\{attn\}\}
   rank: 226
 
 C_F

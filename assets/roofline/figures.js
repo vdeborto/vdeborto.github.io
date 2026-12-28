@@ -100,9 +100,9 @@
   }
   // Drag a vertical marker along a log axis (pointer, touch, arrow keys). The handlers sit on the
   // container, which survives redraws; the SVG and its .drag group are rebuilt on every move.
-  function draggable(box, getXs, values, getIndex, setIndex, axis = 'x') {
+  function draggable(box, getXs, values, getIndex, setIndex) {
     let on = false;
-    const move = (ev) => { const p = svgPoint(box.querySelector('svg'), ev); setIndex(nearestIndex(values, getXs().inv(p[axis]))); };
+    const move = (ev) => { const p = svgPoint(box.querySelector('svg'), ev); setIndex(nearestIndex(values, getXs().inv(p.x))); };
     box.addEventListener('pointerdown', (ev) => { if (!ev.target.closest('.drag')) return; on = true; box.setPointerCapture(ev.pointerId); move(ev); });
     box.addEventListener('pointermove', (ev) => { if (on) move(ev); });
     box.addEventListener('pointerup', () => { on = false; });
@@ -545,45 +545,49 @@
   }
 
   // ---------------------------------------------------------------- where the weights dominate (Proposition 5)
-  // C_lin(B, x): the context up to which the weights are at least a share x of a pass's bytes.
-  const clin = (WB, x) => (((1 - x) / x) * WB - C0.nuS * C0.r) / C0.nuG;
-  const BS = Array.from({ length: 65 }, (_, i) => 2 ** (i / 8)); // batch 1 to 256
-  const BMARK = [1, 2, 4, 8, 16, 32, 64, 128, 256];
+  // B_lin(C, x): the batch up to which the weights are at least a share x of a pass's bytes, i.e., the root of
+  // B = (1 - x)/x * W(B)/Q_attn(C), by bisection on log2 B: W(B)/B decreases in B. weightsRead is C0.WAR or C0.WTD (bytes).
+  const blin = (weightsRead, C, x) => {
+    let lo = -40, hi = 40;
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2, B = 2 ** m; if ((1 - x) * weightsRead(B) >= x * B * C0.qkv(C)) lo = m; else hi = m; }
+    return 2 ** lo;
+  };
+  const CLIN = Array.from({ length: 193 }, (_, i) => 1024 * 2 ** (i / 16)); // 1k to 4M
+  const CMARK = Array.from({ length: 13 }, (_, i) => 1024 * 2 ** i);
   function figLinMap(root) {
-    const st = { i: 3 };
+    const st = { i: 6 };
     const pic = el('<div></div>'), out = el('<div class="readout" aria-live="polite"></div>');
     root.append(pic, out);
-    const ar = (B, x) => clin(C0.WAR(B) / B, x), td = (B, x) => clin(C0.WTD(B) / B, x);
-    // Context on the horizontal axis, as in the maps of Part 4; the batch marker is dragged vertically.
-    draggable(pic, () => st.ys, BMARK, () => st.i, (i) => { st.i = i; draw(); }, 'y');
+    const ar = (C, x) => blin(C0.WAR, C, x), td = (C, x) => blin(C0.WTD, C, x);
+    // The curves do not depend on the size of the figure: (C, B_lin) down to batch 1.
+    const curve = (f, x) => CLIN.map((C) => [C, f(C, x)]).filter(([, B]) => B >= 1);
+    const AR9 = curve(ar, 0.9), AR5 = curve(ar, 0.5), TD5 = curve(td, 0.5);
+    draggable(pic, () => st.xs, CMARK, () => st.i, (i) => { st.i = i; draw(); });
     function draw() {
-      const c = colors(), W = widthOf(pic), H = 354, m = { l: 50, r: 16, t: 28, b: 42 }, B = BMARK[st.i];
+      const c = colors(), W = widthOf(pic), H = 354, m = { l: 50, r: 16, t: 28, b: 42 }, C = CMARK[st.i];
       const clo = 1024, chi = 2 ** 22, xs = scale(clo, chi, m.l, W - m.r), ys = scale(1, 256, H - m.b, m.t);
-      const xc = (v) => xs(Math.max(clo, Math.min(chi, v)));
-      const path = (f) => BS.map((b2) => `${xc(f(b2))},${ys(b2)}`).join(' ');
-      const area = (f) => `${xs(clo)},${ys(1)} ${path(f)} ${xs(clo)},${ys(256)}`;
-      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Context up to which the weights are at least 90% and 50% of a pass's bytes, for each batch">`;
-      s += `<polygon points="${area((b2) => ar(b2, 0.5))}" fill="${c.ar}" fill-opacity="0.13"/><polygon points="${area((b2) => ar(b2, 0.9))}" fill="${c.ar}" fill-opacity="0.2"/>`;
+      const path = (pts) => pts.map(([x, y]) => `${xs(x)},${ys(y)}`).join(' ');
+      const area = (pts) => `${xs(clo)},${ys(1)} ${path(pts)} ${xs(pts[pts.length - 1][0])},${ys(1)}`;
+      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Batch up to which the weights are at least 90% and 50% of a pass's bytes, for each context">`;
+      s += `<polygon points="${area(AR5)}" fill="${c.ar}" fill-opacity="0.13"/><polygon points="${area(AR9)}" fill="${c.ar}" fill-opacity="0.2"/>`;
       for (const v of [1024, 4096, 16384, 65536, 262144, 1 << 20, 1 << 22]) s += `<line x1="${xs(v)}" x2="${xs(v)}" y1="${m.t}" y2="${H - m.b}" stroke="${c.rule}"/><text x="${xs(v)}" y="${H - m.b + 15}" text-anchor="middle">${kctx(v)}</text>`;
-      for (const v of BMARK) s += `<text x="${m.l - 6}" y="${ys(v) + 4}" text-anchor="end">${v}</text>`;
+      for (const v of [1, 2, 4, 8, 16, 32, 64, 128, 256]) s += `<text x="${m.l - 6}" y="${ys(v) + 4}" text-anchor="end">${v}</text>`;
       s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">context C, tokens (log scale)</text>`;
       s += `<text x="4" y="13" class="ink">batch B (log scale)</text>`;
-      s += `<polyline fill="none" stroke="${c.td}" stroke-width="2" stroke-dasharray="6 4" points="${path((b2) => td(b2, 0.5))}"/>`;
-      s += `<polyline fill="none" stroke="${c.ar}" stroke-width="2.2" points="${path((b2) => ar(b2, 0.5))}"/><polyline fill="none" stroke="${c.ar}" stroke-width="1.4" points="${path((b2) => ar(b2, 0.9))}"/>`;
+      s += `<polyline fill="none" stroke="${c.td}" stroke-width="2" stroke-dasharray="6 4" points="${path(TD5)}"/>`;
+      s += `<polyline fill="none" stroke="${c.ar}" stroke-width="2.2" points="${path(AR5)}"/><polyline fill="none" stroke="${c.ar}" stroke-width="1.4" points="${path(AR9)}"/>`;
       const small = W < 480;
       s += `<text class="ink halo" x="${xs(1150)}" y="${ys(1.55)}">weights ≥ 90%</text>`;
-      s += `<text class="ink halo" x="${xs(small ? 1150 : 26000)}" y="${ys(small ? 3.2 : 1.55)}">weights ≥ 50%</text>`;
-      s += `<text class="ink halo" x="${W - m.r - 6}" y="${ys(180)}" text-anchor="end">${small ? 'KV cache > 50% of AR bytes' : "the KV cache is most of an AR step's bytes"}</text>`;
-      s += `<text class="td halo" x="${xc(td(16, 0.5)) + 8}" y="${ys(16) + 4}">${small ? 'TD, 50%' : 'TD pass: weights ≥ 50%'}</text>`;
-      const y = ys(B);
-      s += `<g class="drag" tabindex="0" role="slider" aria-orientation="vertical" aria-label="Batch" aria-valuemin="1" aria-valuemax="256" aria-valuenow="${B}" aria-valuetext="batch ${B}"><rect x="${m.l}" y="${m.t}" width="${W - m.r - m.l}" height="${H - m.b - m.t}" fill="transparent"/>`;
-      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${c.hi}" stroke-width="2"/><path d="M${m.l},${y - 7} l11,7 l-11,7 z" fill="${c.hi}"/>`;
-      for (const [f, col] of [[ar(B, 0.9), c.ar], [ar(B, 0.5), c.ar], [td(B, 0.5), c.td]]) if (f >= clo && f <= chi) s += `<circle cx="${xs(f)}" cy="${y}" r="4.5" fill="${col}" stroke="${c.bg}" stroke-width="1.5"/>`;
+      s += `<text class="ink halo" x="${xs(1150)}" y="${ys(40)}">weights ≥ 50%</text>`;
+      s += `<text class="ink halo" x="${W - m.r - 6}" y="${ys(180)}" text-anchor="end">KV cache &gt; 50%${small ? '' : ' of AR bytes'}</text>`;
+      s += `<text class="td halo" x="${xs(1 << 17) + 8}" y="${ys(td(1 << 17, 0.5)) - 4}">${small ? 'TD, 50%' : 'TD pass: weights ≥ 50%'}</text>`;
+      s += `<g class="drag" tabindex="0" role="slider" aria-label="Context" aria-valuemin="${clo}" aria-valuemax="${chi}" aria-valuenow="${C}" aria-valuetext="context ${kctx(C)} tokens"><rect x="${m.l}" y="${m.t}" width="${W - m.r - m.l}" height="${H - m.b - m.t}" fill="transparent"/>${marker(xs, C, m.t, H - m.b, c)}`;
+      const b9 = ar(C, 0.9), b5 = ar(C, 0.5), t5 = td(C, 0.5);
+      for (const [f, col] of [[b9, c.ar], [b5, c.ar], [t5, c.td]]) if (f >= 1) s += `<circle cx="${xs(C)}" cy="${ys(f)}" r="4.5" fill="${col}" stroke="${c.bg}" stroke-width="1.5"/>`;
       pic.innerHTML = `${s}</g></svg>`;
-      st.ys = ys;
-      // "up to C = ..." or, when the cache of a sequence with full windows already exceeds the complementary share, no such context
-      const upTo = (v, rest) => (v <= C0.r ? `at no context with full windows (for <i>C</i> ≥ <i>w</i> the cache already exceeds ${rest}% of the bytes)` : `up to <b>C = ${comma(v)}</b> tokens`);
-      out.innerHTML = `At <b>batch ${B}</b>, the weights are at least 90% of an <span class="ar">AR step</span>'s bytes ${upTo(ar(B, 0.9), 10)} and at least half ${upTo(ar(B, 0.5), 50)}. A <span class="td">TD pass</span> reads ${hsub('Π', 'lin')}(${B}) = ${gx(C0.Pi(B))} times the weights of an AR step, and they are at least half of its bytes ${upTo(td(B, 0.5), 50)}.`;
+      st.xs = xs;
+      const upTo = (v) => (v < 1 ? 'at no batch' : `up to <b>batch ${Math.floor(v)}</b>`);
+      out.innerHTML = `At <b>context ${kctx(C)}</b>, the KV cache of one sequence takes ${gx(C0.qkv(C) / 1e9)} GB. The weights are at least 90% of an <span class="ar">AR step</span>'s bytes ${upTo(b9)} and at least half ${upTo(b5)}. They are at least half of a <span class="td">TD pass</span>'s bytes ${upTo(t5)}.`;
     }
     draw(); onTheme(draw); watchWidth(pic, draw);
   }
