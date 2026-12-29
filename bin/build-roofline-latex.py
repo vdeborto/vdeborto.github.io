@@ -519,14 +519,14 @@ class Converter:
         if name == "section":
             return self.anchor(el) + self.children(el)
         if name in ("h2", "h3"):
-            if name == "h2" and self.solutions:
+            if (name == "h2" or "ex-title" in cls) and self.solutions:
                 return self.flush_solutions() + self.node(el)
             t = self.deferred(lambda: self.children(el)).strip()
             if self.env:
                 return f"\n\n\\boxhead{{{t}}}{self.anchor(el)}\n\n"
             keep = self.keep_with_next(el)
             nxt = el.find_next_sibling()
-            if nxt is not None and "ex-part" in (nxt.get("class") or []):  # an exercise: title, "Part N" line and some text
+            if nxt is not None and "ex-meta" in (nxt.get("class") or []):  # an exercise: title, "Part N" line and some text
                 keep = "\\Needspace{10\\baselineskip}"
             # A link in a heading overflows TeX's input stack once moved to the TOC and running heads:
             # those get the heading's text without links.
@@ -555,6 +555,10 @@ class Converter:
                 return self.statement(el)
             if "bdr-card" in cls:
                 return self.card(el)
+            if "ex-meta" in cls:  # an exercise's difficulty in chillies, then its "Part N" line
+                sp = el.select_one(".spice")
+                level = sp["title"].removeprefix("Difficulty: ")
+                return f"\n\n\\noindent\\spice{{{sp['data-n']}}}\\ {level}\\quad {self.children(el.select_one('.ex-part')).strip()}\n\n"
             if "takeaways" in cls:
                 return self.headed(el, "takeaways-title")
             if "repo-card" in cls:
@@ -717,7 +721,7 @@ class Converter:
         if "answer" in cls and el.parent.name == "li" and el.parent.parent.name == "ol":
             li = el.parent
             n = len(li.find_previous_siblings("li")) + 1
-            ex = li.parent.find_previous("h2").get("id", "")
+            ex = li.parent.find_previous("h3", class_="ex-title").get("id", "")
             lbl = f"{self.slug}:{ex}-q{n}"
             env, self.env = self.env, 0
             self.in_solution = True  # its figures stay in place instead of floating
@@ -1355,6 +1359,15 @@ PREAMBLE = r"""\documentclass[11pt,a4paper,oneside,openany]{book}
 \definecolor{rule}{HTML}{C9C6BC}
 \definecolor{intmem}{HTML}{2F7D63}
 \definecolor{intcomp}{HTML}{5A4FA0}
+\usetikzlibrary{svg.path}
+\definecolor{chilli}{HTML}{CC2F1C}
+\definecolor{chillistem}{HTML}{4A8A45}
+\newcommand{\chilli}[2]{\fill[#1] svg{M4.6 9.2C4.4 16 10.4 21.6 20.9 20.6C21.9 20.5 22 19.4 21.1 19.1C16 17.3 14.6 13.4 13.7 9.3C12.9 5.9 4.8 5.6 4.6 9.2Z};
+  \fill[#2] svg{M4.2 9.3C4 5.2 13.6 4.6 14.2 9.2C12.8 8.2 11.9 8.4 11 9.4C10 8.2 8.6 8.2 7.6 9.5C6.7 8.5 5.5 8.4 4.2 9.3Z};
+  \draw[#2,line width=0.9pt,line cap=round] svg{M9 6C8.8 4 9.6 2.7 11.4 2.2};}
+\newcommand{\spice}[1]{\mbox{\begin{tikzpicture}[yscale=-1,scale=0.52,baseline=-9.5pt]
+  \foreach \i in {1,2,3} {\begin{scope}[xshift=\i*23pt]
+    \ifnum\i>#1\relax\chilli{muted!28}{muted!28}\else\chilli{chilli}{chillistem}\fi\end{scope}}\end{tikzpicture}}}
 \newcommand{\arq}[1]{{\color{arcolor}#1}}
 \newcommand{\tdq}[1]{{\color{tdcolor}#1}}
 \newcommand{\lt}{<}

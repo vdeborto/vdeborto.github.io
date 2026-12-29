@@ -73,11 +73,11 @@ CHAPTERS = [
     ("", "0", "Introduction", "intro", "why the question matters, the mental model, rooflines and gains, the measurement setting and how the blogpost is organised."),
     ("summary", "", "Summary", "tldr", "the main formula, four takeaways, the three possible regimes, and the hyperparameters that move the gain."),
     ("toy-model", "1", "A toy model", "toy", "the throughput gain of a dense model at short context, and its three regimes."),
-    ("setup-and-gain", "2", "Setup and the gain", "setup", "notation, costs, intensities and penalties; Proposition 1, what the formulas leave out, which side wins and the best batch, and the split of each intensity into a linear part and an attention part."),
+    ("setup-and-gain", "2", "Setup and the gain", "setup", "notation, costs, intensities and penalties; Proposition 1, the neglected effects, which side wins and the best batch, and the split of each intensity into a linear part and an attention part."),
     ("weights-and-cache", "3", "Weights and cache", "linear", "the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context."),
     ("measuring-a-step", "4", "Measuring a step", "stack", "the roofscope harness, and how every kernel of a CUDA-graphed step is timed and attributed to a component."),
     ("measured-inputs", "5", "Measured inputs", "effective", "the rates one H200 sustains, the experts each decoder touches, an exponential–effective-canvas law for them, and the launch floor and launches of a step."),
-    ("complete-roofline", "6", "The complete roofline", "gainbound", "the complete roofline of a step, its gain, and what each item that Proposition 1 leaves out changes against the measured gain."),
+    ("complete-roofline", "6", "The complete roofline", "gainbound", "the complete roofline of a step, its gain, and how each component missing from Proposition 1 changes the error."),
     ("optimised-kernels", "7", "Optimised kernels", "kernelwork", "two kernel rewrites for TD, chosen and assessed against the rooflines."),
     ("calculator", "8", "Throughput calculator", "whole", "a calculator of the complete roofline for any accelerator, model and generation."),
     ("core-exercises", "9", "Core exercises", "examples", "nine exercises with folded solutions on the gain along the batch, memory, the canvas length and long context (Parts 2 and 3)."),
@@ -299,6 +299,32 @@ def repeat_data_table(body):
                   lambda _: '  <h3 id="ex-data-ext">Numbers and rules</h3>\n  ' + table + "\n", body)
 
 
+LEVELS = {"easy": 1, "medium": 2, "hard": 3}
+CHILLI = ('<path class="sp-b" d="M4.6 9.2C4.4 16 10.4 21.6 20.9 20.6C21.9 20.5 22 19.4 21.1 19.1C16 17.3 14.6 13.4 13.7 9.3C12.9 5.9 4.8 5.6 4.6 9.2Z"/>'
+          '<path class="sp-h" d="M7.3 11.4C7.8 14 9.4 16 11.6 17.3"/>'
+          '<path class="sp-c" d="M4.2 9.3C4 5.2 13.6 4.6 14.2 9.2C12.8 8.2 11.9 8.4 11 9.4C10 8.2 8.6 8.2 7.6 9.5C6.7 8.5 5.5 8.4 4.2 9.3Z"/>'
+          '<path class="sp-s" d="M9 6C8.8 4 9.6 2.7 11.4 2.2"/>')
+
+
+def spice(level):
+    """The difficulty of an exercise: one to three chillies out of three, then the word."""
+    n = LEVELS[level]
+    pods = "".join(f'<g transform="translate({23 * i} 0)"{"" if i < n else " class=" + chr(34) + "sp-off" + chr(34)}>{CHILLI}</g>' for i in range(3))
+    return (f'<span class="spice" data-n="{n}" title="Difficulty: {level}"><svg viewBox="0 0 70 24" aria-hidden="true">{pods}</svg>'
+            f'<span class="sr-only">Difficulty: </span>{level}</span>')
+
+
+def add_spice(body):
+    """Each exercise states its difficulty on its "Part N" line, <p class="ex-part" data-level="easy|medium|hard">: the
+    chillies go before that line, outside the paragraph, so that the site editor still finds the line in the note."""
+    for m in re.finditer(r'<h4 class="ex-title"[^>]*>([^<]*)</h4>\s*(<p class="ex-part"[^>]*>)?', body):
+        lv = re.search(r'data-level="([^"]*)"', m.group(2) or "")
+        if not lv or lv.group(1) not in LEVELS:
+            problems.append(f'{m.group(1)}: no difficulty; its next line should start <p class="ex-part" data-level="easy|medium|hard">')
+    return re.sub(r'<p class="ex-part" data-level="(easy|medium|hard)">(.*?)</p>',
+                  lambda m: f'<div class="ex-meta">{spice(m.group(1))}<p class="ex-part">{m.group(2)}</p></div>', body, flags=re.S)
+
+
 def add_practice(body):
     """Figures and tables of the practice chapters (Parts 0, 4-7 and the appendices): each <!-- pfig:NAME --> in the
     note is replaced by bin/roofline_practice.py's block NAME."""
@@ -468,6 +494,7 @@ def main():
     body = sub_once(body, "<figcaption>Figure 3.", "<figcaption>Figure 14.", "Figure 14 caption")
     body = card_legacy_figures(body)
     body = repeat_data_table(body)
+    body = add_spice(body)
     body = add_practice(body)
     body = add_code(body)
     body = add_cards(body)
@@ -679,7 +706,7 @@ def link_references(pages):
         for m in re.finditer(r'id="(assume-a(\d))"', pages[slug]):
             where[("Assumption", int(m.group(2)))] = (slug, m.group(1))
     for slug in pages:
-        for m in re.finditer(r'<h2[^>]*id="([\w-]+)"[^>]*>Exercise (\d+):', pages[slug]):
+        for m in re.finditer(r'<h[23][^>]*id="([\w-]+)"[^>]*>Exercise (\d+):', pages[slug]):
             where[("Exercise", int(m.group(2)))] = (slug, m.group(1))
     for ch in CHAPTERS:
         if ch[1].isdigit():

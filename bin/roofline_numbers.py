@@ -412,7 +412,7 @@ def claims(d=None):
     say("Part 6, ladder", "sustained ceilings lower the gain, most at long context and large batch",
         min(drop.values()) > 0 and st.mean(drop[k_] for k_ in d.at(C=65536)) > st.mean(drop[k_] for k_ in d.at(C=1024)) and st.mean(drop[k_] for k_ in d.at(B=32)) > st.mean(drop[k_] for k_ in d.at(B=1)))
     x = d.rungs["floor"]["1,1024"] / d.rungs["law"]["1,1024"]
-    say("Part 2, What the formulas leave out", "at batch 1 and context 1k, launches and activations together nearly double the gain", 1.8 <= x < 2, round(x, 2))
+    say("Part 2, Neglected effects", "at batch 1 and context 1k, launches and activations together nearly double the gain", 1.8 <= x < 2, round(x, 2))
     say("Part 6", "the complete gain lies above the measured gain at every point", all(d.rungs["h"][k_] > d.stock[k_] for k_ in d.pts))
     # Part 7
     e2, e3, ea = c["eta2c"]["td"], c["eta3c"]["td"], c["eta2c"]["ar"]
