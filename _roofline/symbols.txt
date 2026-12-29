@@ -741,6 +741,12 @@ Q^{+}_c
   match: \\theta_\{\\mathrm\{sel\}\}
   rank: 231
 
+Q^\tot_\attn(C)
+  what: bytes of the whole cache of a sequence at context \(C\), i.e., the cache bytes of a pass that selects every cached token
+  in: Proposition 7
+  match: Q_\{\\mathrm\{attn\}\}\^\{\\mathrm\{tot\}\}|Q\^\{\\mathrm\{tot\}\}_\{\\mathrm\{attn\}\}
+  rank: 232
+
 x
   what: share of a pass's bytes carried by one part (weights in Proposition 5, cache in Proposition 8), or of a position's FLOPs (Corollary 3)
   in: Proposition 5
