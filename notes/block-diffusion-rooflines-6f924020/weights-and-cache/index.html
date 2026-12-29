@@ -474,7 +474,7 @@ Write \(q = (1-k/E)^B\). By the proof of <a class="xref" href="#prop3">Propositi
 
 <p>\[ \Pi_\rmE \leq 1 + \frac{q}{1-q} \leq 1 + \frac{E}{k}\,\eul^{-kB/E} . \]</p>
 
-<p>Hence, \(\Pi_\rmE \to 1\) as \(B \to \infty\). Since \(\theta_\rmE \leq 1\), <a class="xref" href="#prop3">Proposition 3</a> gives</p>
+<p>Hence, \(\Pi_\rmE \to 1\) as \(B \to \infty\), since \(\Pi_\rmE \geq 1\). Since \(\theta_\rmE \leq 1\), <a class="xref" href="#prop3">Proposition 3</a> gives</p>
 
 <p>\[ 0 \leq \Pi_\lin - 1 = \theta_\rmE\,(\Pi_\rmE - 1) \leq \Pi_\rmE - 1 , \]</p>
 
@@ -530,9 +530,17 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
     <details class="proof"><summary>Proof</summary>
 
 <p>
-Recall that \(Q^X_\lin(B) = s_w W^X(B)/B\) by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>. Since \(\theta^X_\lin = Q^X_\lin(B)/(Q^X_\lin(B) + Q^X_\attn(C))\), we have that</p>
+Recall that \(Q^X_\lin(B) = s_w W^X(B)/B\) by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>. Since \(\theta^X_\lin = Q^X_\lin(B)/(Q^X_\lin(B) + Q^X_\attn(C))\). Let \(f\) be the function such that for any \(t &gt; 0\)</p>
 
-<p>\[ \theta^X_\lin \geq x \iff Q^X_\lin(B) \geq \frac{x\,Q^X_\attn(C)}{1-x} . \]</p>
+<p>\[f(t) = \frac{t}{t + Q_\attn^X(C)} ,\]
+which is increasing since \(Q_\attn^C(C) &gt; 0\). We have for any \(t &gt; 0\)
+\[f^{-1}(t) = \frac{Q_\attn^X(C)t}{1-t} .\]
+Hence, we get</p>
+
+
+<p>\[ \theta^X_\lin \geq x \iff f(Q_\lin^X) \geq x \iff Q_\lin^X \geq f^{-1}(x)\iff Q^X_\lin(B) \geq \frac{x\,Q^X_\attn(C)}{1-x} . \]</p>
+
+
 
 <p>First, let us prove that \(B^X_\lin(C, x)\) is well-defined. By the proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#lemma1">Lemma 1</a>, \(Q^X_\lin\) is continuous and decreasing as a function of \(B\). In addition, using that \(W_\rmne \leq W^X(B) \leq W_\tot\), we have that</p>
 
