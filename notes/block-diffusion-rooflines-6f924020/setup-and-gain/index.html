@@ -177,9 +177,9 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
     Similarly, we have that 
       <div class="eq">\[ \calI^X_\lin(B) = \frac{\class{mj-ar}{F^\AR_\lin}}{s_w\,\dfrac{W^X(B)}{nB}}. \]</div>
     <p>First, let us prove that \(\calI_\lin^X\) and \(\calI^X(B, C)\) are non-decreasing as a function of \(B\). Using the previous equalities, this is equivalent to proving that \(B \mapsto W^X(B)/(nB)\) is non-increasing. Recall that \(W^X(B) = W_\rmne + L\,U_{E,k}(nB)\,W^\expert\). Hence, it is enough to prove that \(B \mapsto U_{E,k}(nB) / B\) is non-increasing. Now, let \(c = -n \ln(1-k/E) > 0\) (with \(c = +\infty\) if \(k = E\)) and define \(f(x) = (1- \eul^{-cx})/x\). We have that \(U_{E,k}(nB) / B = E f(B)\) and</p>
-    <p>\[f(x) = \int_0^c \eul^{-x t} \rmd t .\]</p>
+    <p>\[f(x) = \int_0^c \eul^{-x u} \rmd u .\]</p>
     <p>Then, we have that</p>
-    <p>\[f'(x) = \int_0^c -t\, \eul^{-x t} \rmd t \lt 0 .\]</p>
+    <p>\[f'(x) = \int_0^c -u\, \eul^{-x u} \rmd u \lt 0 .\]</p>
     <p>Therefore, \(B \mapsto U_{E,k}(nB) / B\) is decreasing, and so is \(B \mapsto W^X(B) / B\).
     Similarly, we get that \(\class{mj-td}{W^\TD}(B)/(bB)\) is non-increasing as a function of \(b\) by exchanging the roles of \(b\) and \(B\) in \(f\), which proves the result for \(\class{mj-td}{\calI_\lin^\TD}(B)\). For \(\class{mj-td}{\calI^\TD}(B, C)\), it remains to prove that \(\class{mj-td}{Q^\TD_\attn}(C)/b\) is non-increasing in \(b\). By <a class="xref" href="#def2">Definition 2</a>, the only term of \(\class{mj-td}{Q^\TD_\attn}(C)\) that can depend on \(b\) is \(\nu_\rmS\,U_{C,m}(b)\), and \(b \mapsto U_{C,m}(b)/b\) is non-increasing: it is \(C/b\) if \(C \le m\), and the same argument applies with \((C, m)\) instead of \((E, k)\) if \(C \gt m\). \(\blacksquare\)</p>
     </details>
