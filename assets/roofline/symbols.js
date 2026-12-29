@@ -36,7 +36,7 @@ window.BDR_SYMBOLS = [
   ["\\\\Pi_c(?![A-Za-z])", "\\Pi_c", "penalty of part <span class=\"nobr\">\\(c\\)</span> of a pass <span class=\"nobr\">(\\(\\Pi_\\lin\\)</span> or <span class=\"nobr\">\\(\\Pi_\\attn\\))</span>", ""],
   ["\\\\Pi(?![_A-Za-z])", "\\Pi", "overall penalty: bytes per sequence of a TD pass over those of an AR step", ""],
   ["B\\^\\{\\\\mathrm\\{TD\\}\\}_\\\\star", "\\class{mj-td}{B^\\TD_\\star}", "batch at which a TD pass reaches the ridge, <span class=\"nobr\">\\(\\class{mj-td}{\\calI^\\TD} = \\calI^\\star\\);</span> the best batch, when it exists and AR is memory-bound (Corollary 1)", ""],
-  ["B\\^\\{\\\\mathrm\\{AR\\}\\}_\\\\star", "\\class{mj-ar}{B^\\AR_\\star}", "batch at which an AR step reaches the ridge: <span class=\"nobr\">\\(\\calI^\\star s_wW_\\tot/(2W_{\\mathrm{active}})\\)</span> when it touches every expert (Corollary 2); at context <span class=\"nobr\">\\(C\\),</span> the smallest compute-bound batch (Proposition 9)", ""],
+  ["B\\^\\{\\\\mathrm\\{AR\\}\\}_\\\\star", "\\class{mj-ar}{B^\\AR_\\star}", "batch at which an AR step reaches the ridge: <span class=\"nobr\">\\(\\calI^\\star s_wW_\\tot/(2W_{\\mathrm{active}})\\)</span> when it touches every expert (Corollary 2); at context <span class=\"nobr\">\\(C\\),</span> the solution of <span class=\"nobr\">\\(\\class{mj-ar}{\\calI^\\AR}(B, C) = \\calI^\\star\\)</span> (Proposition 9)", ""],
   ["B_\\\\times(?!\\^\\{\\\\mathrm\\{DP\\}\\})", "B_\\times", "parity batch: beyond it AR is faster", ""],
   ["B_\\{\\\\max\\}", "B_{\\max}", "largest batch that fits in memory at context <span class=\"nobr\">\\(C\\)</span>", ""],
   ["C_\\{\\\\mathrm\\{cap\\}\\}", "C_{\\mathrm{cap}}", "context above which memory, not the ridge, caps the batch", ""],
