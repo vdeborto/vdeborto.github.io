@@ -3,38 +3,50 @@
 % \newcommand{\name}{body}, or with arguments \newcommand{\name}[2]{... #1 ... #2 ...}.
 % Lines starting with % are comments; a line "% == Title" starts a group in the editor's table.
 
-% == Decoders and methods
+% == Decoders
 \newcommand{\AR}{\mathrm{AR}}
 \newcommand{\TD}{\mathrm{TD}}
 \newcommand{\SD}{\mathrm{SD}}
 \newcommand{\MLA}{\mathrm{MLA}}
+
+% == Throughput and gains
 \newcommand{\TPF}{\mathrm{TPF}}
 \newcommand{\TPS}{\mathrm{TPS}}
 \newcommand{\exact}{\mathrm{exact}}
+\newcommand{\iso}{\mathrm{iso}}
+\newcommand{\opt}{\mathrm{opt}}
 
-% == Calligraphic letters
+% == Letters, sets and constants
 \newcommand{\calI}{\mathcal{I}}
 \newcommand{\calL}{\mathcal{L}}
+\newcommand{\nset}{\mathbb{N}}
+\newcommand{\rset}{\mathbb{R}}
+\newcommand{\eul}{\mathrm{e}}
+\newcommand{\rmd}{\mathrm{d}}
+\newcommand{\vareps}{\varepsilon}
 
-% == Model and pass: subscripts and superscripts
-\newcommand{\act}{\mathrm{act}}
-\newcommand{\tot}{\mathrm{tot}}
-\newcommand{\rmne}{\mathrm{ne}}
-\newcommand{\expert}{\mathrm{e}}
-\newcommand{\attn}{\mathrm{attn}}
+% == Weights, experts and activations
 \newcommand{\lin}{\mathrm{lin}}
-\newcommand{\win}{\mathrm{win}}
-\newcommand{\idx}{\mathrm{idx}}
-\newcommand{\sel}{\mathrm{sel}}
-\newcommand{\kv}{\mathrm{kv}}
+\newcommand{\expert}{\mathrm{e}}
+\newcommand{\rmE}{\mathrm{E}}
+\newcommand{\rmne}{\mathrm{ne}}
+\newcommand{\rmD}{\mathrm{D}}
+\newcommand{\rmactive}{\mathrm{active}}
+\newcommand{\tot}{\mathrm{tot}}
+\newcommand{\act}{\mathrm{act}}
+
+% == Attention and cache
+\newcommand{\attn}{\mathrm{attn}}
 \newcommand{\rmG}{\mathrm{G}}
 \newcommand{\rmW}{\mathrm{W}}
+\newcommand{\win}{\mathrm{win}}
 \newcommand{\rmS}{\mathrm{S}}
+\newcommand{\sel}{\mathrm{sel}}
 \newcommand{\rmI}{\mathrm{I}}
-\newcommand{\rmE}{\mathrm{E}}
-\newcommand{\rmD}{\mathrm{D}}
+\newcommand{\idx}{\mathrm{idx}}
+\newcommand{\kv}{\mathrm{kv}}
 
-% == Measurement (Parts 3-6): subscripts and superscripts
+% == Measurements
 \newcommand{\rms}{\mathrm{s}}
 \newcommand{\meas}{\mathrm{meas}}
 \newcommand{\freq}{\mathrm{freq}}
@@ -43,18 +55,17 @@
 \newcommand{\idle}{\mathrm{idle}}
 \newcommand{\out}{\mathrm{out}}
 
-% == Exercises: subscripts and superscripts
+% == Prefix sharing and multi-GPU (exercises)
 \newcommand{\sys}{\mathrm{sys}}
 \newcommand{\priv}{\mathrm{priv}}
-\newcommand{\comm}{\mathrm{comm}}
-\newcommand{\ideal}{\mathrm{ideal}}
-\newcommand{\only}{\mathrm{only}}
 \newcommand{\GPU}{\mathrm{GPU}}
-\newcommand{\iso}{\mathrm{iso}}
 \newcommand{\NV}{\mathrm{NV}}
 \newcommand{\DP}{\mathrm{DP}}
 \newcommand{\TP}{\mathrm{TP}}
 \newcommand{\EP}{\mathrm{EP}}
+\newcommand{\comm}{\mathrm{comm}}
+\newcommand{\ideal}{\mathrm{ideal}}
+\newcommand{\only}{\mathrm{only}}
 
 % == Units
 \newcommand{\kB}{\mathrm{kB}}
@@ -62,14 +73,3 @@
 \newcommand{\GB}{\mathrm{GB}}
 \newcommand{\ms}{\text{ms}}
 \newcommand{\mus}{\text{µs}}
-
-% == Other
-\newcommand{\eul}{\mathrm{e}}
-\newcommand{\nset}{\mathbb{N}}
-\newcommand{\vareps}{\varepsilon}
-
-% == To organize
-
-\newcommand{\opt}{\mathrm{opt}}
-\newcommand{\rset}{\mathbb{R}}
-\newcommand{\rmd}{\mathrm{d}}
