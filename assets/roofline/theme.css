@@ -105,6 +105,7 @@ html { scroll-behavior: smooth; }
 
 .bdr .fig-controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: end; margin: 4px 0 10px; }
 .bdr .fig-controls label, .bdr .fig-controls .ctl { display: flex; flex-direction: column; gap: 2px; font: 12px var(--bdr-font-ui); color: var(--bdr-ink-2); min-width: 150px; flex: 1 1 150px; }
+.bdr #fig-sd-td .fig-controls label { min-width: 0; }
 .bdr .fig-controls label output { font: 500 13px var(--bdr-font-ui); color: var(--ink); }
 .bdr .fig-controls input[type=range] { width: 100%; accent-color: var(--accent); margin: 2px 0 0; }
 .bdr .fig-controls select { font: 13px var(--bdr-font-ui); padding: 4px 6px; border: 1px solid var(--rule); border-radius: 3px; background: var(--bdr-bg); color: var(--ink); }
@@ -236,6 +237,7 @@ html { scroll-behavior: smooth; }
 }
 
 /* ---------------------------------------------------------------- contents sheet (below 1200px) */
+@media (max-width: 480px) { #back-to-top { bottom: 66px !important; } }
 .rail-dock, .rail-backdrop, .rail-subtoggle { display: none; }
 @media (max-width: 1199.98px) {
   /* dock: [‹ Prev] [Contents n%] [Next ›], one pill centred at the bottom of the screen */
@@ -340,7 +342,7 @@ html[data-theme="dark"] .bdr .spice { --sp-red: #ef5b45; --sp-green: #6fb36a; }
 .bdr .excerpt-src { font: 500 11.5px var(--bdr-font-ui); color: var(--bdr-muted); margin: 14px 0 0; }
 @media (max-width: 700px) {
   .bdr .pfig-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .bdr .bdr-fig svg.pfig-wide { min-width: 560px; }
+  .bdr .bdr-fig svg.pfig-wide { min-width: 700px; }
   .bdr #fig-mla svg { min-width: 490px; }
   /* the pan-y rule above keeps sideways drags for the draggable markers; a figure that scrolls
      sideways must let the finger pan it, or the swipe does nothing */
