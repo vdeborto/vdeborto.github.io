@@ -19,9 +19,9 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=de662bf0b0"></script>
 <script defer src="/assets/roofline/note.js?v=1238203248"></script>
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
-<script defer src="/assets/roofline/canvas.js?v=2a3cf2a4d2"></script>
-<script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=9757d6dfc2"></script>
+<script defer src="/assets/roofline/canvas.js?v=a650908b49"></script>
+<script defer src="/assets/roofline/figures.js?v=b6249e2e1a"></script>
+<script defer src="/assets/roofline/symbols.js?v=5f76633a68"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -230,7 +230,7 @@ Hence, we get</p>
     <p>Moreover:</p>
     <ol>
       <li><b>Best batch:</b> if \(\class{mj-td}{B^\TD_\star} \ge 1\) and a batch of that size fits, \(\Gamma\) is maximal at \(\class{mj-td}{B^\TD_\star}\), where it equals \(\TPF/\Pi_\lin(\class{mj-td}{B^\TD_\star})\); otherwise it is maximal at \(B = 1\), or at the largest batch that fits.</li>
-      <li><b>Parity:</b> if \(\class{mj-td}{B^\TD_\star} \le B_\times\) and an AR step touches every expert at \(B_\times\), i.e., \(\class{mj-ar}{W^\AR}(B_\times) = W_\tot\) (up to rounding for DiffusionGemma), then \(\Gamma = 1\) at \(B_\times = \class{mj-ar}{B^\AR_\star}/\omega\), with \(\class{mj-ar}{B^\AR_\star} = \calI^\star s_wW_\tot/(2W_{\mathrm{active}})\) the batch at which an AR step that touches every expert reaches the ridge.</li>
+      <li><b>Parity:</b> if \(\class{mj-td}{B^\TD_\star} \le B_\times\) and an AR step touches every expert at \(B_\times\), i.e., \(\class{mj-ar}{W^\AR}(B_\times) = W_\tot\), then \(\Gamma = 1\) at \(B_\times = \class{mj-ar}{B^\AR_\star}/\omega\), with \(\class{mj-ar}{B^\AR_\star} = \calI^\star s_wW_\tot/(2W_{\mathrm{active}})\) the batch at which an AR step that touches every expert reaches the ridge.</li>
     </ol>
     <details class="proof"><summary>Proof</summary>
 
@@ -318,7 +318,7 @@ We have that \(\Gamma\) is non-decreasing on \((0,\class{mj-td}{B_\star^\TD}]\) 
 
 
 
-    <p>At very long context, TD loses its advantage over AR because of the scan, whose intensity is 16 times that of dense attention (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-sparse">Exercise 5</a>). The selection costs TD less, even though a canvas of length \(b\) requests more cached tokens.</p>
+    <p>At very long context, TD loses its advantage over AR because of the scan, whose intensity is 16 times that of dense attention (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-sparse">Exercise 9</a>). The selection costs TD less, even though a canvas of length \(b\) requests more cached tokens.</p>
   </details>
   <div class="table-wrap breakout"><table class="cls">
     <caption id="table-1">Table 1. The attention part by kind of layer, per sequence. A TD pass reads each cached byte once for its \(b\) queries, except the tokens that a sparse layer selects, of which it reads the union of \(b\) selections, \(U_{C,m}(b)\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def1">Definition 1</a>). A sparse layer's cost is a scan over the cache plus the selected tokens; its row is written for \(C \ge m\), and for \(C \lt m\) the selected tokens are the \(C\) cached ones.</caption>

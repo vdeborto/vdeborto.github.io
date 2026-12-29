@@ -45,7 +45,7 @@ intro: This page lists the main symbols of the blogpost, with their meaning and 
 
 \Gamma^\star
   what: best gain over the canvas, reached at the ridge canvas \(b_\star\)
-  in: Part 10
+  in: Part 9
   match: \\Gamma\^\\star
   rank: 12
 
@@ -111,7 +111,7 @@ C
   rank: 480
 
 b
-  what: canvas length, in tokens (256 by default; 32 in Part 1 and Exercise 3)
+  what: canvas length, in tokens (256 by default; 32 in Part 1 and Exercise 2)
   in: Part 0
   match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)b(?![A-Za-z]|_\\star|_c|_X|_\{\\mathrm\{(SD|eff)\}\})
   rank: 490
@@ -151,7 +151,7 @@ n^X
 
 \delta
   what: exponent of the waste factor \(\omega(b) = 15\,(b/256)^{\delta}\): 0 keeps \(S\) fixed, 1 keeps TPF fixed
-  in: Part 10
+  in: Part 9
   match: \\delta
   rank: 22
 
@@ -217,13 +217,13 @@ s_t
 
 \calI^\star_c
   what: ridge point of ceiling \(c\) (a number format or a link): its peak FLOPs per second over its bandwidth (412 for FP8 on an H200; about 2,200 over NVLink and 20,000 over InfiniBand in BF16)
-  in: Part 9
+  in: Part 10
   match: \\mathcal\{I\}\^\\star_
   rank: 45
 
 M
   what: HBM left for weights and caches (127 GB on an H200)
-  in: Part 10
+  in: Part 9
   match: (^|[^\\A-Za-z_])(?<!\\mathcal\{)(?<!\\mathbf\{)(?<!\\text\{)M(?![A-Za-z_])
   rank: 168
   scope: T
@@ -260,12 +260,12 @@ f_{\mathrm{clk}}
 
 \hat{\calI}^{\star,\rms}
   what: sustained ridge point, \(\hat\pi^\rms_{\mathrm{fp8}}/\hat\beta^\rms\)
-  in: Part 9
+  in: Part 10
   match: \\hat\{\\mathcal\{I\}\}\^\{\\star
   rank: 548
 
 \zeta
-  what: \(p/a\): the factor by which a number format raises the peak over the factor by which it divides the bytes; the gain is BF16's with the ridge \(\zeta\,\calI^\star\) (Exercise 2)
+  what: \(p/a\): the factor by which a number format raises the peak over the factor by which it divides the bytes; the gain is BF16's with the ridge \(\zeta\,\calI^\star\) (Exercise 4)
   in: Part 9
   match: \\zeta
   rank: 121
@@ -410,7 +410,7 @@ U_{n,k}(N)
   rank: 208
 
 N
-  what: number of independent selections in \(U_{n,k}(N)\) (Definition 1): positions of one pass that share a selected resource (Definition 4), \(B\) for AR and \(Bb\) for TD for the experts, 1 or \(b\) for the cached tokens of a sparse layer; in Exercises 10 and 15, the tokens of one pass
+  what: number of independent selections in \(U_{n,k}(N)\) (Definition 1): positions of one pass that share a selected resource (Definition 4), \(B\) for AR and \(Bb\) for TD for the experts, 1 or \(b\) for the cached tokens of a sparse layer; in Exercises 5 and 13, the tokens of one pass
   in: Definition 1
   match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)(?<!\\mathbb\{)N(?![A-Za-z_])
   rank: 212
@@ -540,7 +540,7 @@ U_{C,m}(N)
   rank: 310
 
 C^\star
-  what: context at which the attention penalty \(\Pi_\attn\) of the sparse variant peaks (about 250k for DiffusionGemma, Exercise 5)
+  what: context at which the attention penalty \(\Pi_\attn\) of the sparse variant peaks (about 250k for DiffusionGemma, Exercise 9)
   in: Part 9
   match: C\^\\star
   rank: 481
@@ -549,7 +549,7 @@ C^\star
 == FLOPs and bytes
 
 F,\ Q
-  what: FLOPs and bytes of one pass; per sequence when written \(F^X, Q^X\), of the whole batch in Part 1, in (A1) and in Exercises 1, 7 and 8
+  what: FLOPs and bytes of one pass; per sequence when written \(F^X, Q^X\), of the whole batch in Part 1, in (A1) and in Exercises 1, 14 and 15
   in: Definition 2
   match: (?<!\\Delta )(?<!\\Delta \\class\{mj-ar\}\{)(?<!\\Delta \\class\{mj-td\}\{)[FQ]\^(\{(\\mathrm\{(AR|TD|SD)\}|X)\}|X)(?!_\{\\mathrm\{(lin|attn|GPU)\}\})|(^|[^\\A-Za-z_^])(?<!\\Delta )(?<!\\mathbf\{)(?<!\\mathrm\{)(?<!\^\{)[FQ](?![A-Za-z_^])
   rank: 250
@@ -568,7 +568,7 @@ F_c,\ Q_c
 
 \Delta F^X,\ \Delta Q^X
   what: FLOPs and bytes that the vocabulary matrix adds to a step at batch \(B\)
-  in: Part 9
+  in: Part 10
   match: \\Delta (\\class\{mj-(ar|td)\}\{)?[FQ]
   rank: 258
 
@@ -610,7 +610,7 @@ D^X(C)
   rank: 395
 
 \nu
-  what: KV-cache bytes per cached token (G: global, W: windowed, S: sparse layers, I: indexer); in Exercise 5, \(\nu = \nu_\rmI + \nu_\rmS\)
+  what: KV-cache bytes per cached token (G: global, W: windowed, S: sparse layers, I: indexer); in Exercise 9, \(\nu = \nu_\rmI + \nu_\rmS\)
   in: Definition 1
   match: \\nu(?![A-Za-z])
   rank: 260
@@ -634,15 +634,15 @@ a_\ell
   rank: 620
 
 a'_\ell
-  what: activation elements per token of the attention, dense and expert blocks of layer \(\ell\) (Exercise 9)
-  in: Part 9
+  what: activation elements per token of the attention, dense and expert blocks of layer \(\ell\) (Exercise 16)
+  in: Part 10
   match: a'_\\ell
   rank: 625
   scope: T
 
 a^c_\act
-  what: activation elements per token summed over the layers of block \(c \in \{\attn, \rmD, \rmE\}\), or over all blocks for \(c = \tot\) (Exercise 9)
-  in: Part 9
+  what: activation elements per token summed over the layers of block \(c \in \{\attn, \rmD, \rmE\}\), or over all blocks for \(c = \tot\) (Exercise 16)
+  in: Part 10
   match: (^|[^\\A-Za-z_])a(\^\{\\mathrm\{\w+\}\})?_\{\\mathrm\{act\}\}
   rank: 627
   scope: T
@@ -655,7 +655,7 @@ Q_\act
 
 q_\act
   what: activation bytes per position, \(2\sum_\ell a'_\ell\) in BF16
-  in: Part 9
+  in: Part 10
   match: q_\{\\mathrm\{act\}\}
   rank: 626
 
@@ -774,8 +774,8 @@ x
   rank: 110
 
 \Pi_{\mathrm{eff}}
-  what: penalty with activations, when both decoders are memory-bound (Exercise 9)
-  in: Part 9
+  what: penalty with activations, when both decoders are memory-bound (Exercise 16)
+  in: Part 10
   match: \\Pi_\{\\mathrm\{eff\}\}
   rank: 115
 
@@ -812,7 +812,7 @@ B_\times
   rank: 160
 
 B_0
-  what: batch at which TD's compute roof reaches AR's batch-1 interactivity, \(\calI^\star/(\omega\,\calI^\AR(1))\) (Exercise 16)
+  what: batch at which TD's compute roof reaches AR's batch-1 interactivity, \(\calI^\star/(\omega\,\calI^\AR(1))\) (Exercise 12)
   in: Part 10
   match: (^|[^\\A-Za-z_])B_0(?![0-9])
   rank: 165
@@ -820,7 +820,7 @@ B_0
 
 B_{\max}
   what: largest batch that fits in memory at context \(C\)
-  in: Part 10
+  in: Part 9
   match: B_\{\\max\}
   rank: 161
 
@@ -850,21 +850,21 @@ C_F
 
 C_{\mathrm{cap}}
   what: context above which memory, not the ridge, caps the batch
-  in: Part 10
+  in: Part 9
   match: C_\{\\mathrm\{cap\}\}
   rank: 162
 
 b_\star
   what: ridge canvas: the canvas at which a TD pass reaches the ridge, \(\calI^\TD(b_\star) = \calI^\star\)
-  in: Part 10
+  in: Part 9
   match: (^|[^\\A-Za-z_])b_\\star
   rank: 488
 
 == Step times
 
 \tau_{\mathrm{one}},\ \tau_{\mathrm{sum}}
-  what: time of a pass under one roofline, \(\max(F/\pi,\ Q/\beta)\) with \(F, Q\) summed over components, and under one roofline per component, \(\sum_c \max(F_c/\pi_c,\ Q_c/\beta)\) (Exercise 8)
-  in: Part 9
+  what: time of a pass under one roofline, \(\max(F/\pi,\ Q/\beta)\) with \(F, Q\) summed over components, and under one roofline per component, \(\sum_c \max(F_c/\pi_c,\ Q_c/\beta)\) (Exercise 15)
+  in: Part 10
   match: \\tau(\^\{\\mathrm\{(AR|TD)\}\})?_\{\\mathrm\{(one|sum)\}\}
   rank: 243
   scope: T
@@ -877,8 +877,8 @@ b_\star
   scope: T
 
 \tau^F_c,\ \tau^Q_c
-  what: compute time \(F_c/\pi_c\) and memory time \(Q_c/\beta\) of component \(c\) under its roofline (Exercise 8)
-  in: Part 9
+  what: compute time \(F_c/\pi_c\) and memory time \(Q_c/\beta\) of component \(c\) under its roofline (Exercise 15)
+  in: Part 10
   match: \\tau\^(\{[FQ]\}|[FQ])_
   rank: 241
 
@@ -987,20 +987,20 @@ b_\SD,\ n_\SD,\ r_\SD
 == MLA and shared prefixes
 
 d_c,\ d_R,\ d_h
-  what: width of the MLA latent and of its RoPE part, and head dimension of an MLA query head (512, 64 and 128 in Exercise 13)
-  in: Part 10
+  what: width of the MLA latent and of its RoPE part, and head dimension of an MLA query head (512, 64 and 128 in Exercise 8)
+  in: Part 9
   match: d_\{?[cRh](?![A-Za-z])
   rank: 523
 
 \calI^\MLA_\attn
   what: attention intensity of an AR step with MLA: FLOPs per byte of the latent cache
-  in: Part 10
+  in: Part 9
   match: \\mathcal\{I\}\^\{\\mathrm\{MLA\}\}_\{\\mathrm\{attn\}\}
   rank: 92
 
 F^\MLA_\attn,\ Q^\MLA_\attn
   what: attention FLOPs and cache bytes of one MLA layer at context \(C\)
-  in: Part 10
+  in: Part 9
   match: [FQ]\^\{\\mathrm\{MLA\}\}_
   rank: 257
 
@@ -1020,7 +1020,7 @@ C_\sys,\ C_\priv
 == Several GPUs
 
 P
-  what: GPUs over which one serving workload is spread (Exercise 15): each holds a full copy (DP), \(1/P\) of every weight matrix (TP) or \(E/P\) of the experts of each layer (EP)
+  what: GPUs over which one serving workload is spread (Exercise 13): each holds a full copy (DP), \(1/P\) of every weight matrix (TP) or \(E/P\) of the experts of each layer (EP)
   in: Part 10
   match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)P(?![A-Za-z_])
   rank: 415
@@ -1039,7 +1039,7 @@ B_\tot
   rank: 465
 
 F_\GPU
-  what: linear FLOPs of one pass on one GPU under tensor parallelism (Exercise 15, Question 3)
+  what: linear FLOPs of one pass on one GPU under tensor parallelism (Exercise 13, Question 3)
   in: Part 10
   match: F_\{\\mathrm\{GPU\}\}
   rank: 259
@@ -1070,25 +1070,25 @@ Q_\comm,\ q_\comm,\ q_\EP
   rank: 265
 
 \tau_\comm,\ \tau_\ideal
-  what: communication time and communication-free step time of one pass under TP (Exercise 15, Question 4)
+  what: communication time and communication-free step time of one pass under TP (Exercise 13, Question 4)
   in: Part 10
   match: \\tau(\^(X|\{X\}|\{\\mathrm\{(AR|TD)\}\}))?_\{\\mathrm\{(comm|ideal)\}\}|\\tau_\{\\mathrm\{(comm|ideal)\}\}\^
   rank: 247
 
 \Gamma_\DP,\ \Gamma_\ideal,\ \Gamma_\comm,\ \Gamma_{\comm,\only},\ \Gamma_{\TP,\infty}
-  what: gain under DP, ideal TP, TP with communication, communication alone (\((b/\omega)\,\tau^\AR_\comm/\tau^\TD_\comm\)), and the long-context TP limit (Exercise 15)
+  what: gain under DP, ideal TP, TP with communication, communication alone (\((b/\omega)\,\tau^\AR_\comm/\tau^\TD_\comm\)), and the long-context TP limit (Exercise 13)
   in: Part 10
   match: \\Gamma_\{\\mathrm\{(DP|ideal|comm)\}\}|\\Gamma_\{\\mathrm\{(TP|comm)\},
   rank: 17
 
 \theta_\ideal
-  what: share of a TD pass's time under TP that is not communication, \(\tau^\TD_\ideal/(\tau^\TD_\ideal + \tau^\TD_\comm)\): the weight of \(\Gamma_\ideal\) in \(\Gamma_\comm\) (Exercise 15)
+  what: share of a TD pass's time under TP that is not communication, \(\tau^\TD_\ideal/(\tau^\TD_\ideal + \tau^\TD_\comm)\): the weight of \(\Gamma_\ideal\) in \(\Gamma_\comm\) (Exercise 13)
   in: Part 10
   match: \\theta_\{\\mathrm\{ideal\}\}
   rank: 248
 
 B_\times^\DP
-  what: total parity batch under data parallelism across \(P\) GPUs, \(P B_\times\) (Exercise 15, Question 1)
+  what: total parity batch under data parallelism across \(P\) GPUs, \(P B_\times\) (Exercise 13, Question 1)
   in: Part 10
   match: B_\\times\^\{\\mathrm\{DP\}\}
   rank: 169

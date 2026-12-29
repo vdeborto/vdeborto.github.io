@@ -83,7 +83,7 @@ STATES = {
     "chip": [["experts (MoE)", "vLLM's kernels"], ["experts (MoE)", "the rewrite"],
              ["global attention", "vLLM's kernels"], ["global attention", "the rewrite"]],
 }
-AFTER_SOLUTIONS = {"fig-canvas-ridge", "fig-canvas-gain"}  # they show the answers of Exercise 12
+AFTER_SOLUTIONS = {"fig-canvas-ridge", "fig-canvas-gain"}  # they show the answers of Exercise 7
 STACK = {"logits", "fig-eta-stock"}  # two panels one above the other, for legible formulas
 KEEP_WIDTH = {"chip", "fig-eta-stock"}  # multi-state figures whose layout needs the full column
 

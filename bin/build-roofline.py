@@ -80,8 +80,8 @@ CHAPTERS = [
     ("complete-roofline", "6", "The complete roofline", "gainbound", "the complete roofline of a step, its gain, and what each item that Proposition 1 leaves out changes against the measured gain."),
     ("optimised-kernels", "7", "Optimised kernels", "kernelwork", "two kernel rewrites for TD, chosen and assessed against the rooflines."),
     ("calculator", "8", "Throughput calculator", "whole", "a calculator of the complete roofline for any accelerator, model and generation."),
-    ("core-exercises", "9", "Core exercises", "examples", "nine core exercises with folded solutions covering Parts 2–6."),
-    ("further-exercises", "10", "Further exercises", "extensions", "seven exercises extending the rooflines to HBM capacity, speculative decoding, the choice of the canvas, MLA, shared prefixes, multi-GPU parallelism and the Pareto frontier."),
+    ("core-exercises", "9", "Core exercises", "examples", "nine exercises with folded solutions on the gain along the batch, memory, the canvas length and long context (Parts 2 and 3)."),
+    ("further-exercises", "10", "Further exercises", "extensions", "eight exercises on serving (shared prefixes, speculative decoding, the Pareto frontier, several GPUs) and on the cost model (vocabulary matrix, components, activations, routing law)."),
     ("conclusion", "", "Conclusion", "conclusion", "where TD wins, how sparsity and serving engineering change the roofline gain, what inference hardware changes, a cheat sheet and further reading."),
     ("symbols", "A", "Symbols", "symbols", "the main symbols, their meaning and where they are defined."),  # made by add_symbols
     ("engine-defects", "B", "Engine defects", "defects", "three defects of the stock engine, fixed in every measurement."),

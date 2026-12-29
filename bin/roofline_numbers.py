@@ -361,7 +361,7 @@ def claims(d=None):
     say("Part 5, GEMM", "the burst ceilings are approximately 80% of the datasheet", all(0.75 <= ce[x] / DATASHEET[x] < 0.85 for x in ("pi_fp8", "pi_bf16")))
     say("The memory diagram of measured.js", "its HBM bandwidth is the measured one, 4.26 TB/s", f"{ce['beta'] / 1e12:.2f}" == "4.26", f"{ce['beta'] / 1e12:.3f}")
     ridge = cs["pi_fp8"] / cs["beta"]
-    say("Part 9, Exercise 9", "the solution uses the sustained ceilings 1,327 TFLOP/s and 4.27 TB/s, whose ridge is 311",
+    say("Part 10, Exercise 16", "the solution uses the sustained ceilings 1,327 TFLOP/s and 4.27 TB/s, whose ridge is 311",
         (round(cs["pi_fp8"] / 1e12), f"{cs['beta'] / 1e12:.2f}", round(ridge)) == (1327, "4.27", 311), f"ridge {ridge:.1f}")
     s = r["sweep"]
     say("Part 5, GEMM", "constant inputs exceed both ceilings in bursts and their sustained runs stay below the power cap",

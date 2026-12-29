@@ -1,4 +1,4 @@
-/* Exercise 12 of the Rooflines book: the ridge canvas b⋆ (the canvas at which a TD denoising pass of DiffusionGemma
+/* Exercise 7 of the Rooflines book: the ridge canvas b⋆ (the canvas at which a TD denoising pass of DiffusionGemma
    reaches the H200's ridge point in BF16, every FLOP and byte of the pass counted, as in Figure 38) over batch and
    context, and the roofline gain Gamma* at that canvas when the passes per canvas scale as
    omega(b) = 15 (b/256)^delta, at least 1.
@@ -13,7 +13,7 @@
   const C = { ink: 'var(--ink)', mut: 'var(--bdr-muted)', rule: 'var(--rule)', td: 'var(--bdr-td)', pos: 'var(--bdr-div-pos)', neg: 'var(--bdr-div-neg)', mid: 'var(--bdr-div-mid)', bg: 'var(--bdr-bg)' };
   const X = (lc) => MG.l + ((lc - CX0) / (CX1 - CX0)) * PW;   // lc = log2 C
   const Y = (lb) => MG.t + PH - (lb / BY1) * PH;              // lb = log2 B
-  // the points whose values the dots give (and Exercise 12 quotes), computed exactly rather than read off a cell
+  // the points whose values the dots give (and Exercise 7 quotes), computed exactly rather than read off a cell
   const POINTS = [[1, 1024], [16, 1024], [64, 1024], [1, 524288], [8, 524288], [16, 131072]];  // long context: inside HBM
   const mix = (col, p) => `color-mix(in srgb, ${col} ${Math.round(p)}%, ${C.mid})`;
   const comma = (x) => Math.round(x).toLocaleString('en-US');

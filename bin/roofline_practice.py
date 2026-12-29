@@ -958,7 +958,7 @@ def fig_ulaw():
 
 
 def fig_sum_one():
-    """Exercise 8, Question 2: T_sum / T_one against the batch for TD's linear layers of DiffusionGemma at a 1k
+    """Exercise 15, Question 2: T_sum / T_one against the batch for TD's linear layers of DiffusionGemma at a 1k
     context on an H200 in FP8 (datasheet 1,979 TFLOP/s and 4.8 TB/s), b = 256, W_ne = 1.7 B (all active),
     W_exp = 22.8 B read, L k W^e = 1.43 B active. T_sum sums the roofline time of each component; T_one takes
     one roofline over the summed FLOPs and bytes."""
@@ -1003,7 +1003,7 @@ def fig_sum_one():
 
 
 def fig_hydragen():
-    """Exercise 14, Question 2: parity batch B_x and HBM capacity B_max against shared prefix length C_sys
+    """Exercise 10, Question 2: parity batch B_x and HBM capacity B_max against shared prefix length C_sys
     (with C_priv = 4k) on DiffusionGemma, H200 BF16 (Table 3: 20 kB/tok global, 0.2 GB window, 77 GB cache)."""
     pi, beta = 989e12, 4.8e12
     Istar, om = pi / beta, 15.0
@@ -1077,7 +1077,7 @@ def fig_hydragen():
 
 
 def fig_parallelism():
-    """Exercise 15: DP, TP and EP side by side on P GPUs, comparing weight sharding, batch/KV placement,
+    """Exercise 13: DP, TP and EP side by side on P GPUs, comparing weight sharding, batch/KV placement,
     and what crosses NVLink during a decode pass."""
     W, H = 668, 392
     xL, bw, bh = 14, 212, 76
@@ -1144,7 +1144,7 @@ def fig_parallelism():
 
 
 def fig_allreduce():
-    """Exercise 15, Question 3: TP ring all-reduce across 3 GPUs. Every GPU starts from the same token x_i,
+    """Exercise 13, Question 3: TP ring all-reduce across 3 GPUs. Every GPU starts from the same token x_i,
     computes a column-sharded partial vector y_i^(p), and sums + broadcasts via reduce-scatter and all-gather."""
     W, H = 668, 260
     xs = (18, 238, 458)
@@ -1185,7 +1185,7 @@ def fig_allreduce():
 
 
 def fig_alltoall():
-    """Exercise 15, Question 5: EP all-to-all dispatch and combine across 3 GPUs. Each GPU holds disjoint
+    """Exercise 13, Question 5: EP all-to-all dispatch and combine across 3 GPUs. Each GPU holds disjoint
     local tokens and disjoint experts, routing tokens to chosen experts and returning outputs to the home GPU."""
     W, H = 668, 298
     xs = (18, 238, 458)
@@ -1242,7 +1242,7 @@ def fig_alltoall():
 
 
 def fig_tp_gain():
-    """Exercise 15, Question 4: multiplier of TP = 8 NVLink transfer time (without overlap) on the TD/AR gain Gamma
+    """Exercise 13, Question 4: multiplier of TP = 8 NVLink transfer time (without overlap) on the TD/AR gain Gamma
     against total batch B_tot, for DiffusionGemma in BF16 at short context."""
     pi, beta = 989e12, 4.8e12
     Wne, We, L, d, E, k = 1.7e9, 6e6, 30, 2816, 128, 8
@@ -1388,12 +1388,12 @@ def canvas_node(expr):
 
 
 def canvas_data():
-    """The grid of Exercise 12, both static drawings and the numbers the text quotes, checked."""
+    """The grid of Exercise 7, both static drawings and the numbers the text quotes, checked."""
     d = canvas_node("{g, ridge: cv.canvasRidgeDraw(g), gain: cv.canvasGainDraw(g, %s), "
                     "pts: g.pts.map((p) => [p[0], p[1], p[2], cv.gainOf(p.slice(2), 0), cv.gainOf(p.slice(2), 0.5)]), "
                     "range: [0, 0.25, 0.5, 0.75].map((x) => cv.canvasGainDraw(g, x).stats)}" % CANVAS_DELTA0)
     pts = {(B, C): (b, g0, g5) for B, C, b, g0, g5 in d["pts"]}
-    # the values Exercise 12 quotes (full model of Figure 38, H200, BF16)
+    # the values Exercise 7 quotes (full model of Figure 38, H200, BF16)
     assert 1090 < pts[1, 1024][0] < 1150 and 75 < pts[16, 1024][0] < 80 and 22 < pts[64, 1024][0] < 24.5, pts
     assert 41 < pts[16, 131072][0] < 43 and 37 < pts[8, 524288][0] < 39 and 130 < pts[1, 524288][0] < 140, pts
     assert 4.7 < pts[64, 1024][2] < 4.9 and 1.4 < pts[64, 1024][1] < 1.5, pts
@@ -1408,7 +1408,7 @@ def canvas_data():
 
 
 def fig_fork(threshold=False):
-    """Exercise 14: the two agentic settings on one token axis of length C. Each batch has one shared trunk of
+    """Exercise 10: the two agentic settings on one token axis of length C. Each batch has one shared trunk of
     C_sys tokens (cache read once per batch) and B = 4 private branches of C_priv tokens (read once per sequence);
     the fork sits at the shared fraction chi = C_sys/C, 15% for a shared system prompt, 85% for a fan-out.
     With threshold=True (Question 4), the dashed line marks chi = 1 - 1/Gamma_inf = 42% as C -> infinity."""
@@ -1462,7 +1462,7 @@ def fig_fork(threshold=False):
 
 
 def fig_mla():
-    """Exercise 13: MLA at decoding time. A new token writes one cache row (c_j, k^R_j) of d_c + d_R values;
+    """Exercise 8: MLA at decoding time. A new token writes one cache row (c_j, k^R_j) of d_c + d_R values;
     all n_q query heads read the same rows (the up-projections are folded into the query and the output)."""
     W, H = 490, 298
     x0, wc, wr = 120, 200, 25          # cache columns: c (d_c = 512) and k^R (d_R = 64), drawn to scale
@@ -1512,7 +1512,7 @@ def fig_canvas_ridge(d):
 
 
 def fig_canvas_gain(d):
-    """Exercise 12: Gamma* at the ridge canvas, with a slider for the exponent delta; canvas.js draws it
+    """Exercise 7: Gamma* at the ridge canvas, with a slider for the exponent delta; canvas.js draws it
     from the grid embedded in data-grid (figures.js redraws it when the slider moves)."""
     r = d["gain"]
     v = CANVAS_DELTA0
@@ -2570,7 +2570,7 @@ def dumbbell(rows, lo, hi, ticks, fmtx, refs, xlabel, label_w=150):
     return svg(W, H, xlabel, "".join(s))
 
 
-# Activation traffic of one block under the kernel rule of Remark 2 (Exercise 9). The kernels run left to right
+# Activation traffic of one block under the kernel rule of Remark 2 (Exercise 16). The kernels run left to right
 # above an HBM band; each tensor is a bar in the band between the kernel that writes it (arrow down) and the
 # kernel that reads it (arrow up), and its length is the elements it moves per token on a window layer of
 # DiffusionGemma, on one scale for the three blocks.
@@ -2805,7 +2805,7 @@ def blocks():
     for k, r in d["gains"].items():
         r.update(comp["gains"].get(k, {}))
     sc_pred = gain_scale(d, ["pred", "measured"])
-    cvd = canvas_data()  # Exercise 12
+    cvd = canvas_data()  # Exercise 7
     sc_ratio = max(abs(math.log(r["pred_ratio"])) for r in d["gains"].values() if "pred_ratio" in r)
     sc4 = gain_scale(d, ["roof_ind_ds", "roof_ind", "roof", "measured"])
     m4 = lambda specs: '<div class="pfig-grid">' + "".join(f"<div>{heat(d, k, t, sc4)}</div>" for k, t in specs) + "</div>"
@@ -2860,25 +2860,25 @@ def blocks():
                             "Averages over the [[m:points_ar]] full-batch AR points and the [[m:points]] full-batch TD points with the new kernels (Part 7)."),
         "run": fig("fig-run", "Figure 17", "From prefill to timed window.", "", fig_run(),
                    ""),
-        "sum_one": fig("fig-sum-one", "Exercise 8, Question 2", "\\(\\tau_{\\mathrm{sum}}\\) exceeds \\(\\tau_{\\mathrm{one}}\\) most, by about 1.5×, at \\(B \\approx 6\\), and equals it from \\(B \\approx 13\\).", "", fig_sum_one(),
+        "sum_one": fig("fig-sum-one", "Exercise 15, Question 2", "\\(\\tau_{\\mathrm{sum}}\\) exceeds \\(\\tau_{\\mathrm{one}}\\) most, by about 1.5×, at \\(B \\approx 6\\), and equals it from \\(B \\approx 13\\).", "", fig_sum_one(),
                        "Ratio \\(\\tau^\\TD_{\\mathrm{sum}}/\\tau^\\TD_{\\mathrm{one}}\\) against the batch \\(B\\), from the four times of Question 2."),
         "sd_td": fig("fig-sd-td", "Exercise 11, Question 2 · interactive", "Comparing DiffusionGemma and DFlash2.", "", fig_sd_td(),
                      "Corollary 1 at a 1k context on an H200 in BF16, with the weights only, as in the hint of Question 2: \\(W(N)\\) for every pass, \\(\\calI^\\AR \\approx B/8\\) at large batch. TD wins at small batch (2.2 against 1.1 at \\(B = 1\\)); SD overtakes TD at \\(B \\approx 30\\) and reaches parity much later (760 against 110)."),
-        "canvas_ridge": fig("fig-canvas-ridge", "Exercise 12", "The best canvas shrinks as the batch grows, and depends less on the batch at long context.", "", fig_canvas_ridge(cvd),
+        "canvas_ridge": fig("fig-canvas-ridge", "Exercise 7", "The best canvas shrinks as the batch grows, and depends less on the batch at long context.", "", fig_canvas_ridge(cvd),
                             "Ridge canvas \\(b_\\star\\), at which a denoising pass of DiffusionGemma reaches the H200's ridge point in BF16. The canvas does not depend on \\(\\delta\\). In hatched cells, TD does not fit in memory. Note that the ridge canvas \\(b_\\star\\) might not be the only optimal canvas length, see the solution of Question 5."),
-        "canvas_gain": fig("fig-canvas-gain", "Exercise 12 · interactive", "A larger \\(\\delta\\) raises the gain where \\(b_\\star \\lt 256\\) and lowers it where \\(b_\\star \\gt 256\\).", "", fig_canvas_gain(cvd),
-                           "Roofline gain \\(\\Gamma^\\star\\) at the ridge canvas of Figure 49, with \\(\\omega(b_\\star) = 15\\,(b_\\star/256)^\\delta\\), at least 1, in the accounting of Figure 38."),
-        "mla": fig("fig-mla", "Exercise 13", "Every query head reads the same cached row.", "", f'<div class="pfig-scroll">{fig_mla()}</div>',
+        "canvas_gain": fig("fig-canvas-gain", "Exercise 7 · interactive", "A larger \\(\\delta\\) raises the gain where \\(b_\\star \\lt 256\\) and lowers it where \\(b_\\star \\gt 256\\).", "", fig_canvas_gain(cvd),
+                           "Roofline gain \\(\\Gamma^\\star\\) at the ridge canvas of Figure 40, with \\(\\omega(b_\\star) = 15\\,(b_\\star/256)^\\delta\\), at least 1, in the accounting of Figure 38."),
+        "mla": fig("fig-mla", "Exercise 8", "Every query head reads the same cached row.", "", f'<div class="pfig-scroll">{fig_mla()}</div>',
                    ""),
-        "fork": fig("fig-fork", "Exercise 14", "A shared system prompt forks early, spawning sub-agents can fork late.", "", fig_fork(),
+        "fork": fig("fig-fork", "Exercise 10", "A shared system prompt forks early, spawning sub-agents can fork late.", "", fig_fork(),
                     ""),
-        "parallelism": fig("fig-parallelism", "Exercise 15", "Sharding weights at a communication cost.", "", fig_parallelism(),
+        "parallelism": fig("fig-parallelism", "Exercise 13", "Sharding weights at a communication cost.", "", fig_parallelism(),
                            "We show two of the \\(P\\) GPUs under each scheme. The strip gives the share of the weights that a GPU holds (\\(1/P\\) of every matrix for TP, the non-expert weights and \\(E/P\\) experts for EP), and the middle shows what crosses NVLink in a decode pass."),
-        "allreduce": fig("fig-allreduce", "Exercise 15, Question 3", "TP all-reduce sums partial outputs of the same token across all GPUs.", "", fig_allreduce(),
+        "allreduce": fig("fig-allreduce", "Exercise 13, Question 3", "TP all-reduce sums partial outputs of the same token across all GPUs.", "", fig_allreduce(),
                          ""),
-        "alltoall": fig("fig-alltoall", "Exercise 15, Question 5", "EP all-to-all routes each token to its chosen experts and returns the outputs.", "", fig_alltoall(),
+        "alltoall": fig("fig-alltoall", "Exercise 13, Question 5", "EP all-to-all routes each token to its chosen experts and returns the outputs.", "", fig_alltoall(),
                         ""),
-        "tp_gain": fig("fig-tp-gain", "Exercise 15, Question 4", "TP communication lowers TD's gain.", "", fig_tp_gain(),
+        "tp_gain": fig("fig-tp-gain", "Exercise 13, Question 4", "TP communication lowers TD's gain.", "", fig_tp_gain(),
                        "Ratio \\(\\Gamma_\\comm/\\Gamma_\\ideal\\) against the total batch \\(B_\\tot\\), with the times of the solution of Question 4; it is below 1 at every batch."),
         "hw_bound": fig("fig-hw-bound", "Figure 57 · interactive", "Below the break-even ridge, TD's roofline gain is at most 1 at every batch (short context).", "", fig_hw_bound(),
                         ""),

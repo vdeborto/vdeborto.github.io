@@ -20,9 +20,9 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=de662bf0b0"></script>
 <script defer src="/assets/roofline/note.js?v=1238203248"></script>
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
-<script defer src="/assets/roofline/canvas.js?v=2a3cf2a4d2"></script>
-<script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=9757d6dfc2"></script>
+<script defer src="/assets/roofline/canvas.js?v=a650908b49"></script>
+<script defer src="/assets/roofline/figures.js?v=b6249e2e1a"></script>
+<script defer src="/assets/roofline/symbols.js?v=5f76633a68"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -204,7 +204,7 @@ sitemap: false
   <p>Hence the inclusion probabilities and the expected number of distinct experts touched per layer are</p>
   <div class="eq eq-wide">\[ \rho_{(j)} = \frac{k\,(1 - \eul^{-\gamma})}{1 - \eul^{-\gamma E}}\, \eul^{-\gamma(j - 1)}, \qquad U_\rmexp(B, b) = \sum_{j=1}^{E} \Bigl[1 - \bigl(1 - \rho_{(j)}\bigr)^{B\,b^{\xi}}\Bigr]. \]</div>
   <div class="eq eq-narrow">\[ \begin{gathered} \rho_{(j)} = \frac{k\,(1 - \eul^{-\gamma})}{1 - \eul^{-\gamma E}}\, \eul^{-\gamma(j - 1)},\\[4pt] U_\rmexp(B, b) = \sum_{j=1}^{E} \Bigl[1 - \bigl(1 - \rho_{(j)}\bigr)^{B\,b^{\xi}}\Bigr]. \end{gathered} \]</div>
-  <p>The \(\rho_{(j)}\) are probabilities only if the largest, \(\rho_{(1)}\), is at most 1. Since \(\rho_{(1)}\) increases with \(\gamma\), from \(k/E\) at \(\gamma \to 0\), this holds exactly when \(\gamma \le \gamma_{\max}\), the positive root of \(k(1 - \eul^{-\gamma}) = 1 - \eul^{-\gamma E}\); for DiffusionGemma (\(E = 128\), \(k = 8\)), \(\gamma_{\max} = 0.1335\). The calculator of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/calculator/">Part 8</a> and the figures keep \(\gamma\) in this range. <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-routing-law">Exercise 6</a> shows that \(0 \le \rho_{(j)} \le 1\) for every \(j\), together with \(\sum_j \rho_{(j)} = k\), is necessary and sufficient for the \(\rho_{(j)}\) to be the inclusion probabilities of a random set of \(k\) distinct experts.</p>
+  <p>The \(\rho_{(j)}\) are probabilities only if the largest, \(\rho_{(1)}\), is at most 1. Since \(\rho_{(1)}\) increases with \(\gamma\), from \(k/E\) at \(\gamma \to 0\), this holds exactly when \(\gamma \le \gamma_{\max}\), the positive root of \(k(1 - \eul^{-\gamma}) = 1 - \eul^{-\gamma E}\); for DiffusionGemma (\(E = 128\), \(k = 8\)), \(\gamma_{\max} = 0.1335\). The calculator of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/calculator/">Part 8</a> and the figures keep \(\gamma\) in this range. <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-routing-law">Exercise 17</a> shows that \(0 \le \rho_{(j)} \le 1\) for every \(j\), together with \(\sum_j \rho_{(j)} = k\), is necessary and sufficient for the \(\rho_{(j)}\) to be the inclusion probabilities of a random set of \(k\) distinct experts.</p>
   <p>We fit \((\gamma, \xi)\) on AR alone<sup class="fn-ref" id="fnref-uexp-clean"><a href="#fn-uexp-clean" title="The fit and Figure 28 leave out partial batches and the TD runs whose timed canvases are less than 75% text-like, since looping canvases touch fewer experts (Part 4).">4</a></sup>. The number of distinct experts over \(b\) consecutive steps of an AR batch is the count for \(B\) sequences of \(b\) tokens each, for \(b\) from 1 to 96. A relative least-squares fit on the 16 points with \(B \le 8\) and \(b \in \{1, 4, 16, 64\}\) gives \(\gamma = 0.058\) and \(\xi = 0.85\). This value of \(\gamma\) is below \(\gamma_{\max}\), with \(\rho_{(1)} = 0.451\). <a class="xref" href="#figure-28">Figure 28</a> places every measured count at its effective token count \(N_{\mathrm{eff}} = B\,b^{\xi}\).</p>
 
 

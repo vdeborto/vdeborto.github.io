@@ -724,7 +724,7 @@
     draw(); onTheme(draw); watchWidth(pic, draw);
   }
 
-  // ---------------------------------------------------------------- Exercise 5: the gain at batch 1 with sparse global layers
+  // ---------------------------------------------------------------- Exercise 9: the gain at batch 1 with sparse global layers
   // Proposition 1 at batch 1 against context, with DiffusionGemma's global layers sparse (Remark 1) or dense. The dashed
   // lines are Corollary 3's limits I*/(ω I_idx) and I*/(ω I_attn); the shaded contexts do not fit on one H200.
   const SPX = M.MODELS.dgemma_sparse.build(), SEX = [4, 6, 8, 10, 11, 12, 14, 16, 20, 24, 28];
@@ -774,7 +774,7 @@
     draw(); onTheme(draw); watchWidth(pic, draw);
   }
 
-  // ---------------------------------------------------------------- Exercise 5, Question 2: the shape of the penalty
+  // ---------------------------------------------------------------- Exercise 9, Question 2: the shape of the penalty
   // h(u) = (1 - ρu^b)/(1 - ρu) with ρ = ν_S/ν, against u = 1 - m/C on a linear axis; the dot is its maximum, found by
   // ternary search (h is unimodal on [0, 1), Question 2). The top axis marks the contexts C = m/(1 - u).
   const RHO_DG = 32 / 33;
@@ -826,7 +826,7 @@
     draw(); onTheme(draw); watchWidth(pic, draw);
   }
 
-  // ---------------------------------------------------------------- Exercise 6: the exponential–effective-canvas law against the batch
+  // ---------------------------------------------------------------- Exercise 17: the exponential–effective-canvas law against the batch
   // U_exp(B, b) = sum_j [1 − (1 − rho_(j))^(B b^xi)] with rho_(j) = k(1 − e^−γ)/(1 − e^−γE) e^−γ(j−1), against (A3), E[1 − (1 − k/E)^(Bb)].
   // γ runs from 0 to γ_max(E, k) = 0.1335, where rho_(1) = 1: beyond it the rho_(j) are not probabilities (Part 5).
   function figExpLaw(root) {
@@ -1042,7 +1042,7 @@
     });
   }
 
-  // Exercise 12: canvas.js draws the best-gain map from the grid in data-grid; redraw when delta moves.
+  // Exercise 7: canvas.js draws the best-gain map from the grid in data-grid; redraw when delta moves.
   function figCanvasGain(root) {
     const q = (k) => root.querySelector(`[data-cv="${k}"]`);
     const svgEl = q('svg'), inD = q('delta'), out = q('delta-out');
