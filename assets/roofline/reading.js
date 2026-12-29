@@ -334,7 +334,7 @@
     if (mj !== symFor) { // typeset the new list, then place the note at its final height
       symFor = mj;
       symNote.style.visibility = 'hidden';
-      show(symNote.querySelector('.mb'), keyList(hits)).then(() => { symNote.querySelectorAll('dt').forEach((t) => t.classList.toggle('long', t.scrollWidth > symNote.clientWidth / 2)); if (symFor === mj) { symNote.style.visibility = ''; placeSym(); } });
+      show(symNote.querySelector('.mb'), keyList(hits)).then(() => { symNote.querySelectorAll('dt').forEach((t) => t.classList.toggle('long', t.scrollWidth > symNote.clientWidth / 3)); if (symFor === mj) { symNote.style.visibility = ''; placeSym(); } });
     }
     symNote.hidden = false;
     const r = mj.getBoundingClientRect();
@@ -539,7 +539,7 @@
       let hint = box.previousElementSibling;
       if (!hint || !hint.classList.contains('scroll-hint')) {
         const what = box.classList.contains('code-body') ? 'whole lines' : box.classList.contains('table-wrap') ? 'the whole table' : box.tagName === 'MJX-CONTAINER' ? 'the whole equation' : 'the whole figure';
-        hint = el(`<div class="scroll-hint">scroll sideways to see ${what} →</div>`);
+        hint = el(`<div class="scroll-hint">scroll to see ${what} →</div>`);
         box.before(hint);
       }
       hint.hidden = !over;

@@ -465,9 +465,8 @@ def fig_attn_rate(d):
     and head dimension, against the burst attention ceiling and sustained reference."""
     rows = d["attn_sweep"]
     groups = [
-        (("FlashAttention 3,", "d = 128"), lambda r: r["kernel"] == "fa3" and r["d"] == 128),
-        (("FlashAttention 4,", "d = 512 (B ≥ 8)"), lambda r: r["kernel"] == "fa4" and r["d"] == 512 and r["B"] >= 8),
-        (("FlashAttention 4,", "d = 512 (B = 1)"), lambda r: r["kernel"] == "fa4" and r["d"] == 512 and r["B"] == 1),
+        (("FlashAttention 3,", "h = 128"), lambda r: r["kernel"] == "fa3" and r["d"] == 128),
+        (("FlashAttention 4,", "h = 512"), lambda r: r["kernel"] == "fa4" and r["d"] == 512 and r["B"] >= 8),
     ]
     W, H, ml, mr, mt, mb = 660, 260, 170, 40, 44, 50
     x_lo, x_hi = 0, 820
@@ -1282,9 +1281,9 @@ def fig_tp_gain():
     s.append(f'<polyline points="{pts}" fill="none" stroke="{INK}" stroke-width="2.3"/>')
 
     s.append(f'<circle cx="{X(1):.1f}" cy="{Y(mult(1)):.1f}" r="4" fill="{AR}"/>'
-             f'<text x="{X(1) + 12:.1f}" y="{Y(mult(1)) - 10:.1f}" font-size="12" font-weight="600" fill="{AR}">B = 1: {mult(1):.2f}× <tspan font-weight="400" font-size="12" fill="{INK2}">(TD sends 256 tokens per pass, AR 1)</tspan></text>')
+             f'<text x="{X(1) + 12:.1f}" y="{Y(mult(1)) - 10:.1f}" font-size="12" font-weight="600" fill="{AR}">{sub("B", "tot")} = 1: {mult(1):.2f}× <tspan font-weight="400" font-size="12" fill="{INK2}">(TD sends 256 tokens per pass, AR 1)</tspan></text>')
     s.append(f'<circle cx="{X(64):.1f}" cy="{Y(mult(64)):.1f}" r="4" fill="{AR}"/>'
-             f'<text x="{X(64):.1f}" y="{Y(mult(64)) - 14:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{AR}">B = 64: {mult(64):.2f}×</text>'
+             f'<text x="{X(64):.1f}" y="{Y(mult(64)) - 14:.1f}" text-anchor="middle" font-size="12" font-weight="600" fill="{AR}">{sub("B", "tot")} = 64: {mult(64):.2f}×</text>'
              f'<text x="{ml + pw - 10:.1f}" y="{Y(mult(64)) + 26:.1f}" text-anchor="end" font-size="12" fill="{INK2}">per committed token, TD sends ω times as many bytes as AR over NVLink</text>')
     return svg(Wd, H, "Ratio Gamma_comm/Gamma_ideal: multiplier of TP=8 NVLink transfer time on the TD/AR gain against total batch B_tot: below 1 at every batch, 0.78x at B=1 and 0.37x at B=64", "".join(s))
 
@@ -2102,10 +2101,10 @@ def fig_hw_bound(omega=15, s_w=1):
         lines[-1] += f": {ridge:,.0f}"
         s.append(f'<circle cx="{X(u):.1f}" cy="{Y(v):.1f}" r="5" fill="{fill}" stroke="{INK}" stroke-width="1.6"><title>{" ".join(lab.split("|"))}: ℐ⋆ = {ridge:,.0f} FLOP/byte</title></circle>')
         for k, ln in enumerate(lines):
-            s.append(f'<text x="{X(u) + dx:.1f}" y="{Y(v) + dy + 14 * k:.1f}" text-anchor="{anc}" font-size="12" fill="{INK}">{ln}</text>')
+            s.append(f'<text x="{X(u) + dx:.1f}" y="{Y(v) + dy + 14 * k:.1f}" text-anchor="{anc}" font-size="12" fill="{INK}" class="halo">{ln}</text>')
     ty = Y(15.9)
     s.append(f'<line x1="{X(u1) - 70:.1f}" x2="{X(u1) + 30:.1f}" y1="{ty:.1f}" y2="{ty:.1f}" stroke="{INK}" stroke-width="1.4" marker-end="url(#pa43)"/>'
-             f'<text x="{X(u1) - 74:.1f}" y="{ty + 4:.1f}" text-anchor="end" font-size="12" fill="{INK}">Taalas HC1: no weight reads</text>')
+             f'<text x="{X(u1) - 74:.1f}" y="{ty + 4:.1f}" text-anchor="end" font-size="12" fill="{INK}" class="halo">Taalas HC1: no weight reads</text>')
     ly = Y(v1) - 16  # the key, above the plot
     s.append(f'<circle cx="{X(u0) + 6:.1f}" cy="{ly:.1f}" r="5" fill="{INK}" stroke="{INK}" stroke-width="1.6"/><text x="{X(u0) + 16:.1f}" y="{ly + 4:.1f}" font-size="12" fill="{INK}">weights in HBM</text>'
              f'<circle cx="{X(u0) + 146:.1f}" cy="{ly:.1f}" r="5" fill="var(--bdr-bg)" stroke="{INK}" stroke-width="1.6"/><text x="{X(u0) + 156:.1f}" y="{ly + 4:.1f}" font-size="12" fill="{INK}">weights in SRAM</text>'
@@ -2244,13 +2243,13 @@ def fig_sampler():
     for k in range(2):
         seg(x0 + k * w, y, w, "BF16", 1, "var(--bdr-bg)")
     xe = x0 + 2 * w + 8
-    s.append(f'<text x="{xe:.1f}" y="{y + 14}" font-size="13" font-weight="600" fill="{INK}">1.1 MB</text>'
+    s.append(f'<text x="{xe:.1f}" y="{y + 14}" font-size="13" font-weight="600" fill="{INK}">1.0 MB</text>'
              f'<text x="{xe:.1f}" y="{y + 30}" font-size="13" fill="{MUT}">7 ms</text>')
     for k, dy, t in ((1, 18, "second sweep: probabilities"), (0, 38, "first sweep: argmax, entropy, block sums for the sample")):
         xc = x0 + (k + 0.5) * w - 0.75
         s.append(f'<path d="M{xc:.1f},{y + bh + 4} V{y + bh + dy} H{xe - 6:.1f}" fill="none" stroke="{MUT}"/>'
                  f'<text x="{xe:.1f}" y="{y + bh + dy + 4}" font-size="12" fill="{INK}">{t}</text>')
-    return svg(W, H, "Logits read per canvas position: the stock sampler reads them about eight times, 7.9 MB in all, and the fused one twice, 1.1 MB in all", "".join(s))
+    return svg(W, H, "Logits read per canvas position: the stock sampler reads them about eight times, 7.9 MB in all, and the fused one twice, 1.0 MB in all", "".join(s))
 
 
 def fig_memory():
@@ -2828,7 +2827,7 @@ def blocks():
                     ""),
         "clock": fig("fig-eff-clock", "Figure 24", "The lower clock explains only part of the gap between sustained GEMMs and the datasheet.", "", fig_gemm_clock(d),
                      ""),
-        "launchfloor": fig("fig-eff-launch", "Figure 29", "The launch floor is most of AR's step at batch 1 and a small share of TD's.", "", fig_launch_floor(),
+        "launchfloor": fig("fig-eff-launch", "Figure 29", "The launch floor is most of AR's step at batch 1 and a quarter of TD's.", "", fig_launch_floor(),
                            ""),
         "attnrate": fig("fig-eff-attnrate", "Figure 25", "The FlashAttention 4 letdown.", "", fig_attn_rate(d),
                         ""),
@@ -2842,7 +2841,7 @@ def blocks():
         "lorenz": fig("fig-eff-lorenz", "Figure 27 · interactive", "A few experts receive most of the selections.", "Choose the batch and context.",
                       '<div data-mfig="lorenz"></div>',
                       ""),
-        "ulaw": fig("fig-eff-ulaw", "Figure 28", "The law fitted on 16 AR points follows the other [[m:ar_points_other]] AR points and lies [[m:law_above]]% above TD's canvases.", "", fig_ulaw(),
+        "ulaw": fig("fig-eff-ulaw", "Figure 28", "The law fitted on 16 AR points lies within [[m:law_ar_within]]% of the other [[m:ar_points_other]] AR points and [[m:law_above]]% above TD's canvases.", "", fig_ulaw(),
                     ""),
         "terms": fig("fig-terms", "Figure 30 · interactive", "Overhead predominates for AR at low batch size.", "",
                      '<div data-mfig="terms"></div>',

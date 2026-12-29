@@ -201,7 +201,7 @@
       });
       lineChart(pic, series, {
         W: widthOf(pic), H: 310, y0: 0, y1, ticks: Array.from({ length: y1 + 1 }, (_, i) => i), yFmt: (v) => `${v}×`, yTitle: keys.some((k) => MEASURED.has(k)) ? 'TD over AR: roofline or measured gain' : 'roofline gain, TD over AR',
-        ref: { y: 1, label: 'parity: below it AR is faster' }, out, aria: `Gain against batch at context ${kc(st.C)}`,
+        ref: { y: 1, label: innerWidth < 480 ? 'parity' : 'parity: below it AR is faster' }, out, aria: `Gain against batch at context ${kc(st.C)}`,
         hover: (i) => {
           const r = D.gains[key(Bs[i], st.C)], head = `B = ${Bs[i]}, C = ${kc(st.C)}`;
           if (!r) return ro(head, [['not measured', Bs[i] === 64 && st.C === 65536 ? 'the batch did not fit in memory' : 'with the new kernels, the batch did not fit in memory']]);
@@ -928,7 +928,7 @@
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Efficiency heatmap across batch and context for each component (${st.m.toUpperCase()})">`;
       // colorbar legend
       const cbW = narrow ? 130 : 170, cbH = 9, cbX = W - padR - cbW, cbY = 8;
-      s += `<text x="4" y="16" class="ink">${complete() ? (narrow ? 'η̄ = complete roofline / time' : 'efficiency η̄ = complete roofline / measured time') : (narrow ? 'η = roofline / time' : 'efficiency η = roofline / measured time')}</text>`;
+      s += `<text x="4" y="16" class="ink">${complete() ? (narrow ? 'η̄ = complete roofline<tspan x="4" dy="14">/ time</tspan>' : 'efficiency η̄ = complete roofline / measured time') : (narrow ? 'η = roofline<tspan x="4" dy="14">/ time</tspan>' : 'efficiency η = roofline / measured time')}</text>`;
       const nStops = 28;
       for (let i = 0; i < nStops; i++) {
         const v = 0.15 + (i / (nStops - 1)) * (vmax - 0.15);
@@ -1137,7 +1137,7 @@
       const H = topBar + nrows * (headH + ph) + (nrows - 1) * rowGap + 38;
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${two ? 'Complete and measured gain of TD over AR at each measured batch and context, with vLLM\'s kernels and with the new ones' : 'Gain of TD over AR at each measured batch and context, from Proposition 1 to the complete gain and the measurement'}, coloured by the ratio to the measured gain">`;
       const tiny = cw < 32, cbW = tiny ? 96 : narrow ? 120 : 150, cbH = 9, cbX = W - padR - cbW, cbY = 8;
-      s += `<text x="4" y="16" class="ink">${tiny || narrow ? 'colour: gain / measured · %: mean |error|' : 'colour: gain / measured · panel %: mean |error|'}</text>`;
+      s += `<text x="4" y="16" class="ink">${tiny || narrow ? 'colour: gain / measured<tspan x="4" dy="14">%: mean |error|</tspan>' : 'colour: gain / measured · panel %: mean |error|'}</text>`;
       for (let i = 0; i < 24; i++) {
         const r = 2 ** (-1.5 + (3 * i) / 23);
         s += `<rect x="${(cbX + (i / 24) * cbW).toFixed(1)}" y="${cbY}" width="${(cbW / 24 + 0.6).toFixed(1)}" height="${cbH}" fill="${ratioStyle(r, dark).bg}"/>`;

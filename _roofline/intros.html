@@ -68,7 +68,7 @@ Parts 2 and 3 conclude our theoretical investigations of rooflines. We have deri
 
 1. Part 4: How do we measure the time of every component of a step?
 2. Part 5: How do our assumptions hold against reality? More precisely, we measure empirical ceilings on hardware and discuss expert routing assumptions. 
-3. Part 6: Which components are missing from Proposition 1, and how close is the complete gain to the measured gain?
+3. Part 6: Which effects are missing from Proposition 1, and how close is the complete gain to the measured gain?
 4. Part 7: How far is each kernel from its complete roofline, and can better kernels close the gap?
 
 A measured step can be slower than what the theory covers for many *(many)* reasons, from hardware limitations to kernel deficiencies. We will go through most of them and update our rooflines through these parts. We begin by describing the roofscope tool which will be the main framework through which we understand those gains and deficiencies. 
@@ -80,7 +80,7 @@ So far, we have shown that some of the assumptions of Proposition 1 have to be c
 * MoE routing cannot be modelled as independent and uniform. In fact, we come up with a much better approximation relying on an *effective* canvas length and an exponential law for the popularity of experts.
 * Launch floors for kernels cannot be ignored.
 
-These observations, together with the components missing from Proposition 1, create a non-negligible gap between Proposition 1 and the measured throughput gain. We incorporate both here, which gives the complete gain of Definition 6: a model of the measured gain, not a bound. Of course, it comes at the cost of readability, and we still recommend understanding Proposition 1 deeply in order to get a better grasp of the asymptotics (in \(B\) and \(C\)) which govern the expected gains.  
+These observations, together with the effects missing from Proposition 1, create a non-negligible gap between Proposition 1 and the measured throughput gain. We incorporate both here, which gives the complete gain of Definition 6: a model of the measured gain, not a bound. Of course, it comes at the cost of readability, and we still recommend understanding Proposition 1 deeply in order to get a better grasp of the asymptotics (in \(B\) and \(C\)) which govern the expected gains.  
 <!-- intro:engine-defects -->
 When we first ran DiffusionGemma in stock vLLM 0.28.0, TD was *far* below its roofline. Looking at the kernels of the largest components, we found three defects in the engine, which we describe in this appendix. They are fixed in all the measurements of Parts 4–7. Note that these defects, as well as the improvements of Appendix C, were mostly found with successive audits of the rooflines using Opus 5.5, obsessing over the outputs of the roofscope tool. 
 <!-- intro:kernel-design -->

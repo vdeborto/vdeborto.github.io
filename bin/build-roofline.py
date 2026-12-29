@@ -77,7 +77,7 @@ CHAPTERS = [
     ("weights-and-cache", "3", "Weights and cache", "linear", "the expert and linear penalties and the gain when the linear layers dominate; dense, windowed and sparse attention, the selection penalty as the twin of the expert penalty, and the gain when attention dominates; the batch that saturates compute at any context."),
     ("measuring-a-step", "4", "Measuring a step", "stack", "the roofscope harness, and how every kernel of a CUDA-graphed step is timed and attributed to a component."),
     ("measured-inputs", "5", "Measured inputs", "effective", "the rates one H200 sustains, the experts each decoder touches, an exponential–effective-canvas law for them, and the launch floor and launches of a step."),
-    ("complete-roofline", "6", "The complete roofline", "gainbound", "the complete roofline of a step, its gain, and how each component missing from Proposition 1 changes the error."),
+    ("complete-roofline", "6", "The complete roofline", "gainbound", "the complete roofline of a step, its gain, and how each effect missing from Proposition 1 changes the error."),
     ("optimised-kernels", "7", "Optimised kernels", "kernelwork", "two kernel rewrites for TD, chosen and assessed against the rooflines."),
     ("calculator", "8", "Throughput calculator", "whole", "a calculator of the complete roofline for any accelerator, model and generation."),
     ("core-exercises", "9", "Core exercises", "examples", "nine exercises with folded solutions on the gain along the batch, memory, the canvas length and long context (Parts 2 and 3)."),

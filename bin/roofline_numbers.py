@@ -248,6 +248,8 @@ def values(d=None):
     above = {B: law_u(B * 256 ** xi, g) / u - 1 for B, u in d.td_u.items()}
     v["law_above"] = rng(above.values(), 0, 100)
     v["law_above_16"] = rng([x for B, x in above.items() if B >= 16], 0, 100)
+    v["law_ar_within"] = num(100 * max(abs(law_u(int(B) * b ** xi, g) / u - 1) for B, us in r["ar_union"].items() for b, u in zip(r["ar_union_blocks"], us)))
+    v["law_canvas_256"], v["law_canvas_16"] = (num(law_u(b ** xi, g), 1) for b in (256, 16))
     v["ar_points_other"] = str(sum(len(u) for u in r["ar_union"].values()) - 16)
     passes = [x["passes"] for x in r["routing_runs"] if x["variant"] == "td" and x["B"] == 1 and x["C"] == 1024 and x["text"] == 1]
     mean = [st.mean(x) for x in zip(*passes)]
@@ -265,7 +267,7 @@ def values(d=None):
     # Part 6: the ladder
     q = {k_: d.p1[k_] / d.stock[k_] for k_ in d.pts}
     v["p1_low_1"] = rng([q[k_] for k_ in d.at(B=1)], 2)
-    v["p1_factor"] = num(max(q.values()))
+    v["p1_factor"] = num(max(q.values()), 1)
     v["sum_factor"] = rng(d.step("p1", "sum"), 2)
     v["masks_max"] = ceil(100 * max(abs(x - 1) for x in d.step("sum", "masks")))
     drop = lambda x, y, B: rng([1 - z for z in d.step(x, y, B)], 0, 100)

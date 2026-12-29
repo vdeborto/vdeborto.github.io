@@ -1029,7 +1029,7 @@
     const top = mg.t, yMem = (C) => Math.max(top, Y(Math.min(bMax(C), 2 ** y1)));
     s += `<polygon fill="${grid}" fill-opacity="0.55" points="${Cs.map((C) => `${X(C).toFixed(1)},${yMem(C).toFixed(1)}`).join(' ')} ${X(Cs[Cs.length - 1]).toFixed(1)},${top} ${X(Cs[0]).toFixed(1)},${top}"/>`;
     s += `<polyline fill="none" stroke="${muted}" stroke-width="1.25" stroke-dasharray="5 3" points="${Cs.map((C) => `${X(C).toFixed(1)},${yMem(C).toFixed(1)}`).join(' ')}"/>`;
-    { const C0 = 2 ** 11; if (yMem(C0) > top + 24) s += `<text class="clbl" x="${X(C0)}" y="${yMem(C0) - 8}" text-anchor="middle">does not fit in ${fmt(st.hw.mem / 1e9)} GB</text>`; }
+    { const C0 = 2 ** 12; if (yMem(C0) > top + 24) s += `<text class="clbl" x="${X(C0)}" y="${yMem(C0) - 28}" text-anchor="middle">does not fit in ${fmt(st.hw.mem / 1e9)} GB</text>`; }
     for (const sr of data) {
       const col = css(sr.color);
       const pts = []; const segs = [];

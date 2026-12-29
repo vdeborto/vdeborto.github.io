@@ -419,7 +419,7 @@
       for (const v of [25, 50, 100, 200, 400, 800]) s += `<text x="${xs(v)}" y="${H - m.b + 15}" text-anchor="middle">${v}</text>`;
       s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" class="ink">BF16 ridge point ${CALT}${STAR} = π/β, FLOP per byte</text>`;
       s += `<text x="4" y="13" class="ink">${W < 560 ? '' : 'exact roofline gain '}Γ<tspan baseline-shift="sub" font-size="75%">exact</tspan> at batch 1, context 1M</text>`;
-      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys(1)}" y2="${ys(1)}" stroke="${c.muted}" stroke-width="1.5"/><text x="${W - m.r - 4}" y="${ys(1) + 15}" text-anchor="end">parity, Γ<tspan baseline-shift="sub" font-size="75%">exact</tspan> = 1</text>`;
+      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${ys(1)}" y2="${ys(1)}" stroke="${c.muted}" stroke-width="1.5"/><text x="${W - m.r - 4}" y="${ys(1) + 15}" text-anchor="end" class="halo">parity, Γ<tspan baseline-shift="sub" font-size="75%">exact</tspan> = 1</text>`;
       const f = (Is) => Is / (OM * data.Ikv), xa = Math.max(25, ylo * OM * data.Ikv);  // the limit C → ∞, I*/(ω I_attn): dashed
       s += `<line x1="${xs(xa)}" x2="${xs(800)}" y1="${ys(f(xa))}" y2="${ys(f(800))}" stroke="${c.muted}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
       s += `<text class="halo" x="${xs(52)}" y="${ys(f(52)) + 18}">limit ${CALT}${STAR}/(ω ${sub(CALT, 'attn')})</text>`;

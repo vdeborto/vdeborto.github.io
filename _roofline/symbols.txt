@@ -150,7 +150,7 @@ n^X
   scope: P
 
 \delta
-  what: exponent of the waste factor \(\omega(b) = 15\,(b/256)^{\delta}\): 0 keeps \(S\) fixed, 1 keeps TPF fixed
+  what: exponent of the passes per canvas \(\omega(b) = 15\,(b/256)^{\delta}\): 0 keeps \(S\) fixed, 1 keeps TPF fixed
   in: Part 9
   match: \\delta
   rank: 22
@@ -410,7 +410,7 @@ U_{n,k}(N)
   rank: 208
 
 N
-  what: number of independent selections in \(U_{n,k}(N)\) (Definition 1): positions of one pass that share a selected resource (Definition 4), \(B\) for AR and \(Bb\) for TD for the experts, 1 or \(b\) for the cached tokens of a sparse layer; in Exercises 5 and 13, the tokens of one pass
+  what: number of independent selections in \(U_{n,k}(N)\) (Definition 1): positions of one pass that share a selected resource (Definition 4), \(B\) for AR and \(Bb\) for TD for the experts, 1 or \(b\) for the cached tokens of a sparse layer; in Remark 2 and in Exercises 5, 13 and 16, the tokens of one pass
   in: Definition 1
   match: (^|[^\\A-Za-z_])(?<!\\mathrm\{)(?<!\\mathbb\{)N(?![A-Za-z_])
   rank: 212
@@ -420,6 +420,13 @@ n
   in: Lemma 1
   match: (^|[^\\A-Za-z_{])n(?=\s*=\s*[1b](?![A-Za-z0-9])|\s*B(?![A-Za-z])|\\,(\(|\\class)|\\mathcal\{I\}_)
   rank: 213
+  scope: T
+
+\mu
+  what: expert share of all the parameters, \(L\,E\,W^\expert/W_\tot\) (Exercise 6)
+  in: Part 9
+  match: \\mu(?![A-Za-z])
+  rank: 351
   scope: T
 
 U
@@ -540,7 +547,7 @@ U_{C,m}(N)
   rank: 310
 
 C^\star
-  what: context at which the attention penalty \(\Pi_\attn\) of the sparse variant peaks (about 250k for DiffusionGemma, Exercise 9)
+  what: context at which the attention penalty of the sparse layers alone peaks (about 250k for the sparse variant of DiffusionGemma, Exercise 9)
   in: Part 9
   match: C\^\\star
   rank: 481
@@ -676,7 +683,7 @@ Q^{+}_c
 
 \calI^X
   what: arithmetic intensity of a pass of decoder \(X \in \{\AR, \TD\}\), \(F^X/Q^X\)
-  in: Lemma 1
+  in: Part 1
   match: \\mathcal\{I\}\^(\{X\}|X)(?![_A-Za-z])
   rank: 65
 
@@ -808,13 +815,13 @@ x
 B^\TD_\star
   what: batch at which a TD pass reaches the ridge, \(\calI^\TD = \calI^\star\); the best batch, when it exists and AR is memory-bound (Corollary 1)
   in: Corollary 1
-  match: B\^\{\\mathrm\{TD\}\}_\\star
+  match: B(\^\{\\mathrm\{TD\}\}_\\star|_\\star\^\{\\mathrm\{TD\}\})
   rank: 140
 
 B^\AR_\star
   what: batch at which an AR step reaches the ridge: \(\calI^\star s_wW_\tot/(2W_{\mathrm{active}})\) when it touches every expert (Corollary 2); at context \(C\), the solution of \(\calI^\AR(B, C) = \calI^\star\) (Proposition 9)
   in: Corollary 2
-  match: B\^\{\\mathrm\{AR\}\}_\\star
+  match: B(\^\{\\mathrm\{AR\}\}_\\star|_\\star\^\{\\mathrm\{AR\}\})
   rank: 150
 
 B_\times
