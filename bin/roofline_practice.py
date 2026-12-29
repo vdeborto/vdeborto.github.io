@@ -2819,7 +2819,7 @@ def blocks():
                    ""),
         "toy": fig("fig-toy", "Figure 5", "The gain is constant while TD is memory-bound, then falls as \\(1/B\\) and crosses 1 long before AR is compute-bound.", "", fig_toy(),
                    "The toy model with \\(b = 32\\), \\(\\omega = 10\\), \\(s_w = 2\\) and \\(\\calI^\\star = 206\\)."),
-        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The complete gain lies within a factor [[m:complete_within]] of the measured gain, against [[m:exact_within]] for the exact roofline gain.", "",
+        "ladder": fig("fig-ladder", "Figure 3 · interactive", "The complete gain lies within a factor [[m:complete_within]] of the gain measured with vLLM's kernels, against [[m:exact_within]] for the exact roofline gain.", "",
                       '<div data-mfig="ladder" data-series="a,b,c,d"></div>',
                       "DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the exact roofline gain, with datasheet rates and independent routing (A3); (b) is the complete gain of Definition 6 (Part 6), with the launch counts of vLLM's kernels; (c) and (d), in magenta, are the gains measured in vLLM with its own kernels and with the new kernels of Part 7. "),
         "roofline": fig("fig-eff-roofline", "Figure 20", "Empirical and datasheet rooflines.", "", fig_eff_roofline(d),

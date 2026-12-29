@@ -126,7 +126,7 @@
     return s;
   }
   const memKey = (y, id) => `<rect x="${MG.l + PW + 16}" y="${y}" width="16" height="16" style="fill:${mix(C.td, 45)}"/><rect x="${MG.l + PW + 16}" y="${y}" width="16" height="16" fill="url(#${id})"/>`
-    + `<text x="${MG.l + PW + 38}" y="${y + 12}" font-size="12" fill="${C.ink}">TD does not fit</text><text x="${MG.l + PW + 38}" y="${y + 27}" font-size="12" fill="${C.ink}">in 141 GB at b<tspan dy="3" font-size="1.6em">⋆</tspan></text>`;
+    + `<text x="${MG.l + PW + 38}" y="${y + 12}" font-size="12" fill="${C.ink}">TD does not fit</text><text x="${MG.l + PW + 38}" y="${y + 27}" font-size="12" fill="${C.ink}">in 141 GB at b<tspan dy="6" font-size="1.6em">⋆</tspan></text>`;
 
   // ---------------------------------------------------------------- the ridge canvas
   const BANDS = [16, 32, 64, 128, 256, 512, 1024];   // band k: b in [BANDS[k-1], BANDS[k])
@@ -137,14 +137,14 @@
     s += `<path d="${boundary(g, (c) => c[0] >= 256)}" fill="none" stroke="${C.ink}" stroke-width="2.4" stroke-linecap="square"/>`;
     s += axes() + dots(g, (c) => comma(c[0] >= 1000 ? Math.round(c[0] / 10) * 10 : c[0]));
     const lx = MG.l + PW + 16;
-    s += `<text x="${lx}" y="${MG.t + 10}" font-size="12.5" font-weight="600" fill="${C.ink}">ridge canvas b<tspan dy="3" font-size="1.6em">⋆</tspan></text>`;
+    s += `<text x="${lx}" y="${MG.t + 10}" font-size="12.5" font-weight="600" fill="${C.ink}">ridge canvas b<tspan dy="6" font-size="1.6em">⋆</tspan></text>`;
     const names = ['under 16', '16 to 32', '32 to 64', '64 to 128', '128 to 256', '256 to 512', '512 to 1,024', '1,024 or more'];
     for (let k = BANDS.length; k >= 0; k--) {
       const y = MG.t + 22 + (BANDS.length - k) * 22;
       s += `<rect x="${lx}" y="${y}" width="16" height="16" style="fill:${bandFill(k)}"/><text x="${lx + 22}" y="${y + 12}" font-size="12" fill="${C.ink}">${names[k]}</text>`;
     }
     const y = MG.t + 22 + (BANDS.length + 1) * 22 + 8;
-    s += `<line x1="${lx}" y1="${y + 8}" x2="${lx + 16}" y2="${y + 8}" stroke="${C.ink}" stroke-width="2.4"/><text x="${lx + 22}" y="${y + 6}" font-size="12" fill="${C.ink}">b<tspan dy="3" font-size="1.6em">⋆</tspan><tspan dy="-3"> = 256</tspan>, the canvas</text><text x="${lx + 22}" y="${y + 21}" font-size="12" fill="${C.ink}">of DiffusionGemma</text>`;
+    s += `<line x1="${lx}" y1="${y + 8}" x2="${lx + 16}" y2="${y + 8}" stroke="${C.ink}" stroke-width="2.4"/><text x="${lx + 22}" y="${y + 6}" font-size="12" fill="${C.ink}">b<tspan dy="6" font-size="1.6em">⋆</tspan><tspan dy="-6"> = 256</tspan>, the canvas</text><text x="${lx + 22}" y="${y + 21}" font-size="12" fill="${C.ink}">of DiffusionGemma</text>`;
     s += memKey(y + 38, 'cvHatchR');
     return { body: s, width: W, height: H };
   }

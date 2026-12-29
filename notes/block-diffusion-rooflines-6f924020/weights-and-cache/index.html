@@ -19,9 +19,9 @@ sitemap: false
 <script defer src="/assets/roofline/mathjax.js?v=de662bf0b0"></script>
 <script defer src="/assets/roofline/note.js?v=1238203248"></script>
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
-<script defer src="/assets/roofline/canvas.js?v=279f71693b"></script>
+<script defer src="/assets/roofline/canvas.js?v=2a3cf2a4d2"></script>
 <script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=bca5365a31"></script>
+<script defer src="/assets/roofline/symbols.js?v=9757d6dfc2"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 {% raw %}
 <div class="bdr book-chapter" id="top">
@@ -166,7 +166,7 @@ Recall that in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/s
 
   <div class="box prop" id="prop4">
     <div class="bdr-title"><span class="tag">Proposition 5</span>When the linear layers dominate</div>
-    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), with dense attention and \(W_\rmne \gt 0\), let, for \(X \in \{\AR, \TD\}\) and \(x \in (0,1)\), \(B^X_\lin(C, x)\) be the unique real solution \(B \gt 0\) of</p>
+    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), with dense attention, \(W_\rmne \gt 0\) and \(C \gt 0\), let, for \(X \in \{\AR, \TD\}\) and \(x \in (0,1)\), \(B^X_\lin(C, x)\) be the unique real solution \(B \gt 0\) of</p>
     <div class="eq">\[ B = \frac{1-x}{x}\times\frac{s_wW^X(B)}{Q^X_\attn(C)}. \]</div>
     <p>Then \(\theta^X_\lin \ge x\) exactly when \(B \le B^X_\lin(C, x)\). Moreover, \(B^X_\lin(\cdot, x)\) is non-increasing in \(C\), \(\class{mj-td}{B^\TD_\lin} \ge \class{mj-ar}{B^\AR_\lin}\), and, if \(\nu_\rmG \gt 0\), \(B^X_\lin(C, x) \to 0\) as \(C \to \infty\).</p>
     <details class="proof"><summary>Proof</summary>

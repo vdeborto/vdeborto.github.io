@@ -549,7 +549,7 @@ C^\star
 == FLOPs and bytes
 
 F,\ Q
-  what: FLOPs and bytes of one pass; per sequence when written \(F^X, Q^X\), of the whole batch in Part 1, in (A1), in the proof of Proposition 1 and in Exercises 7–8
+  what: FLOPs and bytes of one pass; per sequence when written \(F^X, Q^X\), of the whole batch in Part 1, in (A1) and in Exercises 1, 7 and 8
   in: Definition 2
   match: (?<!\\Delta )(?<!\\Delta \\class\{mj-ar\}\{)(?<!\\Delta \\class\{mj-td\}\{)[FQ]\^(\{(\\mathrm\{(AR|TD|SD)\}|X)\}|X)(?!_\{\\mathrm\{(lin|attn|GPU)\}\})|(^|[^\\A-Za-z_^])(?<!\\Delta )(?<!\\mathbf\{)(?<!\\mathrm\{)(?<!\^\{)[FQ](?![A-Za-z_^])
   rank: 250
@@ -606,7 +606,7 @@ W(N)
 D^X(C)
   what: FLOPs per sequence left for the weights once the cache reads are covered at the ridge, \(F^X(C) - \calI^\star Q^X_\attn(C)\)
   in: Proposition 9
-  match: (^|[^\\A-Za-z_])D\^(\{X\}|X)
+  match: (^|[^\\A-Za-z_])D\^(\{X\}|X|\{\\mathrm\{(AR|TD)\}\})
   rank: 395
 
 \nu
