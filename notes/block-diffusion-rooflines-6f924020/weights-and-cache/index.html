@@ -364,7 +364,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
 <script defer src="/assets/roofline/canvas.js?v=a650908b49"></script>
 <script defer src="/assets/roofline/figures.js?v=b6249e2e1a"></script>
-<script defer src="/assets/roofline/symbols.js?v=5f76633a68"></script>
+<script defer src="/assets/roofline/symbols.js?v=1133409d12"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -727,9 +727,9 @@ We have that \(\Gamma\) is non-decreasing on \((0,\class{mj-td}{B_\star^\TD}]\) 
   <div class="box prop" id="prop5">
     <div class="bdr-title">
 <span class="tag">Proposition 6</span>Attention layer arithmetic intensity</div>
-    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), let \(\Pi_\attn(C) = \class{mj-td}{Q^\TD_\attn}(C)/\class{mj-ar}{Q^\AR_\attn}(C)\) be the attention penalty (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def4">Definition 4</a>). Then</p>
-    <div class="eq eq-wide">\[ \class{mj-td}{\calI^\TD_\attn} = \frac{b\,\class{mj-ar}{\calI^\AR_\attn}}{\Pi_\attn(C)},\qquad \Pi_\attn(C) = 1 + \frac{\nu_\rmS\min(C, m)\,(\Pi_\sel - 1)}{\class{mj-ar}{Q^\AR_\attn}(C)},\qquad 1 \le \Pi_\attn(C) \le b. \]</div>
-    <div class="eq eq-narrow">\[ \begin{gathered} \class{mj-td}{\calI^\TD_\attn} = \frac{b\,\class{mj-ar}{\calI^\AR_\attn}}{\Pi_\attn(C)},\qquad 1 \le \Pi_\attn(C) \le b,\\[4pt] \Pi_\attn(C) = 1 + \frac{\nu_\rmS\min(C, m)\,(\Pi_\sel - 1)}{\class{mj-ar}{Q^\AR_\attn}(C)}. \end{gathered} \]</div>
+    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), let \(\Pi_\attn(C) = \class{mj-td}{Q^\TD_\attn}(C)/\class{mj-ar}{Q^\AR_\attn}(C)\) be the attention penalty (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def4">Definition 4</a>), \(\theta_\sel = \nu_\rmS\,U_{C,m}(1)/\class{mj-ar}{Q^\AR_\attn}(C) \in [0,1]\) the share of the selected tokens in the cache bytes an AR step reads, and \(\Pi_\sel = U_{C,m}(b)/U_{C,m}(1)\) the selection penalty. Then</p>
+    <div class="eq eq-wide">\[ \class{mj-td}{\calI^\TD_\attn} = \frac{b\,\class{mj-ar}{\calI^\AR_\attn}}{\Pi_\attn(C)},\qquad \Pi_\attn = 1 + \theta_\sel\,(\Pi_\sel - 1),\qquad 1 \le \Pi_\sel \le \min\Bigl(b,\ \max\Bigl(1,\ \frac{C}{m}\Bigr)\Bigr). \]</div>
+    <div class="eq eq-narrow">\[ \begin{gathered} \class{mj-td}{\calI^\TD_\attn} = \frac{b\,\class{mj-ar}{\calI^\AR_\attn}}{\Pi_\attn(C)},\\[4pt] \Pi_\attn = 1 + \theta_\sel\,(\Pi_\sel - 1),\\[4pt] 1 \le \Pi_\sel \le \min\Bigl(b,\ \max\Bigl(1,\ \frac{C}{m}\Bigr)\Bigr). \end{gathered} \]</div>
     <details class="proof"><summary>Proof</summary>
 
 <p>
@@ -737,25 +737,38 @@ First, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-
 
 <p>\[ \class{mj-td}{\calI^\TD_\attn} = \frac{\class{mj-td}{F^\TD_\attn}(C)}{\class{mj-td}{Q^\TD_\attn}(C)} = \frac{b\,\class{mj-ar}{\calI^\AR_\attn}}{\Pi_\attn(C)} . \]</p>
 
-<p>Second, only the selected tokens of the sparse layers differ between the bytes of the two decoders in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>. Using that \(U_{C,m}(1) = \min(C,m)\) and \(\Pi_\sel = U_{C,m}(b)/U_{C,m}(1)\), we have that</p>
+<p>Second, we recall that, since \(U_{C,m}(1) = \min(C,m)\),</p>
 
 <p>\[
 \begin{aligned}
-&amp;\class{mj-td}{Q^\TD_\attn}(C) - \class{mj-ar}{Q^\AR_\attn}(C) \\
-&amp;\quad = \nu_\rmS\,[U_{C,m}(b) - \min(C,m)] \\
-&amp;\quad = \nu_\rmS \min(C,m)\,(\Pi_\sel - 1) .
+\class{mj-ar}{Q^\AR_\attn}(C) &amp;= \nu_\rmG C + \nu_\rmW\min(C,w) \\
+&amp;\quad + \nu_\rmS\,U_{C,m}(1) + \nu_\rmI C , \\
+\class{mj-td}{Q^\TD_\attn}(C) &amp;= \nu_\rmG C + \nu_\rmW\min(C,w) \\
+&amp;\quad + \nu_\rmS\,U_{C,m}(b) + \nu_\rmI C .
 \end{aligned}
 \]</p>
 
-<p>Dividing by \(\class{mj-ar}{Q^\AR_\attn}(C)\), we get the expression of \(\Pi_\attn(C)\).</p>
+<p>Therefore, we get that</p>
+
+<p>\[
+\begin{aligned}
+\frac{\class{mj-td}{Q^\TD_\attn}(C)}{\class{mj-ar}{Q^\AR_\attn}(C)} &amp;= \frac{\nu_\rmG C + \nu_\rmW\min(C,w) + \nu_\rmS\,U_{C,m}(b) + \nu_\rmI C}{\class{mj-ar}{Q^\AR_\attn}(C)} \\
+&amp;= 1-\theta_\sel + \frac{U_{C,m}(b)}{U_{C,m}(1)} \frac{\nu_\rmS\,U_{C,m}(1)}{\class{mj-ar}{Q^\AR_\attn}(C)} \\
+&amp;= 1-\theta_\sel + \theta_\sel \Pi_\sel .
+\end{aligned}
+\]</p>
+
+<p>Hence, we have that</p>
+
+<p>\[ \Pi_\attn = 1 + \theta_\sel\,(\Pi_\sel - 1) . \]</p>
 
 <p>For the bounds, if \(C \leq m\), then \(U_{C,m}(b) = U_{C,m}(1) = C\) and \(\Pi_\sel = 1\). If \(C \gt m\), writing \(p = 1 - m/C\), we have, as in the proof of <a class="xref" href="#prop3">Proposition 3</a>, that</p>
 
 <p>\[ \Pi_\sel = \frac{1-p^b}{1-p} = \sum_{\ell=0}^{b-1} p^\ell . \]</p>
 
-<p>Hence, in both cases, \(1 \leq \Pi_\sel \leq b\). Therefore, \(\Pi_\attn(C) \geq 1\) and, using that \(\nu_\rmS \min(C,m) \leq \class{mj-ar}{Q^\AR_\attn}(C)\), we get that</p>
+<p>Hence, \(1 \leq \Pi_\sel \leq b\). In addition, we have that</p>
 
-<p>\[ \Pi_\attn(C) \leq 1 + (\Pi_\sel - 1) = \Pi_\sel \leq b , \]</p>
+<p>\[ \Pi_\sel \leq \frac{1}{1-p} = \frac{C}{m} , \]</p>
 
 <p></p>
 <p>which concludes the proof. \(\blacksquare\)</p>
@@ -763,7 +776,7 @@ First, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-
 
 </details>
   </div>
-  <p><a class="xref" href="#figure-11">Figure 11</a> shows the cached tokens that a canvas reads in a dense, a window and a sparse layer.</p>
+  <p><a class="xref" href="#figure-11">Figure 11</a> shows the cached tokens that a canvas reads in a dense, a window and a sparse layer. Notice the similarity between <a class="xref" href="#prop3">Proposition 3</a> and <a class="xref" href="#prop5">Proposition 6</a>.</p>
   <div class="bdr-fig" id="fig-attnread">
     <div class="fig-k" id="figure-11">Figure 11 · interactive</div>
     <p class="fig-title">A canvas reads the cache once for all its queries, except for the tokens that a sparse layer selects.</p>
@@ -775,37 +788,39 @@ First, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-
     <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>):</p>
     <ol>
       <li>
-<b>Short context</b> (\(C \le m\)): \(\Pi_\attn = 1\).</li>
+<b>Long context:</b> \(\Pi_\sel\) is non-decreasing in \(C\) and tends to \(b\). However, if \(\nu_\rmI \gt 0\), its share \(\theta_\sel\) tends to 0 and<div class="eq">\[ \Pi_\attn(C) \le 1 + \frac{\nu_\rmS\,m\,(b-1)}{\nu_\rmI\,C}, \]</div>so \(\Pi_\attn \to 1\) as \(C \to \infty\).</li>
       <li>
-<b>Longer context</b> (\(C \ge m\)), for a model whose attention is a sparse layer:<div class="eq">\[ 1 - \eul^{-bm/C} \le \Pi_\attn(C)\,\frac{\nu_\rmI C + \nu_\rmS m}{(\nu_\rmI + \nu_\rmS)\,C} \le 1, \]</div>so for \(C \ll bm\) the canvas's selections cover the cache.</li>
+<b>Long canvas:</b> as \(b \to \infty\), a canvas selects every cached token: for \(C \ge m\),<div class="eq">\[ \frac{C}{m}\,\bigl(1 - \eul^{-bm/C}\bigr) \le \Pi_\sel \le \frac{C}{m}, \]</div>so \(\Pi_\sel \to C/m\), the ratio of cached to selected tokens, and<div class="eq">\[ \Pi_\attn(C) \to 1 + \theta_\sel\,\Bigl(\frac{C}{m} - 1\Bigr). \]</div>
+</li>
       <li>
-<b>Long context:</b> if \(\nu_\rmI \gt 0\), \(\Pi_\attn \to 1\) as \(C \to \infty\).</li>
-      <li>
-<b>Dense or windowed attention:</b> \(\Pi_\attn \equiv 1\).</li>
+<b>Short context</b> (\(C \le m\)) or <b>no sparse layer</b> (\(\nu_\rmS = 0\)): \(\Pi_\attn = 1\).</li>
     </ol>
     <details class="proof"><summary>Proof</summary>
 
 <p>
-For (1), if \(C \leq m\), then \(\Pi_\sel = 1\) (proof of <a class="xref" href="#prop5">Proposition 6</a>). Hence, \(\Pi_\attn = 1\) by <a class="xref" href="#prop5">Proposition 6</a>.</p>
+Write \(p = \max(0, 1-m/C)\). By the proof of <a class="xref" href="#prop5">Proposition 6</a>, we have that</p>
 
-<p>For (2), if \(C \geq m\), we have that \(0 \leq (1-m/C)^b \leq \eul^{-bm/C}\). Hence, we get that</p>
+<p>\[ \Pi_\sel = \sum_{\ell=0}^{b-1} p^\ell . \]</p>
+
+<p>For (1), \(p\) is non-decreasing as a function of \(C\) and the sum is non-decreasing as a function of \(p\). Hence, \(\Pi_\sel\) is non-decreasing as a function of \(C\) and, since \(p \to 1\), \(\Pi_\sel \to b\) as \(C \to \infty\). In addition, using that \(U_{C,m}(1) \leq m\) and \(\class{mj-ar}{Q^\AR_\attn}(C) \geq \nu_\rmI C\), we have that \(\theta_\sel \leq \nu_\rmS\,m/(\nu_\rmI C)\). Therefore, <a class="xref" href="#prop5">Proposition 6</a> gives</p>
+
+<p>\[
+\begin{aligned}
+0 \leq \Pi_\attn - 1 &amp;= \theta_\sel\,(\Pi_\sel - 1) \\
+&amp;\leq \frac{\nu_\rmS\,m\,(b-1)}{\nu_\rmI\,C} ,
+\end{aligned}
+\]</p>
+
+<p>and \(\Pi_\attn \to 1\) as \(C \to \infty\).</p>
+
+<p>For (2), let \(C \geq m\). We have that \(U_{C,m}(b) = C\,[1 - (1-m/C)^b]\) and \(0 \leq (1-m/C)^b \leq \eul^{-bm/C}\). Hence, we get that</p>
 
 <p>\[ C\,(1 - \eul^{-bm/C}) \leq U_{C,m}(b) \leq C . \]</p>
 
-<p>For a model whose attention is a sparse layer, <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a> gives \(\class{mj-td}{Q^\TD_\attn}(C) = \nu_\rmI C + \nu_\rmS\,U_{C,m}(b)\). Therefore, using that \(\nu_\rmI C \geq \nu_\rmI C\,(1 - \eul^{-bm/C})\), we have that</p>
-
-<p>\[ 1 - \eul^{-bm/C} \leq \frac{\class{mj-td}{Q^\TD_\attn}(C)}{(\nu_\rmI + \nu_\rmS)\,C} \leq 1 . \]</p>
-
-<p>We conclude using that \(\class{mj-td}{Q^\TD_\attn}(C) = \Pi_\attn(C)\,\class{mj-ar}{Q^\AR_\attn}(C)\) with \(\class{mj-ar}{Q^\AR_\attn}(C) = \nu_\rmI C + \nu_\rmS m\).</p>
-
-<p>For (3), let \(C \geq m\). Using <a class="xref" href="#prop5">Proposition 6</a>, \(\Pi_\sel \leq b\) and \(\class{mj-ar}{Q^\AR_\attn}(C) \geq \nu_\rmI C\), we have that</p>
-
-<p>\[ 0 \leq \Pi_\attn(C) - 1 \leq \frac{\nu_\rmS\,m\,(b-1)}{\nu_\rmI C} , \]</p>
-
-<p>which tends to 0 as \(C \to \infty\).</p>
+<p>Dividing by \(U_{C,m}(1) = m\), we get the bounds on \(\Pi_\sel\), and \(\Pi_\sel \to C/m\) as \(b \to \infty\). Since \(\theta_\sel\) does not depend on \(b\), <a class="xref" href="#prop5">Proposition 6</a> gives the limit of \(\Pi_\attn(C)\).</p>
 
 <p></p>
-<p>For (4), a model without sparse layers has \(\nu_\rmS = 0\). Hence, \(\Pi_\attn = 1\) by <a class="xref" href="#prop5">Proposition 6</a>. \(\blacksquare\)</p>
+<p>For (3), if \(C \leq m\) then \(p = 0\) and \(\Pi_\sel = 1\), and if \(\nu_\rmS = 0\) then \(\theta_\sel = 0\). In both cases, \(\Pi_\attn = 1\) by <a class="xref" href="#prop5">Proposition 6</a>. \(\blacksquare\)</p>
 
 
 </details>
@@ -888,7 +903,7 @@ First, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-
 \end{aligned}
 \]</p>
 
-<p>which gives \(\Pi_\attn\). By <a class="xref" href="#prop-attn-limits">Proposition 7</a> (3), \(\Pi_\attn \to 1\) as \(C \to \infty\). In addition, we have that</p>
+<p>which gives \(\Pi_\attn\). By <a class="xref" href="#prop-attn-limits">Proposition 7</a> (1), \(\Pi_\attn \to 1\) as \(C \to \infty\). In addition, we have that</p>
 
 <p>\[ \class{mj-ar}{\calI^\AR_\attn}(C) = \frac{\alpha_\rmI C + \alpha_\rmS m}{\nu_\rmI C + \nu_\rmS m} \to \frac{\alpha_\rmI}{\nu_\rmI} = \calI_\idx , \]</p>
 
