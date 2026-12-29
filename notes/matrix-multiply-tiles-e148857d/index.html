@@ -362,6 +362,24 @@
 .mm .algo i { font-style: normal; font-size: .9em; color: var(--bdr-muted); }
 .mm th, .mm td, .mm th:first-child { text-align: left; }
 .mm td { font-size: 1rem; }
+/* inside one SM: Figures 2 to 6 */
+.mm .bdr-fig.sm svg text { font-size: 13px; fill: var(--ink); }
+.mm .bdr-fig.sm svg text.q { fill: var(--bdr-ink-2); font-size: 12px; }
+.mm .bdr-fig.sm svg text.n { font: 500 11px var(--bdr-font-ui); }
+.mm .bdr-fig.sm svg text.h { font-weight: 600; }
+.mm .bdr-fig.sm svg text.on { fill: var(--bdr-bg); font-weight: 600; }
+.mm .bdr-fig.sm svg text tspan.sub { font-size: 10px; }
+.mm .bdr-fig.sm .fig-controls label.wide { flex: 1 1 180px; }
+.mm .steps { display: grid; margin: 0 0 10px; }
+.mm .steps > div { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
+.mm .steps > div.on { visibility: visible; }
+.mm .steps p { margin: 0; font-size: 1rem; }
+.mm .steps mjx-container[display="true"] { margin: 6px 0 2px; }
+.mm .count { display: flex; flex-wrap: wrap; gap: 4px 24px; font: 13px var(--bdr-font-ui); color: var(--bdr-ink-2); margin: 10px 0 0; }
+.mm .count b { color: var(--ink); font-weight: 600; display: inline-block; min-width: 3ch; text-align: right; }
+.mm #own [data-w], .mm #own [data-t] { cursor: pointer; }
+@media (max-width: 760px) { .mm .bdr-fig.sm .seg button, .mm .bdr-fig.sm .fig-btn { min-height: 40px; } }
+@media (max-width: 760px) { .mm table.cyc th, .mm table.cyc td { white-space: normal; padding-left: 6px; padding-right: 6px; } .mm table.cyc { min-width: 0; } }
 @media (max-width: 920px) { .mm #chap { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .mm #chap { grid-template-columns: minmax(0, 1fr); } .mm .seg button { min-height: 40px; min-width: 40px; }
   .mm .bdr-fig svg text { font-size: 22px; } .mm .bdr-fig svg text.big { font-size: 30px; } }
@@ -369,7 +387,7 @@
 <script defer src="/assets/roofline/mathjax.js?v=29e3369dcb"></script>
 
 <div class="bdr mm" id="top">
-<p class="lede">A GPU computes \(C = AB\) tile by tile. The tiles go from the main memory (HBM) to the L2 cache, then to the processors (streaming multiprocessors, SMs), and the result returns to HBM.</p>
+<p class="lede">A GPU computes \(C = AB\) tile by tile. The tiles go from the main memory (HBM) to the L2 cache, then to the processors (streaming multiprocessors, SMs), and the result returns to HBM. Sections <a href="#inside">Inside one SM</a> to <a href="#sampler">One sampler step</a> follow the threads of one SM, first on a tile of \(C\), then on the softmax of a sampler.</p>
 <div class="film">
 <video id="v" controls playsinline preload="metadata" poster="poster.jpg" src="matmul.mp4?v=e375f2fe"></video>
 <div id="chap" aria-label="Jump to a pass of the animation"></div>
@@ -477,7 +495,382 @@
 </table></div>
 <p>The 132 SMs of the H200 do not form a square. The block of a round is therefore \(11 \times 12\): \(i\) takes 11 values and \(j\) takes 12.</p>
 <p>The schedule is idealized in four ways. The SMs are in step here, whereas on the GPU each one advances on its own. The L2 is a cache: the program does not load it explicitly, a tile enters it when an SM first requests it. It is drawn with 1,120 KB, whereas the real one has 63 MB and would hold the whole example (38 MB), so that HBM would send each tile of \(A\) and \(B\) once. The rounds are blocks of \(11 \times 12\) tiles, whereas the first 132 tiles of NVIDIA's kernel are in rows 1 to 8 and columns 1 to 17.</p>
+
+<h2 id="inside">Inside one SM</h2>
+<p>So far, the SM \((i,j)\) performs \(C_{i,j} \leftarrow C_{i,j} + A_{i,\ell} B_{\ell,j}\) as one operation. This operation is a program run by 256 threads, which have two levels of grouping:</p>
+<ul>
+<li>
+<b>Thread:</b> one sequence of instructions, with its own registers.</li>
+<li>
+<b>Warp:</b> 32 threads that execute the same instruction at the same time, each one on its own registers.</li>
+<li>
+<b>Block</b> (or CTA, cooperative thread array): the threads that compute one tile, here 8 warps. They run on the same SM and share its shared memory.</li>
+</ul>
+<p>The SM has 4 identical parts. Each part contains:</p>
+<ul>
+<li>
+<b>Warp scheduler:</b> at each clock cycle, it issues one instruction of one of its warps, if one of them is ready.</li>
+<li>
+<b>32 FP32 cores</b> (the CUDA cores): one addition, multiplication or multiply-add per core and per cycle.</li>
+<li>
+<b>4 special function units (SFUs):</b> one exponential, logarithm or reciprocal per unit and per cycle.</li>
+<li>
+<b>1 tensor core:</b> products of small matrices.</li>
+<li>
+<b>64 KB of registers:</b> the memory of the threads placed on this part.</li>
+</ul>
+<p>Hence, the SM has 128 CUDA cores but only 4 tensor cores. A warp stays on the scheduler that it receives at the start<sup><a href="#src-sm">[1]</a></sup>. With 8 warps, each scheduler has two of them.</p>
+
+<div class="bdr-fig sm" id="fig-sm">
+<div class="fig-k">Figure 2</div>
+<p class="fig-title">The 8 warps of a block on the 4 parts of an SM</p>
+<svg id="smsvg" role="img" aria-label="One SM: shared memory above four identical parts. Each part has a scheduler, registers for two warps, 32 FP32 cores, 4 special function units and one tensor core."></svg>
+<p class="fig-cap">Each part serves its own two warps. The shared memory is the only memory of the SM in which one warp can read what another one has written. NVIDIA does not document which warp goes to which scheduler; we put warps \(w\) and \(w+4\) together.</p>
 </div>
+
+<h3 id="owners">Which thread holds which entry</h3>
+<p>The sum \(C_{i,j} \in \mathbb{R}^{128 \times 256}\) stays in registers during the \(N_t\) passes. In FP32, it takes \(4 \cdot 128 \cdot 256\) bytes, i.e., 128 KB of the 256 KB of registers of the SM. The entries are split as follows<sup><a href="#src-wgmma">[2]</a></sup>:</p>
+<ul>
+<li>
+<b>Block:</b> \(128 \times 256\) entries.</li>
+<li>
+<b>Warp \(w\):</b> the rows \(16(w-1)+1, \dots, 16w\), i.e., \(16 \times 256\) entries.</li>
+<li>
+<b>Thread:</b> two of these 16 rows and, in each one, two columns out of every eight, i.e., \(2 \times 64 = 128\) entries, in 128 registers.</li>
+</ul>
+<div class="bdr-fig sm" id="fig-own">
+<div class="fig-k">Figure 3</div>
+<p class="fig-title">Every entry of \(C_{i,j}\) is in the registers of one thread</p>
+<div class="fig-controls">
+<label class="wide"><span>Warp <output id="ow"></output></span><input type="range" id="owr" min="1" max="8" value="3"></label><label class="wide"><span>Thread of the warp <output id="ot"></output></span><input type="range" id="otr" min="1" max="32" value="6"></label>
+</div>
+<svg id="own" role="img" aria-label="The tile C divided into eight bands of 16 rows, one per warp, and the last eight columns of one band enlarged, with the thread that holds each pair of entries."></svg>
+<p class="fig-cap">Orange: the 128 entries held by the selected thread. On the right, the number in a cell is the thread that holds its two entries. This block of \(16 \times 8\) entries is repeated 32 times along the 256 columns. Select a warp or a thread in the figure to follow it.</p>
+</div>
+
+<h2 id="tensor-cores">One pass on the tensor cores</h2>
+<p>The tensor cores do not read the whole tiles at once. Four warps, i.e., a <em>warpgroup</em>, issue together one instruction which computes<sup><a href="#src-wgmma">[2]</a></sup></p>
+<p>\[C^{(g)} \leftarrow C^{(g)} + A^{(g,q)} B^{(q)},\]</p>
+<p>with \(A^{(g,q)} \in \mathbb{R}^{64 \times 16}\), \(B^{(q)} \in \mathbb{R}^{16 \times 256}\) and \(C^{(g)} \in \mathbb{R}^{64 \times 256}\). Here \(g \in \{1,2\}\) is the warpgroup, which holds one half of the rows of \(C_{i,j}\), and \(q \in \{1,\dots,4\}\) indexes the slices of 16 among the \(t_y = 64\) inner indices. The factors are read from the shared memory and the sum is in registers. A pass is therefore \(2 \times 4 = 8\) instructions.</p>
+<p><b>Cycles.</b> Each of the four warps uses the tensor core of its part, which computes 16 of the 64 rows, i.e., \(16 \cdot 16 \cdot 256 = 65{,}536\) multiply-adds. In FP16, a tensor core performs 512 multiply-adds per cycle. Hence, an instruction takes \(65{,}536 / 512 = 128\) cycles and a pass takes</p>
+<p>\[8 \times 128 = 1{,}024 \text{ cycles}.\]</p>
+<p>We measured 1,091 cycles per pass on an H200 with NVIDIA's kernel.</p>
+
+<div class="bdr-fig breakout sm" id="fig-tc">
+<div class="fig-k">Figure 4</div>
+<p class="fig-title">One pass is 8 instructions of 128 cycles</p>
+<div class="fig-controls" id="tcc"></div>
+<div class="steps" id="tcs"></div>
+<svg id="tc" role="img" aria-label="Tiles A, B and C inside one SM. Eight instructions run one after the other. Each one multiplies a 64 by 16 part of A by a 16 by 256 part of B and adds the result to the 64 rows of one warpgroup, on four tensor cores."></svg>
+<div class="count">
+<span>Cycle <b id="tcy">0</b> of 1,024</span><span>Multiply-adds <b id="tcm" style="min-width:9ch">0</b></span>
+</div>
+<p class="fig-cap">Each tensor core completes two columns of its 16 rows per cycle on average. The colour of a band of \(C_{i,j}\) deepens with each of the four products added to it. The order of the columns and the alternation of the two warpgroups are ours: NVIDIA documents neither.</p>
+</div>
+
+<h2 id="scheduling">256 threads on 128 cores</h2>
+<p>To see the schedulers at work, consider the same pass without the tensor cores. Each thread computes its 128 entries on the CUDA cores, with scalar instructions</p>
+<p>\[c \leftarrow c + a\,b.\]</p>
+<p>When a warp issues this instruction, its 32 threads use the 32 cores of their part for one cycle. Hence, the 256 threads execute one instruction each in \(256/128 = 2\) cycles. The pass has \(128 \cdot 256 \cdot 64 = 2{,}097{,}152\) multiply-adds, and takes at least</p>
+<p>\[\frac{2{,}097{,}152}{128} = 16{,}384 \text{ cycles},\]</p>
+<p>i.e., 16 times longer than on the tensor cores.</p>
+<p><b>Latency.</b> The result of an instruction is available only \(\lambda\) cycles after it is issued. NVIDIA gives \(\lambda = 4\) for most arithmetic instructions of an earlier generation (Volta) and no value for the H200<sup><a href="#src-lat">[3]</a></sup>; we take \(\lambda = 4\). The next addition to the same \(c\) must wait for this result. In the meantime, the scheduler issues instructions of its other warps, or of the same warp for another entry \(c'\).</p>
+<p>Let \(n\) be the number of warps on the SM and \(u\) the number of entries that each thread updates in turn. A scheduler has \(n/4\) warps with \(u\) independent instructions each, for every \(\lambda\) cycles. Therefore, the fraction of the cycles in which it issues an instruction is</p>
+<p>\[\min\Bigl(1, \frac{n u}{4 \lambda}\Bigr).\]</p>
+<p>In particular, with 8 warps and \(u = 1\), the cores are idle half of the time. With \(u = 2\), they are always busy. In the matrix product, a thread has 128 entries to update, so that \(u\) can be large.</p>
+
+<div class="bdr-fig breakout sm" id="fig-sch">
+<div class="fig-k">Figure 5</div>
+<p class="fig-title">A scheduler fills the latency of one warp with other instructions</p>
+<div class="fig-controls">
+<button class="fig-btn primary" id="scp">Play</button><div class="ctl">
+<span>Warps \(n\)</span><div class="seg" id="scn"></div>
+</div>
+<div class="ctl">
+<span>Entries in turn \(u\)</span><div class="seg" id="scu"></div>
+</div>
+</div>
+<svg id="sc" role="img" aria-label="Timeline of the four schedulers, one column per clock cycle. A filled cell is an instruction issued by a warp, an empty cell is an idle cycle."></svg>
+<div class="count">
+<span>Cycle <b id="scy">0</b></span><span>Multiply-adds <b id="scm" style="min-width:5ch">0</b></span><span>Cores busy <b id="scb" style="min-width:4ch"></b></span>
+</div>
+<p class="fig-cap">Each thread performs <span id="scr">8</span> multiply-adds. A filled cell is one instruction, i.e., 32 multiply-adds; its number is the warp. A dashed cell is a cycle in which no warp of the scheduler is ready. With \(u = 1\), going from 4 to 16 warps multiplies the work by 4 and adds only 3 cycles.</p>
+</div>
+
+<h2 id="sampler">One sampler step</h2>
+<p>We now consider the end of a denoising pass of DiffusionGemma. The canvas has \(b = 256\) positions and the vocabulary \(V = 262{,}144\) tokens, so that the logits are \(Z \in \mathbb{R}^{b \times V}\). For each position, i.e., each row \(z \in \mathbb{R}^V\) of \(Z\), the softmax is computed in three passes over the row:</p>
+<p>\[m = \max_{v} z_v, \quad\ S = \sum_{v} e^{z_v - m}, \quad\ p_v = \frac{e^{z_v - m}}{S}.\]</p>
+<p>There is no matrix product here, hence the tensor cores are not used.</p>
+<p><b>Blocks.</b> We give one position to each block of 256 threads. With one block per SM at a time, the 256 blocks run in two rounds on the 132 SMs: 132 blocks, then 124. An SM can also hold two such blocks at once, if its registers and its shared memory suffice.</p>
+<p><b>Tiles.</b> The block reads its row in tiles of 4,096 logits, i.e., \(262{,}144 / 4{,}096 = 64\) tiles. In each tile, a thread receives \(4{,}096 / 256 = 16\) logits. Over the row, it receives 1,024.</p>
+<p><b>Reduction.</b> The maximum \(m\) is obtained level by level:</p>
+<ul>
+<li>
+<b>Thread:</b> each thread keeps the maximum of its 1,024 logits in one register.</li>
+<li>
+<b>Warp:</b> the 32 threads combine their values two by two. A shuffle instruction copies a register of one thread to another thread of the same warp. Since \(32 = 2^5\), this takes 5 rounds.</li>
+<li>
+<b>Block:</b> registers are not visible from another warp. Each warp writes its value to the shared memory, and the 8 values are combined after a barrier, i.e., an instruction at which every warp waits for the others.</li>
+</ul>
+<p>The registers keep their value from one tile to the next. Therefore, the warp and block levels run once per pass over the row, not once per tile. The sum \(S\) follows the same three levels, with \(+\) in place of \(\max\).</p>
+
+<div class="bdr-fig breakout sm" id="fig-red">
+<div class="fig-k">Figure 6</div>
+<p class="fig-title">From the logits to one number: threads, warps, block</p>
+<div class="fig-controls" id="rdc"></div>
+<div class="steps" id="rds"></div>
+<svg id="rd" role="img" aria-label="A row of 32 logits reduced by two warps of four threads. Each thread reads four logits, one per step, then each warp combines its four values in two rounds, then the two values meet in shared memory."></svg>
+<p class="fig-cap">Small example with \(V = 32\) logits, 2 tiles of 16 and 2 warps of 4 threads. The run goes from top to bottom. A warp of 4 threads needs 2 rounds; a warp of 32 needs 5.</p>
+</div>
+
+<h3 id="sampler-cycles">Cycles of the softmax</h3>
+<p>An SM computes 128 FP32 additions, multiplications or multiply-adds per cycle and 16 base-2 exponentials per cycle<sup><a href="#src-thr">[4]</a></sup>. NVIDIA gives 64 per cycle for the integer maximum and no value for the FP32 one; we take 64 as well. We write \(e^{z_v - m} = 2^{(z_v - m)\log_2 e}\), i.e., one multiply-add and one exponential.</p>
+<p>These instructions have to be compared with the time to bring the logits. In FP32, a tile is \(4 \cdot 4{,}096 = 16{,}384\) bytes. The HBM of the H200 delivers 4.8 TB/s, i.e., at 1.83 GHz and shared by 132 SMs, 19.9 bytes per cycle and per SM. Hence, a tile takes 825 cycles.</p>
+<p>Cycles for one tile of 4,096 logits:</p>
+<div class="table-wrap"><table class="cyc">
+<thead><tr>
+<th>Pass</th>
+<th>CUDA cores</th>
+<th>SFUs</th>
+<th>HBM</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>\(m\): maximum</td>
+<td>64</td>
+<td>0</td>
+<td>825</td>
+</tr>
+<tr>
+<td>\(S\): multiply-add, exponential, addition</td>
+<td>64</td>
+<td>256</td>
+<td>825</td>
+</tr>
+<tr>
+<td>\(p_v\): multiply-add, exponential, multiplication</td>
+<td>64</td>
+<td>256</td>
+<td>1,649</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last pass also writes \(p_v\), hence twice the bytes. The CUDA cores, the SFUs and the HBM work at the same time, so that the time of a pass is at least its largest entry. The arithmetic of the three passes takes \(64 + 256 + 256 = 576\) cycles per tile, i.e., 36,864 cycles or 20 µs per position. The HBM takes 3,298 cycles per tile, i.e., 5.7 times longer. The softmax is therefore memory-bound: the warps mostly wait for logits, and a better schedule of the instructions does not make it faster. On an H100, which has the same SM and 3.35 TB/s, a tile takes 1,181 cycles and the ratio is 8.2.</p>
+<p>This estimate assumes that every pass reads the logits from HBM. Indeed, the logits of the canvas take \(4bV = 268\) MB, against 63 MB for the L2. There are two ways to move fewer bytes:</p>
+<ul>
+<li>
+<b>BF16 logits:</b> two bytes per logit instead of four.</li>
+<li>
+<b>One pass for \(m\) and \(S\):</b> each thread keeps the pair \((m, S)\) and updates it for each new logit \(z\) by
+\[m' = \max(m, z), \quad S' = S\,e^{m - m'} + e^{z - m'}.\]
+The same formula, with \(S_2 e^{m_2 - m'}\) in place of \(e^{z - m'}\), combines two pairs \((m, S)\) and \((m_2, S_2)\) in the warp and block levels. The logits are then read twice instead of three times.</li>
+</ul>
+
+<h2 id="sources">Sources</h2>
+<ol>
+<li id="src-sm">CUDA C++ Programming Guide 12.9, <a href="https://docs.nvidia.com/cuda/archive/12.9.0/cuda-c-programming-guide/index.html#compute-capability-9-0" rel="external nofollow noopener" target="_blank">Compute Capability 9.0</a>: cores, SFUs, tensor cores and schedulers of an SM. The size of the registers is in the <a href="https://docs.nvidia.com/cuda/pdf/Hopper_Tuning_Guide.pdf" rel="external nofollow noopener" target="_blank">Hopper Tuning Guide</a>.</li>
+<li id="src-wgmma">PTX ISA 9.0, <a href="https://docs.nvidia.com/cuda/archive/13.0.3/parallel-thread-execution/index.html#asynchronous-warpgroup-level-matrix-register-fragment-wgmma-64n16" rel="external nofollow noopener" target="_blank">Register Fragments and Shared Memory Matrix Layouts</a>, Figure 149, for the instruction <code>wgmma.mma_async.m64n256k16</code>.</li>
+<li id="src-lat">CUDA C++ Programming Guide 12.9, <a href="https://docs.nvidia.com/cuda/archive/12.9.0/cuda-c-programming-guide/index.html#multiprocessor-level" rel="external nofollow noopener" target="_blank">Multiprocessor Level</a>.</li>
+<li id="src-thr">CUDA C++ Programming Guide 12.9, <a href="https://docs.nvidia.com/cuda/archive/12.9.0/cuda-c-programming-guide/index.html#arithmetic-instructions" rel="external nofollow noopener" target="_blank">Arithmetic Instructions</a>, column 9.0 of the throughput table.</li>
+</ol>
+</div>
+<script>
+// Figures 2 to 6: inside one SM
+{
+const $ = id => document.getElementById(id), R = String.raw;
+const narrow = matchMedia('(max-width: 760px)'), still = matchMedia('(prefers-reduced-motion: reduce)');
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = x => x * x * (3 - 2 * x), fmt = x => Math.round(x).toLocaleString('en-US');
+const txt = (x, y, s, c = '', a = 'middle', extra = '') => `<text x="${x}" y="${y}" text-anchor="${a}" class="${c}" ${extra}>${s}</text>`;
+const mix = (c, p) => `color-mix(in srgb, var(--${c}) ${p}%, var(--bdr-bg))`;
+const box = (x, y, w, h, f, s = 'none', extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" style="fill:${f};stroke:${s}" ${extra}/>`;
+const line = (x1, y1, x2, y2, c, extra = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--${c})" ${extra}/>`;
+const down = (x, y1, y2, c = 'ink2') => line(x, y1, x, y2 - 6, c, 'stroke-width="1.5"') + `<polygon points="${x},${y2} ${x - 4.5},${y2 - 7} ${x + 4.5},${y2 - 7}" style="fill:var(--${c})"/>`;
+const typeset = els => { const go = () => window.MathJax?.startup?.promise ? MathJax.startup.promise.then(() => MathJax.typesetPromise(els)) : setTimeout(go, 50); go(); };
+const redraws = []; narrow.addEventListener('change', () => redraws.forEach(f => f()));
+const inView = (el, f) => { const io = new IntersectionObserver(x => { if (x.some(e => e.isIntersecting)) { io.disconnect(); f(); } }, { threshold: .5 }); io.observe(el); };
+
+// Play, step and slider for a run of equal steps; draw(i, u) shows step i at fraction u
+function player(controls, svg, n, seconds, draw, unit) {
+  controls.innerHTML = `<button class="fig-btn primary">Play</button><div class="seg"><button aria-label="Previous step">← Step</button><button aria-label="Next step">Step →</button></div><label class="wide"><span>${unit} <output></output></span><input type="range" min="1" max="${n}" step="1" value="1"></label>`;
+  const [play, prev, next] = controls.querySelectorAll('button'), out = controls.querySelector('output'), pos = controls.querySelector('input');
+  let t = 0, on = false, last = 0;
+  const at = () => Math.min(n - 1, Math.floor(t));
+  const show = () => { const i = at(); draw(i, clamp(t - i)); out.textContent = `${i + 1} of ${n}`; pos.value = i + 1; prev.disabled = i === 0; next.disabled = i === n - 1 && t >= n; play.textContent = on ? 'Pause' : t >= n ? 'Replay' : 'Play'; };
+  const tick = ts => { if (!on) return; t += Math.min(.1, (ts - last) / 1000) / seconds; last = ts; if (t >= n) { t = n; on = false; } show(); if (on) requestAnimationFrame(tick); };
+  const start = () => { if (t >= n) t = 0; on = true; last = performance.now(); show(); requestAnimationFrame(tick); };
+  const end = i => { on = false; t = i === n - 1 ? n : i + .9999; show(); };
+  play.onclick = () => { if (on) { on = false; show(); } else start(); };
+  prev.onclick = () => end(Math.max(0, at() - 1)); next.onclick = () => end(t - at() > .99 ? Math.min(n - 1, at() + 1) : at());
+  pos.oninput = () => end(+pos.value - 1);
+  redraws.push(show); show();
+  if (still.matches) end(n - 1); else inView(svg, () => { if (t === 0 && !on) start(); });
+  return { show, restart: () => { t = 0; start(); } };
+}
+
+/* Figure 2: the SM */
+function drawSM() {
+  const N = narrow.matches, W = N ? 360 : 640, cols = N ? 2 : 4, g = 12, pw = (W - 20 - (cols - 1) * g) / cols, ph = 268, top = 92; let s = '';
+  const rows = 4 / cols, H = top + rows * ph + (rows - 1) * g + 11;
+  s += box(.5, .5, W - 1, H - 1, 'none', 'var(--c)', 'stroke-width="1.5"') + txt(10, 20, 'One SM', 'h', 'start');
+  s += box(10, 30, W - 20, 40, mix('a', 14), 'var(--a)') + txt(W / 2, 55, N ? 'Shared memory and L1 cache: 256 KB' : 'Shared memory and L1 cache: 256 KB, read and written by all the warps');
+  for (let k = 0; k < 4; k++) {
+    const x = 10 + (k % cols) * (pw + g), y = top + Math.floor(k / cols) * (ph + g), m = x + pw / 2;
+    if (k < cols) s += line(m, 70, m, y, 'ink2', 'stroke-width="1.5"');
+    s += box(x, y, pw, ph, 'var(--cell)', 'var(--rule)') + txt(m, y + 18, `part ${k + 1}`, 'h');
+    s += box(x + 8, y + 27, pw - 16, 24, 'var(--bdr-bg)', 'var(--ink)') + txt(m, y + 43.5, 'warp scheduler');
+    s += txt(m, y + 68, 'registers: 64 KB', 'q');
+    for (let j = 0; j < 2; j++) s += box(x + 8 + j * (pw - 16) / 2 + (j ? 2 : 0), y + 75, (pw - 16) / 2 - 2, 26, mix('c', j ? 34 : 18), 'var(--c)') + txt(x + 8 + (j + .5) * (pw - 16) / 2, y + 92.5, `warp ${k + 1 + 4 * j}`);
+    const cw = (pw - 16) / 8; s += txt(m, y + 121, '32 FP32 cores', 'q');
+    for (let j = 0; j < 32; j++) s += box(x + 8 + (j % 8) * cw + 1, y + 127 + Math.floor(j / 8) * 13, cw - 2, 11, mix('b', 40));
+    s += txt(m, y + 196, '4 SFUs', 'q'); for (let j = 0; j < 4; j++) s += box(x + 8 + 2 * j * cw + 1, y + 202, 2 * cw - 2, 14, mix('b', 80));
+    s += box(x + 8, y + 227, pw - 16, 32, 'var(--b)') + txt(m, y + 247.5, 'tensor core', 'on');
+  }
+  $('smsvg').setAttribute('viewBox', `0 0 ${W} ${H}`); $('smsvg').innerHTML = s;
+}
+drawSM(); redraws.push(drawSM);
+
+/* Figure 3: owners of the entries. Thread t (from 0) of a warp: rows t div 4 and +8, columns 2 (t mod 4) + 8 m, +1 */
+function drawOwn() {
+  const N = narrow.matches, w = +$('owr').value - 1, t = +$('otr').value - 1, k = N ? 1.3 : 1.62, X = N ? 26 : 62, Y = 24, W = N ? 360 : 780; let s = '';
+  s += txt(X + 128 * k, 14, '256 columns', 'q');
+  for (let v = 0; v < 8; v++) {
+    const y = Y + 16 * v * k;
+    s += `<g data-w="${v + 1}">` + box(X, y + .5, 256 * k, 16 * k - 1, v === w ? mix('c', 22) : 'var(--cell)', v === w ? 'var(--c)' : 'none') + txt(X - 6, y + 8 * k + 4.5, N ? v + 1 : `warp ${v + 1}`, v === w ? 'h' : 'q', 'end') + '</g>';
+  }
+  const r = t >> 2, c = 2 * (t & 3), y0 = Y + 16 * w * k; let d = '';
+  for (const e of [r, r + 8]) for (let m = 0; m < 32; m++) d += `M${(X + (8 * m + c) * k).toFixed(2)} ${(y0 + e * k).toFixed(2)}h${2 * k}v${k}h${-2 * k}z`;
+  s += `<path d="${d}" style="fill:var(--c)" pointer-events="none"/>`;
+  const zx = N ? 76 : 550, zy = N ? Y + 128 * k + 62 : Y + 18, cw = N ? 62 : 56, ch = 17.5, xr = X + 248 * k;
+  s += box(xr, y0, 8 * k, 16 * k, 'none', 'var(--ink)', 'stroke-width="1.5" pointer-events="none"');
+  if (N) s += line(xr, y0 + 16 * k, zx, zy - 20, 'ink2', 'stroke-width=".8"') + line(xr + 8 * k, y0 + 16 * k, zx + 4 * cw, zy - 20, 'ink2', 'stroke-width=".8"');
+  else s += line(xr + 8 * k, y0, zx, zy, 'ink2', 'stroke-width=".8"') + line(xr + 8 * k, y0 + 16 * k, zx, zy + 16 * ch, 'ink2', 'stroke-width=".8"');
+  s += box(zx, zy, 4 * cw, 16 * ch, 'var(--bdr-bg)');
+  s += N ? txt(zx - 8, zy + 13, 'row 1', 'q', 'end') + txt(zx - 8, zy + 16 * ch - 5, 'row 16', 'q', 'end') : txt(zx + 2 * cw, zy - 24, `Warp ${w + 1}, columns 249–256`, 'h');
+  for (let q = 0; q < 4; q++) s += txt(zx + (q + .5) * cw, zy - 7, `${249 + 2 * q}–${250 + 2 * q}`, 'n');
+  for (let e = 0; e < 16; e++) for (let q = 0; q < 4; q++) { const h = 4 * (e % 8) + q, on = h === t; s += `<g data-t="${h + 1}">` + box(zx + q * cw + .5, zy + e * ch + .5, cw - 1, ch - 1, on ? 'var(--c)' : mix('c', 10)) + txt(zx + (q + .5) * cw, zy + e * ch + 13, h + 1, on ? 'n on' : 'n') + '</g>'; }
+  s += line(zx, zy + 8 * ch, zx + 4 * cw, zy + 8 * ch, 'ink', 'stroke-width="1"');
+  if (N) s += txt(zx + 2 * cw, zy + 16 * ch + 18, 'number: thread that holds the two entries', 'q');
+  else s += txt(X, Y + 128 * k + 24, `Warp ${w + 1}: rows ${16 * w + 1} to ${16 * w + 16}. Thread ${t + 1}: rows ${16 * w + r + 1} and ${16 * w + r + 9}.`, '', 'start');
+  $('own').setAttribute('viewBox', `0 0 ${W} ${zy + 16 * ch + (N ? 26 : 6)}`); $('own').innerHTML = s; $('ow').textContent = w + 1; $('ot').textContent = t + 1;
+}
+$('owr').oninput = $('otr').oninput = drawOwn;
+$('own').addEventListener('click', e => { const g = e.target.closest('[data-w],[data-t]'); if (!g) return; if (g.dataset.w) $('owr').value = g.dataset.w; else $('otr').value = g.dataset.t; drawOwn(); });
+drawOwn(); redraws.push(drawOwn);
+
+/* Figure 4: one pass on the tensor cores. Instruction i: warpgroup i mod 2, slice i div 2 */
+function drawTC(i, u) {
+  const N = narrow.matches, k = N ? 1.02 : 2.1, X = N ? 20 : 26, Y = 24, gap = N ? 8 : 14, bx = X + 64 * k + gap, cy = Y + 64 * k + gap, W = N ? 360 : 860, g = i % 2, q = i >> 1, col = 2 * Math.floor(128 * u); let s = '';
+  s += txt(X + 32 * k, cy - 8, 'A', 'h', 'middle', 'style="fill:var(--a)"') + txt(bx - 9, Y + 32 * k + 5, 'B', 'h', 'end', 'style="fill:var(--b)"') + txt(bx + 128 * k, Y - 9, '256 columns', 'q');
+  for (let h = 0; h < 2; h++) for (let p = 0; p < 4; p++) s += box(X + 16 * p * k + .5, cy + 64 * h * k + .5, 16 * k - 1, 64 * k - 1, h === g && p === q ? 'var(--a)' : 'var(--as)');
+  for (let p = 0; p < 4; p++) s += box(bx, Y + 16 * p * k + .5, 256 * k, 16 * k - 1, p === q ? 'var(--bm)' : 'var(--bs)') + (N ? '' : txt(bx + 256 * k + 8, Y + (16 * p + 8) * k + 4.5, `q = ${p + 1}`, p === q ? 'h' : 'q', 'start'));
+  for (let v = 0; v < 8; v++) {
+    const h = v >> 2, on = h === g, done = q + (h < g ? 1 : 0), y = cy + 16 * v * k, H = 16 * k - 1;
+    s += box(bx, y + .5, 256 * k, H, mix('c', 7 + 13 * done));
+    if (on) { s += box(bx, y + .5, col * k, H, mix('c', 7 + 13 * (done + 1))) + line(X + 16 * q * k, y, X + 16 * (q + 1) * k, y, 'bdr-bg', 'stroke-width="1"'); }
+    s += txt(bx + 6, y + 8 * k + 4.5, N ? v + 1 : `warp ${v + 1}: rows ${16 * v + 1}–${16 * v + 16}`, N ? 'n' : '', 'start');
+    if (!N) s += box(bx + 256 * k + 8, y + 2, 112, H - 3, on ? 'var(--b)' : 'none', on ? 'none' : 'var(--rule)') + txt(bx + 256 * k + 64, y + 8 * k + 4.5, on ? `tensor core ${v % 4 + 1}` : 'waits', on ? 'on' : 'q');
+  }
+  s += box(bx, cy + 64 * g * k, 256 * k, 64 * k, 'none', 'var(--c)', 'stroke-width="2"');
+  if (u > 0 && u < 1) s += box(bx + Math.max(0, col - 2) * k, Y + 16 * q * k + .5, Math.max(2 * k, 2.5), 16 * k - 1, 'var(--b)') + box(bx + Math.max(0, col - 2) * k, cy + 64 * g * k, Math.max(2 * k, 2.5), 64 * k, 'var(--c)');
+  s += txt(bx + 128 * k, cy + 128 * k + 19, N ? 'C, one band per warp' : 'C, in the registers: one band of 16 rows per warp', 'h', 'middle', 'style="fill:var(--c)"') + txt(X + 32 * k, cy + 128 * k + 19, N ? 'A: 64' : '64 columns', 'q');
+  $('tc').setAttribute('viewBox', `0 0 ${W} ${cy + 128 * k + 28}`); $('tc').innerHTML = s;
+  const cyc = Math.round(128 * (i + u)); $('tcy').textContent = fmt(cyc); $('tcm').textContent = fmt(cyc * 2048);
+  [...$('tcs').children].forEach((d, n) => d.classList.toggle('on', n === i));
+}
+$('tcs').innerHTML = Array.from({ length: 8 }, (_, i) => { const g = i % 2 + 1, q = (i >> 1) + 1; return R`<div><p>Instruction ${i + 1}: warpgroup \(g = ${g}\) (warps ${4 * g - 3} to ${4 * g}), slice \(q = ${q}\).</p>\[C^{(${g})} \leftarrow C^{(${g})} + A^{(${g},${q})} B^{(${q})}\]</div>`; }).join('');
+typeset([$('tcs')]); player($('tcc'), $('tc'), 8, 1.8, drawTC, 'Instruction');
+
+/* Figure 5: schedulers. Each warp has u independent sums; an instruction on a sum needs the previous one, issued LAT cycles before */
+const LAT = 4;
+function simulate(n, u, M) {                             // M multiply-adds per thread; returns, for each scheduler, the warp issued at each cycle
+  return Array.from({ length: 4 }, (_, k) => {
+    const ws = []; for (let w = k; w < n; w += 4) ws.push({ w: w + 1, left: M, sum: 0, ready: Array(u).fill(0) });
+    const out = [];
+    for (let c = 0; ws.some(w => w.left); c++) {
+      const w = ws.filter(x => x.left && x.ready[x.sum] <= c).sort((a, b) => b.left - a.left || a.w - b.w)[0];
+      if (w) { w.ready[w.sum] = c + LAT; w.sum = (w.sum + 1) % u; w.left--; }
+      out.push(w ? w.w : 0);
+    }
+    return out;
+  });
+}
+let sn = 8, su = 1, st = 0, son = false, slast = 0, lanes, send;
+const M = () => narrow.matches ? 4 : 8;
+function setSch() { lanes = simulate(sn, su, M()); send = lanes[0].length + LAT - 1; for (const l of lanes) while (l.length % LAT) l.push(0); $('scr').textContent = M(); }
+function drawSch() {
+  const N = narrow.matches, X = N ? 34 : 98, cols = 4 * M() + 3, W = N ? 360 : 860, cw = (W - X - 2) / cols, ch = N ? 30 : 34, Y = 52, c = Math.floor(st), H = Y + 4 * ch + 26; let s = '';
+  for (let j = 0; j < cols; j += N ? 2 : 4) s += txt(X + (j + .5) * cw, H - 8, j + 1, 'n');
+  s += txt(N ? 0 : X - 10, H - 8, N ? '' : 'cycle', 'q', N ? 'start' : 'end');
+  lanes.forEach((l, k) => {
+    s += txt(X - 10, Y + (k + .5) * ch + 4.5, N ? `S${k + 1}` : `scheduler ${k + 1}`, 'q', 'end');
+    l.forEach((w, j) => { if (j >= c) return; const x = X + j * cw, y = Y + k * ch;
+      if (w) { const o = (w - 1) >> 2, f = [['c', 88], ['a', 80], ['b', 80], ['bdr-int-comp', 80]][o]; s += box(x + 1, y + 2, cw - 2, ch - 4, mix(...f)) + txt(x + cw / 2, y + ch / 2 + 4.5, w, 'n on'); }
+      else s += box(x + 1.5, y + 2.5, cw - 3, ch - 5, 'none', 'var(--bdr-muted)', 'stroke-dasharray="3 3" stroke-width=".8"'); });
+  });
+  if (c > 4) { const x1 = X + cw / 2, x2 = X + 4.5 * cw; s += `<path d="M${x1} ${Y - 2}V${Y - 12}H${x2}V${Y - 9}" fill="none" style="stroke:var(--c)" stroke-width="1.5"/><polygon points="${x2},${Y - 1} ${x2 - 4.5},${Y - 9} ${x2 + 4.5},${Y - 9}" style="fill:var(--c)"/>` + txt(X, Y - 20, N ? 'The sum of warp 1 is ready 4 cycles later' : 'The first sum of warp 1 is ready 4 cycles after the instruction is issued', '', 'start'); }
+  const last = lanes[0].length; if (c >= send) s += line(X + send * cw, Y - 8, X + send * cw, Y + 4 * ch + 4, 'ink', 'stroke-width="1.5"') + txt(X + send * cw - 4, Y - 20 + (N ? 14 : 0), 'end', 'h', 'end');
+  $('sc').setAttribute('viewBox', `0 0 ${W} ${H}`); $('sc').innerHTML = s;
+  const issued = lanes.reduce((a, l) => a + l.slice(0, c).filter(Boolean).length, 0);
+  $('scy').textContent = Math.min(c, send); $('scm').textContent = fmt(32 * issued); $('scb').textContent = c ? `${Math.round(100 * issued / (4 * Math.min(c, last)))}%` : '–';
+  $('scp').textContent = son ? 'Pause' : st >= send ? 'Replay' : 'Play';
+  for (const [id, v] of [['scn', sn], ['scu', su]]) for (const b of $(id).children) b.setAttribute('aria-pressed', +b.textContent === v);
+}
+const stick = ts => { if (!son) return; st += Math.min(.1, (ts - slast) / 1000) * 6; slast = ts; if (st >= send) { st = send; son = false; } drawSch(); if (son) requestAnimationFrame(stick); };
+const sgo = () => { if (st >= send) st = 0; son = true; slast = performance.now(); drawSch(); requestAnimationFrame(stick); };
+$('scp').onclick = () => { if (son) { son = false; drawSch(); } else sgo(); };
+for (const [id, vals, set] of [['scn', [4, 8, 16], v => sn = v], ['scu', [1, 2, 4], v => su = v]]) for (const v of vals) { const b = document.createElement('button'); b.textContent = v; b.onclick = () => { set(v); setSch(); if (still.matches) { son = false; st = send; drawSch(); } else { st = 0; if (son) drawSch(); else sgo(); } }; $(id).append(b); }
+setSch(); if (still.matches) st = send; else inView($('sc'), () => { if (st === 0 && !son) sgo(); }); drawSch();
+redraws.push(() => { setSch(); st = send; son = false; drawSch(); });
+typeset([$('fig-sch').querySelector('.fig-controls')]);
+
+/* Figure 6: reduction of 32 logits. Column = thread, row = step */
+const Z = [[2, 5, 1, 3, 4, 0, 6, 2], [1, 3, 4, 0, 2, 5, 1, 3], [6, 2, 3, 5, 1, 4, 8, 0], [3, 1, 7, 2, 5, 2, 3, 4]];
+const states = [Array(8).fill(null)]; for (const r of Z) states.push(r.map((z, t) => Math.max(z, states.at(-1)[t] ?? -Infinity)));
+const w1 = [0, 2, 4, 6].map(t => Math.max(states[4][t], states[4][t + 1])), w2 = [0, 2].map(t => Math.max(w1[t], w1[t + 1])), top1 = Math.max(...w2);
+function drawRed(i, u) {
+  const N = narrow.matches, W = N ? 360 : 860, X = N ? 6 : 206, gapW = N ? 12 : 26, cw = N ? 41 : 76, rh = N ? 30 : 30, bw = cw - 6, cx = t => X + t * cw + (t > 3 ? gapW : 0) + cw / 2; let s = '', y = 0;
+  const lab = (yy, a, b) => N ? txt(X + 3, yy - 9, a, 'q', 'start', '') : txt(0, yy + 14, a, 'h', 'start') + (b ? txt(0, yy + 31, b, 'q', 'start') : '');
+  const p = ease(clamp(u / .7)), hit = u >= .7;
+  const cell = (x, yy, v, f, on, w = bw, st = 'none') => box(x - w / 2, yy, w, 26, f, st) + (v === null ? '' : txt(x, yy + 18, v, on ? 'on' : ''));
+  const L = N ? 24 : 0, y0 = 44 + L, yT = y0 + 4 * rh + 48 + L, yA = yT + 66 + L, yB = yA + 60 + L, yS = yB + 60 + L, yE = yS + 66 + L, H = yE + 30;
+  const ends = N ? '' : txt(0, 14, 'START', 'h', 'start');
+  s += ends + txt((cx(0) + cx(3)) / 2, 14, 'warp 1', 'h') + txt((cx(4) + cx(7)) / 2, 14, 'warp 2', 'h');
+  for (let t = 0; t < 8; t++) s += txt(cx(t), 34, N ? t % 4 + 1 : `thread ${t % 4 + 1}`, 'q');
+  if (N) s += txt(X + 3, 54, 'START: logits, one row per step', 'q', 'start');
+  else s += txt(0, y0 + 24, 'Logits, tile 1', 'h', 'start') + txt(0, y0 + 2 * rh + 28, 'Logits, tile 2', 'h', 'start') + txt(0, y0 + 41, 'steps 1 and 2', 'q', 'start') + txt(0, y0 + 2 * rh + 45, 'steps 3 and 4', 'q', 'start');
+  for (let r = 0; r < 4; r++) for (let t = 0; t < 8; t++) { const yy = y0 + r * rh + (r > 1 ? 6 : 0); s += cell(cx(t), yy, Z[r][t], mix('a', r < i ? 8 : r === i ? 55 : 24), false); }
+  // registers of the threads
+  const k = Math.min(4, i < 4 ? i + (hit ? 1 : 0) : 4), v = states[k];
+  s += lab(yT, N ? 'Registers: maximum so far' : 'Registers', 'maximum so far');
+  for (let t = 0; t < 8; t++) { const changed = i < 4 && hit && states[i][t] !== states[i + 1][t]; s += cell(cx(t), yT, v[t], changed ? 'var(--c)' : v[t] === null ? 'none' : mix('c', 26), changed, bw, 'var(--c)'); }
+  // moving values
+  let mv = ''; const move = (x1, y1, x2, y2, val, c) => {                  // along the arrow: down, across, down
+    const bend = y2 - 27, a = Math.abs(bend - y1), b = Math.abs(x2 - x1), l = x1 === x2 ? 0 : p * (a + b + y2 - bend);
+    const [x, y] = x1 === x2 ? [x1, y1 + (y2 - y1) * p] : l < a ? [x1, y1 + l] : l < a + b ? [x1 + Math.sign(x2 - x1) * (l - a), bend] : [x2, bend + l - a - b];
+    mv += box(x - 14, y, 28, 26, `var(--${c})`) + txt(x, y + 18, val, 'on');
+  };
+  if (i < 4 && !hit && u > 0) for (let t = 0; t < 8; t++) move(cx(t), y0 + i * rh + (i > 1 ? 6 : 0), cx(t), yT, Z[i][t], 'a');
+  const arrow = (x1, ya, x2, yb, on) => { const m = yb - 14, d = x1 === x2 ? `M${x1} ${ya}V${yb - 6}` : `M${x1} ${ya}V${m}H${x2}`; return `<path d="${d}" fill="none" style="stroke:var(--${on ? 'c' : 'rule'})" stroke-width="1.6"/>` + (x1 === x2 ? `<polygon points="${x2},${yb} ${x2 - 4.5},${yb - 7} ${x2 + 4.5},${yb - 7}" style="fill:var(--${on ? 'c' : 'rule'})"/>` : ''); };
+  const stage = (idx, src, ys, dst, yd, vals, prev, f = 'c') => {              // each destination receives the values of its two sources
+    const on = i >= idx, fin = i > idx || (i === idx && hit);
+    dst.forEach((t, n) => { s += arrow(cx(src[2 * n + 1]), ys + 26, cx(t), yd, on) + arrow(cx(src[2 * n]), ys + 26, cx(t), yd, on); });
+    dst.forEach((t, n) => { s += cell(cx(t), yd, fin ? vals[n] : null, fin ? mix(f, 34) : 'none', false, bw, `var(--${f})`); });
+    if (i === idx && !hit && u > 0) dst.forEach((t, n) => { move(cx(src[2 * n + 1]), ys, cx(t), yd, prev[2 * n + 1], 'c'); });
+  };
+  const lab2 = (yy, a, b) => { s += N ? txt(cx(0) + 8, yy - 24, a, 'q halo', 'start') : lab(yy, a, b); };
+  stage(4, [0, 1, 2, 3, 4, 5, 6, 7], yT, [0, 2, 4, 6], yA, w1, states[4]); lab2(yA, 'Warp, round 1', 'shuffle, then maximum');
+  stage(5, [0, 2, 4, 6], yA, [0, 4], yB, w2, w1); lab2(yB, 'Warp, round 2', 'one value per warp');
+  { const on = i >= 6, fin = i > 6 || (i === 6 && hit); [0, 4].forEach((t, n) => { s += arrow(cx(t), yB + 26, cx(t), yS, on) + cell(cx(t), yS, fin ? w2[n] : null, fin ? mix('b', 34) : 'none', false, bw, 'var(--b)'); if (i === 6 && !hit && u > 0) move(cx(t), yB, cx(t), yS, w2[n], 'c'); }); } lab2(yS, 'Shared memory', 'one slot per warp');
+  { const on = i >= 7, fin = i === 7 && hit; s += arrow(cx(4), yS + 26, cx(0), yE, on) + arrow(cx(0), yS + 26, cx(0), yE, on) + cell(cx(0), yE, fin ? (N ? top1 : `m = ${top1}`) : null, fin ? 'var(--c)' : 'none', fin, N ? bw : bw + 6, 'var(--c)'); if (i === 7 && !hit && u > 0) move(cx(4), yS, cx(0), yE, w2[1], 'b'); } lab2(yE, N ? 'END: maximum of the row' : 'END', 'maximum of the row');
+  $('rd').setAttribute('viewBox', `0 0 ${W} ${H}`); $('rd').innerHTML = s + mv;
+  [...$('rds').children].forEach((d, n) => d.classList.toggle('on', n === i));
+}
+$('rds').innerHTML = [...[1, 2, 3, 4].map(k => `Tile ${k < 3 ? 1 : 2}. Each thread reads one logit and keeps the larger of this logit and its register.${k === 3 ? ' The registers still hold the maximum of tile 1.' : ''}`),
+  'Each warp, round 1. Threads 2 and 4 send their value to threads 1 and 3, which keep the maximum.', 'Each warp, round 2. Thread 3 sends its value to thread 1, which now holds the maximum of the warp.',
+  'Thread 1 of each warp writes its value to the shared memory. The warps then wait for each other at a barrier.', 'One thread reads the two values and keeps the maximum.'].map(t => `<div><p>${t}</p></div>`).join('');
+player($('rdc'), $('rd'), 8, 1.7, drawRed, 'Step');
+}
+</script>
 <script>
 {
 const $ = id => document.getElementById(id), v = $('v');
