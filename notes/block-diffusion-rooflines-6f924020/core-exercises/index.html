@@ -337,23 +337,40 @@ A sequence at context \(C\) caches \(\nu_\rmW w + C\,\nu_\rmG\) bytes, with \(\n
 
   <h2 class="ex-group" id="group-canvas-length">The canvas length</h2>
 
-  <h3 class="ex-title" id="ex-penalty">Exercise 6: when the penalty falls with the batch</h3>
+  <h3 class="ex-title" id="ex-penalty">Exercise 6: penalty and canvas length</h3>
   <div class="ex-meta"><span class="spice" data-n="2" title="Difficulty: medium"><svg viewBox="0 0 70 24" aria-hidden="true"><g transform="translate(0 0)"><path class="sp-b" d="M4.6 9.2C4.4 16 10.4 21.6 20.9 20.6C21.9 20.5 22 19.4 21.1 19.1C16 17.3 14.6 13.4 13.7 9.3C12.9 5.9 4.8 5.6 4.6 9.2Z"/><path class="sp-h" d="M7.3 11.4C7.8 14 9.4 16 11.6 17.3"/><path class="sp-c" d="M4.2 9.3C4 5.2 13.6 4.6 14.2 9.2C12.8 8.2 11.9 8.4 11 9.4C10 8.2 8.6 8.2 7.6 9.5C6.7 8.5 5.5 8.4 4.2 9.3Z"/><path class="sp-s" d="M9 6C8.8 4 9.6 2.7 11.4 2.2"/></g><g transform="translate(23 0)"><path class="sp-b" d="M4.6 9.2C4.4 16 10.4 21.6 20.9 20.6C21.9 20.5 22 19.4 21.1 19.1C16 17.3 14.6 13.4 13.7 9.3C12.9 5.9 4.8 5.6 4.6 9.2Z"/><path class="sp-h" d="M7.3 11.4C7.8 14 9.4 16 11.6 17.3"/><path class="sp-c" d="M4.2 9.3C4 5.2 13.6 4.6 14.2 9.2C12.8 8.2 11.9 8.4 11 9.4C10 8.2 8.6 8.2 7.6 9.5C6.7 8.5 5.5 8.4 4.2 9.3Z"/><path class="sp-s" d="M9 6C8.8 4 9.6 2.7 11.4 2.2"/></g><g transform="translate(46 0)" class="sp-off"><path class="sp-b" d="M4.6 9.2C4.4 16 10.4 21.6 20.9 20.6C21.9 20.5 22 19.4 21.1 19.1C16 17.3 14.6 13.4 13.7 9.3C12.9 5.9 4.8 5.6 4.6 9.2Z"/><path class="sp-h" d="M7.3 11.4C7.8 14 9.4 16 11.6 17.3"/><path class="sp-c" d="M4.2 9.3C4 5.2 13.6 4.6 14.2 9.2C12.8 8.2 11.9 8.4 11 9.4C10 8.2 8.6 8.2 7.6 9.5C6.7 8.5 5.5 8.4 4.2 9.3Z"/><path class="sp-s" d="M9 6C8.8 4 9.6 2.7 11.4 2.2"/></g></svg><span class="sr-only">Difficulty: </span>medium</span><p class="ex-part"><a class="xref" href="/notes/block-diffusion-rooflines-6f924020/weights-and-cache/">Part 3</a> · Weights and cache</p></div>
-  <p>Corollaries 1 and 2 give the best batch under the assumption that the penalty is non-increasing in the batch. A long enough canvas satisfies this assumption when the linear layers dominate. We assume that \(k \lt E\) and treat \(B \geq 1\) as a real variable.</p>
+  <p>Corollaries 1 and 2 give the best batch under the assumption that the penalty is non-increasing in the batch. A long enough canvas satisfies this assumption when the linear layers dominate. We assume that \(k \lt E\) and treat \(B \geq 1\) as a real variable. Let \(q = 1 - k/E\) be the probability that a position does not pick a given expert, and \(\mu = L\,E\,W^\expert/W_\tot\) the expert share of all the parameters.</p>
   <ol class="exercise">
-    <li><p><b>A condition on the canvas.</b> Show that \(\Pi_\lin\) is non-increasing in the batch if</p>
+    <li><p><b>The exact condition.</b> Show that \(\Pi_\lin\) is non-increasing in the batch if and only if</p>
+      <div class="eq">\[ b\,q^{b-1} - \mu\,(b-1)\,q^b \leq 1 . \]</div>
+      <details class="answer"><summary>Solution</summary>
+        <p>By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, we have that \(\class{mj-ar}{W^\AR}(B) = W_\tot(1-\mu\,q^B)\) and \(\class{mj-td}{W^\TD}(B) = W_\tot(1-\mu\,q^{Bb})\). Hence, \(\Pi_\lin(B) = f(q^B)\) with</p>
+        <div class="eq">\[ f(y) = \frac{1-\mu\,y^b}{1-\mu\,y} . \]</div>
+        <p>We have that</p>
+        <div class="eq">\[ \begin{aligned} f'(y) &= \frac{\mu\,(1-g(y))}{(1-\mu\,y)^2} ,\\[4pt] g(y) &= b\,y^{b-1} - \mu\,(b-1)\,y^b . \end{aligned} \]</div>
+        <p>When \(B\) goes from 1 to \(\infty\), \(q^B\) decreases from \(q\) to 0. Hence, \(\Pi_\lin\) is non-increasing in the batch if and only if \(f\) is non-decreasing on \((0, q]\), i.e., \(g(y) \leq 1\) for every \(y \in (0, q]\). In addition, we have that</p>
+        <div class="eq">\[ g'(y) = b\,(b-1)\,y^{b-2}\,(1-\mu\,y) \geq 0 . \]</div>
+        <p>Hence, \(g\) is non-decreasing and the condition is \(g(q) \leq 1\), which concludes the proof. For DiffusionGemma, \(q = 15/16\) and \(\mu \approx 0.93\), and the condition holds exactly for \(b = 1\) and \(b \geq 20\) (over integer canvases).</p>
+      </details></li>
+    <li><p><b>A condition without \(\mu\).</b> Deduce that \(\Pi_\lin\) is non-increasing in the batch if</p>
+      <div class="eq">\[ b\,q^b \leq q . \]</div>
+      <details class="answer"><summary>Solution</summary>
+        <p>Since \(\mu\,(b-1)\,q^b \geq 0\), the condition of Question 1 holds if \(b\,q^{b-1} \leq 1\). We conclude by multiplying by \(q\). For DiffusionGemma, this holds for \(b \geq 66\).</p>
+      </details></li>
+    <li><p><b>An explicit condition.</b> Let \(a \geq 1\). Show that, for every \(b \geq 1\),</p>
+      <div class="eq">\[ b \geq 1 + 2a \ln a \quad\Longrightarrow\quad b - 1 \geq a \ln b . \]</div>
+      <p>Deduce that \(\Pi_\lin\) is non-increasing in the batch if</p>
       <div class="eq">\[ b \geq 1 + 2\,\frac{E}{k}\ln\frac{E}{k} . \]</div>
       <details class="answer"><summary>Solution</summary>
-        <p>Let \(\mu = L\,E\,W^\expert/W_\tot\) be the expert share of all the parameters and \(q_B = (1-k/E)^B\). By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, we have that \(\class{mj-ar}{W^\AR}(B) = W_\tot(1-\mu q_B)\) and \(\class{mj-td}{W^\TD}(B) = W_\tot(1-\mu q_B^b)\). Hence, \(\Pi_\lin(B) = f(q_B)\) with</p>
-        <div class="eq">\[ f(q) = \frac{1-\mu q^b}{1-\mu q} . \]</div>
-        <p>We have that</p>
-        <div class="eq">\[ \begin{aligned} f'(q) &= \frac{\mu\,(1-g(q))}{(1-\mu q)^2} ,\\[4pt] g(q) &= b\,q^{b-1} - \mu\,(b-1)\,q^b \leq b\,q^{b-1} . \end{aligned} \]</div>
-        <p>Since \(q_B\) decreases with \(B\), it is enough to prove that \(g(q_B) \leq 1\) for every \(B \geq 1\). Let \(a = E/k \gt 1\). We have that \(q_B \leq 1-1/a \leq \eul^{-1/a}\). Hence, it is enough that \(b\,\eul^{-(b-1)/a} \leq 1\), i.e.,</p>
-        <div class="eq">\[ b - 1 - a \ln b \geq 0 . \]</div>
-        <p>The left-hand side is increasing in \(b\) for \(b \geq a\). Since \(1 + 2a\ln a \geq a\), it is enough to prove the inequality for \(b = 1 + 2a \ln a\), where it becomes \(a^2 \geq 1 + 2a \ln a\), i.e.,</p>
+        <p>Let \(\varphi(b) = b - 1 - a \ln b\). We have that \(\varphi'(b) = 1 - a/b\), so \(\varphi\) is non-decreasing for \(b \geq a\). Let \(b_0 = 1 + 2a \ln a\). Using that \(\ln a \geq 1 - 1/a\), we have that \(b_0 \geq 1 + 2(a-1) \geq a\). Hence, it is enough to prove that \(\varphi(b_0) \geq 0\). We have that</p>
+        <div class="eq">\[ \varphi(b_0) = a \ln \frac{a^2}{1 + 2a \ln a} , \]</div>
+        <p>which is non-negative if and only if \(a^2 \geq 1 + 2a \ln a\), i.e.,</p>
         <div class="eq">\[ a - \frac{1}{a} \geq 2 \ln a . \]</div>
-        <p>The two sides are equal at \(a = 1\), and the derivative of their difference is \((1-1/a)^2 \geq 0\), which concludes the proof. For DiffusionGemma, \(E/k = 16\) and the condition is \(b \geq 90\), which the canvas of 256 satisfies.</p>
-        </details></li>
+        <p>The two sides are equal at \(a = 1\), and the derivative of their difference is \((1-1/a)^2 \geq 0\), which proves the implication.</p>
+        <p>For the second part, let \(a = E/k\), so that \(q = 1 - 1/a \leq \eul^{-1/a}\). If \(b \geq 1 + 2a \ln a\), then \(\ln b \leq (b-1)/a\) and we get that</p>
+        <div class="eq">\[ b\,q^{b-1} \leq b\,\eul^{-(b-1)/a} \leq 1 . \]</div>
+        <p>Hence, \(b\,q^b \leq q\) and we conclude using Question 2. For DiffusionGemma, \(E/k = 16\) and the condition is \(b \geq 90\), which the canvas of 256 satisfies.</p>
+      </details></li>
   </ol>
 
   <h3 class="ex-title" id="ex-canvas">Exercise 7: choosing the canvas</h3>
