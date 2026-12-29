@@ -441,28 +441,38 @@ Since \(\theta^X_\attn = 1 - \theta^X_\lin\), we have that \(\theta^X_\attn \geq
   <h3 id="attn-gain">The gain when attention layers dominate</h3>
   <p>When attention carries most of the bytes and FLOPs of both passes, the gain of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a> does not depend on the batch. Indeed, a cache belongs to one sequence, so both terms of the minimum depend only on the context (<a class="xref" href="#cor3">Corollary 3</a>).</p>
   <div class="box prop" id="cor3">
-    <div class="bdr-title"><span class="tag">Corollary 3</span>The gain when attention dominates</div>
-    <p>Under the assumptions of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a>, assume that attention carries most of the bytes and most of the FLOPs of both passes, i.e., \(\class{mj-ar}{\calI^\AR} \approx \class{mj-ar}{\calI^\AR_\attn}\), \(\class{mj-td}{\calI^\TD} \approx \class{mj-td}{\calI^\TD_\attn}\) and \(\Pi \approx \Pi_\attn\), and that \(\class{mj-ar}{\calI^\AR_\attn}(C) \lt \calI^\star\). Then</p>
+    <div class="bdr-title"><span class="tag">Corollary 3</span>The gain when the attention layers dominate</div>
+    <p>Under the assumptions of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a>, assume that the attention layers dominate both passes, in bytes and in FLOPs, i.e., \(\class{mj-ar}{\calI^\AR} \approx \class{mj-ar}{\calI^\AR_\attn}\), \(\class{mj-td}{\calI^\TD} \approx \class{mj-td}{\calI^\TD_\attn}\) and \(\Pi \approx \Pi_\attn\), and that \(\class{mj-ar}{\calI^\AR_\attn}(C) \lt \calI^\star\). Then</p>
     <div class="eq">\[ \Gamma \approx \min\Bigl(\frac{\TPF}{\Pi_\attn(C)},\ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR_\attn}(C)}\Bigr), \]</div>
-    <p>which does not depend on the batch. Moreover, for a model whose attention is of one kind, with the windows full and \(C \ge m\):</p>
+    <p>which does not depend on the batch. The first term is the smaller one as long as a TD pass is below the ridge,</p>
+    <div class="eq">\[ \class{mj-td}{\calI^\TD_\attn}(C) = \frac{b\,\class{mj-ar}{\calI^\AR_\attn}(C)}{\Pi_\attn(C)} \le \calI^\star. \]</div>
+    <p>Moreover, for a model whose attention is of one kind, with the windows full and \(C \ge m\):</p>
     <ol>
-      <li><b>Dense or sliding-window layers:</b> \(\Pi_\attn = 1\), and \(\Gamma = \TPF\) if \(b\,\calI_\attn \lt \calI^\star\), and \(\calI^\star/(\omega \calI_\attn)\) otherwise, with \(\calI_\win\) in place of \(\calI_\attn\) for windows.</li>
-      <li><b>Sparse layers:</b> \(\Pi_\attn = \bigl(\nu_\rmI C + \nu_\rmS\,U_{C,m}(b)\bigr)/\bigl(\nu_\rmI C + \nu_\rmS m\bigr)\). As \(C \to \infty\), \(\Pi_\attn \to 1\) and \(\Gamma \to \calI^\star/(\omega \calI_\idx)\) whenever \(\calI_\idx \lt \calI^\star \lt b\,\calI_\idx\).</li>
+      <li><b>Dense or sliding-window layers:</b> if \(b\,\calI_\attn \lt \calI^\star\), then \(\Gamma = \TPF\); otherwise \(\Gamma = \calI^\star/(\omega \calI_\attn)\), with \(\calI_\win\) in place of \(\calI_\attn\) for windows. In both cases, \(\Pi_\attn = 1\).</li>
+      <li><b>Sparse layers:</b> if \(\calI_\idx \lt \calI^\star \lt b\,\calI_\idx\), then \(\Gamma \to \calI^\star/(\omega \calI_\idx)\) as \(C \to \infty\), with \(\Pi_\attn = \frac{\nu_\rmI C + \nu_\rmS\,U_{C,m}(b)}{\nu_\rmI C + \nu_\rmS m}\), which tends to 1.</li>
     </ol>
     <details class="proof"><summary>Proof</summary>
 
 <p>
-Since \(\class{mj-ar}{\calI^\AR_\attn} \lt \calI^\star\), AR is memory-bound and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a> (1), with \(\class{mj-ar}{\calI^\AR_\attn}\) and \(\Pi_\attn\) in place of \(\class{mj-ar}{\calI^\AR}\) and \(\Pi\), gives the formula. By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, \(F^X_\attn(C)\) and \(Q^X_\attn(C)\) do not depend on \(B\). Hence, neither do \(\class{mj-ar}{\calI^\AR_\attn}\), \(\Pi_\attn\) and the formula.</p>
+First, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>, we have that if \(\class{mj-ar}{\calI^\AR} \leq \calI^\star\)</p>
+
+<p>\[ \Gamma = \min \left( \frac{\TPF}{\Pi}, \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}}\right) .\]</p>
+
+<p>Now, using the assumptions of the corollary, we have that</p>
+
+<p>\[ \Gamma \approx \min \left( \frac{\TPF}{\Pi_\attn(C)}, \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR_\attn}(C)}\right) .\]</p>
+
+<p>By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, \(F^X_\attn(C)\) and \(Q^X_\attn(C)\) do not depend on \(B\). Hence, neither do \(\Pi_\attn(C)\), \(\class{mj-ar}{\calI^\AR_\attn}(C)\) and this formula. In addition, using that \(\TPF = b/\omega\) and that \(\class{mj-td}{\calI^\TD_\attn} = b\,\class{mj-ar}{\calI^\AR_\attn}/\Pi_\attn\) by <a class="xref" href="#prop5">Proposition 6</a>, we have that</p>
+
+<p>\[ \frac{\TPF}{\Pi_\attn(C)} = \frac{\class{mj-td}{\calI^\TD_\attn}(C)}{\omega \class{mj-ar}{\calI^\AR_\attn}(C)} .\]</p>
+
+<p>Hence, the first regime, \(\Gamma \approx \frac{\TPF}{\Pi_\attn(C)}\), corresponds to TD memory-bound, i.e., \(\class{mj-td}{\calI^\TD_\attn}(C) \leq \calI^\star\). The second regime corresponds to TD compute-bound.</p>
 
 <p>For (1), consider global layers. By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, we have that \(\class{mj-td}{Q^\TD_\attn} = \class{mj-ar}{Q^\AR_\attn} = \nu_\rmG C\) and \(\class{mj-ar}{F^\AR_\attn} = \alpha_\rmG C\). Hence, we get that</p>
 
 <p>\[ \Pi_\attn = 1 , \qquad \class{mj-ar}{\calI^\AR_\attn} = \frac{\alpha_\rmG}{\nu_\rmG} = \calI_\attn , \]</p>
 
-<p>and therefore, using that \(\TPF = b/\omega\),</p>
-
-<p>\[ \Gamma \approx \frac{\min(b\,\calI_\attn, \calI^\star)}{\omega\,\calI_\attn} . \]</p>
-
-<p>This is \(\TPF\) if \(b\,\calI_\attn \lt \calI^\star\) and \(\calI^\star/(\omega \calI_\attn)\) otherwise. For full windows, the same holds with \(\alpha_\rmW w\) and \(\nu_\rmW w\) in place of \(\alpha_\rmG C\) and \(\nu_\rmG C\), i.e., with \(\calI_\win\) in place of \(\calI_\attn\).</p>
+<p>and \(\class{mj-td}{\calI^\TD_\attn} = b\,\calI_\attn\). If \(b\,\calI_\attn \lt \calI^\star\), then TD is memory-bound and the first regime gives \(\Gamma \approx \TPF\). Otherwise, TD is compute-bound and the second regime gives \(\Gamma \approx \calI^\star/(\omega \calI_\attn)\). For full windows, the same holds with \(\alpha_\rmW w\) and \(\nu_\rmW w\) in place of \(\alpha_\rmG C\) and \(\nu_\rmG C\), i.e., with \(\calI_\win\) in place of \(\calI_\attn\).</p>
 
 <p>For (2), let \(C \geq m\). By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, we have that</p>
 
@@ -477,7 +487,7 @@ Since \(\class{mj-ar}{\calI^\AR_\attn} \lt \calI^\star\), AR is memory-bound and
 
 <p>\[ \class{mj-ar}{\calI^\AR_\attn}(C) = \frac{\alpha_\rmI C + \alpha_\rmS m}{\nu_\rmI C + \nu_\rmS m} \to \frac{\alpha_\rmI}{\nu_\rmI} = \calI_\idx , \]</p>
 
-<p><p>and, by <a class="xref" href="#prop5">Proposition 6</a>, \(\class{mj-td}{\calI^\TD_\attn} = b\,\class{mj-ar}{\calI^\AR_\attn}/\Pi_\attn \to b\,\calI_\idx\). Hence, if \(\calI_\idx \lt \calI^\star \lt b\,\calI_\idx\), then AR is memory-bound and TD is compute-bound for \(C\) large enough. Therefore, \(\Gamma \approx \calI^\star/(\omega \class{mj-ar}{\calI^\AR_\attn}) \to \calI^\star/(\omega \calI_\idx)\). \(\blacksquare\)</p>
+<p><p>and, by <a class="xref" href="#prop5">Proposition 6</a>, \(\class{mj-td}{\calI^\TD_\attn} = b\,\class{mj-ar}{\calI^\AR_\attn}/\Pi_\attn \to b\,\calI_\idx\). Hence, if \(\calI_\idx \lt \calI^\star \lt b\,\calI_\idx\), then AR is memory-bound and TD is compute-bound for \(C\) large enough. Therefore, we are in the second regime and \(\Gamma \approx \calI^\star/(\omega \class{mj-ar}{\calI^\AR_\attn}) \to \calI^\star/(\omega \calI_\idx)\). \(\blacksquare\)</p>
 </p>
 
 </details>
