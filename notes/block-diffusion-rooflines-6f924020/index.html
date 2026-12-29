@@ -358,9 +358,9 @@
 <script defer src="/assets/roofline/mathjax.js?v=de662bf0b0"></script>
 <script defer src="/assets/roofline/note.js?v=1238203248"></script>
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
-<script defer src="/assets/roofline/canvas.js?v=279f71693b"></script>
+<script defer src="/assets/roofline/canvas.js?v=2a3cf2a4d2"></script>
 <script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=bca5365a31"></script>
+<script defer src="/assets/roofline/symbols.js?v=9757d6dfc2"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -465,7 +465,7 @@ For diffusion language models specifically, the DiffusionGemma technical report 
 </ul>
   <div class="bdr-fig pfig" id="fig-ladder">
     <div class="fig-k" id="figure-3">Figure 3 · interactive</div>
-    <p class="fig-title">The complete gain lies within a factor 1.6 of the measured gain, against 2.2 for the exact roofline gain.</p>
+    <p class="fig-title">The complete gain lies within a factor 1.6 of the gain measured with vLLM's kernels, against 2.2 for the exact roofline gain.</p>
     <div data-mfig="ladder" data-series="a,b,c,d"></div>
     <p class="fig-cap">DiffusionGemma (TD) against Gemma 4 26B-A4B (AR) on one H200 with FP8 weights and BF16 KV cache. (a) is the exact roofline gain, with datasheet rates and independent routing (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>); (b) is the complete gain of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/#def6">Definition 6</a> (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/">Part 6</a>), with the launch counts of vLLM's kernels; (c) and (d), in magenta, are the gains measured in vLLM with its own kernels and with the new kernels of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/optimised-kernels/">Part 7</a>. </p>
   </div>
@@ -605,7 +605,7 @@ For diffusion language models specifically, the DiffusionGemma technical report 
 
   
   
-    Last updated: December 28, 2026.
+    Last updated: December 29, 2026.
   
 
     </div>

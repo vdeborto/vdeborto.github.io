@@ -362,9 +362,9 @@
 <script defer src="/assets/roofline/mathjax.js?v=de662bf0b0"></script>
 <script defer src="/assets/roofline/note.js?v=1238203248"></script>
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
-<script defer src="/assets/roofline/canvas.js?v=279f71693b"></script>
+<script defer src="/assets/roofline/canvas.js?v=2a3cf2a4d2"></script>
 <script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=bca5365a31"></script>
+<script defer src="/assets/roofline/symbols.js?v=9757d6dfc2"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -375,7 +375,7 @@
 
   <h2 id="toy-throughput">Throughput of AR and TD</h2>
 
-<p>We are going to consider a dense model with \(W\) parameters. We assume that we work at very short context so that the network can be approximated by its linear layers. In order to introduce AR and TD, we simply mention that AR decodes one token at every pass of the network whereas TD <em>partially</em> decodes a canvas of \(b\) tokens. It takes \(\omega\) passes to fully decode the \(b\) tokens. We can think of \(\omega\) as the number of denoising steps needed to decode one block, plus one commit step.</p>
+<p>We are going to consider a dense model with \(W\) parameters. We assume that we work at very short context so that the network can be approximated by its linear layers. In order to introduce AR and TD, we simply mention that AR decodes one token at every pass of the network whereas TD <em>partially</em> decodes a canvas of \(b\) tokens. It takes \(\omega\) passes to fully decode the \(b\) tokens. We can think of \(\omega\) as the number of denoising passes needed to decode one canvas, plus one commit pass.</p>
 
 <p>We are going to compare the throughput of the two models. This is given by the following quantities (in tokens per second), for \(B\) concurrent requests, i.e., a batch size \(B\).</p>
 
@@ -531,7 +531,7 @@
 
   
   
-    Last updated: December 28, 2026.
+    Last updated: December 29, 2026.
   
 
     </div>
