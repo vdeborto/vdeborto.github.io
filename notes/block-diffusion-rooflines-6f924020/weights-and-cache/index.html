@@ -364,7 +364,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
 <script defer src="/assets/roofline/canvas.js?v=a650908b49"></script>
 <script defer src="/assets/roofline/figures.js?v=b6249e2e1a"></script>
-<script defer src="/assets/roofline/symbols.js?v=1133409d12"></script>
+<script defer src="/assets/roofline/symbols.js?v=eff893b440"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -788,39 +788,50 @@ First, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-
     <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>):</p>
     <ol>
       <li>
-<b>Long context:</b> \(\Pi_\sel\) is non-decreasing in \(C\) and tends to \(b\). However, if \(\nu_\rmI \gt 0\), its share \(\theta_\sel\) tends to 0 and<div class="eq">\[ \Pi_\attn(C) \le 1 + \frac{\nu_\rmS\,m\,(b-1)}{\nu_\rmI\,C}, \]</div>so \(\Pi_\attn \to 1\) as \(C \to \infty\).</li>
+<b>Long context:</b> if \(\nu_\rmI \gt 0\), \(\theta_\sel\) is non-increasing in \(C \ge m\), with<div class="eq">\[ \theta_\sel \le \frac{\nu_\rmS\,m}{\nu_\rmI\,C}, \]</div>so \(\theta_\sel \to 0\) and \(\Pi_\attn \to 1\) as \(C \to \infty\).</li>
       <li>
-<b>Long canvas:</b> as \(b \to \infty\), a canvas selects every cached token: for \(C \ge m\),<div class="eq">\[ \frac{C}{m}\,\bigl(1 - \eul^{-bm/C}\bigr) \le \Pi_\sel \le \frac{C}{m}, \]</div>so \(\Pi_\sel \to C/m\), the ratio of cached to selected tokens, and<div class="eq">\[ \Pi_\attn(C) \to 1 + \theta_\sel\,\Bigl(\frac{C}{m} - 1\Bigr). \]</div>
+<b>Long canvas:</b> as \(b \to \infty\), a canvas selects every cached token: \(\Pi_\sel \to C/U_{C,m}(1)\), which for \(C \ge m\) is \(C/m\), and the attention penalty tends to the ratio of the total cache bytes to those that an AR step reads,<div class="eq eq-wide">\[ \Pi_\attn(C) \to \frac{Q^\tot_\attn(C)}{\class{mj-ar}{Q^\AR_\attn}(C)},\qquad Q^\tot_\attn(C) = \nu_\rmG C + \nu_\rmW\min(C,w) + \nu_\rmS C + \nu_\rmI C. \]</div>
+<div class="eq eq-narrow">\[ \begin{gathered} \Pi_\attn(C) \to \frac{Q^\tot_\attn(C)}{\class{mj-ar}{Q^\AR_\attn}(C)},\\[4pt] \begin{aligned} Q^\tot_\attn(C) &amp;= \nu_\rmG C + \nu_\rmW\min(C,w) \\ &amp;\quad + \nu_\rmS C + \nu_\rmI C. \end{aligned} \end{gathered} \]</div>
 </li>
       <li>
-<b>Short context</b> (\(C \le m\)) or <b>no sparse layer</b> (\(\nu_\rmS = 0\)): \(\Pi_\attn = 1\).</li>
+<b>Short context</b> (\(C \le m\)), or dense and windowed attention (\(\nu_\rmS = 0\)): \(\Pi_\attn = 1\).</li>
     </ol>
     <details class="proof"><summary>Proof</summary>
 
 <p>
-Write \(p = \max(0, 1-m/C)\). By the proof of <a class="xref" href="#prop5">Proposition 6</a>, we have that</p>
+Let \(C \geq m\). Since \(U_{C,m}(1) = m\), by the definition of \(\theta_\sel\) in <a class="xref" href="#prop5">Proposition 6</a>, we have that</p>
 
-<p>\[ \Pi_\sel = \sum_{\ell=0}^{b-1} p^\ell . \]</p>
+<p>\[ \theta_\sel = \frac{\nu_\rmS\,m}{\class{mj-ar}{Q^\AR_\attn}(C)} . \]</p>
 
-<p>For (1), \(p\) is non-decreasing as a function of \(C\) and the sum is non-decreasing as a function of \(p\). Hence, \(\Pi_\sel\) is non-decreasing as a function of \(C\) and, since \(p \to 1\), \(\Pi_\sel \to b\) as \(C \to \infty\). In addition, using that \(U_{C,m}(1) \leq m\) and \(\class{mj-ar}{Q^\AR_\attn}(C) \geq \nu_\rmI C\), we have that \(\theta_\sel \leq \nu_\rmS\,m/(\nu_\rmI C)\). Therefore, <a class="xref" href="#prop5">Proposition 6</a> gives</p>
+<p>For (1), \(\class{mj-ar}{Q^\AR_\attn}(C)\) is non-decreasing as a function of \(C\). Hence, \(\theta_\sel\) is non-increasing as a function of \(C\). In addition, we have that \(\class{mj-ar}{Q^\AR_\attn}(C) \geq \nu_\rmI C\). Therefore, we get that</p>
+
+<p>\[ \theta_\sel \leq \frac{\nu_\rmS\,m}{\nu_\rmI\,C} . \]</p>
+
+<p>Hence, \(\theta_\sel \to 0\) as \(C \to \infty\), since \(\theta_\sel \geq 0\). Since \(1 \leq \Pi_\sel \leq b\), <a class="xref" href="#prop5">Proposition 6</a> gives</p>
 
 <p>\[
 \begin{aligned}
 0 \leq \Pi_\attn - 1 &amp;= \theta_\sel\,(\Pi_\sel - 1) \\
-&amp;\leq \frac{\nu_\rmS\,m\,(b-1)}{\nu_\rmI\,C} ,
+&amp;\leq \theta_\sel\,(b-1) ,
 \end{aligned}
 \]</p>
 
-<p>and \(\Pi_\attn \to 1\) as \(C \to \infty\).</p>
+<p>and therefore \(\Pi_\attn \to 1\) as \(C \to \infty\).</p>
 
-<p>For (2), let \(C \geq m\). We have that \(U_{C,m}(b) = C\,[1 - (1-m/C)^b]\) and \(0 \leq (1-m/C)^b \leq \eul^{-bm/C}\). Hence, we get that</p>
+<p>For (2), assume that \(C \gt m\), the case \(C \leq m\) being (3). We have that \(U_{C,m}(b) = C\,[1 - (1-m/C)^b] \to C\) as \(b \to \infty\). Hence, \(\Pi_\sel \to C/U_{C,m}(1)\), which is \(C/m\) since \(U_{C,m}(1) = m\). In addition, we have that</p>
 
-<p>\[ C\,(1 - \eul^{-bm/C}) \leq U_{C,m}(b) \leq C . \]</p>
+<p>\[
+\begin{aligned}
+\class{mj-td}{Q^\TD_\attn}(C) &amp;= \nu_\rmG C + \nu_\rmW\min(C,w) \\
+&amp;\quad + \nu_\rmS\,U_{C,m}(b) + \nu_\rmI C \\
+&amp;\to Q^\tot_\attn(C) .
+\end{aligned}
+\]</p>
 
-<p>Dividing by \(U_{C,m}(1) = m\), we get the bounds on \(\Pi_\sel\), and \(\Pi_\sel \to C/m\) as \(b \to \infty\). Since \(\theta_\sel\) does not depend on \(b\), <a class="xref" href="#prop5">Proposition 6</a> gives the limit of \(\Pi_\attn(C)\).</p>
+<p>Hence, \(\Pi_\attn(C) = \class{mj-td}{Q^\TD_\attn}(C)/\class{mj-ar}{Q^\AR_\attn}(C) \to Q^\tot_\attn(C)/\class{mj-ar}{Q^\AR_\attn}(C)\).</p>
 
 <p></p>
-<p>For (3), if \(C \leq m\) then \(p = 0\) and \(\Pi_\sel = 1\), and if \(\nu_\rmS = 0\) then \(\theta_\sel = 0\). In both cases, \(\Pi_\attn = 1\) by <a class="xref" href="#prop5">Proposition 6</a>. \(\blacksquare\)</p>
+<p>For (3), if \(C \leq m\) then \(U_{C,m}(n) = C\) for every \(n \geq 1\). Hence, \(\Pi_\sel = 1\) and \(\Pi_\attn = 1\) by <a class="xref" href="#prop5">Proposition 6</a>. If \(\nu_\rmS = 0\), then \(\theta_\sel = 0\) and \(\Pi_\attn = 1\) by <a class="xref" href="#prop5">Proposition 6</a>. \(\blacksquare\)</p>
 
 
 </details>
