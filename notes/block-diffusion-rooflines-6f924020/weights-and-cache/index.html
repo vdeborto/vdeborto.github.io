@@ -364,7 +364,7 @@
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
 <script defer src="/assets/roofline/canvas.js?v=a650908b49"></script>
 <script defer src="/assets/roofline/figures.js?v=b6249e2e1a"></script>
-<script defer src="/assets/roofline/symbols.js?v=eff893b440"></script>
+<script defer src="/assets/roofline/symbols.js?v=1d59adf46e"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -836,7 +836,7 @@ Write \(p = \max(0, 1-m/C)\). By the proof of <a class="xref" href="#prop5">Prop
 
 </details>
   </div>
-  <p><a class="xref" href="#figure-12">Figure 12</a> plots \(\Pi_\attn\) against the context: 1 up to \(m\), largest for \(m \lt C \lesssim bm\), and back to 1 as \(C \to \infty\) (<a class="xref" href="#prop-attn-limits">Proposition 7</a>).</p>
+  <p><a class="xref" href="#figure-12">Figure 12</a> plots \(\Pi_\attn\) against the context: 1 up to \(m\), largest for \(m \lt C \lesssim bm\), and back to 1 as \(C \to \infty\) (<a class="xref" href="#prop-attn-limits">Proposition 7</a>). Again, note that <a class="xref" href="#prop-attn-limits">Proposition 7</a> echoes <a class="xref" href="#prop-lin-limits">Proposition 4</a>.</p>
   <div class="bdr-fig wide" id="fig-sparse">
     <div class="fig-k" id="figure-12">Figure 12 · interactive</div>
     <p class="fig-title">A sparse layer's attention penalty peaks between \(C = m\) and \(C = bm\) and returns to 1 at both ends.</p>
@@ -979,32 +979,48 @@ First, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-
   <div class="box prop" id="prop7">
     <div class="bdr-title">
 <span class="tag">Proposition 9</span>The batch needed to saturate compute</div>
-    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), with dense attention, \(\nu_\rmG \gt 0\) and the windows full (\(C \ge w\)), let \(\class{mj-ar}{B^\AR_\star}(C)\) and \(\class{mj-td}{B^\TD_\star}(C)\) be the smallest batches at which an AR step and a TD pass are compute-bound at context \(C\), or \(\infty\) if there is none. Then:</p>
+    <p>Under (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a2">A2</a>) and (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#assume-a3">A3</a>), with dense attention, \(W_\rmne \gt 0\), \(\nu_\rmG \gt 0\) and the windows full (\(C \ge w\)), let, for \(X \in \{\AR, \TD\}\), \(B^X_\star(C)\) be the unique real solution \(B \gt 0\) of \(\calI^X(B, C) = \calI^\star\), or \(\infty\) if there is none. Then a pass is compute-bound exactly when \(B \ge B^X_\star(C)\). Moreover, with \(n = 1\) for AR and \(n = b\) for TD:</p>
     <ol>
       <li>
-<b>AR:</b> if \(\calI_\attn \lt \calI^\star\), \(\class{mj-ar}{B^\AR_\star}(C)\) is non-decreasing in \(C\), and infinite beyond some finite context.</li>
+<b>Memory-bound attention:</b> if \(n\,\calI_\attn \lt \calI^\star\), \(B^X_\star(C)\) is non-decreasing in \(C\), and there is a finite context \(C_\circ \ge w\) such that \(B^X_\star(C) = \infty\) for \(C \ge C_\circ\) and, if \(C_\circ \gt w\), \(B^X_\star(C) \to \infty\) as \(C \to C_\circ\).</li>
       <li>
-<b>TD:</b> if \(b\,\calI_\attn \gt \calI^\star\), \(\class{mj-td}{B^\TD_\star}(C)\) is non-increasing in \(C\), and equal to 1 beyond some finite context.</li>
+<b>Compute-bound attention:</b> if \(n\,\calI_\attn \gt \calI^\star\), \(B^X_\star(C)\) is non-increasing in \(C\), and there is a finite context \(C_\circ \ge w\) such that \(B^X_\star(C) \le 1\) for \(C \ge C_\circ\) and, if \(C_\circ \gt w\), \(B^X_\star(C_\circ) = 1\).</li>
     </ol>
+    <p>In particular, if \(\calI_\attn \lt \calI^\star \lt b\,\calI_\attn\), then (1) applies to AR and (2) to TD.</p>
     <details class="proof"><summary>Proof</summary>
 
 <p>
-Write \(n = 1\) for AR and \(n = b\) for TD, and let \(X \in \{\AR, \TD\}\). Since \(Q^X(B, C) = s_w W^X(B)/B + Q^X_\attn(C)\), multiplying \(\calI^X \geq \calI^\star\) by \(B\,Q^X(B, C)\) shows that a pass is compute-bound if and only if</p>
+First, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, with dense attention and \(C \geq w\), we have that</p>
 
-<p>\[ B\,D^X(C) \geq \calI^\star s_w W^X(B) , \]</p>
+<p>\[ \calI^X(B, C) = \frac{F^X_\lin + n\,(\alpha_\rmG C + \alpha_\rmW w)}{Q^X_\lin(B) + \nu_\rmG C + \nu_\rmW w} . \]</p>
 
-<p>where \(D^X(C) = F^X(C) - \calI^\star Q^X_\attn(C)\) denotes the FLOPs per sequence left for the weights once its cache reads are covered at the ridge. Hence, \(B^X_\star(C)\) is the smallest \(B \geq 1\) that satisfies this inequality.</p>
+<p>By the proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#lemma1">Lemma 1</a>, \(B \mapsto Q^X_\lin(B) = s_w W^X(B)/B\) is decreasing. In addition, it is continuous and, since \(0 \lt W_\rmne \leq W^X(B) \leq W_\tot\), it tends to \(\infty\) as \(B \to 0\) and to 0 as \(B \to \infty\). Hence, \(Q^X_\lin\) is a bijection from \((0, \infty)\) to \((0, \infty)\) and its inverse \((Q^X_\lin)^{-1}\) is decreasing. Now, we have that \(\calI^X(B, C) = \calI^\star\) if and only if</p>
 
-<p>With dense attention, for \(C \geq w\), the only terms of \(F^X(C)\) and \(Q^X_\attn(C)\) that depend on \(C\) are \(n\,\alpha_\rmG C\) and \(\nu_\rmG C\). Therefore, using that \(\alpha_\rmG = \calI_\attn \nu_\rmG\), \(D^X\) is affine in \(C\) with slope</p>
+<p>\[ Q^X_\lin(B) = \frac{D^X(C)}{\calI^\star} , \]</p>
 
-<p>\[ n\,\alpha_\rmG - \calI^\star \nu_\rmG = (n\,\calI_\attn - \calI^\star)\,\nu_\rmG . \]</p>
+<p>where \(D^X(C) = F^X(C) - \calI^\star Q^X_\attn(C)\) denotes the FLOPs per sequence left for the weights once the cache reads are covered at the ridge. Using that \(\calI_\attn = \alpha_\rmG/\nu_\rmG\), we get that</p>
 
-<p>For (1), \(n = 1\) and the slope is negative. Hence, a batch that satisfies the inequality at a context also satisfies it at every shorter context \(C \geq w\), and \(\class{mj-ar}{B^\AR_\star}(C)\) is non-decreasing. In addition, \(\class{mj-ar}{D^\AR}(C) \to -\infty\) as \(C \to \infty\). Since \(\calI^\star s_w \class{mj-ar}{W^\AR}(B) \gt 0\), no batch satisfies the inequality once \(\class{mj-ar}{D^\AR}(C) \leq 0\), and \(\class{mj-ar}{B^\AR_\star}(C) = \infty\) beyond some finite context.</p>
+<p>\[
+\begin{aligned}
+D^X(C) &amp;= F^X_\lin + (n\,\alpha_\rmW - \calI^\star \nu_\rmW)\,w \\
+&amp;\quad + \nu_\rmG\,(n\,\calI_\attn - \calI^\star)\,C .
+\end{aligned}
+\]</p>
 
-<p>For (2), \(n = b\) and the slope is positive. Hence, a batch that satisfies the inequality at a context also satisfies it at every longer context, and \(\class{mj-td}{B^\TD_\star}(C)\) is non-increasing. In addition, \(\class{mj-td}{D^\TD}(C) \to \infty\) as \(C \to \infty\). Hence, beyond some finite context, \(\class{mj-td}{D^\TD}(C) \geq \calI^\star s_w \class{mj-td}{W^\TD}(1)\), i.e., \(B = 1\) satisfies the inequality and \(\class{mj-td}{B^\TD_\star}(C) = 1\).</p>
+<p>Similarly, \(\calI^X(B, C) \geq \calI^\star\) if and only if \(Q^X_\lin(B) \leq D^X(C)/\calI^\star\). Hence, if \(D^X(C) \leq 0\), no batch is compute-bound and \(B^X_\star(C) = \infty\). If \(D^X(C) \gt 0\), we have that</p>
+
+<p>\[ B^X_\star(C) = (Q^X_\lin)^{-1}\Bigl(\frac{D^X(C)}{\calI^\star}\Bigr) , \]</p>
+
+<p>and a pass is compute-bound if and only if \(B \geq B^X_\star(C)\). Since \((Q^X_\lin)^{-1}\) is decreasing, \(B^X_\star\) varies in the opposite direction to \(D^X\), whose slope has the sign of \(n\,\calI_\attn - \calI^\star\).</p>
+
+<p>For (1), \(D^X\) is decreasing and \(D^X(C) \to -\infty\) as \(C \to \infty\). Hence, \(B^X_\star\) is non-decreasing. Let \(C_\circ\) be the smallest \(C \geq w\) such that \(D^X(C) \leq 0\). We have that \(B^X_\star(C) = \infty\) for every \(C \geq C_\circ\). If \(C_\circ \gt w\), then \(D^X(C_\circ) = 0\). Hence, for every \(\eta \gt 0\), there exists \(\varepsilon \gt 0\) such that \(0 \lt D^X(C)/\calI^\star \leq \eta\) for every \(C \in [C_\circ - \varepsilon, C_\circ)\), and we get that</p>
+
+<p>\[ B^X_\star(C) \geq (Q^X_\lin)^{-1}(\eta) . \]</p>
+
+<p>Since \((Q^X_\lin)^{-1}(\eta) \to \infty\) as \(\eta \to 0\), we have that \(B^X_\star(C) \to \infty\) as \(C \to C_\circ\).</p>
 
 <p></p>
-<p>Note that the proof of (1) only uses the sign of the slope. Hence, if \(b\,\calI_\attn \lt \calI^\star\), a TD pass behaves like an AR step. In addition, the proof does not use the form of \(W^X(B)\), so it covers MoE models. \(\blacksquare\)</p>
+<p>For (2), \(D^X\) is increasing and \(D^X(C) \to \infty\) as \(C \to \infty\). Hence, \(B^X_\star\) is non-increasing. Let \(C_\circ\) be the smallest \(C \geq w\) such that \(D^X(C)/\calI^\star \geq Q^X_\lin(1)\). For every \(C \geq C_\circ\), we have that \(B^X_\star(C) \leq (Q^X_\lin)^{-1}(Q^X_\lin(1)) = 1\). If \(C_\circ \gt w\), then \(D^X(C_\circ)/\calI^\star = Q^X_\lin(1)\) and \(B^X_\star(C_\circ) = 1\). \(\blacksquare\)</p>
 
 
 </details>
