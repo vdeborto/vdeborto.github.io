@@ -111,7 +111,7 @@
 
 
 <!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
-<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=a2ba664f23ee991b98bb1c445acfa520"></script>
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=796b82dd85a09fcdd8e79f844bbda0b2"></script>
 
 
   <!-- Dark Mode -->
@@ -362,9 +362,9 @@
 <script defer src="/assets/roofline/mathjax.js?v=de662bf0b0"></script>
 <script defer src="/assets/roofline/note.js?v=1238203248"></script>
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
-<script defer src="/assets/roofline/canvas.js?v=2a3cf2a4d2"></script>
-<script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=9757d6dfc2"></script>
+<script defer src="/assets/roofline/canvas.js?v=a650908b49"></script>
+<script defer src="/assets/roofline/figures.js?v=b6249e2e1a"></script>
+<script defer src="/assets/roofline/symbols.js?v=5f76633a68"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -585,46 +585,59 @@ Hence, we get</p>
 <span class="tag">Corollary 2</span>The gain when the linear layers dominate</div>
     <p>Under the assumptions of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#prop1">Proposition 1</a>, assume that the linear layers dominate both passes, i.e., \(\class{mj-ar}{\calI^\AR} \approx \class{mj-ar}{\calI^\AR_\lin}\), \(\class{mj-td}{\calI^\TD} \approx \class{mj-td}{\calI^\TD_\lin}\) and \(\Pi \approx \Pi_\lin\), that \(\class{mj-ar}{\calI^\AR_\lin}(B) \lt \calI^\star\), and that \(\Pi_\lin\) is non-increasing in the batch<sup class="fn-ref" id="fnref-pilin-falls"><a href="#fn-pilin-falls">3</a></sup>. Then</p>
     <div class="eq">\[ \Gamma \approx \min\Bigl(\frac{\TPF}{\Pi_\lin(B)},\ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR_\lin}(B)}\Bigr), \]</div>
-    <p>which rises with the batch up to the batch at which a TD pass reaches the ridge,</p>
-    <div class="eq">\[ \class{mj-td}{B^\TD_\star} = \frac{\calI^\star s_w\class{mj-td}{W^\TD}(\class{mj-td}{B^\TD_\star})}{2b\,W_{\mathrm{active}}}, \]</div>
-    <p>and falls beyond it, as \(1/B\) once an AR step touches every expert and while AR is memory-bound. Moreover:</p>
+    <p>which is non-decreasing in the batch up to the batch at which a TD pass reaches the ridge,</p>
+    <div class="eq">\[ \class{mj-td}{B^\TD_\star} = \frac{\calI^\star s_w\class{mj-td}{W^\TD}(\class{mj-td}{B^\TD_\star})}{2b\,W_{\mathrm{active}}}. \]</div>
+    <p>Moreover:</p>
     <ol>
       <li>
 <b>Best batch:</b> if \(\class{mj-td}{B^\TD_\star} \ge 1\) and a batch of that size fits, \(\Gamma\) is maximal at \(\class{mj-td}{B^\TD_\star}\), where it equals \(\TPF/\Pi_\lin(\class{mj-td}{B^\TD_\star})\); otherwise it is maximal at \(B = 1\), or at the largest batch that fits.</li>
       <li>
-<b>Parity:</b> if \(\class{mj-td}{B^\TD_\star} \le B_\times\), then \(\Gamma = 1\) at \(B_\times = \class{mj-ar}{B^\AR_\star}/\omega\), with \(\class{mj-ar}{B^\AR_\star} = \calI^\star s_wW_\tot/(2W_{\mathrm{active}})\) the batch at which an AR step that touches every expert reaches the ridge.</li>
+<b>Parity:</b> if \(\class{mj-td}{B^\TD_\star} \le B_\times\) and an AR step touches every expert at \(B_\times\), i.e., \(\class{mj-ar}{W^\AR}(B_\times) = W_\tot\), then \(\Gamma = 1\) at \(B_\times = \class{mj-ar}{B^\AR_\star}/\omega\), with \(\class{mj-ar}{B^\AR_\star} = \calI^\star s_wW_\tot/(2W_{\mathrm{active}})\) the batch at which an AR step that touches every expert reaches the ridge.</li>
     </ol>
     <details class="proof"><summary>Proof</summary>
 
+
 <p>
-Since \(\class{mj-ar}{\calI^\AR_\lin} \lt \calI^\star\), AR is memory-bound and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a> (1), with \(\class{mj-ar}{\calI^\AR_\lin}\) and \(\Pi_\lin\) in place of \(\class{mj-ar}{\calI^\AR}\) and \(\Pi\), gives the formula. By <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def2">Definition 2</a>, we have that</p>
+First, by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a>, we have that if \(\class{mj-ar}{\calI^\AR} \leq \calI^\star\)</p>
 
-<p>\[
-\begin{aligned}
-\class{mj-ar}{\calI^\AR_\lin}(B) &amp;= \frac{2 B\,W_{\mathrm{active}}}{s_w \class{mj-ar}{W^\AR}(B)} , \\
-\class{mj-td}{\calI^\TD_\lin}(B) &amp;= \frac{2 b B\,W_{\mathrm{active}}}{s_w \class{mj-td}{W^\TD}(B)} .
-\end{aligned}
-\]</p>
+<p>\[ \Gamma = \min \left( \frac{\TPF}{\Pi}, \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR}}\right) .\]</p>
 
-<p>By the proof of <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#lemma1">Lemma 1</a>, both are increasing as a function of \(B\). Hence, there is at most one batch at which \(\class{mj-td}{\calI^\TD_\lin} = \calI^\star\), and solving this equation for the factor \(B\) gives the expression of \(\class{mj-td}{B^\TD_\star}\).</p>
-
-<p>Since \(\class{mj-td}{\calI^\TD_\lin} = b\,\class{mj-ar}{\calI^\AR_\lin}/\Pi_\lin\) (<a class="xref" href="#prop3">Proposition 3</a>), we have that</p>
-
-<p>\[ \frac{\TPF}{\Pi_\lin} = \frac{\class{mj-td}{\calI^\TD_\lin}}{\omega\,\class{mj-ar}{\calI^\AR_\lin}} . \]</p>
-
-<p>Hence, the first term of the minimum is the smaller one if and only if \(\class{mj-td}{\calI^\TD_\lin} \leq \calI^\star\), i.e., \(B \leq \class{mj-td}{B^\TD_\star}\). It is non-decreasing as a function of \(B\) since \(\Pi_\lin\) is non-increasing by assumption. The second term is decreasing as a function of \(B\) since \(\class{mj-ar}{\calI^\AR_\lin}\) is increasing. Once an AR step touches every expert, i.e., \(\class{mj-ar}{W^\AR}(B) = W_\tot\), it is given by</p>
-
-<p>\[ \frac{\calI^\star}{\omega\,\class{mj-ar}{\calI^\AR_\lin}(B)} = \frac{\calI^\star s_w W_\tot}{2 \omega B\,W_{\mathrm{active}}} = \frac{\class{mj-ar}{B^\AR_\star}}{\omega B} , \]</p>
-
-<p>which falls as \(1/B\).</p>
-
-<p>For (1), we apply <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#cor1">Corollary 1</a> (2). If \(\class{mj-td}{B^\TD_\star} \geq 1\) and this batch fits, then \(\Gamma\) is maximal at \(\class{mj-td}{B^\TD_\star}\), where the two terms are equal to \(\TPF/\Pi_\lin(\class{mj-td}{B^\TD_\star})\). If \(\class{mj-td}{B^\TD_\star} \lt 1\), then TD is compute-bound at every batch and \(\Gamma\) is maximal at \(B = 1\). If no batch that fits reaches the ridge, then \(\Gamma\) is maximal at the largest one.</p>
-
-<p>For (2), assume that an AR step touches every expert at \(B_\times = \class{mj-ar}{B^\AR_\star}/\omega\). Then, the second term is equal to 1 at \(B_\times\). If \(\class{mj-td}{B^\TD_\star} \leq B_\times\), then the second term is the smaller one at \(B_\times\) and \(\Gamma = 1\). Otherwise, the first term is the smaller one and \(\Gamma = \TPF/\Pi_\lin(B_\times) \lt 1\).</p>
+<p>Now, using the assumptions of the corollary, we have that if \(\class{mj-ar}{\calI^\AR_\lin}(B) \leq \calI^\star\)</p>
 
 <p></p>
-<p>Note that, since \(\class{mj-ar}{W^\AR}(B) \leq W_\tot\), the batch at which AR reaches the ridge is at most \(\class{mj-ar}{B^\AR_\star}\). For DiffusionGemma, the two are equal within rounding, as \(U_{E,k}(1{,}640)\) differs from \(E\) by a relative amount \((15/16)^{1640}\). \(\blacksquare\)</p>
+<p>\[ \Gamma \approx \min \left( \frac{\TPF}{\Pi_\lin(B)}, \frac{\calI^\star}{\omega \class{mj-ar}{\calI^\AR_\lin}(B)}\right) .\]</p>
 
+
+<p>We have that \(B \mapsto \Pi_\lin(B)\) is non-increasing and therefore \(B \mapsto \frac{\TPF}{\Pi_\lin(B)}\) is non-decreasing. In addition, we have by <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#lemma1">Lemma 1</a> that \(B \mapsto \class{mj-ar}{\calI_\lin^\AR}(B)\) is non-decreasing in \(B\) and so is \(B \mapsto \class{mj-td}{\calI_\lin^\TD}(B)\), which tends to 0 as \(B \to 0\) (for \(W_\rmne \gt 0\)) and to \(+\infty\) as \(B \to \infty\). The first regime, \(\Gamma = \frac{\TPF}{\Pi_\lin(B)}\) corresponds to TD memory-bound. The second regime corresponds to TD compute-bound. Therefore, the maximal gain is given by \(\class{mj-td}{B_\star^\TD}\) such that TD is just compute-bound, i.e., we need to solve \[
+\class{mj-td}{\calI^\TD_\lin}(\class{mj-td}{B_\star^\TD}) = \calI^\star .
+\]
+Hence, we need to solve for 
+\[
+\class{mj-td}{B_\star^\TD} = \frac{\calI^\star s_w \class{mj-td}{W^\TD}(\class{mj-td}{B_\star^\TD})}{2 b W_\rmactive} . 
+\]
+We have that \(\Gamma\) is non-decreasing on \((0,\class{mj-td}{B_\star^\TD}]\) and non-increasing on \([\class{mj-td}{B_\star^\TD}, +\infty)\). Hence, if \(\class{mj-td}{B_\star^\TD} \geq 1\) and this batch fits, \(\Gamma\) is maximal at \(\class{mj-td}{B_\star^\TD}\), where it equals \(\TPF/\Pi_\lin(\class{mj-td}{B_\star^\TD})\). If \(\class{mj-td}{B_\star^\TD} \lt 1\), it is maximal at \(B = 1\), and if \(\class{mj-td}{B_\star^\TD}\) does not fit, at the largest batch that fits. This concludes the proof of (1).</p>
+
+<p>For the second point, we have that \(B_\times\) is the parity batch, i.e., the batch for which \(\Gamma=1\). Now, since \(B_\times \geq \class{mj-td}{B_\star^\TD}\) we have that TD is compute-bound and AR is memory-bound. Therefore, we need to solve for</p>
+
+<p>\[ \class{mj-ar}{\calI^\AR_\lin}(B_\times) = \frac{\calI^\star}{\omega} .\]</p>
+
+<p>Hence,</p>
+
+<p>\[ B_\times = \frac{\calI^\star s_w \class{mj-ar}{W^\AR}(B_\times)}{2 \omega W_\rmactive } .\]</p>
+
+<p>In addition, we have that</p>
+
+<p>\[ \class{mj-ar}{B_\star^\AR}= \frac{\calI^\star s_w \class{mj-ar}{W^\AR}(\class{mj-ar}{B_\star^\AR})}{2  W_\rmactive } .\]</p>
+
+<p>By assumption, \(\class{mj-ar}{W^\AR}(B_\times) = W_\tot\). Since \(\class{mj-ar}{B_\star^\AR} \geq B_\times\), the same holds at \(\class{mj-ar}{B_\star^\AR}\). Hence, we get that</p>
+
+<p>\[ B_\times = \frac{\calI^\star s_w W_\tot}{2 \omega W_\rmactive } .\]</p>
+
+<p>In addition, we have that</p>
+
+<p>\[ \class{mj-ar}{B_\star^\AR}= \frac{\calI^\star s_w W_\tot}{2  W_\rmactive } .\]</p>
+
+<p>Therefore, we get that \(B_\times = \class{mj-ar}{B_\star^\AR} / \omega\). \(\blacksquare\)</p>
 
 </details>
   </div>
@@ -673,7 +686,7 @@ Since \(\class{mj-ar}{\calI^\AR_\lin} \lt \calI^\star\), AR is memory-bound and 
 
 
 
-    <p>At very long context, TD loses its advantage over AR because of the scan, whose intensity is 16 times that of dense attention (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-sparse">Exercise 5</a>). The selection costs TD less, even though a canvas of length \(b\) requests more cached tokens.</p>
+    <p>At very long context, TD loses its advantage over AR because of the scan, whose intensity is 16 times that of dense attention (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-sparse">Exercise 9</a>). The selection costs TD less, even though a canvas of length \(b\) requests more cached tokens.</p>
   </details>
   <div class="table-wrap breakout"><table class="cls">
     <caption id="table-1">Table 1. The attention part by kind of layer, per sequence. A TD pass reads each cached byte once for its \(b\) queries, except the tokens that a sparse layer selects, of which it reads the union of \(b\) selections, \(U_{C,m}(b)\) (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/setup-and-gain/#def1">Definition 1</a>). A sparse layer's cost is a scan over the cache plus the selected tokens; its row is written for \(C \ge m\), and for \(C \lt m\) the selected tokens are the \(C\) cached ones.</caption>

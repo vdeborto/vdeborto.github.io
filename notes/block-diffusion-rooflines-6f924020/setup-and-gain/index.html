@@ -111,7 +111,7 @@
 
 
 <!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
-<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=a2ba664f23ee991b98bb1c445acfa520"></script>
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=796b82dd85a09fcdd8e79f844bbda0b2"></script>
 
 
   <!-- Dark Mode -->
@@ -362,9 +362,9 @@
 <script defer src="/assets/roofline/mathjax.js?v=de662bf0b0"></script>
 <script defer src="/assets/roofline/note.js?v=1238203248"></script>
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
-<script defer src="/assets/roofline/canvas.js?v=2a3cf2a4d2"></script>
-<script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=9757d6dfc2"></script>
+<script defer src="/assets/roofline/canvas.js?v=a650908b49"></script>
+<script defer src="/assets/roofline/figures.js?v=b6249e2e1a"></script>
+<script defer src="/assets/roofline/symbols.js?v=5f76633a68"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -526,7 +526,7 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
 
     <p>Importantly, unlike in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/toy-model/">Part 1</a>, the quantities we define are <strong>per sequence</strong>, which means that we divide their total over the batch by \(B\). Hence, since FLOPs for a whole batch are proportional to the batch \(B\), they do not depend on \(B\) when we define them <em>per sequence</em>. On the other hand, the weight bytes still depend on \(B\) due to weight sharing across sequences.</p>
 
-    <p>Note that we omit the vocabulary matrix and the activation, logit and probability bytes as a first approximation. We will add them and discuss their influence in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/">Part 6</a> (see also <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-vocab">Exercise 7</a> for the vocabulary matrix, the logits and the probabilities, and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-activations">Exercise 9</a> for the activations).</p>
+    <p>Note that we omit the vocabulary matrix and the activation, logit and probability bytes as a first approximation. We will add them and discuss their influence in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/">Part 6</a> (see also <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-vocab">Exercise 14</a> for the vocabulary matrix, the logits and the probabilities, and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-activations">Exercise 16</a> for the activations).</p>
     <h3>Linear FLOPs</h3>
     <div class="eq">\[ \class{mj-ar}{F^\AR_\lin} = 2W_{\mathrm{active}},\qquad \class{mj-td}{F^\TD_\lin} = 2b\,W_{\mathrm{active}},\qquad W_{\mathrm{active}} = W_\rmne + L\,k\,W^\expert. \]</div>
 
@@ -596,7 +596,7 @@ By doing so, we will be able to establish the arithmetic intensities of both mod
         <tr>
 <td>\(\calI_\attn = \dfrac{\alpha_\rmG}{\nu_\rmG} = \dfrac{4g}{\kappa^{\mathrm{c}} s_\kv}\),<br>\(\calI_\win = \dfrac{\alpha_\rmW}{\nu_\rmW}\), \(\calI_\idx = \dfrac{\alpha_\rmI}{\nu_\rmI}\)</td>
 <td class="l">attention FLOPs per cache byte for a single query, on a global layer, a window layer, an indexer; the form \(4g/(\kappa^{\mathrm{c}} s_\kv)\) holds when every global layer has the same \(n_{\kv,\ell}\) and the same \(\kappa^{\mathrm{c}}_\ell\), written \(\kappa^{\mathrm{c}}\)</td>
-<td class="num">8, 2; 128 for the indexer of the sparse variant (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-sparse">Exercise 5</a>)</td>
+<td class="num">8, 2; 128 for the indexer of the sparse variant (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-sparse">Exercise 9</a>)</td>
 </tr>
       </tbody>
     </table></div>
@@ -769,7 +769,7 @@ However, we can also look at it in terms of hardware choice. In particular, the 
 <td class="l lo-item">Timing kernel by kernel</td>
 <td class="l"><span class="lo-tag">★★★</span></td>
 <td class="l lo-ass">(<a class="xref" href="#assume-a1">A1</a>)</td>
-<td class="l">Adding each kernel's roofline time, \(\sum_c \max(F_c/\pi, Q_c/\beta)\), instead of (<a class="xref" href="#assume-a1">A1</a>)'s single \(\max(F/\pi, Q/\beta)\) over the whole pass, is never faster and at most twice as slow (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/#ex-components">Exercise 8</a>, Question 1).</td>
+<td class="l">Adding each kernel's roofline time, \(\sum_c \max(F_c/\pi, Q_c/\beta)\), instead of (<a class="xref" href="#assume-a1">A1</a>)'s single \(\max(F/\pi, Q/\beta)\) over the whole pass, is never faster and at most twice as slow (<a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-components">Exercise 15</a>, Question 1).</td>
 </tr>
         <tr>
 <td class="l lo-item">Vocabulary and self-conditioning</td>

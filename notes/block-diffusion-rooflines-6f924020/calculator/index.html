@@ -111,7 +111,7 @@
 
 
 <!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
-<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=a2ba664f23ee991b98bb1c445acfa520"></script>
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=796b82dd85a09fcdd8e79f844bbda0b2"></script>
 
 
   <!-- Dark Mode -->
@@ -362,9 +362,9 @@
 <script defer src="/assets/roofline/mathjax.js?v=de662bf0b0"></script>
 <script defer src="/assets/roofline/note.js?v=1238203248"></script>
 <script defer src="/assets/roofline/sdtd.js?v=96e6ff9f06"></script>
-<script defer src="/assets/roofline/canvas.js?v=2a3cf2a4d2"></script>
-<script defer src="/assets/roofline/figures.js?v=da10f47435"></script>
-<script defer src="/assets/roofline/symbols.js?v=9757d6dfc2"></script>
+<script defer src="/assets/roofline/canvas.js?v=a650908b49"></script>
+<script defer src="/assets/roofline/figures.js?v=b6249e2e1a"></script>
+<script defer src="/assets/roofline/symbols.js?v=5f76633a68"></script>
 <script defer src="/assets/roofline/reading.js?v=d8243afdce"></script>
 
 <div class="bdr book-chapter" id="top">
@@ -372,7 +372,7 @@
 <p class="book-part">Part 8 of <a href="/notes/block-diffusion-rooflines-6f924020/">Decoding at the Ridge</a><span class="book-links"><span class="bl-row">Previous: <a href="/notes/block-diffusion-rooflines-6f924020/optimised-kernels/" rel="prev">7 · Optimised kernels</a></span><span class="bl-row">Next: <a href="/notes/block-diffusion-rooflines-6f924020/core-exercises/" rel="next">9 · Core exercises</a></span></span></p>
 <section class="bdr-col" id="whole">
   <div class="chapter-intro">
-<p>In <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/">Parts 6</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/optimised-kernels/">7</a>, we have evaluated the complete roofline at the points \((B,C)\) we measured, for DiffusionGemma on one H200. In this part, we provide a calculator that evaluates it at any other setting: for a chosen (singular) accelerator<sup class="fn-ref" id="fnref-parallelism"><a href="#fn-parallelism" title="We do not consider any parallelism at this stage. We will discuss the influence of parallelism in the context of serving in Exercise 15.">1</a></sup>, model and generation specifications, it gives the gain of TD over AR as a function of batch and context.</p>
+<p>In <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/complete-roofline/">Parts 6</a> and <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/optimised-kernels/">7</a>, we have evaluated the complete roofline at the points \((B,C)\) we measured, for DiffusionGemma on one H200. In this part, we provide a calculator that evaluates it at any other setting: for a chosen (singular) accelerator<sup class="fn-ref" id="fnref-parallelism"><a href="#fn-parallelism" title="We do not consider any parallelism at this stage. We will discuss the influence of parallelism in the context of serving in Exercise 13.">1</a></sup>, model and generation specifications, it gives the gain of TD over AR as a function of batch and context.</p>
 
 
 </div>
@@ -400,7 +400,7 @@
 <li>
 <strong>Throughput:</strong> <em>aggregate throughput</em> \(\TPS(B)\) (tokens per second) of AR and TD against the batch size \(B\), at a context \(C\).</li>
 <li>
-<strong>Pareto frontier:</strong> aggregate throughput \(\TPS(B)\) against <em>interactivity</em> \(v(B) = \TPS(B)/B\) (tokens per second per user) as the batch size \(B\) varies at the same context \(C\) (see <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-pareto">Exercise 16</a>).</li>
+<strong>Pareto frontier:</strong> aggregate throughput \(\TPS(B)\) against <em>interactivity</em> \(v(B) = \TPS(B)/B\) (tokens per second per user) as the batch size \(B\) varies at the same context \(C\) (see <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-pareto">Exercise 12</a>).</li>
 </ul>
 
   <div class="scenario-bar" role="navigation" aria-label="Calculator presets">
@@ -562,7 +562,7 @@
   </div>
 
 <section class="footnotes" aria-label="Notes"><h2 id="s-notes">Notes</h2>
-<ol><li id="fn-parallelism">We do not consider any parallelism at this stage. We will discuss the influence of parallelism in the context of serving in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-parallelism">Exercise 15</a>. <a href="#fnref-parallelism" class="fn-back" aria-label="Back to the text">↩</a>
+<ol><li id="fn-parallelism">We do not consider any parallelism at this stage. We will discuss the influence of parallelism in the context of serving in <a class="xref" href="/notes/block-diffusion-rooflines-6f924020/further-exercises/#ex-parallelism">Exercise 13</a>. <a href="#fnref-parallelism" class="fn-back" aria-label="Back to the text">↩</a>
 </li></ol></section>
 </section>
 <nav class="book-nav" aria-label="Chapters"><a class="prev" href="/notes/block-diffusion-rooflines-6f924020/optimised-kernels/"><span>Previous</span>7 · Optimised kernels</a><a class="next" href="/notes/block-diffusion-rooflines-6f924020/core-exercises/"><span>Next</span>9 · Core exercises</a></nav>
