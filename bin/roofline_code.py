@@ -22,9 +22,9 @@ REPO = "vdeborto/roofscope"
 LIB_CLONE = Path.home() / "code/roofscope-public"
 LIB_BRANCH = "main"
 GH = f"https://github.com/{REPO}"
-# While the repository is private its GitHub links would 404 for readers: print the branch and
-# line numbers as plain text, and set PUBLIC = True (then rebuild) once it is public.
-PUBLIC = False
+# The repository is public since 31 December 2026: the cards link to the quoted lines on GitHub.
+# PUBLIC = False prints the branch and line numbers as plain text.
+PUBLIC = True
 
 
 def _a(href: str, text: str) -> str:
@@ -54,8 +54,7 @@ def logo(size: int, uid: str, label: bool = False) -> str:
 
 
 # Every mention of roofscope in the book's prose: the name links to the repository, after a small
-# logo. Used by bin/build-roofline.py on every page and by the site editor's preview. The repository
-# is private for now, so the link shows readers GitHub's 404 page until it is public.
+# logo. Used by bin/build-roofline.py on every page and by the site editor's preview.
 MENTION_LINKS = True
 _KEEP = re.compile(r'<details class="code-card".*?</details>|<div class="repo-card">.*?</div></div></div>|'  # they carry the logo already
                    r"<(a|code|pre|script|style|svg|summary|title|textarea)\b.*?</\1>|<[^>]+>|^---\n.*?\n---\n", re.S)
