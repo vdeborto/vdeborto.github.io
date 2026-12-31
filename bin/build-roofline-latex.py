@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the paper (LaTeX / PDF) version of "Decoding at the Ridge" from the published website.
 
-The book's pages (notes/block-diffusion-rooflines-6f924020/, made by bin/build-roofline.py) become one
+The book's pages (notes/block-diffusion-rooflines/, made by bin/build-roofline.py) become one
 LaTeX document, one file per chapter, for the Overleaf project
 https://www.overleaf.com/project/6b0d68fa5cb1cf1cf598934d (cloned at ~/research/drafts/decoding-at-the-ridge).
 
@@ -49,7 +49,7 @@ from bs4 import BeautifulSoup, NavigableString, Comment, Tag
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = ROOT / "_roofline" / "latex"
-SLUG = "block-diffusion-rooflines-6f924020"
+SLUG = "block-diffusion-rooflines"
 SITE = "https://vdeborto.github.io"
 BASE = f"/notes/{SLUG}/"
 COL = 674  # px width of the site's text column; a picture this wide spans \linewidth
