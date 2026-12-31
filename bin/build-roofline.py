@@ -46,7 +46,8 @@ The first page ends with its BibTeX citation (cite_block) and every chapter with
 needs Discussions enabled there and the giscus app installed on it (https://github.com/apps/giscus).
 
 The book is public since 31 December 2026: linked from the main page (_news/) and in the sitemap. Its
-address before that, notes/<OLD_SLUG>/, holds one page per chapter that forwards here. Usage:
+address before that, notes/<OLD_SLUG>/, holds one page per chapter that forwards here, and so do the
+short addresses /ridge/<chapter>/ (short_page). Usage:
     python3 -I bin/build-roofline.py      (exit 1 if an anchor is missing)
 then preview, commit and push.
 """
@@ -66,9 +67,11 @@ SRC = Path.home() / "code/diffusion-roofline/site/block-diffusion-rooflines.html
 ROOT = Path(__file__).resolve().parent.parent
 SLUG = "block-diffusion-rooflines"
 OLD_SLUG = "block-diffusion-rooflines-6f924020"  # the address until 31 December 2026: its pages forward here
+SHORT = "/ridge/"  # short addresses for posts: /ridge/<chapter>/ forwards to the chapter
 BOOK = ROOT / "notes" / SLUG
 BASE = f"/notes/{SLUG}/"
 TITLE = "Decoding at the Ridge"
+DESCRIPTION = "when block text diffusion beats autoregressive decoding · a blogpost on its inference cost"
 # (page slug, part number, title, source element id, one-line description); "" is the first page.
 CHAPTERS = [
     ("", "0", "Introduction", "intro", "why the question matters, the mental model, rooflines and gains, the measurement setting and how the blogpost is organised."),
@@ -610,6 +613,8 @@ sitemap: false
 ---
 <!doctype html><html><head><meta charset="utf-8"><link rel="canonical" href="{SITE}{to}"><script>location.replace('{to}'+location.search+location.hash)</script><noscript><meta http-equiv="refresh" content="0; url={to}"></noscript></head><body><a href="{to}">{TITLE}</a></body></html>
 """
+    for ch in CHAPTERS:
+        outputs[ROOT / SHORT.strip("/") / ch[0] / "index.html"] = short_page(ch)
     if problems:  # nothing is written when the book has a problem
         for p in problems:
             print("PROBLEM:", p)
@@ -855,6 +860,28 @@ def cite_block():
             f'</section>\n')
 
 
+def short_page(ch):
+    """The page at a chapter's short address: it forwards to the chapter, and it repeats the chapter's
+    preview tags, because the sites that draw link previews read this page and do not run its script."""
+    slug, num, title, what = ch[0], ch[1], ch[2], ch[4]
+    to = url_of(slug)
+    og_title = f"{title} · {TITLE}" if slug else TITLE
+    desc = f"{f'Part {num} of' if num.isdigit() else f'{title} of'} {TITLE}: {what}" if slug else DESCRIPTION
+    e = lambda s: html.escape(s, quote=True)
+    tags = "".join(f'<meta property="og:{k}" content="{e(v)}">' for k, v in (
+        ("type", "article"), ("site_name", "Valentin De Bortoli"), ("title", og_title), ("description", desc), ("url", SITE + to),
+        ("image", f"{SITE}/assets/roofline/og.png"), ("image:width", "1200"), ("image:height", "630"), ("image:alt", og_title)))
+    tags += "".join(f'<meta name="twitter:{k}" content="{e(v)}">' for k, v in (
+        ("card", "summary_large_image"), ("title", og_title), ("description", desc), ("image", f"{SITE}/assets/roofline/og.png")))
+    return f"""---
+layout: null
+permalink: {SHORT}{slug + '/' if slug else ''}
+sitemap: false
+---
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{e(og_title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{SITE}{to}">{tags}<script>location.replace('{to}'+location.search+location.hash)</script><noscript><meta http-equiv="refresh" content="0; url={to}"></noscript></head><body><a href="{to}">{e(og_title)}</a></body></html>
+"""
+
+
 def comments_block(ch):
     """The comment thread of a chapter: a GitHub Discussion found by its title (reading.js loads giscus)."""
     slug, num, title = ch[:3]
@@ -961,7 +988,7 @@ def split_book(body):
             desc = ""
         else:
             head = f'<p class="book-part">Introduction<span class="book-links">{links}</span></p>\n'
-            desc = "when block text diffusion beats autoregressive decoding · a blogpost on its inference cost"
+            desc = DESCRIPTION
         foot = '<nav class="book-nav" aria-label="Chapters">' + "".join(
             f'<a class="{r}" href="{url_of(c[0])}"><span>{w}</span>{label_of(c)}</a>' for c, r, w in ((prev, "prev", "Previous"), (nxt, "next", "Next")) if c) + "</nav>\n"
         # A chapter opens with its introduction, so the layout's subtitle would repeat it.
