@@ -466,7 +466,7 @@ class Converter:
         key = ref_key(href)
         if key in self.refkeys:
             self.cited.add(key)
-            m = re.search(r"\b20\d\d([a-z])\b", a.get_text())
+            m = re.search(r"\b20\d\d([a-z])\b", a.get_text()) or re.match(r"\s*\([^()]*?\b20\d\d([a-z])\)", str(a.next_sibling or ""))
             if m:  # "2025a": the list prints the same letter
                 self.suffix[key] = m.group(1)
             return f"\\hyperlink{{{self.refkeys[key]}}}{{{inner}}}"

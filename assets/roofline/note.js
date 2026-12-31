@@ -1020,8 +1020,8 @@
     let s = `<svg viewBox="0 0 ${W0} ${H}" role="img" aria-label="Smallest compute-bound batch against context for AR and TD canvases">`;
     for (const e of [0, 2, 4, 6, 8, 10, 12, 14]) s += `<line x1="${mg.l}" x2="${W0 - mg.r}" y1="${Y(2 ** e)}" y2="${Y(2 ** e)}" stroke="${grid}"/><text x="${mg.l - 6}" y="${Y(2 ** e) + 4}" text-anchor="end">${2 ** e >= 1024 ? `${2 ** (e - 10)}k` : 2 ** e}</text>`;
     for (const [C, t] of [[16, '16'], [128, '128'], [1024, '1k'], [8192, '8k'], [65536, '64k'], [524288, '512k']]) s += `<text x="${X(C)}" y="${H - mg.b + 16}" text-anchor="middle">${t}</text>`;
-    s += `<text class="lbl" x="${(mg.l + W0 - mg.r) / 2}" y="${H - 6}" text-anchor="middle">context C (tokens)</text>`;
-    s += `<text class="lbl" x="4" y="13">smallest compute-bound batch (sequences)</text>`;
+    s += `<text class="lbl" x="${(mg.l + W0 - mg.r) / 2}" y="${H - 6}" text-anchor="middle">context C (tokens, log scale)</text>`;
+    s += `<text class="lbl" x="4" y="13">smallest compute-bound batch (sequences, log scale)</text>`;
     const data = series.map((sr) => ({ ...sr, ys: Cs.map((C) => sr.bstar(C)) }));
     // Largest batch whose weights and KV cache fit; the region above it is shaded.
     const need = memNeed(model, st.o, st.w), wBytes = need(0, 0);

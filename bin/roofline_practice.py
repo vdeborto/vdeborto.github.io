@@ -222,8 +222,8 @@ def fig_eff_roofline(d):
         s.append(f'<line x1="{X(v)}" y1="{mt}" x2="{X(v)}" y2="{H - mb}" stroke="{RULE}"/><text x="{X(v)}" y="{H - mb + 18}" text-anchor="middle" font-size="12" fill="{MUT}">{v:,}</text>')
     for v in (50, 100, 200, 500, 1000, 2000):
         s.append(f'<line x1="{ml}" y1="{Y(v)}" x2="{W - mr}" y2="{Y(v)}" stroke="{RULE}"/><text x="{ml - 8}" y="{Y(v) + 4}" text-anchor="end" font-size="12" fill="{MUT}">{v:,}</text>')
-    s.append(f'<text x="{(ml + W - mr) / 2}" y="{H - 10}" text-anchor="middle" font-size="12" fill="{MUT}">arithmetic intensity I (FLOP per byte of HBM traffic)</text>')
-    s.append(f'<text x="{ml - 60}" y="{mt - 10}" font-size="12" fill="{MUT}">attainable TFLOP/s</text>')
+    s.append(f'<text x="{(ml + W - mr) / 2}" y="{H - 10}" text-anchor="middle" font-size="12" fill="{MUT}">arithmetic intensity I (FLOP per byte of HBM traffic, log scale)</text>')
+    s.append(f'<text x="{ml - 60}" y="{mt - 10}" font-size="12" fill="{MUT}">attainable TFLOP/s (log scale)</text>')
     def roof(pi, beta, col, dash, lab, above):
         ridge = pi / beta
         pts = [(x_lo, x_lo * beta / 1e12), (ridge, pi / 1e12), (x_hi, pi / 1e12)]

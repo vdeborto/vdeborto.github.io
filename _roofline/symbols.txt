@@ -677,7 +677,7 @@ Q^{+}_c
 
 \calI
   what: arithmetic intensity of a pass, its FLOPs over its bytes, \(F/Q\)
-  in: Proposition 1
+  in: Part 2
   match: (?<!\\hat\{)\\mathcal\{I\}(?![\^_'])
   rank: 85
 
@@ -689,13 +689,13 @@ Q^{+}_c
 
 \calI^\AR
   what: arithmetic intensity of one AR step: its FLOPs per byte read from HBM
-  in: Definition 3
+  in: Part 1
   match: \\mathcal\{I\}\^\{\\mathrm\{AR\}\}(?!_)
   rank: 50
 
 \calI^\TD
   what: arithmetic intensity of one TD pass over a canvas of \(b\) positions: its FLOPs per byte read from HBM
-  in: Definition 3
+  in: Part 1
   match: \\mathcal\{I\}\^\{\\mathrm\{TD\}\}(?!_)
   rank: 60
 
@@ -765,6 +765,20 @@ x
   in: Part 3
   match: \\sigma
   rank: 410
+
+\calI_\act
+  what: linear FLOPs per activation byte, \(2W_{\mathrm{active}}/q_\act\)
+  in: Part 10
+  match: \\mathcal\{I\}_\{\\mathrm\{act\}\}
+  rank: 93
+  page: no
+
+\calI^X_V
+  what: arithmetic intensity of the vocabulary matrix alone, \(\Delta F^X/\Delta Q^X\)
+  in: Part 10
+  match: \\mathcal\{I\}\^(\{(\\mathrm\{(AR|TD)\}|X)\}|X)_V
+  rank: 94
+  page: no
 
 == Penalties
 

@@ -26,6 +26,8 @@ window.BDR_SYMBOLS = [
   ["\\\\mathcal\\{I\\}_\\{\\\\mathrm\\{attn\\}\\}(?!\\^)", "\\calI_\\attn", "attention FLOPs per cache byte for one query on a global layer (8 for DiffusionGemma)", ""],
   ["\\\\mathcal\\{I\\}(\\^\\{\\\\mathrm\\{(AR|TD|MLA)\\}\\})?_\\{\\\\mathrm\\{attn\\},\\s*\\\\mathrm\\{GPU\\}\\}", "\\calI^X_{\\attn,\\GPU}", "attention intensity per GPU of decoder <span class=\"nobr\">\\(X\\)</span> under tensor parallelism", ""],
   ["\\\\mathcal\\{I\\}\\^\\{\\\\mathrm\\{MLA\\}\\}_\\{\\\\mathrm\\{attn\\}\\}", "\\calI^\\MLA_\\attn", "attention intensity of an AR step with MLA: FLOPs per byte of the latent cache", ""],
+  ["\\\\mathcal\\{I\\}_\\{\\\\mathrm\\{act\\}\\}", "\\calI_\\act", "linear FLOPs per activation byte, <span class=\"nobr\">\\(2W_{\\mathrm{active}}/q_\\act\\)</span>", ""],
+  ["\\\\mathcal\\{I\\}\\^(\\{(\\\\mathrm\\{(AR|TD)\\}|X)\\}|X)_V", "\\calI^X_V", "arithmetic intensity of the vocabulary matrix alone, <span class=\"nobr\">\\(\\Delta F^X/\\Delta Q^X\\)</span>", ""],
   ["\\\\mathcal\\{I\\}_\\{\\\\mathrm\\{TP\\}\\}", "\\calI_\\TP", "FLOPs per byte sent between GPUs under tensor parallelism", ""],
   ["\\\\Pi_\\{\\\\mathrm\\{lin\\}\\}", "\\Pi_\\lin", "linear penalty: weight bytes a TD pass reads over those an AR step reads (for DiffusionGemma at <span class=\"nobr\">\\(b = 256\\):</span> 7.9 at batch 1, 1 at large batch; 1 for a dense model)", ""],
   ["\\\\Pi_\\{\\\\mathrm\\{attn\\}\\}", "\\Pi_\\attn", "attention penalty: cache bytes a TD pass reads over those an AR step reads (1 for dense and windowed attention)", ""],

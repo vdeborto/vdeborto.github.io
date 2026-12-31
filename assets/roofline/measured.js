@@ -1128,7 +1128,7 @@
       out.innerHTML = ro(`B = ${B}, C = ${kc(C)}: gain, and ratio to the measured gain`, rows);
     }
     function draw() {
-      const c = colors(), W = widthOf(pic), narrow = W < 540;
+      const c = colors(), W = widthOf(pic), narrow = W < 660;
       const bgRgb = hexToRgb(c.bg.startsWith('#') ? c.bg : '#f6f4ef');
       const dark = (0.299 * bgRgb[0] + 0.587 * bgRgb[1] + 0.114 * bgRgb[2]) / 255 < 0.5;
       const ncols = two || narrow ? 2 : 3, nrows = Math.ceil(P.length / ncols);
