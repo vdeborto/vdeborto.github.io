@@ -47,7 +47,7 @@ needs Discussions enabled there and the giscus app installed on it (https://gith
 
 The book is public since 31 December 2026: linked from the main page (_news/) and in the sitemap. Its
 address before that, notes/<OLD_SLUG>/, holds one page per chapter that forwards here, and so do the
-short addresses /ridge/<chapter>/ (short_page). Usage:
+short addresses /ridge/<chapter>/, /ridge/pdf/ and /ridge/roofscope/ (short_page). Usage:
     python3 -I bin/build-roofline.py      (exit 1 if an anchor is missing)
 then preview, commit and push.
 """
@@ -72,6 +72,12 @@ BOOK = ROOT / "notes" / SLUG
 BASE = f"/notes/{SLUG}/"
 TITLE = "Decoding at the Ridge"
 DESCRIPTION = "when block text diffusion beats autoregressive decoding · a blogpost on its inference cost"
+# Short addresses that lead outside the chapters: name -> (target, title, description, preview image, its height).
+SHORT_EXTRA = {
+    "pdf": ("/assets/pdf/decoding-at-the-ridge.pdf", f"{TITLE} (PDF)", f"The PDF of {TITLE}: {DESCRIPTION}", "/assets/roofline/og.png", 630),
+    "roofscope": ("https://github.com/vdeborto/roofscope", "roofscope", "Roofline-based time accounting of LLM inference",
+                  "https://opengraph.githubassets.com/1/vdeborto/roofscope", 600),
+}
 # (page slug, part number, title, source element id, one-line description); "" is the first page.
 CHAPTERS = [
     ("", "0", "Introduction", "intro", "why the question matters, the mental model, rooflines and gains, the measurement setting and how the blogpost is organised."),
@@ -614,7 +620,13 @@ sitemap: false
 <!doctype html><html><head><meta charset="utf-8"><link rel="canonical" href="{SITE}{to}"><script>location.replace('{to}'+location.search+location.hash)</script><noscript><meta http-equiv="refresh" content="0; url={to}"></noscript></head><body><a href="{to}">{TITLE}</a></body></html>
 """
     for ch in CHAPTERS:
-        outputs[ROOT / SHORT.strip("/") / ch[0] / "index.html"] = short_page(ch)
+        outputs[ROOT / SHORT.strip("/") / ch[0] / "index.html"] = short_page(ch[0], *short_chapter(ch))
+    for name, target in SHORT_EXTRA.items():
+        if name in {c[0] for c in CHAPTERS}:
+            problems.append(f"short address {name} is also a chapter")
+        if target[0].startswith("/") and not (ROOT / target[0].lstrip("/")).is_file():
+            problems.append(f"short address {name}: {target[0]} does not exist")
+        outputs[ROOT / SHORT.strip("/") / name / "index.html"] = short_page(name, *target)
     if problems:  # nothing is written when the book has a problem
         for p in problems:
             print("PROBLEM:", p)
@@ -860,25 +872,30 @@ def cite_block():
             f'</section>\n')
 
 
-def short_page(ch):
-    """The page at a chapter's short address: it forwards to the chapter, and it repeats the chapter's
-    preview tags, because the sites that draw link previews read this page and do not run its script."""
+def short_chapter(ch):
+    """What short_page needs for a chapter: target, title, description, preview image and its height."""
     slug, num, title, what = ch[0], ch[1], ch[2], ch[4]
-    to = url_of(slug)
     og_title = f"{title} · {TITLE}" if slug else TITLE
     desc = f"{f'Part {num} of' if num.isdigit() else f'{title} of'} {TITLE}: {what}" if slug else DESCRIPTION
+    return url_of(slug), og_title, desc, "/assets/roofline/og.png", 630
+
+
+def short_page(slug, to, og_title, desc, image, height):
+    """The page at a short address: it forwards to its target, and it carries the target's preview tags,
+    because the sites that draw link previews read this page and do not run its script."""
+    full = lambda u: SITE + u if u.startswith("/") else u
     e = lambda s: html.escape(s, quote=True)
     tags = "".join(f'<meta property="og:{k}" content="{e(v)}">' for k, v in (
-        ("type", "article"), ("site_name", "Valentin De Bortoli"), ("title", og_title), ("description", desc), ("url", SITE + to),
-        ("image", f"{SITE}/assets/roofline/og.png"), ("image:width", "1200"), ("image:height", "630"), ("image:alt", og_title)))
+        ("type", "article"), ("site_name", "Valentin De Bortoli"), ("title", og_title), ("description", desc), ("url", full(to)),
+        ("image", full(image)), ("image:width", "1200"), ("image:height", str(height)), ("image:alt", og_title)))
     tags += "".join(f'<meta name="twitter:{k}" content="{e(v)}">' for k, v in (
-        ("card", "summary_large_image"), ("title", og_title), ("description", desc), ("image", f"{SITE}/assets/roofline/og.png")))
+        ("card", "summary_large_image"), ("title", og_title), ("description", desc), ("image", full(image))))
     return f"""---
 layout: null
 permalink: {SHORT}{slug + '/' if slug else ''}
 sitemap: false
 ---
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{e(og_title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{SITE}{to}">{tags}<script>location.replace('{to}'+location.search+location.hash)</script><noscript><meta http-equiv="refresh" content="0; url={to}"></noscript></head><body><a href="{to}">{e(og_title)}</a></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{e(og_title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{full(to)}">{tags}<script>location.replace('{to}'+location.search+location.hash)</script><noscript><meta http-equiv="refresh" content="0; url={to}"></noscript></head><body><a href="{to}">{e(og_title)}</a></body></html>
 """
 
 
