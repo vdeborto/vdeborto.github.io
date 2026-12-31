@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="en">
+  <!-- Head -->
+  <head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <!-- Metadata, OpenGraph and Schema.org -->
+
+
+
+
+<!-- Standard metadata -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>
+  
+  
+    
+      Open RL infrastructure | Valentin De Bortoli
+    
+  
+</title>
+<meta name="author" content="Valentin De Bortoli">
+<meta name="description" content="">
+
+  <meta name="keywords" content="diffusion models, generative modelling, optimal transport, Schrodinger bridge, sampling, Markov chain Monte Carlo, machine learning">
+
+
+
+
+
+
+
+
+
+
+
+<!-- Security: Content Security Policy -->
+<!-- Permissive CSP suitable for academic websites. Allows external images, videos, and common embed services. -->
+<!-- To customize for your needs, see: https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; connect-src 'self' https:;">
+<style>
+  :root {
+    --max-content-width: 930px;
+  }
+</style>
+
+<!-- Tailwind-first core styles -->
+<link rel="stylesheet" href="/assets/css/tailwind.css?v=50c64c15cbb9fd1ce6056fdb8bcb4b62">
+
+
+
+
+
+
+
+<!-- Icons -->
+
+  
+<!-- Font Awesome -->
+<link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" integrity="sha256-MVopmdyC2tYTiJ8wlktf0uh0v4NgT+vNdyVFepi7Q0c=" crossorigin="anonymous">
+
+<!-- Academicons -->
+<link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css" integrity="sha256-SzrCOBJbGVFMahewkgjwnApaV2+av1DwMAA+/QGLyZw=" crossorigin="anonymous">
+
+<!-- Scholar Icons -->
+<link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/scholar-icons@1.0.3/css/scholar-icons.css" integrity="sha256-VY3hHVj/hNX3fYG6wtbA6TcKJQl7+FthzGSyIB64klY=" crossorigin="anonymous">
+
+
+
+<link defer rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&amp;display=swap">
+
+<!-- Code Syntax Highlighting -->
+<link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-github.css?v=591dab5a4e56573bf4ef7fd332894c99" media="" id="highlight_theme_light">
+
+<!-- Styles -->
+
+
+
+
+
+  <link rel="shortcut icon" href="data:image/svg+xml,&lt;svg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22&gt;&lt;text%20y=%22.9em%22%20font-size=%2290%22&gt;%F0%9F%8C%80&lt;/text&gt;&lt;/svg&gt;">
+
+
+
+
+<link rel="stylesheet" href="/assets/css/main.css?v=3116ba77db9ee1581d05bb3e86fbf7f1">
+
+<link rel="canonical" href="https://vdeborto.github.io/notes/open-rl-infrastructure-25e873ef/">
+
+  <meta name="robots" content="noindex, nofollow">
+
+
+<!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=796b82dd85a09fcdd8e79f844bbda0b2"></script>
+
+
+  <!-- Dark Mode -->
+  <script src="/assets/js/theme.js?v=5286c3e4c334d0ecb8fc0c40ff4fa7ec"></script>
+  <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-native.css?v=5847e5ed4a4568527aa6cfab446049ca" media="none" id="highlight_theme_dark">
+  <script>
+    initTheme();
+  </script>
+
+
+
+
+
+
+
+  <!-- Image Features -->
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+  <!-- Right-to-left support -->
+  
+
+
+
+
+
+
+
+
+<!-- Custom typography and theme overrides -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="/assets/css/custom.css">
+
+  </head>
+
+  <!-- Body -->
+  <body class="fixed-top-nav sticky-bottom-footer">
+    <!-- Header -->
+    <header>
+  <!-- Nav Bar -->
+  <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top" role="navigation">
+    <div class="container">
+      
+        <a class="navbar-brand title font-weight-lighter" href="/">
+          
+            
+              <span class="font-weight-bold">Valentin</span>
+            
+            
+            De Bortoli
+          
+        </a>
+      
+      <!-- Navbar Toggle -->
+      <button class="navbar-toggler collapsed navbar-toggler-main" type="button" data-nav-toggle="navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="sr-only">Toggle navigation</span>
+        <span class="icon-bar top-bar"></span>
+        <span class="icon-bar middle-bar"></span>
+        <span class="icon-bar bottom-bar"></span>
+      </button>
+
+      <div class="collapse navbar-collapse navbar-collapse-main" id="navbarNav">
+        <ul class="navbar-nav navbar-menu-list flex-nowrap">
+          
+
+          <!-- About -->
+          <li class="nav-item ">
+            <a class="nav-link" href="/">about
+              
+            </a>
+          </li>
+
+          <!-- Other pages -->
+          
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+              
+                
+                <li class="nav-item ">
+                  <a class="nav-link" href="/publications/">publications
+                    
+                  </a>
+                </li>
+              
+            
+          
+            
+              
+                
+                <li class="nav-item ">
+                  <a class="nav-link" href="/teaching/">teaching
+                    
+                  </a>
+                </li>
+              
+            
+          
+          
+            <!-- Search -->
+            <li class="nav-item">
+              <button id="search-toggle" type="button" title="Search" aria-label="Open search">
+                <span class="nav-link">ctrl k <i class="fa-solid fa-magnifying-glass"></i></span>
+              </button>
+            </li>
+          
+          
+            <!-- Toogle theme mode -->
+            <li class="toggle-container">
+              <button id="light-toggle" type="button" title="Change theme" aria-label="Change color theme">
+                <i class="fa-half-sun-moon" id="light-toggle-system"></i>
+                <i class="fa-solid fa-moon" id="light-toggle-dark"></i>
+                <i class="fa-solid fa-sun" id="light-toggle-light"></i>
+              </button>
+            </li>
+          
+        </ul>
+      </div>
+    </div>
+  </nav>
+  
+    <!-- Scrolling Progress Bar -->
+    <progress id="progress" value="0">
+      <div class="progress-container">
+        <span class="progress-bar"></span>
+      </div>
+    </progress>
+  
+</header>
+
+
+    <!-- Content -->
+    <div class="container mt-5" role="main">
+      
+        
+
+<div class="post">
+  <header class="post-header">
+    <h1 class="post-title">Open RL infrastructure</h1>
+    <p class="post-description"></p>
+  </header>
+
+  <article>
+    <!-- Unlisted: linked only from the unlisted list, noindex, not in the sitemap. The style is the one of the notes: note.css and theme.css. Generated: edit page.src.html and run build.py in ~/research/figures/open-rl-infrastructure. -->
+<link rel="stylesheet" href="/assets/roofline/note.css?v=e00672431b">
+<link rel="stylesheet" href="/assets/roofline/theme.css?v=6f80e6c9f6">
+<style>
+.rl { --e: var(--bdr-ar); --t: var(--bdr-td); --c: var(--bdr-int-mem); }
+.rl mjx-container { cursor: inherit; }
+.rl mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.rl .bdr-fig svg text { font-size: 13px; fill: var(--bdr-ink-2); }
+.rl .bdr-fig svg .hd text { font-size: 14px; font-weight: 600; fill: var(--ink); }
+.rl .bdr-fig svg text.td { fill: var(--t); }
+.rl .gpu { fill: color-mix(in srgb, var(--e) 14%, var(--bdr-bg)); stroke: var(--e); stroke-width: 1.4; }
+.rl .gpu.tr { fill: color-mix(in srgb, var(--t) 14%, var(--bdr-bg)); stroke: var(--t); }
+.rl .cpu { fill: none; stroke: var(--c); stroke-width: 1.4; stroke-dasharray: 5 4; }
+.rl .l { stroke: var(--bdr-ink-2); stroke-width: 1.4; fill: none; }
+.rl .m { stroke: var(--t); stroke-width: 2.4; fill: none; }
+.rl .sc { overflow-x: auto; }
+.rl .sc svg { min-width: 600px; }
+.rl th, .rl td, .rl th:first-child { text-align: left; white-space: normal; }
+.rl td { font-size: .95rem; line-height: 1.45; }
+.rl .table-wrap.breakout { width: min(940px, calc(100vw - 32px)); max-width: none; }
+.rl .math { overflow-x: auto; overflow-y: hidden; }
+.rl table.cmp { min-width: 760px; }
+.rl .src { margin: 14px 0 4px; }
+.rl .src + pre.excerpt { margin-top: 0; }
+.rl .lab { font: 13px var(--bdr-font-ui); color: var(--bdr-ink-2); margin: 10px 0 4px; }
+.rl .strip { display: flex; gap: 3px; }
+.rl .strip i { font: 12.5px/1.4 var(--bdr-font-ui); padding: 8px; border: 1.2px solid; min-width: 0; color: var(--ink); }
+.rl .strip .r { background: color-mix(in srgb, var(--e) 14%, var(--bdr-bg)); border-color: var(--e); }
+.rl .strip .c { background: color-mix(in srgb, var(--t) 24%, var(--bdr-bg)); border-color: var(--t); }
+.rl .bars > div { display: grid; grid-template-columns: 15em minmax(0, 1fr); gap: 2px 12px; align-items: center; margin: 7px 0; font: 13px/1.4 var(--bdr-font-ui); color: var(--bdr-ink-2); }
+.rl .bars .b { display: flex; align-items: center; gap: 8px; white-space: nowrap; color: var(--ink); }
+.rl .bars .b i { height: 18px; background: var(--bdr-muted); flex: none; }
+.rl .bars .hi .b i { background: var(--accent); }
+.rl .algo { border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); padding: 0 0 8px; margin: 26px 0 10px; font-size: 1rem; }
+.rl .algo p { margin: 8px 0 4px; }
+.rl .algo .algo-t { margin: 0; padding: 6px 0; border-bottom: 1px solid var(--ink); }
+.rl .algo .blk { font: 500 13px var(--bdr-font-ui); color: var(--bdr-ink-2); margin: 12px 0 2px; }
+.rl .algo ol { margin: 0; padding-left: 28px; }
+.rl .algo li { padding-left: calc(6px + var(--n, 0) * 22px); line-height: 1.8; margin: 0; }
+.rl .algo li::marker { font: 12px var(--bdr-font-ui); color: var(--bdr-muted); }
+.rl .algo i { font-style: normal; font-size: .9em; color: var(--bdr-muted); }
+@media (max-width: 600px) { .rl .bars > div { grid-template-columns: minmax(0, 1fr); } .rl .strip i { font-size: 11px; padding: 6px 4px; overflow-wrap: anywhere; } }
+</style>
+<script defer src="/assets/roofline/mathjax.js?v=29e3369dcb"></script>
+
+<div class="bdr rl" id="top">
+<p class="lede">An agent episode can run for hours, so a training loop that waits for every episode leaves its GPUs idle. INTELLECT-4 (Prime Intellect, 22 December 2026) is the open-weight model whose answer to this problem is described in most detail, and most of its code is public.</p>
+<p>Its training tasks are not. Nemotron 3 Super publishes the per-stage RL configurations and part of the RL data, and Olmo 3 publishes all of it at a smaller scale. This page explains the INTELLECT-4 system, then compares the four best documented ones. It was written on 31 December 2026 from the reports and from the public code at fixed commits.</p>
+<div class="bdr-fig" id="fig-1">
+<div class="fig-k">Figure 1</div>
+<p class="fig-title">One weight update: tokens go from the workers to the trainer, and new weights return to the engines</p>
+<div class="sc"><svg class="fig-svg" viewbox="0 0 680 452" role="img" aria-label="One weight update in INTELLECT-4: engines with policy s, environment workers, trainer, engines with policy s+1">
+<defs><marker id="ah" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="7" markerheight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--bdr-ink-2)"></path></marker><marker id="am" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="5" markerheight="5" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--t)"></path></marker></defs>
+<g class="hd"><rect class="gpu" x="20" y="16" width="300" height="66"></rect><text x="36" y="43">Start: engines, policy s</text><rect class="cpu" x="20" y="134" width="300" height="66"></rect><text x="36" y="161">Environment worker, sandbox</text><rect class="gpu tr" x="20" y="252" width="300" height="66"></rect><text x="36" y="279">Trainer, one step</text><rect class="gpu" x="20" y="370" width="300" height="66"></rect><text x="36" y="397">End: engines, policy s + 1</text><rect class="cpu" x="462" y="193" width="206" height="66"></rect><text x="474" y="220">Orchestrator</text></g>
+<g><text x="36" y="66">264 GPUs, vLLM</text><text x="36" y="184">CPU, runs and scores the agent</text><text x="36" y="302">192 GPUs, PyTorch FSDP2</text><text x="36" y="420">same 264 GPUs, sessions resume</text><text x="474" y="243">CPU, never holds tokens</text>
+<text x="184" y="113">model calls, hundreds of turns</text><text x="184" y="231">tokens, log-probs, expert routes</text><text x="184" y="349" class="td">new weights, layer by layer</text><text x="440" y="158" text-anchor="middle">task out, score back</text><text x="440" y="304" text-anchor="middle">batch as references</text></g>
+<path class="l" marker-start="url(#ah)" marker-end="url(#ah)" d="M170 84V132"></path><path class="l" marker-end="url(#ah)" d="M170 200V250"></path><path class="m" marker-end="url(#am)" d="M170 318V368"></path><path class="l" marker-start="url(#ah)" marker-end="url(#ah)" d="M565 191V167H322"></path><path class="l" marker-end="url(#ah)" d="M565 259V285H322"></path></svg></div>
+<p class="fig-cap">Solid boxes run on GPUs, dashed boxes on CPUs. All boxes work at the same time.</p>
+</div>
+<ul class="bdr-toc">
+<li><a href="#choose">The best choice depends on what must be open</a></li>
+<li><a href="#async">Waiting for the slowest episode wastes the engines</a></li>
+<li><a href="#rollout">One rollout, from task to gradient</a></li>
+<li><a href="#inference">Inference: compute only the new tokens</a></li>
+<li><a href="#trainer">Trainer: long sequences, uneven experts, same arithmetic</a></li>
+<li><a href="#env">Each agent gets its own virtual machine</a></li>
+<li><a href="#loss">The loss corrects for the lag</a></li>
+<li><a href="#results">What the run produced</a></li>
+<li><a href="#others">What the other three add</a></li>
+<li><a href="#run">What you can run</a></li>
+<li><a href="#terms">Terms</a></li>
+<li><a href="#sources">Sources</a></li>
+</ul>
+
+<h2 id="choose">The best choice depends on what must be open</h2>
+<ul>
+<li>
+<b>To understand a large system:</b> INTELLECT-4. The report gives nine pages to infrastructure, with ablations and appendices, and the trainer, orchestrator and environment code is public.</li>
+<li>
+<b>To start from a published large-scale recipe with data:</b> Nemotron 3 Super. NVIDIA publishes the configuration of each of its six RL stages and the corresponding data blends, and says that additional data is not included.</li>
+<li>
+<b>To reproduce a run from data to logs:</b> Olmo 3. Data, code, checkpoints and training logs are all released, for models up to 32B parameters.</li>
+</ul>
+<div class="table-wrap breakout"><table class="cmp">
+<thead><tr>
+<th>Property</th>
+<th>INTELLECT-4</th>
+<th>Nemotron 3 Super</th>
+<th>Olmo 3 32B Think</th>
+<th>GLM-5</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Parameters (active)</td>
+<td>284B (13B)</td>
+<td>120B (12B)</td>
+<td>32B, dense</td>
+<td>744B (40B)</td>
+</tr>
+<tr>
+<td>RL hardware</td>
+<td>456 B200 GPUs</td>
+<td>64 to 109 nodes of 8 B200, by stage</td>
+<td>28 H100 nodes</td>
+<td>Not found in the report</td>
+</tr>
+<tr>
+<td>Trainer / engine</td>
+<td>FSDP2 / vLLM</td>
+<td>Megatron-Core / vLLM</td>
+<td>DeepSpeed / vLLM</td>
+<td>Megatron / SGLang (slime)</td>
+</tr>
+<tr>
+<td>Allowed policy lag</td>
+<td>64 steps</td>
+<td>1 step</td>
+<td>No bound found</td>
+<td>A threshold, value not given</td>
+</tr>
+<tr>
+<td>Off-policy correction</td>
+<td>Ratio mask, exact centering</td>
+<td>Masked importance ratio</td>
+<td>Truncated importance ratio</td>
+<td>Ratio mask</td>
+</tr>
+<tr>
+<td>Agent isolation</td>
+<td>One virtual machine per rollout</td>
+<td>Apptainer containers</td>
+<td>No agent sandbox described for this model</td>
+<td>Sandboxes, type not described</td>
+</tr>
+<tr>
+<td>RL framework</td>
+<td>
+<a href="https://github.com/PrimeIntellect-ai/prime-rl" rel="external nofollow noopener" target="_blank">prime-rl</a>, Apache 2.0</td>
+<td>
+<a href="https://github.com/NVIDIA-NeMo/RL" rel="external nofollow noopener" target="_blank">NeMo RL</a>, Apache 2.0</td>
+<td>
+<a href="https://github.com/allenai/open-instruct" rel="external nofollow noopener" target="_blank">Open Instruct</a>, Apache 2.0</td>
+<td>
+<a href="https://github.com/THUDM/slime" rel="external nofollow noopener" target="_blank">slime</a>, Apache 2.0</td>
+</tr>
+<tr>
+<td>RL data</td>
+<td>Not found</td>
+<td><a href="https://huggingface.co/datasets/nvidia/Nemotron-RL-Super-Training-Blends" rel="external nofollow noopener" target="_blank">Partial</a></td>
+<td><a href="https://huggingface.co/datasets/allenai/Dolci-Think-RL-32B" rel="external nofollow noopener" target="_blank">Released</a></td>
+<td>Not found</td>
+</tr>
+</tbody>
+</table></div>
+<p class="src note">“Not found” means absent from the report and from the organization's Hugging Face page on 31 December 2026.</p>
+
+
+<h2 id="async">Waiting for the slowest episode wastes the engines</h2>
+<p>A <em>rollout</em> is one full episode: the model writes, calls tools, reads their output and continues until it stops. In synchronous RL, all rollouts of a batch must finish before the trainer updates the policy. The engines then idle from the end of each short rollout until the end of the longest one. In asynchronous RL, a free slot takes a new task immediately, and the trainer updates the policy whenever enough rollouts have finished.</p>
+<div class="bdr-fig" id="fig-2">
+<div class="fig-k">Figure 2</div>
+<p class="fig-title">Synchronous: every slot waits for the longest rollout</p>
+<div class="fig-controls"><label class="wide"><span>Spread of rollout lengths, for Figures 2 and 3: <output id="tailv"></output></span><input id="tail" type="range" min="0" max="1.4" step="0.05" value="0.8"></label></div>
+<div id="g1"></div>
+<p class="fig-cap">Eight engine slots, one row each. The gaps are idle time, and orange blocks are training steps, during which every slot waits.</p>
+</div>
+<div class="bdr-fig" id="fig-3">
+<div class="fig-k">Figure 3</div>
+<p class="fig-title">Asynchronous: the slots stay busy</p>
+<div id="g2"></div>
+<p class="fig-cap">The slots and the time span are those of Figure 2. Orange lines are policy updates, one per eight finished rollouts. A rollout crossed by a line contains tokens from more than one policy. This is a toy model with random lengths, not measured data.</p>
+</div>
+<p>Figure 3 also shows what asynchrony costs. A rollout may start under one policy and finish many updates later, so its tokens were not sampled from the policy being trained. INTELLECT-4 bounds this lag at 64 steps, drops older rollouts whole, and corrects the rest in the <a href="#loss">loss</a>.</p>
+<h3>What the bound means in hours</h3>
+<p>The run took 1,130 steps in 9.5 days, or 726 s per step on average. Hence 64 steps last about 12.9 hours. The report also states that a rollout can run for up to 48 hours. At the average step time, such a rollout would exceed the bound and be dropped; the report does not discuss this case.</p>
+
+
+<h2 id="rollout">One rollout, from task to gradient</h2>
+<p>The excerpts below are verbatim from prime-rl at commit <code>5d8359e</code> (31 December 2026). They follow one rollout through the processes of Figure 1.</p>
+<h3>1. The orchestrator sends a task</h3>
+<p>The orchestrator is a single CPU process that decides what runs. It opens a <em>group</em>, that is, several rollouts of the same task (16 or 32 in this run), and starts each one with a remote call. <code>restore</code> is empty for a new rollout, and points to a saved state for one that resumes after a crash.</p>
+<p class="src note"><a href="https://github.com/PrimeIntellect-ai/prime-rl/blob/5d8359e29d176ccad80f42f340a750010bdbdd96/src/prime_rl/orchestrator/dispatcher.py#L801-L818" rel="external nofollow noopener" target="_blank">orchestrator/dispatcher.py, lines 801 to 818</a></p>
+<pre class="excerpt">async def run_episode() -&gt; EpisodeHead:
+    episode = None
+    try:
+        episode = await env.run(
+            client=client,
+            model_name=model_name,
+            sampling=sampling,
+            cache_salt=cache_salt,
+            task_data=group.task.data.model_dump(mode="json"),
+            on_delta=on_delta,
+            run=run,
+            record=record,
+            live=live_traces,
+            group_id=str(group_id),
+            restore=restore.path if restore is not None else None,
+            request_id=meta.dispatch_id,
+        )
+        session_ids.update(trace.id for trace in episode.traces)</pre>
+<h3>2. A worker runs the episode</h3>
+<p><code>run_slot</code> plays the whole episode: it calls the model, executes the tool calls in the sandbox, and scores the result. The tokens then stay on the worker. Only a short summary (<code>head</code>) with the score and references returns to the orchestrator, so its memory does not grow with the length of the rollouts.</p>
+<p class="src note"><a href="https://github.com/PrimeIntellect-ai/prime-rl/blob/5d8359e29d176ccad80f42f340a750010bdbdd96/src/prime_rl/env/worker.py#L349-L350" rel="external nofollow noopener" target="_blank">env/worker.py, lines 349 to 350</a></p>
+<pre class="excerpt">async with DeltaStreamer(lambda: slot.traces, send_delta) as streamer:
+    episode = await self.env.run_slot(slot, ctx, self._gate, on_trace=streamer.watch)</pre>
+<p class="src note"><a href="https://github.com/PrimeIntellect-ai/prime-rl/blob/5d8359e29d176ccad80f42f340a750010bdbdd96/src/prime_rl/env/worker.py#L372-L373" rel="external nofollow noopener" target="_blank">env/worker.py, lines 372 to 373</a></p>
+<pre class="excerpt">def reply() -&gt; RunResponse:
+    response = RunResponse(head=episode_head(episode).model_dump(mode="json"))</pre>
+<h3>3. Old rollouts are cancelled</h3>
+<p>Before each weight update, the orchestrator lists the groups that started under a policy older than <code>min_version</code>. They could no longer be trained on when they finish, so it cancels them and saves the remaining generation.</p>
+<p class="src note"><a href="https://github.com/PrimeIntellect-ai/prime-rl/blob/5d8359e29d176ccad80f42f340a750010bdbdd96/src/prime_rl/orchestrator/dispatcher.py#L591-L600" rel="external nofollow noopener" target="_blank">orchestrator/dispatcher.py, lines 591 to 600</a></p>
+<pre class="excerpt">stale = [
+    group_id
+    for group_id, group in self.groups.items()
+    if group.kind == "train"
+    and self.train_envs.get(group.env_name).uses_live_policy
+    and group.policy_version_at_start &lt; min_version
+]
+cancelled = 0
+for group_id in stale:
+    cancelled += await self.drop_group(group_id, reason="stale")</pre>
+<h3>4. The trainer updates the policy and sends it</h3>
+<p>Each trainer process fetches its own samples from the workers, while the previous step is still training. After the backward pass, the optimizer changes the weights and <code>broadcast</code> sends them to the engines.</p>
+<p class="src note"><a href="https://github.com/PrimeIntellect-ai/prime-rl/blob/5d8359e29d176ccad80f42f340a750010bdbdd96/src/prime_rl/trainer/rl/train.py#L870-L874" rel="external nofollow noopener" target="_blank">trainer/rl/train.py, lines 870 to 874</a></p>
+<pre class="excerpt"># Update the model parameters. Full offload has already updated them in the last backward.
+if weight_sender is not None and config.model.offload != "full":
+    weight_sender.before_optimizer_step()
+optimizer.step()
+optimizer.zero_grad()</pre>
+<p class="src note"><a href="https://github.com/PrimeIntellect-ai/prime-rl/blob/5d8359e29d176ccad80f42f340a750010bdbdd96/src/prime_rl/trainer/rl/train.py#L888-L891" rel="external nofollow noopener" target="_blank">trainer/rl/train.py, lines 888 to 891</a></p>
+<pre class="excerpt"># Drain all pending work first (e.g. the optimizer step's tail), so
+# no running kernel holds a block that empty_cache frees under it.
+torch.cuda.synchronize()
+weight_sender.broadcast(model, step=progress.step)</pre>
+<div class="algo">
+<p class="algo-t"><b>Algorithm 1</b> Asynchronous RL with bounded lag</p>
+<p><b>Input:</b> policy \(\theta_0\), group size \(K\), batch of \(B\) groups, maximum lag \(\Delta = 64\); \(s \leftarrow 0\)</p>
+<p class="blk">Generation (orchestrator, workers, engines)</p>
+<ol start="1">
+<li>
+<b>while</b> training <b>do</b>
+</li>
+<li style="--n:1">
+<b>if</b> the number of rollouts in flight is below the cap <b>then</b>
+</li>
+<li style="--n:2">draw a task \(x\); start \(K\) rollouts; record \(s_0 \leftarrow s\)</li>
+<li style="--n:1">
+<b>for</b> each rollout in flight <b>do</b>
+</li>
+<li style="--n:2">sample \(y_t \sim q(\cdot \mid c_t)\) with the current engine weights; run tool calls <i>▷ store \(y_t\), \(q\), \(S_t\), expert routes</i>
+</li>
+<li style="--n:1">
+<b>if</b> \(s - s_0 &gt; \Delta\) <b>then</b> drop the group</li>
+</ol>
+<p class="blk">Batching (orchestrator)</p>
+<ol start="7">
+<li>
+<b>for</b> each finished group with rewards \(r_1, \dots, r_K\) <b>do</b>
+</li>
+<li style="--n:1">
+<b>if</b> all rollouts succeed or all fail <b>then</b> discard the group</li>
+<li style="--n:1">
+<b>else</b> \(A_i \leftarrow r_i - \frac{1}{K}\sum_{j=1}^{K} r_j\); add the group to the batch</li>
+</ol>
+<p class="blk">Training (trainer)</p>
+<ol start="10">
+<li>
+<b>for</b> each batch of \(B\) groups <b>do</b>
+</li>
+<li style="--n:1">fetch tokens from the workers; compute the gradient of \(\mathcal{L}\) in <a href="#eq-batch">(2)</a>
+</li>
+<li style="--n:1">\(\theta_{s+1} \leftarrow \mathrm{Muon}(\theta_s, \nabla \mathcal{L})\)</li>
+<li style="--n:1">pause the engines; send \(\theta_{s+1}\); resume the engines; \(s \leftarrow s+1\)</li>
+</ol>
+</div>
+<p class="src note">The three blocks run concurrently. Symbols are defined in the section on the <a href="#loss">loss</a>.</p>
+
+
+<h2 id="inference">Inference: compute only the new tokens</h2>
+<p>An agent returns to the same growing context at every turn. For INTELLECT-4 this context holds about 75,000 tokens on average, over hundreds of turns. Recomputing it each time would dominate the cost.</p>
+<p>The engines store the attention keys and values of past tokens (the <em>KV cache</em>). Reading a prompt (<em>prefill</em>) and writing new tokens (<em>decode</em>) run on separate nodes, 13 and 20 respectively, so that a long prompt does not slow down replies in progress. Usually the cache moves only from prefill to decode. The tokens written by decode are then missing on the prefill side at the next turn, and must be recomputed. INTELLECT-4 also sends the cache back.</p>
+<div class="bdr-fig" id="fig-4">
+<div class="fig-k">Figure 4</div>
+<p class="fig-title">Two-way transfer leaves only the tool output to compute</p>
+<p class="lab">One-way transfer</p>
+<div class="strip">
+<i class="r" style="flex:5">Prompt of turn t<br>reused</i><i class="c" style="flex:2.4">Reply of turn t<br>recomputed</i><i class="c" style="flex:2.4">Tool output<br>computed</i>
+</div>
+<p class="lab">Two-way transfer</p>
+<div class="strip">
+<i class="r" style="flex:5">Prompt of turn t<br>reused</i><i class="r" style="flex:2.4">Reply of turn t<br>reused</i><i class="c" style="flex:2.4">Tool output<br>computed</i>
+</div>
+<p class="fig-cap">Tokens that prefill reads at turn t + 1. With two-way transfer, only the new tool output (orange) is computed. Widths are illustrative; in the run, about 99% of prompt tokens were reused.</p>
+</div>
+<p>A router sends every turn of a session to the same pair of engines, since the cache is stored there. The report measures each further change on 24 B200 GPUs:</p>
+<div class="bdr-fig" id="fig-5">
+<div class="fig-k">Figure 5</div>
+<p class="fig-title">Together, the three changes multiply the throughput by 3.37</p>
+<div class="bars" id="abl"></div>
+<p class="fig-cap">Output tokens per second per GPU, with each change added to the previous ones (report, Table 1). The first row runs at the 400 sessions it can sustain, the others at 1,300.</p>
+</div>
+<ul>
+<li>
+<b>Expert routes in the cache.</b> The model is a mixture of experts: a router inside each layer sends every token to a few sub-networks. The trainer must reuse the same choices, so the engine records them. Storing them next to the KV cache removes most of the recording cost.</li>
+<li>
+<b>CPU work.</b> A 75,000-token prompt needs about 19,000 hashes to find its cached blocks. Moving this work out of the engine process halves the decode step, from 42.2 ms to 20.1 ms.</li>
+<li>
+<b>Speculative decoding.</b> A small model drafts three tokens per step; 2.38 are accepted on average, which adds 19% throughput.</li>
+<li>
+<b>Recording the sampler.</b> Tokens are drawn with top-p 0.99 and top-k 512. The engine saves the kept set and its probabilities, about 14 tokens per position, at a cost of about 2% of throughput. The loss needs this set.</li>
+</ul>
+<h3>How many rollouts to run at once</h3>
+<p>Too few rollouts leave engines idle; too many wait in queues and grow old. A controller adjusts the cap from the <em>queued share</em>, the fraction of rollouts waiting inside an engine queue. The cap grows by up to a factor 3 per turnover of the pool while the share is low, stops growing near 10%, and is reduced above 15%. More than 20,000 rollouts were in flight in the full run.</p>
+
+
+<h2 id="trainer">Trainer: long sequences, uneven experts, same arithmetic</h2>
+<p>The trainer uses 24 nodes of 8 GPUs. One step consumes 2,048 to 4,096 rollouts, packed into sequences of 256,000 tokens. Three difficulties determine its design.</p>
+<ul>
+<li>
+<b>A sequence does not fit on one GPU.</b> Each sequence is split over the 8 GPUs of a node (<em>context parallelism</em>), and so are the experts (<em>expert parallelism</em>). Both exchanges stay inside a node, where links are fastest. FSDP2 shards the weights, gradients and optimizer state across nodes.</li>
+<li>
+<b>Work per GPU is uneven.</b> Sequences are assigned by estimated FLOPs instead of token counts, because the cost of sparse attention does not grow linearly with length. A fused kernel moves expert work from loaded to idle GPUs, and makes these layers 1.22 times faster on average.</li>
+<li>
+<b>Trainer and engines must compute the same probabilities.</b> Both use the 8-bit MXFP8 format. The trainer replays the experts chosen at inference, which reduces the KL divergence between the two by 60%, and normalizes over the recorded token set.</li>
+</ul>
+<ul>
+<li>
+<b>Speed:</b> 944,000 tokens per second, forward and backward (median).</li>
+<li>
+<b>Utilization:</b> 22.5% of the peak BF16 FLOPs of a B200.</li>
+<li>
+<b>Memory:</b> 152 GiB per GPU at the peak.</li>
+<li>
+<b>Weight transfer:</b> 43 s to reach all engines.</li>
+</ul>
+<h3>Where an average step goes</h3>
+<div class="bdr-fig" id="fig-6">
+<div class="fig-k">Figure 6</div>
+<p class="fig-title">Computation takes most of an average step</p>
+<div class="bars" id="budget"></div>
+<p class="fig-cap">Our estimate for an average step of 726 s, not a figure from the report. Computation is 0.6T tokens divided by 1,130 steps and 944k tokens per second. The rest is the difference.</p>
+</div>
+<h3>Sending the weights</h3>
+<p>The trainer gathers one layer at a time and broadcasts it, so it never holds the full 284B-parameter model in one place. Each engine converts the layer to MXFP8 on arrival. Engines pause during the transfer but keep their sessions and caches, and continue afterwards under the new policy.</p>
+<p>The current prime-rl documentation reports faster updates for the same model: engines pause for 2.63 s in a full update, and for 0.18 s when only the changed weights are sent. This second mode is newer than the description in the report and is off by default.</p>
+
+
+<h2 id="env">Each agent gets its own virtual machine</h2>
+<p>An agent runs arbitrary commands, installs packages and starts services. INTELLECT-4 gives each rollout a small Linux virtual machine with its own kernel, so that a rollout cannot affect its neighbours. The system peaked at more than 60,000 machines and created about 2 million per day.</p>
+<ul>
+<li>
+<b>Fast start.</b> 95% of machines were restored from a saved memory image instead of booting.</li>
+<li>
+<b>Recovery.</b> With each trainer checkpoint, the memory of every running machine is saved, in 30 s at the median. After a crash, rollouts resume in the middle of an episode.</li>
+<li>
+<b>Network rules.</b> Setup may use the network. The task's own rule applies before the agent starts, so an offline task cannot look up its solution.</li>
+<li>
+<b>Recording outside the sandbox.</b> The agent calls the model through a relay. The worker, not the sandbox, records tokens and probabilities, so an agent cannot alter its own record.</li>
+<li>
+<b>Failures are not zeros.</b> If a machine or a grader crashes, the rollout is left unscored. A reward of zero would teach the model from an infrastructure fault.</li>
+</ul>
+<h3>The tasks</h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Category</th>
+<th>Tasks</th>
+<th>Verification</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Software engineering</td>
+<td>14,500</td>
+<td>Offline tests</td>
+</tr>
+<tr>
+<td>Terminal</td>
+<td>3,300</td>
+<td>Offline tests and rubric judges</td>
+</tr>
+<tr>
+<td>Enterprise knowledge work</td>
+<td>3,300</td>
+<td>Several judges with rubrics</td>
+</tr>
+<tr>
+<td>Science and research</td>
+<td>270</td>
+<td>Offline tests and symbolic checks</td>
+</tr>
+</tbody>
+</table></div>
+<p class="src note">Approximate counts, about 21,400 in total (report, Table 3).</p>
+
+
+<h2 id="loss">The loss corrects for the lag</h2>
+<p>Fix a position \(t\) with context \(c_t\). We use the following notation, and drop \(t\) when it is fixed.</p>
+<ul>
+<li>\(p(\cdot \mid c)\): the policy being trained, with parameters \(\theta\).</li>
+<li>\(q(\cdot \mid c)\): the policy that sampled the token. It differs from \(p\) because of the lag and of numerical differences.</li>
+<li>\(S\): the tokens kept by top-p and top-k sampling. Both \(p\) and \(q\) are normalized on \(S\).</li>
+<li>\(\rho(v) = p(v \mid c) / q(v \mid c)\): the importance ratio of token \(v \in S\).</li>
+<li>\(m(v) = \mathbf{1}[0.2 \le \rho(v) \le 5]\): the mask, which rejects tokens on which \(p\) and \(q\) disagree too much.</li>
+<li>\(A\): the advantage, that is, the reward of the rollout minus the mean reward of its group.</li>
+</ul>
+<p>Importance sampling multiplies the gradient of a token by \(\rho\). A few very large ratios then dominate, and the mask removes them. However, masking introduces a bias. Indeed, \(\sum_{v \in S} p(v \mid c)\, \nabla \log p(v \mid c) = 0\), but the same sum restricted to the accepted tokens is in general not zero:</p>
+<div class="math">\[ b = \sum_{v \in S} p(v \mid c)\, m(v)\, \nabla \log p(v \mid c) . \]</div>
+<p>INTELLECT-4 subtracts this term, which can be computed exactly because the engine recorded \(S\) and \(q\) on \(S\). For a sampled token \(y\), the loss is</p>
+<div class="math">\[ \ell(y) = -A \Big( m(y)\, \rho(y) - \sum_{v \in S} \mathrm{sg}\big[ p(v \mid c)\, m(v) \big] \log p(v \mid c) \Big) , \tag{1} \]</div>
+<p>where \(\mathrm{sg}\) stops the gradient.</p>
+<div class="box prop">
+<div class="bdr-title">
+<span class="tag">Proposition</span> Effect of centering</div>
+<p>Let \(A(v)\) be the expected advantage when token \(v\) is sampled, and \(\bar{A} = \sum_{v \in S} q(v \mid c) A(v)\). Then</p>
+<div class="math">\[ -\mathbb{E}_{y \sim q}[\nabla \ell(y)] = \sum_{v \in S} p(v \mid c)\, m(v)\, \big( A(v) - \bar{A} \big) \nabla \log p(v \mid c) . \]</div>
+<p>In particular, if the advantage does not depend on the token, the expected update is zero. Without centering it is \(\bar{A}\, b\).</p>
+</div>
+<p><b>Proof.</b> We have \(\nabla \rho = \rho\, \nabla \log p\), since \(q\) does not depend on \(\theta\). Hence \(-\nabla \ell(y) = A \big( m(y) \rho(y) \nabla \log p(y \mid c) - b \big)\). Taking the expectation under \(q\) and using \(q \rho = p\), the first term gives \(\sum_v p\, m\, A(v) \nabla \log p\), and the second gives \(\bar{A}\, b\). \(\square\)</p>
+<h3>A three-token example</h3>
+<p>Let \(A = 1\) for every token, so that the reward carries no information. For the logits \(z\) of \(p\), we have \(\partial \log p(v) / \partial z_u = \mathbf{1}[u = v] - p(u)\). The last column is the expected update of each logit without centering.</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Token</th>
+<th>q</th>
+<th>p</th>
+<th>Ratio</th>
+<th>Accepted</th>
+<th>Update without centering</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>a</td>
+<td>0.90</td>
+<td>0.70</td>
+<td>0.78</td>
+<td>yes</td>
+<td>0.70 − 0.80 × 0.70 = +0.14</td>
+</tr>
+<tr>
+<td>b</td>
+<td>0.09</td>
+<td>0.10</td>
+<td>1.11</td>
+<td>yes</td>
+<td>0.10 − 0.80 × 0.10 = +0.02</td>
+</tr>
+<tr>
+<td>c</td>
+<td>0.01</td>
+<td>0.20</td>
+<td>20</td>
+<td>no</td>
+<td>0 − 0.80 × 0.20 = −0.16</td>
+</tr>
+</tbody>
+</table></div>
+<p>Here 0.80 is the accepted mass \(p(a) + p(b)\). The update pushes token c down although no reward asked for it, and the same push repeats at every step. With centering, all three entries are zero. In the report's ablations, the KL divergence between trainer and sampler diverged over long runs without centering, and did not with it. In the final run it stayed below 0.007.</p>
+<h3>From tokens to the batch</h3>
+<p>Let \(\mathcal{B}\) be the groups of the batch and \(T_g\) the number of trained tokens in group \(g\). Each group has the same weight, so that long episodes do not dominate:</p>
+<div class="math" id="eq-batch">\[ \mathcal{L} = \frac{1}{|\mathcal{B}|} \sum_{g \in \mathcal{B}} \frac{1}{T_g} \sum_{t \in g} \ell_t . \tag{2} \]</div>
+<p>The reward of a rollout is its task score minus a cost proportional to the tokens it used, with one weight for each reasoning effort (low, high, max). Groups in which every rollout succeeds, or every rollout fails, are removed before the cost applies. Otherwise the model would learn to fail cheaply.</p>
+<h3>The same loss in the code</h3>
+<p>The first excerpt is \(-A\, \rho(y)\) on accepted tokens. In the second, <code>mass</code> is \(p\, m\), computed without gradient, <code>head</code> is \(\log p\) on \(S\), and <code>row_sum</code> sums over \(S\). The correction also applies to tokens that the mask rejected.</p>
+<p class="src note"><a href="https://github.com/PrimeIntellect-ai/prime-rl/blob/5d8359e29d176ccad80f42f340a750010bdbdd96/src/prime_rl/trainer/rl/loss.py#L232-L233" rel="external nofollow noopener" target="_blank">trainer/rl/loss.py, lines 232 to 233</a></p>
+<pre class="excerpt">importance_ratio = torch.exp(log_importance_ratio[keep_mask])
+per_token_loss = -loss_config.adv_tau * advantages[keep_mask] * importance_ratio</pre>
+<p class="src note"><a href="https://github.com/PrimeIntellect-ai/prime-rl/blob/5d8359e29d176ccad80f42f340a750010bdbdd96/src/prime_rl/trainer/rl/loss.py#L257-L258" rel="external nofollow noopener" target="_blank">trainer/rl/loss.py, lines 257 to 258</a></p>
+<pre class="excerpt"># q * (p/q) * mask = p * mask, without unstable exponentiation.
+mass = p * accepted</pre>
+<p class="src note"><a href="https://github.com/PrimeIntellect-ai/prime-rl/blob/5d8359e29d176ccad80f42f340a750010bdbdd96/src/prime_rl/trainer/rl/loss.py#L274-L278" rel="external nofollow noopener" target="_blank">trainer/rl/loss.py, lines 274 to 278</a></p>
+<pre class="excerpt">correction = loss_config.adv_tau * advantages.detach() * row_sum(mass * head)[mask]
+if weights is not None:
+    correction = correction * weights
+# Rejected sampled actions still contribute the centering correction.
+loss = loss + correction.sum()</pre>
+<h3>On-policy distillation uses the same system</h3>
+<p>In on-policy distillation the student samples the tokens, and a teacher scores each of them. Only the loss changes: the advantage of a token is replaced by \(\log p_{\mathrm{teacher}}(y \mid c) - \log p(y \mid c)\), without gradient, and the mask follows a different rule. prime-rl provides this as <code>type = "opd"</code>. The orchestrator, workers, engines and weight transfer are unchanged.</p>
+
+
+<h2 id="results">What the run produced</h2>
+<p>RL starts from a model already fine-tuned on 136B tokens. It then used more than 5 million rollouts and 0.6T tokens.</p>
+<div class="bdr-fig" id="fig-7">
+<div class="fig-k">Figure 7</div>
+<p class="fig-title">RL raises the score at every reasoning effort</p>
+<div class="bars" id="gain"></div>
+<p class="fig-cap">DeepSWE, a software engineering benchmark of 113 tasks: percentage of attempts solved before RL (grey) and at the end of RL (blue, mean of the last five checkpoints), for each reasoning effort.</p>
+</div>
+<p>DeepSeek-V4-Flash-0731 comes from the same base model with a different post-training, and is therefore the closest comparison. INTELLECT-4 scores higher on 13 of 14 benchmarks. Two caveats apply. Each model ran in its own agent program, and INTELLECT-4 was trained for the one it used. Moreover, a larger model, Inkling 2 Small, remains ahead on several benchmarks, for example 72.1 against 58.0 on DeepSWE.</p>
+
+
+<h2 id="others">What the other three add</h2>
+<h3>Nemotron 3 Super: a published configuration for each stage</h3>
+<p>RL has six stages: three with verifiable rewards on 21 environments, two on software engineering, and one with a reward model. The recipe gives nodes, batch size, sequence length and learning rate for each.</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Stage</th>
+<th>B200 nodes</th>
+<th>Prompts × rollouts</th>
+<th>Sequence length</th>
+<th>Learning rate</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Verifiable rewards, 1 to 3</td>
+<td>109</td>
+<td>256 × 16</td>
+<td>65K</td>
+<td>3e-6</td>
+</tr>
+<tr>
+<td>Software engineering 1</td>
+<td>64</td>
+<td>64 × 16</td>
+<td>131K</td>
+<td>1e-6</td>
+</tr>
+<tr>
+<td>Software engineering 2</td>
+<td>64</td>
+<td>16 × 32</td>
+<td>196K</td>
+<td>1e-6</td>
+</tr>
+<tr>
+<td>Reward model</td>
+<td>72</td>
+<td>128 × 16</td>
+<td>49K</td>
+<td>1e-6</td>
+</tr>
+</tbody>
+</table></div>
+<p>The engines stay at most one step behind the trainer, a much stricter bound than the 64 steps of INTELLECT-4. The report is also useful on failures at 1,000 GPUs. For example, many processes checked that a network port was free, and another process took it before they could use it. NVIDIA warns that the recipe uses a subset of the data, so results will differ from the report.</p>
+<h3>Olmo 3: everything is released, on a simpler problem</h3>
+<p>The 32B model used 8 nodes for training and 20 for generation, with answers of up to 32,000 tokens. The learner still waited for data 75% of the time. Updating the weights without stopping generation made the system up to 4 times faster on the same hardware. A replication of the 7B run took 6 days with the newer infrastructure, against about 15 before.</p>
+<h3>GLM-5: a framework used across several models</h3>
+<p>GLM-5 is trained with slime, whose repository lists the GLM-4.5 to GLM-5.2 models among its users. Tasks run as separate services that call the engines over HTTP, which keeps task code out of the training loop. Its report independently supports several of the choices above: recording exact token ids, masking by importance ratio, keeping a session on the same engine, and dropping rollouts that are too old or whose sandbox failed.</p>
+
+
+<h2 id="run">What you can run</h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Part of INTELLECT-4</th>
+<th>Status</th>
+<th>Detail</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Weights</td>
+<td>Released</td>
+<td>
+<a href="https://huggingface.co/PrimeIntellect/INTELLECT-4" rel="external nofollow noopener" target="_blank">MXFP8 and BF16</a>, MIT license</td>
+</tr>
+<tr>
+<td>Trainer and orchestrator</td>
+<td>Released</td>
+<td>
+<a href="https://github.com/PrimeIntellect-ai/prime-rl" rel="external nofollow noopener" target="_blank">prime-rl</a>, Apache 2.0</td>
+</tr>
+<tr>
+<td>Environment library</td>
+<td>Released</td>
+<td>
+<a href="https://github.com/PrimeIntellect-ai/verifiers" rel="external nofollow noopener" target="_blank">verifiers</a>, MIT license</td>
+</tr>
+<tr>
+<td>Agent program used in training</td>
+<td>Released</td>
+<td>
+<a href="https://github.com/PrimeIntellect-ai/nano-rlm" rel="external nofollow noopener" target="_blank">nano-rlm</a>, MIT license</td>
+</tr>
+<tr>
+<td>Run configuration</td>
+<td>Partial</td>
+<td>The B200 file is scaled down to 16 nodes and marked “not tested at this size”; it leaves out the fused expert kernel and the draft model</td>
+</tr>
+<tr>
+<td>Virtual machines</td>
+<td>Hosted service</td>
+<td>Prime Sandboxes; verifiers also has a Docker runtime</td>
+</tr>
+<tr>
+<td>RL tasks and fine-tuning data</td>
+<td>Not found</td>
+<td>The public recipe substitutes ScaleSWE</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Smallest starting point</h3>
+<p>The smallest recipe trains Qwen3.5-0.8B on mathematics with two H100 GPUs, one for training and one for inference. We have not run it. From a clone of prime-rl, after its setup:</p>
+<pre class="excerpt">uv run rl @ recipes/qwen3.5-0.8b/rl.toml \
+  @ recipes/qwen3.5-0.8b/gpu/rl/h100.toml \
+  @ recipes/data/rl/math.toml</pre>
+<p>To use the loss of this page instead of the default one, add:</p>
+<pre class="excerpt">[trainer.loss]
+type = "icepop"
+score_centering = true</pre>
+<h3>Reading order</h3>
+<ol>
+<li>Section 2 of the INTELLECT-4 report, for the system.</li>
+<li>
+<code>docs/algorithms.md</code> in prime-rl, for the available algorithms and losses.</li>
+<li>
+<code>orchestrator/dispatcher.py</code>, then <code>env/worker.py</code>, then <code>trainer/rl/train.py</code>, in the order of the excerpts above.</li>
+</ol>
+
+
+<h2 id="terms">Terms</h2>
+<ul>
+<li>
+<b>Agent harness:</b> the program that turns model outputs into actions, for example by executing tool calls.</li>
+<li>
+<b>B200, H100:</b> NVIDIA data-center GPUs. A node holds 8 of them.</li>
+<li>
+<b>BF16, MXFP8:</b> 16-bit and 8-bit number formats.</li>
+<li>
+<b>FSDP2:</b> the PyTorch library that splits weights, gradients and optimizer state across GPUs.</li>
+<li>
+<b>GRPO:</b> policy gradient in which the baseline is the mean reward of several rollouts of the same task.</li>
+<li>
+<b>Muon:</b> the optimizer used for the weight matrices.</li>
+<li>
+<b>Policy lag:</b> number of weight updates between the start of a rollout and its use in training.</li>
+<li>
+<b>vLLM, SGLang:</b> open-source inference engines.</li>
+</ul>
+
+
+<h2 id="sources">Sources</h2>
+<ul>
+<li>
+<a href="https://arxiv.org/abs/2612.35428" rel="external nofollow noopener" target="_blank">INTELLECT-4: Technical Report</a>, arXiv 2612.35428v2, 22 December 2026. Unless stated otherwise, numbers on INTELLECT-4 come from it.</li>
+<li>
+<a href="https://github.com/PrimeIntellect-ai/prime-rl/tree/5d8359e29d176ccad80f42f340a750010bdbdd96" rel="external nofollow noopener" target="_blank">prime-rl</a> at commit 5d8359e: code excerpts, recipes, and <a href="https://github.com/PrimeIntellect-ai/prime-rl/blob/5d8359e29d176ccad80f42f340a750010bdbdd96/docs/sparse-weight-updates.md" rel="external nofollow noopener" target="_blank">sparse weight updates</a>.</li>
+<li>
+<a href="https://arxiv.org/abs/2604.12374" rel="external nofollow noopener" target="_blank">Nemotron 3 Super</a>, arXiv 2604.12374; <a href="https://docs.nvidia.com/nemotron/0.1.0/nemotron/super3/rl/index.html" rel="external nofollow noopener" target="_blank">RL recipe</a>; <a href="https://huggingface.co/datasets/nvidia/Nemotron-RL-Super-Training-Blends" rel="external nofollow noopener" target="_blank">RL data blends</a>.</li>
+<li>
+<a href="https://arxiv.org/abs/2512.13961" rel="external nofollow noopener" target="_blank">Olmo 3</a>, arXiv 2512.13961, Section 4.4.</li>
+<li>
+<a href="https://arxiv.org/abs/2602.15763" rel="external nofollow noopener" target="_blank">GLM-5</a>, arXiv 2602.15763, Sections 3.6 and 4.1.</li>
+</ul>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const row=(n,w,t,c)=>`<div class="${c||''}"><span>${n}</span><span class="b"><i style="width:${w}%"></i>${t}</span></div>`;
+$('abl').innerHTML=[['vLLM, separate prefill and decode',462,'1.00×'],['+ two-way cache transfer',992,'2.15×'],['+ expert routes in the cache',1343,'2.90×'],['+ CPU work moved out',1561,'3.37×']].map((r,i)=>row(r[0],r[1]/1561*70,`${r[1].toLocaleString('en')} (${r[2]})`,i==3?'hi':'')).join('');
+$('budget').innerHTML=[['Forward and backward',562],['Sending weights',43],['Everything else',121]].map((r,i)=>row(r[0],r[1]/562*75,`${r[1]} s`,i==0?'hi':'')).join('');
+$('gain').innerHTML=[['Max',38.0,56.6],['High',29.9,51.2],['Low',19.6,43.6]].map(r=>row(r[0]+' effort, before',r[1]/56.6*75,r[1].toFixed(1)+'%')+row(r[0]+' effort, after',r[2]/56.6*75,r[2].toFixed(1)+'%','hi')).join('');
+let seed=3*7919;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const Z=(()=>{for(let i=0;i<5;i++)rnd()})()||Array.from({length:400},()=>Math.sqrt(-2*Math.log(rnd()))*Math.cos(2*Math.PI*rnd()));
+const N=8,TR=.35;
+const sim=sig=>{
+ const d=Z.map(z=>Math.exp(sig*z)),a=[],tr=[];let t=0,busy=0;
+ for(let b=0;b<3;b++){let mx=0;for(let k=0;k<N;k++){const x=d[b*N+k];a.push([k,t,x]);busy+=x;mx=Math.max(mx,x)}tr.push([t+mx,TR]);t+=mx+TR}
+ const H=t,free=Array(N).fill(0),c=[];let i=0;
+ while(i<d.length){let k=0;for(let j=1;j<N;j++)if(free[j]<free[k])k=j;if(free[k]>=H)break;c.push([k,free[k],d[i]]);free[k]+=d[i++]}
+ const ends=c.map(r=>r[1]+r[2]).filter(e=>e<=H).sort((x,y)=>x-y),up=[];
+ for(let j=N-1;j<ends.length;j+=N){const s=Math.max(ends[j],up.length?up[up.length-1]:0)+TR;if(s<=H)up.push(s)}
+ const lag=Math.max(0,...c.filter(r=>r[1]+r[2]<=H).map(r=>up.filter(u=>u>r[1]&&u<r[1]+r[2]).length));
+ return{H,a,tr,c,up,use:busy/(N*H),done:ends.length,lag}};
+const chart=(el,H,rs,blocks,lines,label)=>{const W=Math.max(280,el.clientWidth),h=20,T=30,x=t=>t/H*W;
+ el.innerHTML=`<svg class="fig-svg" viewBox="0 0 ${W} ${T+N*h+4}" role="img" aria-label="${label}"><text x="0" y="17" class="ink">${label}</text>`+
+ Array.from({length:N},(_,k)=>`<rect x="0" y="${T+k*h}" width="${W}" height="${h-3}" style="fill:var(--e)" opacity=".16"/>`).join('')+
+ rs.map(r=>`<rect x="${x(r[1])}" y="${T+r[0]*h}" width="${Math.max(1,x(Math.min(r[2],H-r[1]))-1.5)}" height="${h-3}" style="fill:var(--e)"/>`).join('')+
+ blocks.map(b=>`<rect x="${x(b[0])}" y="${T}" width="${x(b[1])}" height="${N*h-3}" style="fill:var(--t)"/>`).join('')+
+ lines.map(u=>`<path d="M${x(u)} ${T-4}V${T+N*h}" style="stroke:var(--t);stroke-width:2.5"/>`).join('')+'</svg>'};
+const draw=()=>{const v=+$('tail').value,s=sim(v);$('tailv').textContent=v==0?'all equal':v<.5?'small':v<1?'medium':'large';
+ chart($('g1'),s.H,s.a,s.tr,[],`${N*3} rollouts finished, slots busy ${Math.round(s.use*100)}%`);
+ chart($('g2'),s.H,s.c,[],s.up,`${s.done} rollouts finished, longest lag ${s.lag} update${s.lag==1?'':'s'}`)};
+$('tail').addEventListener('input',draw);
+const ro=new ResizeObserver(draw);ro.observe($('g1').parentNode);draw();
+}
+</script>
+</div>
+
+
+  </article>
+
+  
+
+  
+    
+
+
+  
+</div>
+
+      
+    </div>
+
+    <!-- Footer -->
+    
+
+
+  <footer class="sticky-bottom mt-5" role="contentinfo">
+    
+
+    <div class="container">
+      
+  © Copyright 2026
+  Valentin
+  
+  De Bortoli. Built with <a href="https://jekyllrb.com/" target="_blank" rel="external nofollow noopener">Jekyll</a> and the <a href="https://github.com/alshedivat/al-folio" rel="external nofollow noopener" target="_blank">al-folio</a> theme. Hosted on <a href="https://pages.github.com/" target="_blank" rel="external nofollow noopener">GitHub Pages</a>.
+
+  
+  
+    Last updated: December 31, 2026.
+  
+
+    </div>
+  </footer>
+
+
+
+    <!-- JavaScripts -->
+    <script>
+  window.alFolio = {
+    compatBootstrap: false
+  };
+</script>
+
+<!-- Core navigation/runtime scripts -->
+<script src="/assets/js/nav-toggle.js?v=141bd79a73ebc0f0b6ea58e440ae79fc"></script>
+
+
+
+  <!-- Masonry & imagesLoaded -->
+  <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js" integrity="sha256-htrLFfZJ6v5udOG+3kNLINIKh2gvoKqwEhHYfTTMICc=" crossorigin="anonymous"></script>
+  <script defer src="/assets/js/masonry.js?v=e49affc7bd2646f6acdad1dbe02c2359" type="text/javascript"></script>
+
+
+
+  <!-- Charts and Diagrams -->
+  
+
+
+
+
+
+
+
+  <!-- Math and Tikzjax -->
+  
+<script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script>
+<script src="/assets/al_math/js/mathjax-setup.js"></script>
+
+
+
+
+
+<!-- Tooltips & popovers runtime -->
+<script src="/assets/js/tooltips-setup.js?v=fe487e99db6c43751e6e7bdb2d6a0611"></script>
+
+
+
+
+
+
+<!-- Load Common JS -->
+<script src="/assets/js/no_defer.js?v=53b1b1a645525975c963ce8bf8bfefcf"></script>
+<script defer src="/assets/js/common.js?v=87baac90f765f2f3362dcf6aaf312a8a"></script>
+<script defer src="/assets/js/copy_code.js?v=c8a01c11a92744d44b093fc3bda915df" type="text/javascript"></script>
+
+<!-- Jupyter Open External Links New Tab -->
+<script defer src="/assets/js/jupyter_new_tab.js?v=896d254890d9b47f0281f63bfccf0dee"></script>
+
+<!-- Badges -->
+
+  <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script>
+
+
+  <script async src="https://badge.dimensions.ai/badge.js"></script>
+
+
+
+
+  <!-- Analytics -->
+  
+
+
+
+
+
+  <!-- Image Features -->
+  
+<!-- Medium Zoom JS -->
+<script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js" integrity="sha256-ZgMyDAIYDYGxbcpJcfUnYwNevG/xi9OHKaR/8GK+jWc=" crossorigin="anonymous"></script>
+<script defer src="/assets/al_img_tools/js/zoom.js"></script>
+
+
+
+
+
+  <!-- Scrolling Progress Bar -->
+  <script defer src="/assets/js/progress-bar.js?v=499464c5c63ced6cf7ad62509f1e2610" type="text/javascript"></script>
+
+
+
+
+
+  <!-- Back to Top -->
+  
+  
+  
+    <script src="https://cdn.jsdelivr.net/npm/vanilla-back-to-top@7.2.1/dist/vanilla-back-to-top.min.js" integrity="sha256-uMJJ3EoTyfRBoTbR+lrfu1uRQ87RZG8AR3cVNuQVeFg=" crossorigin="anonymous"></script>
+  
+  <script>
+    addBackToTop();
+  </script>
+
+
+
+  <!-- Search -->
+  
+    
+<script type="module" src="/assets/al_search/js/search/ninja-keys.min.js"></script>
+<ninja-keys hidebreadcrumbs noautoloadmdicons placeholder="Type to start searching"></ninja-keys>
+<script src="/assets/al_search/js/search-setup.js"></script>
+<script>
+// get the ninja-keys element
+const ninja = document.querySelector('ninja-keys');
+
+// add the home and posts menu items
+ninja.data = [{
+    id: "nav-about",
+    title: "about",
+    section: "Navigation",
+    handler: () => {
+      window.location.href = "/";
+    },
+  },{id: "nav-publications",
+          title: "publications",
+          description: "Everything, newest first. Use the filter to search titles, authors and venues.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/publications/";
+          },
+        },{id: "nav-teaching",
+          title: "teaching",
+          description: "Course materials from teaching in Paris, 2015–2018.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/teaching/";
+          },
+        },{id: "news-distributional-diffusion-models-with-scoring-rules-accepted-at-icml-2025",
+          title: 'Distributional Diffusion Models with Scoring Rules accepted at ICML 2025.',
+          description: "",
+          section: "News",},{id: "news-three-papers-accepted-at-neurips-2025-on-inference-time-annealing-memorization-in-diffusion-models-and-proximal-mcmc-for-non-log-concave-sampling",
+          title: 'Three papers accepted at NeurIPS 2025, on inference-time annealing, memorization in diffusion models,...',
+          description: "",
+          section: "News",},{id: "news-the-diffusiongemma-technical-report-is-out",
+          title: 'The DiffusionGemma technical report is out.',
+          description: "",
+          section: "News",},{id: "news-simplex-diffusion-models-is-out-diffusion-on-the-probability-simplex-that-retains-uncertainty-during-discrete-denoising",
+          title: 'Simplex Diffusion Models is out — diffusion on the probability simplex that retains...',
+          description: "",
+          section: "News",},{id: "news-mass-spec-skills-for-google-antigravity-is-out-gemini-agents-that-identify-molecules-from-tandem-mass-spectra-recovering-the-exact-structure-in-about-97-of-attempts-on-a-100-compound-benchmark",
+          title: 'Mass Spec Skills for Google Antigravity is out: Gemini agents that identify molecules...',
+          description: "",
+          section: "News",},{id: "news-decoding-at-the-ridge-is-out-a-blogpost-on-when-block-text-diffusion-generates-tokens-faster-than-autoregressive-decoding-in-theory-and-in-measurements-on-an-h200",
+          title: 'Decoding at the Ridge is out: a blogpost on when block text diffusion...',
+          description: "",
+          section: "News",},{
+        id: 'social-cv',
+        title: 'CV',
+        section: 'Socials',
+        handler: () => {
+          window.open("/assets/pdf/cv.pdf", "_blank");
+        },
+      },{
+        id: 'social-email',
+        title: 'email',
+        section: 'Socials',
+        handler: () => {
+          window.open("mailto:%76%61%6C%65%6E%74%69%6E.%64%65%62%6F%72%74%6F%6C%69@%67%6D%61%69%6C.%63%6F%6D", "_blank");
+        },
+      },{
+        id: 'social-github',
+        title: 'GitHub',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://github.com/vdeborto", "_blank");
+        },
+      },{
+        id: 'social-scholar',
+        title: 'Google Scholar',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://scholar.google.com/citations?user=dn_F9I4AAAAJ", "_blank");
+        },
+      },{
+        id: 'social-rss',
+        title: 'RSS Feed',
+        section: 'Socials',
+        handler: () => {
+          window.open("/feed.xml", "_blank");
+        },
+      },{
+      id: 'light-theme',
+      title: 'Change theme to light',
+      description: 'Change the theme of the site to Light',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("light");
+      },
+    },
+    {
+      id: 'dark-theme',
+      title: 'Change theme to dark',
+      description: 'Change the theme of the site to Dark',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("dark");
+      },
+    },
+    {
+      id: 'system-theme',
+      title: 'Use system default theme',
+      description: 'Change the theme of the site to System Default',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("system");
+      },
+    },];
+
+</script>
+<script src="/assets/al_search/js/shortcut-key.js"></script>
+
+
+  
+
+
+
+
+
+
+
+
+  </body>
+</html>
