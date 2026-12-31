@@ -468,7 +468,7 @@ def fig_attn_rate(d):
         (("FlashAttention 3,", "h = 128"), lambda r: r["kernel"] == "fa3" and r["d"] == 128),
         (("FlashAttention 4,", "h = 512"), lambda r: r["kernel"] == "fa4" and r["d"] == 512 and r["B"] >= 8),
     ]
-    W, H, ml, mr, mt, mb = 660, 260, 170, 40, 44, 50
+    W, H, ml, mr, mt, mb = 660, 260, 20, 40, 44, 50
     x_lo, x_hi = 0, 820
     X = lambda t: ml + (t - x_lo) / (x_hi - x_lo) * (W - ml - mr)
     row_h = (H - mt - mb) / len(groups)
@@ -484,8 +484,7 @@ def fig_attn_rate(d):
         s.append(f'<text x="{X(pa_s) - 6}" y="{H - mb - 8}" text-anchor="end" font-size="12" fill="{MUT}">sustained {pa_s:,.0f}</text>')
     for i, (lines, pred) in enumerate(groups):
         y = mt + (i + 0.5) * row_h
-        s.append(f'<text x="{ml - 12}" y="{y - 2}" text-anchor="end" font-size="12" fill="{INK}">{lines[0]}</text>')
-        s.append(f'<text x="{ml - 12}" y="{y + 13}" text-anchor="end" font-size="12" fill="{MUT}">{lines[1]}</text>')
+        s.append(f'<text x="{ml + 4}" y="{y - 14}" font-size="12" fill="{INK}" stroke="{BG}" stroke-width="4" paint-order="stroke">{" ".join(lines)}</text>')
         for r in rows:
             if pred(r):
                 s.append(f'<circle cx="{X(r["TFLOPs"])}" cy="{y}" r="4.6" fill="{BG}" stroke="{AMBER}" stroke-width="1.8"/>')

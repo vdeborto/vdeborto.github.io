@@ -533,6 +533,10 @@
   let remark = 0;
   const sizeWatch = window.ResizeObserver ? new ResizeObserver(() => { if (!remark) remark = requestAnimationFrame(() => { remark = 0; markScrollers(); }); }) : null;
   function markScrollers() {
+    // on phones, only a formula wider than its block scrolls inside itself (.inline-wide in theme.css)
+    const inline = [...page.querySelectorAll('mjx-container:not([display="true"])')];
+    inline.forEach((m) => m.classList.remove('inline-wide'));
+    inline.filter((m) => { const b = m.parentElement.closest('p, li, td, th, div'); return b && b.clientWidth && m.getBoundingClientRect().width > b.clientWidth; }).forEach((m) => m.classList.add('inline-wide'));
     page.querySelectorAll('.pfig-scroll, .mapfig .chart, #ch-thr, #ch-pareto, .table-wrap, pre.envelope, .code-body, mjx-container[display="true"]').forEach((box) => {
       const over = box.scrollWidth > box.clientWidth + 4;
       box.classList.toggle('can-scroll', over);

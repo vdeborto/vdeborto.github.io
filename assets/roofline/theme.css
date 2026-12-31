@@ -339,7 +339,7 @@ html[data-theme="dark"] .bdr .spice { --sp-red: #ef5b45; --sp-green: #6fb36a; }
 .bdr .pfig .fig-cap b { color: var(--ink); }
 .bdr pre.excerpt { font: 12.5px/1.55 var(--bdr-font-mono); background: var(--bdr-surface); border: 1px solid var(--rule); border-radius: 3px; padding: 10px 12px; overflow-x: auto; margin: 10px 0 6px; }
 .bdr pre.excerpt .c { color: var(--bdr-muted); }
-.bdr .excerpt-src { font: 500 11.5px var(--bdr-font-ui); color: var(--bdr-muted); margin: 14px 0 0; }
+.bdr .excerpt-src { overflow-wrap: anywhere; font: 500 11.5px var(--bdr-font-ui); color: var(--bdr-muted); margin: 14px 0 0; }
 @media (max-width: 700px) {
   .bdr .pfig-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .bdr .bdr-fig svg.pfig-wide { min-width: 700px; }
@@ -531,7 +531,7 @@ html[data-theme="dark"] .bdr .spice { --sp-red: #ef5b45; --sp-green: #6fb36a; }
 .bdr pre.envelope { overflow-x: auto; }
 /* long inline equations on phones scroll inside themselves instead of widening the page */
 @media (max-width: 600px) {
-  .bdr mjx-container:not([display="true"]) { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; scrollbar-width: none; }
+  .bdr mjx-container.inline-wide { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; scrollbar-width: none; }
   .bdr details.answer, .bdr details.proof { overflow-x: hidden; }
 }
 /* figures with a phone layout: the wide one above 600 px, the narrow one below */
