@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+  <!-- Head -->
+  <head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <!-- Metadata, OpenGraph and Schema.org -->
+
+
+
+
+<!-- Standard metadata -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>
+  
+  
+    
+      Flow Map Policy Iteration | Valentin De Bortoli
+    
+  
+</title>
+<meta name="author" content="Valentin De Bortoli">
+<meta name="description" content="">
+
+  <meta name="keywords" content="diffusion models, generative modelling, optimal transport, Schrodinger bridge, sampling, Markov chain Monte Carlo, machine learning">
+
+
+
+
+
+
+
+
+
+
+
+<!-- Security: Content Security Policy -->
+<!-- Permissive CSP suitable for academic websites. Allows external images, videos, and common embed services. -->
+<!-- To customize for your needs, see: https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' data: https:; media-src 'self' https:; frame-src 'self' https:; connect-src 'self' https:;">
+<style>
+  :root {
+    --max-content-width: 930px;
+  }
+</style>
+
+<!-- Tailwind-first core styles -->
+<link rel="stylesheet" href="/assets/css/tailwind.css?v=50c64c15cbb9fd1ce6056fdb8bcb4b62">
+
+
+
+
+
+
+
+<!-- Icons -->
+
+  
+<!-- Font Awesome -->
+<link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css" integrity="sha256-MVopmdyC2tYTiJ8wlktf0uh0v4NgT+vNdyVFepi7Q0c=" crossorigin="anonymous">
+
+<!-- Academicons -->
+<link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.5/css/academicons.min.css" integrity="sha256-SzrCOBJbGVFMahewkgjwnApaV2+av1DwMAA+/QGLyZw=" crossorigin="anonymous">
+
+<!-- Scholar Icons -->
+<link defer rel="stylesheet" href="https://cdn.jsdelivr.net/npm/scholar-icons@1.0.3/css/scholar-icons.css" integrity="sha256-VY3hHVj/hNX3fYG6wtbA6TcKJQl7+FthzGSyIB64klY=" crossorigin="anonymous">
+
+
+
+<link defer rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&amp;display=swap">
+
+<!-- Code Syntax Highlighting -->
+<link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-github.css?v=591dab5a4e56573bf4ef7fd332894c99" media="" id="highlight_theme_light">
+
+<!-- Styles -->
+
+
+
+
+
+  <link rel="shortcut icon" href="data:image/svg+xml,&lt;svg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22&gt;&lt;text%20y=%22.9em%22%20font-size=%2290%22&gt;%F0%9F%8C%80&lt;/text&gt;&lt;/svg&gt;">
+
+
+
+
+<link rel="stylesheet" href="/assets/css/main.css?v=3116ba77db9ee1581d05bb3e86fbf7f1">
+
+<link rel="canonical" href="https://vdeborto.github.io/notes/flow-map-policy-iteration-b611a39c/">
+
+  <meta name="robots" content="noindex, nofollow">
+
+
+<!-- TeX macros of assets/tex/macros.tex, read by MathJax before it typesets the page -->
+<script defer src="/assets/tex/macros.js?v=5bd4800569201abe96ea12c4ca22d0d7" data-src="/assets/tex/macros.tex?v=796b82dd85a09fcdd8e79f844bbda0b2"></script>
+
+
+  <!-- Dark Mode -->
+  <script src="/assets/js/theme.js?v=5286c3e4c334d0ecb8fc0c40ff4fa7ec"></script>
+  <link defer rel="stylesheet" href="/assets/css/jekyll-pygments-themes-native.css?v=5847e5ed4a4568527aa6cfab446049ca" media="none" id="highlight_theme_dark">
+  <script>
+    initTheme();
+  </script>
+
+
+
+
+
+
+
+  <!-- Image Features -->
+  
+
+
+
+
+
+  
+
+
+
+
+
+
+
+  <!-- Right-to-left support -->
+  
+
+
+
+
+
+
+
+
+<!-- Custom typography and theme overrides -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="/assets/css/custom.css">
+
+  </head>
+
+  <!-- Body -->
+  <body class="fixed-top-nav sticky-bottom-footer">
+    <!-- Header -->
+    <header>
+  <!-- Nav Bar -->
+  <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top" role="navigation">
+    <div class="container">
+      
+        <a class="navbar-brand title font-weight-lighter" href="/">
+          
+            
+              <span class="font-weight-bold">Valentin</span>
+            
+            
+            De Bortoli
+          
+        </a>
+      
+      <!-- Navbar Toggle -->
+      <button class="navbar-toggler collapsed navbar-toggler-main" type="button" data-nav-toggle="navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="sr-only">Toggle navigation</span>
+        <span class="icon-bar top-bar"></span>
+        <span class="icon-bar middle-bar"></span>
+        <span class="icon-bar bottom-bar"></span>
+      </button>
+
+      <div class="collapse navbar-collapse navbar-collapse-main" id="navbarNav">
+        <ul class="navbar-nav navbar-menu-list flex-nowrap">
+          
+
+          <!-- About -->
+          <li class="nav-item ">
+            <a class="nav-link" href="/">about
+              
+            </a>
+          </li>
+
+          <!-- Other pages -->
+          
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+          
+            
+              
+                
+                <li class="nav-item ">
+                  <a class="nav-link" href="/publications/">publications
+                    
+                  </a>
+                </li>
+              
+            
+          
+            
+              
+                
+                <li class="nav-item ">
+                  <a class="nav-link" href="/teaching/">teaching
+                    
+                  </a>
+                </li>
+              
+            
+          
+          
+            <!-- Search -->
+            <li class="nav-item">
+              <button id="search-toggle" type="button" title="Search" aria-label="Open search">
+                <span class="nav-link">ctrl k <i class="fa-solid fa-magnifying-glass"></i></span>
+              </button>
+            </li>
+          
+          
+            <!-- Toogle theme mode -->
+            <li class="toggle-container">
+              <button id="light-toggle" type="button" title="Change theme" aria-label="Change color theme">
+                <i class="fa-half-sun-moon" id="light-toggle-system"></i>
+                <i class="fa-solid fa-moon" id="light-toggle-dark"></i>
+                <i class="fa-solid fa-sun" id="light-toggle-light"></i>
+              </button>
+            </li>
+          
+        </ul>
+      </div>
+    </div>
+  </nav>
+  
+    <!-- Scrolling Progress Bar -->
+    <progress id="progress" value="0">
+      <div class="progress-container">
+        <span class="progress-bar"></span>
+      </div>
+    </progress>
+  
+</header>
+
+
+    <!-- Content -->
+    <div class="container mt-5" role="main">
+      
+        
+
+<div class="post">
+  <header class="post-header">
+    <h1 class="post-title">Flow Map Policy Iteration</h1>
+    <p class="post-description"></p>
+  </header>
+
+  <article>
+    <!-- Unlisted: linked only from the unlisted list, noindex, not in the sitemap. The style is the one of the notes: note.css and theme.css. -->
+<link rel="stylesheet" href="/assets/roofline/note.css?v=e00672431b">
+<link rel="stylesheet" href="/assets/roofline/theme.css?v=6f80e6c9f6">
+<style>
+.fm { --p: var(--bdr-ar); --c: var(--bdr-td); --up: var(--bdr-int-mem); --down: var(--bdr-critical); }
+.fm mjx-container { cursor: inherit; }
+.fm mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.fm .bdr-fig svg text { font-size: 13px; fill: var(--bdr-ink-2); }
+.fm .bdr-fig svg text.ink { fill: var(--ink); }
+.fm .bdr-fig svg text tspan.sub { font-size: 10.5px; }
+.fm .bdr-fig svg text.halo { paint-order: stroke; stroke: var(--bdr-bg); stroke-width: 4px; stroke-linejoin: round; }
+.fm .fmk { display: flex; flex-wrap: wrap; gap: 1px 14px; font: 11.5px/1.5 var(--bdr-font-ui); color: var(--bdr-ink-2); margin: 0 0 8px; }
+.fm .fmk svg { display: inline-block !important; width: 26px !important; height: 12px !important; vertical-align: -1px; margin-right: 6px; }
+.fm .fmk sup { font-size: .8em; line-height: 0; }
+.fm #cap { display: grid; margin: 0 0 12px; border-left: 3px solid var(--accent); padding-left: 14px; }
+.fm #cap > div { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
+.fm #cap > div.on { visibility: visible; }
+.fm #cap p { margin: 0 0 2px; font-size: 1rem; }
+.fm #cap p b { font: 500 13px var(--bdr-font-ui); color: var(--accent); margin-right: 6px; }
+.fm #cap mjx-container[display="true"] { margin: 6px 0 2px; text-align: left; }
+.fm .stage { display: grid; grid-template-columns: minmax(0, 312px) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.fm .algo { border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); padding: 0 0 6px; margin: 0; font-size: .86rem; line-height: 1.45; }
+.fm .algo p { margin: 6px 0 4px; }
+.fm .algo .algo-t { margin: 0; padding: 5px 0; border-bottom: 1px solid var(--ink); }
+.fm .algo ol { margin: 0; padding: 0; list-style: none; counter-reset: l; }
+.fm .algo li { counter-increment: l; position: relative; margin: 0; padding: 3px 4px 3px calc(26px + var(--n, 0) * 13px); border-radius: 3px; transition: background .2s; }
+.fm .algo li::before { content: counter(l); position: absolute; left: 0; width: 18px; text-align: right; font: 11.5px/1.8 var(--bdr-font-ui); color: var(--bdr-muted); }
+.fm .algo .on { background: color-mix(in srgb, var(--accent) 17%, transparent); }
+.fm .algo .on::before { color: var(--accent); font-weight: 600; }
+.fm table.trace { width: 100%; margin: 6px 0 0; }
+.fm table.trace th, .fm table.trace td { text-align: right; padding: 4px 5px; font: 12.5px var(--bdr-font-ui); white-space: nowrap; }
+.fm table.trace th:first-child, .fm table.trace td:first-child { text-align: left; }
+.fm table.trace td span { opacity: 0; transition: opacity .25s; }
+.fm table.trace td span.on { opacity: 1; }
+.fm table.trace tr.cur td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.fm .count { display: flex; flex-wrap: wrap; gap: 4px 24px; font: 13px var(--bdr-font-ui); color: var(--bdr-ink-2); margin: 4px 0 0; }
+.fm .count b { font-weight: 600; }
+.fm .bdr-tbl th, .fm .bdr-tbl td { text-align: left; font-size: 1rem; }
+.fm .bdr-tbl th:last-child, .fm .bdr-tbl td:last-child { text-align: right; }
+@media (max-width: 760px) {
+  .fm .stage { grid-template-columns: minmax(0, 1fr); gap: 16px 0; }
+  .fm .stage .algo { order: 2; }
+  .fm .seg button, .fm .fig-btn { min-height: 40px; }
+  .fm table.trace th, .fm table.trace td { font-size: 11.5px; padding: 4px 3px; }
+}
+</style>
+<script defer src="/assets/roofline/mathjax.js?v=29e3369dcb"></script>
+
+<div class="bdr fm" id="top">
+<p class="lede">In online reinforcement learning of a diffusion model, the reward is known only for the final sample, after \(K\) denoising steps. Flow Map Policy Iteration (FMPI) computes one credit per step: a flow map sends a noisy state to its clean endpoint in one evaluation, and the reward is read at this endpoint.</p>
+<p>The algorithm is Algorithm 1 of <a href="https://arxiv.org/abs/2612.48168" rel="external nofollow noopener" target="_blank">Hu, Yang, Song and Sun (2026)</a>. Equation numbers are those of the paper.</p>
+
+<h2 id="objects">The three objects</h2>
+<p>Time runs from \(t_0 = 1\) (noise) to \(t_K = 0\) (data), with steps \(h_k = t_k - t_{k+1}\) and \(x_t = (1-t)x_0 + t x_1\), where \(x_1 \sim \mathcal{N}(0, I_d)\). The prompt \(c\) is omitted from the formulas.</p>
+<ul>
+<li>
+<b>Policy</b> \(\theta\): the velocity network \(v_\theta(x, t)\) of the diffusion model. At step \(k\), the state is \(s_k = (x_{t_k}, t_k)\) and the action is the next noisy sample, \(x_{t_{k+1}} \sim \pi_\theta(\cdot \mid s_k) = \mathcal{N}(\mu_\theta(s_k), \sigma_k^2 I_d)\).</li>
+<li>
+<b>Flow map</b> \(\phi\): a network \(F_\phi(x, t, 0)\) which approximates, in one evaluation, the endpoint at time \(0\) of the ODE \(\mathrm{d}x_t = v_\theta(x_t, t)\,\mathrm{d}t\) started from \(x\) at time \(t\).</li>
+<li>
+<b>Reward</b> \(R(x_0)\): a function which is evaluated and never differentiated.</li>
+</ul>
+<p>The flow map and the reward give the critic, i.e. the value of the action \(x\) at step \(k\) when the remaining steps follow the ODE (Equation 8):</p>
+<p>\[Q_\phi(s_k, x) = R\big(F_\phi(x, t_{k+1}, 0)\big).\]</p>
+
+<h2 id="run">One iteration, line by line</h2>
+<p>The animation runs the algorithm in dimension \(d = 1\) with \(K = 4\) steps. The data distribution is the mixture \(w\,\mathcal{N}(1, 0.35^2) + (1-w)\,\mathcal{N}(-1, 0.35^2)\), and the reward \(R(x_0) = \exp(-2(x_0-1)^2)\) favours the upper mode. Each network has one parameter:</p>
+<ul>
+<li>\(v_\theta\) is the exact velocity of the mixture of weight \(w_\theta = 1/(1+e^{-\theta})\);</li>
+<li>\(F_\phi\) is the exact flow map of the mixture of weight \(w_\phi = 1/(1+e^{-\phi})\).</li>
+</ul>
+<p>Hence \(F_\phi\) is the flow map of the policy if and only if \(\phi = \theta\). Both start at weight \(0.35\). At iteration \(0\) the flow map is exact, so line 10 leaves it unchanged, whereas line 11 moves the policy to \(w_{\theta_1} = 0.44\). The animation shows iteration \(m = 1\), in which the flow map is therefore one update late.</p>
+
+<div class="bdr-fig breakout" id="fig-run">
+<div class="fig-k">Animation</div>
+<p class="fig-title">Each step is credited by comparing it with its mirror image</p>
+<div class="fig-controls">
+<button class="fig-btn primary" id="play">Play</button><div class="seg">
+<button id="prev" aria-label="Previous step">← Step</button><button id="next" aria-label="Next step">Step →</button>
+</div>
+<label class="wide"><span>Step <output id="stepno"></output></span><input type="range" id="pos" min="1" step="1" value="1"></label>
+</div>
+<div id="cap"></div>
+<div class="stage">
+<div class="algo" id="alg">
+<p class="algo-t"><b>Algorithm 1</b> Flow Map Policy Iteration</p>
+<p data-l="0"><b>Input:</b> policy \(\theta_0\), flow map \(\phi_0\) distilled from it, reward \(R\), steps \(K\), step size \(\eta_\phi\)</p>
+<ol>
+<li>
+<b>for</b> \(m = 0, \dots, M-1\) <b>do</b>
+</li>
+<li style="--n:1">sample prompts \(c_b\) and noise \(x_{b,t_0} \sim \mathcal{N}(0, I_d)\), \(b \le B\)</li>
+<li style="--n:1">
+<b>for</b> \(k = 0, \dots, K-1\) <b>do</b>
+</li>
+<li style="--n:2">\(x^+_{b,t_{k+1}} \leftarrow \mu_{\theta_m}(s_{b,k}) + \sigma_k \varepsilon_{b,k}\)</li>
+<li style="--n:2">\(x^-_{b,t_{k+1}} \leftarrow 2\mu_{\theta_m}(s_{b,k}) - x^+_{b,t_{k+1}}\)</li>
+<li style="--n:1"><b>end for</b></li>
+<li style="--n:1">
+<b>for</b> each evaluated step \(k\) <b>do</b>
+</li>
+<li style="--n:2">\(A_{b,k} \leftarrow \tfrac12\big[Q_{\phi_m}(s_{b,k}, x^+_{b,t_{k+1}})\) \({}- Q_{\phi_m}(s_{b,k}, x^-_{b,t_{k+1}})\big]\)</li>
+<li style="--n:1"><b>end for</b></li>
+<li style="--n:1">\(\phi_{m+1} \leftarrow \phi_m - \eta_\phi \nabla_\phi \mathcal{L}_{\mathrm{FM}}(\phi_m; v_{\theta_m})\)</li>
+<li style="--n:1">\(\theta_{m+1} \leftarrow\) update of \(\theta_m\) that increases \(\mathcal{J}_{\mathrm{prox}}(\theta)\)</li>
+<li><b>end for</b></li>
+</ol>
+</div>
+<div>
+<div class="fmk">
+<span><svg viewbox="0 0 26 12"><path d="M0 6H26" stroke="var(--p)" stroke-width="2.5"></path></svg>policy boundary</span>
+<span><svg viewbox="0 0 26 12"><path d="M0 6H26" stroke="var(--c)" stroke-width="2.5"></path></svg>flow map boundary</span>
+<span><svg viewbox="0 0 26 12"><circle cx="13" cy="6" r="4.5" fill="var(--p)"></circle></svg>x<sup>+</sup> sampled</span>
+<span><svg viewbox="0 0 26 12"><circle cx="13" cy="6" r="4" fill="var(--bdr-bg)" stroke="var(--p)" stroke-width="1.8"></circle></svg>x<sup>−</sup> reflected</span>
+<span><svg viewbox="0 0 26 12"><path d="M0 6H26" stroke="var(--c)" stroke-width="2" stroke-dasharray="5 3"></path></svg>flow map evaluation</span>
+</div>
+<svg id="s" role="img" aria-label="Plane of time and position. A trajectory of four noisy steps goes from noise at the left to a sample at the right. At each step the reflected point is drawn, the flow map sends both points to time zero, and the difference of their rewards is the credit of the step."></svg>
+<div class="count">
+<span style="color:var(--p)">policy weight <b id="wt"></b></span><span style="color:var(--c)">flow map weight <b id="wp"></b></span>
+</div>
+<div class="table-wrap" style="margin:4px 0 0"><table class="trace" id="tr"></table></div>
+</div>
+</div>
+<p class="fig-cap">Trajectory \(b = 1\) of a batch of \(B = 64\). Above a boundary, the ODE ends at \(x_0 &gt; 0\), and below it at \(x_0 \lt 0\). Grey curves are ODE paths of the policy. The shaded profile at the right is \(R(x_0)\), and the bars are the rewards \(Q^\pm = R(F_{\phi_1}(x^\pm, t_{k+1}, 0))\) of the two endpoints. The noise of this trajectory is fixed by hand, and every other number is computed.</p>
+</div>
+
+<p>The trajectory ends at \(x_0 = 0.80\), whose reward is \(0.92\). The mean reward of the batch is \(0.28\), so an advantage computed from the final reward and shared by all the steps, as in Flow-GRPO, would be positive and would reinforce the four steps. FMPI separates them: step 0 went below the boundary and receives \(A_0 = -0.49\), step 1 came back and receives \(A_1 = 0.49\), and the last step receives \(A_3 = -0.01\).</p>
+
+<h2 id="rollout">Lines 3 to 6: the rollout</h2>
+<p>The mean of the policy is one Euler step of a reverse-time SDE (Equation 14), with \(\sigma_k = \beta_k \sqrt{h_k}\):</p>
+<p>\[\mu_\theta(s_k) = x_{t_k} - h_k\Big[v_\theta(x_{t_k}, t_k) + \frac{\beta_k^2}{2t_k}\,\hat{x}_1(x_{t_k}, t_k)\Big],\]</p>
+<p>where \(\hat{x}_1(x, t) = x + (1-t)\,v_\theta(x, t)\) is the prediction of the noise.</p>
+<p>Since \(-\hat{x}_1(x,t)/t\) is the score of \(p_t\), the second term compensates the injected noise, and the SDE has the same marginals \(p_t\) as the ODE (Proposition 4.2). This matters for line 8, because the flow map is trained on points of \(p_t\). Adding noise to an ODE step would instead move the points away from \(p_t\).</p>
+<p>The reflected point \(x^-_{t_{k+1}} = \mu_\theta(s_k) - \sigma_k \varepsilon_k\) has the same law as \(x^+_{t_{k+1}}\) given \(s_k\), since \(\varepsilon_k\) and \(-\varepsilon_k\) have the same law. It requires no evaluation of \(v_\theta\). The trajectory continues from \(x^+_{t_{k+1}}\) only.</p>
+
+<h2 id="credit">Line 8: the credit of a step</h2>
+<h3 id="critic">Why the reward of the endpoint is the value</h3>
+<p>The reward is terminal and the ODE is deterministic. Hence, if the remaining steps follow the ODE of the policy, the expected reward after the action \(x\) is the reward of a single point (Equation 7), and \(Q_\phi\) is this value as soon as \(F_\phi\) is the flow map of \(v_\theta\). In particular, \(Q_\phi\) evaluates a noise-free continuation, not the noisy one that the rollout follows. At the last step, \(F_\phi(x, 0, 0) = x\) and the credit compares \(R(x^+_{t_K})\) with \(R(x^-_{t_K})\).</p>
+
+<h3 id="gradient">Why the half difference is the right credit</h3>
+<p>Since \(x^\pm = \mu_\theta(s_k) \pm \sigma_k \varepsilon_k\), a Taylor expansion of a smooth \(Q_\phi\) at \(\mu_\theta(s_k)\) gives</p>
+<p>\[A_k = \sigma_k\,\varepsilon_k^\top \nabla_x Q_\phi(s_k, \mu_\theta(s_k)) + O(\sigma_k^3).\]</p>
+<p>The value \(Q_\phi(s_k, \mu_\theta(s_k))\) and the second-order term cancel. The value plays the role of the baseline, which Flow-GRPO estimates with a group of samples of the same prompt. The credit has mean zero given \(s_k\), and \(A_k/(\sigma_k\varepsilon_k)\) is, in dimension 1, the slope of a chord of \(Q_\phi\).</p>
+
+<div class="bdr-fig" id="fig-chord">
+<div class="fig-k">Interactive figure</div>
+<p class="fig-title">The credit measures the slope of the critic around the mean of the policy</p>
+<div class="fig-controls">
+<div class="ctl">
+<span>Step k</span><div class="seg" id="ks"></div>
+</div>
+<label class="wide"><span>Noise ε = <output id="eo"></output></span><input type="range" id="er" min="-2.5" max="2.5" step="0.05"></label>
+</div>
+<svg id="q" role="img" aria-label="Critic as a function of the action at the selected step, with the sampled point, its reflection and the chord through them."></svg>
+<p class="readout" id="qr"></p>
+<p class="fig-cap">Critic \(Q_{\phi_1}(s_k, \cdot)\) at the four states of the animated trajectory. The shaded curve is the density of the policy, centred at \(\mu_{\theta_1}(s_k)\). The initial value of \(\varepsilon\) is the one of the animation. At step 3, the critic is the reward itself.</p>
+</div>
+
+<p>Let \(\widetilde{Q}_\phi(s_k, x) = \mathbb{E}_\varepsilon[Q_\phi(s_k, x + \sigma_k\varepsilon)]\) be the critic smoothed by the noise of the policy. Gaussian integration by parts gives, without any derivative of \(R\) or \(F_\phi\) (Lemma 4.1),</p>
+<p>\[\mathbb{E}_{\varepsilon_k}\Big[\frac{A_k}{\sigma_k}\,\varepsilon_k\Big] = \nabla_x \widetilde{Q}_\phi(s_k, \mu_\theta(s_k)).\]</p>
+<p>Moreover, the score of the Gaussian policy at the sampled point is \(\nabla_\theta \log \pi_\theta(x^+ \mid s_k) = J_\theta(\mu_\theta(s_k))^\top \varepsilon_k / \sigma_k\), where \(J_\theta\) is the Jacobian in \(\theta\). Multiplying by \(A_k\) and taking the expectation,</p>
+<p>\[\mathbb{E}_{\varepsilon_k}\big[A_k\,\nabla_\theta \log \pi_\theta(x^+ \mid s_k)\big] = J_\theta(\mu_\theta(s_k))^\top\,\nabla_x \widetilde{Q}_\phi(s_k, \mu_\theta(s_k)).\]</p>
+<p>The right-hand side is the deterministic policy gradient of the smoothed critic: move the mean of each step in the direction that increases the value. The left-hand side is a standard policy gradient with advantage \(A_k\). Hence line 11 can use the usual objective. The paper states this result for the ODE step \(\mu^{\mathrm{ODE}}_\theta\) (Theorem 4.3), whose Jacobian differs by a factor \(\kappa_k\):</p>
+<p>\[J_\theta(\mu_\theta(s_k)) = \kappa_k\,J_\theta(\mu^{\mathrm{ODE}}_\theta(s_k)), \qquad \kappa_k = 1 + \frac{\beta_k^2(1-t_k)}{2t_k}.\]</p>
+<p>For the schedule \(\beta_k = \eta\sqrt{t_k/(1-t_k)}\) of Flow-GRPO, \(\kappa_k = 1 + \eta^2/2\) for all \(k \ge 1\), and the paper omits this factor.</p>
+
+<h2 id="flowmap">Line 10: the flow map follows the policy</h2>
+<p>The critic is exact if it satisfies the Bellman equation of the ODE policy. Since the reward is terminal, it is sufficient that the flow map gives the same endpoint before and after one ODE step (Equation 10):</p>
+<p>\[F_\phi(x_{t_{k+1}}, t_{k+1}, 0) = F_\phi\big(\mu^{\mathrm{ODE}}_\theta(s_{k+1}), t_{k+2}, 0\big).\]</p>
+<p>This is the consistency condition used to distil flow maps, so policy evaluation is flow map distillation with teacher \(v_{\theta_m}\). Three points are specific to the algorithm:</p>
+<ul>
+<li>The reward does not appear in \(\mathcal{L}_{\mathrm{FM}}\). The same flow map serves any reward.</li>
+<li>The training points are \(x_t = (1-t)x_0 + t x_1\), where \(x_0\) is a final sample of the rollout or a reference image, and \(x_1\) is fresh noise.</li>
+<li>The teacher is \(v_{\theta_m}\), the policy before line 11. Hence the credits of iteration \(m+1\) evaluate \(\theta_{m+1}\) with a flow map fitted to \(\theta_m\).</li>
+</ul>
+<p>The paper uses continuous-time consistency distillation (sCM) in its main experiments. The toy uses the plain gradient of the continuous-time consistency loss, without the parameterisation and weighting of sCM:</p>
+<p>\[\phi_{m+1} = \phi_m - \eta_\phi\,\mathbb{E}\Big[\partial_\phi F_\phi\,\big(\partial_t F_\phi + \partial_x F_\phi\,v_{\theta_m}\big)(x_t, t, 0)\Big]_{\phi = \phi_m}.\]</p>
+
+<h2 id="policy">Line 11: the policy update</h2>
+<p>The policy maximises the clipped objective of PPO (Equation 2), where the credits are constants and \(\rho_k(\theta) = \pi_\theta(x^+_{t_{k+1}} \mid s_k) / \pi_{\theta_m}(x^+_{t_{k+1}} \mid s_k)\):</p>
+<p>\[\mathcal{J}_{\mathrm{prox}}(\theta) = \mathbb{E}\Big[\frac1K \sum_{k=0}^{K-1} \min\big(\rho_k A_k,\ \mathrm{clip}(\rho_k, 1-\epsilon, 1+\epsilon)\,A_k\big)\Big].\]</p>
+<p>At \(\theta = \theta_m\), \(\rho_k = 1\) and the gradient of a term is \(A_k \nabla_\theta \log \pi_\theta(x^+ \mid s_k)\), the quantity of the previous section. It moves the mean along \(A_k\varepsilon_k\), i.e. towards the better of the two points \(x^+\) and \(x^-\). The clipping removes a term from the gradient when \(\rho_k &gt; 1+\epsilon\) and \(A_k &gt; 0\), or when \(\rho_k \lt 1-\epsilon\) and \(A_k \lt 0\), which limits the distance to \(\theta_m\). The paper computes \(\rho_k\) per dimension.</p>
+<p>In the animation, the four terms \(A_k\varepsilon_k\) are positive, although the credits have different signs: every step is pushed towards the rewarded mode. The effect on \(\theta\) also depends on the Jacobian: step 3 cannot change \(\theta\), because its state already belongs to the upper mode and \(\partial_\theta \mu_\theta(s_3) \approx 0\).</p>
+
+<h2 id="iterations">All the iterations</h2>
+<div class="bdr-fig" id="fig-all">
+<div class="fig-k">Figure</div>
+<p class="fig-title">The policy moves to the rewarded mode, and the flow map follows with a delay</p>
+<svg id="r" role="img" aria-label="Weight of the rewarded mode against the iteration, for the policy and for the flow map. Both increase from 0.35 to more than 0.95, and the flow map is behind the policy."></svg>
+<p class="fig-cap">One run of the toy, with \(B = 64\) trajectories per iteration. The vertical line is the animated iteration. The mean reward of the rollouts goes from 0.29 at iteration 0 to 0.82 over the last ten iterations. A distribution concentrated on the upper mode has mean reward 0.82.</p>
+</div>
+<p>The run also returns a one-step generator. Indeed, \(F_\phi(x_1, 1, 0)\) with \(x_1 \sim \mathcal{N}(0, 1)\) samples the mixture of weight \(w_\phi\), which now puts most of its mass on the rewarded mode.</p>
+<p>In this toy, the policy learns equally well when the flow map is kept at \(\phi_0\): the late map misplaces the boundary, but still ranks the two modes correctly. The toy illustrates the mechanism of line 10 and not its necessity. The paper argues that a frozen map becomes stale, but reports no experiment with a frozen map.</p>
+
+<h2 id="cost">Cost and results</h2>
+<p>Per prompt and per iteration, with all the steps evaluated, lines 2 to 9 use:</p>
+<ul>
+<li>policy: \(K\) evaluations of \(v_{\theta_m}\), for one trajectory;</li>
+<li>flow map: \(2(K-1)\) evaluations, since the last step needs none;</li>
+<li>reward: \(2K\) evaluations.</li>
+</ul>
+<p>Flow-GRPO generates a group of trajectories per prompt instead, and evaluates the reward once per trajectory. The table gives results of the paper on FLUX.1-dev, trained and evaluated with the reward HPSv3 (20 sampling steps, HPDv2 test prompts, Table 1).</p>
+<div class="table-wrap"><table class="bdr-tbl">
+<thead><tr>
+<th>Method</th>
+<th>Credit</th>
+<th>HPSv3</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Base model</td>
+<td></td>
+<td>13.41</td>
+</tr>
+<tr>
+<td>Flow-GRPO, groups of 24</td>
+<td>group</td>
+<td>15.31</td>
+</tr>
+<tr>
+<td>TempFlow-GRPO</td>
+<td>branches</td>
+<td>15.52</td>
+</tr>
+<tr>
+<td>FMPI</td>
+<td>flow map</td>
+<td>15.62</td>
+</tr>
+</tbody>
+</table></div>
+<p>The score of the flow map used as a one-step generator goes from 0.23 to 12.16 in 200 rollouts, against 12.52 for the base model with ten steps.</p>
+
+<h2 id="missing">What the paper does not specify</h2>
+<ul>
+<li>Noise level \(\eta\), clipping \(\epsilon\) and learning rates: no value is given. The toy uses \(\eta = 0.7\), \(\epsilon = 0.2\), four gradient steps of size 2 on \(\theta\) and one of size 1 on \(\phi\).</li>
+<li>Noise of the first step: \(\beta_k = \eta\sqrt{t_k/(1-t_k)}\) diverges at \(t_0 = 1\), and the paper only states \(\kappa_0 = 1\). The toy takes \(\beta_0 = \beta_1\).</li>
+<li>Evaluated steps of line 7: the paper compares half of the steps with all of them, and finds that all of them is better. The toy evaluates all of them.</li>
+</ul>
+</div>
+<script>
+{
+// The toy: data 0.35 N(1, S^2) + 0.65 N(-1, S^2) in dimension 1. theta and phi are the logits of the weight of the upper mode.
+const S = .35, K = 4, H = 1 / K, tk = k => 1 - k * H, ETA = .7;
+const expit = z => 1 / (1 + Math.exp(-z)), sd = t => Math.sqrt((1 - t) ** 2 * S * S + t * t);
+const CH = [-1.26551223, 1.00002368, .37409196, .09678418, -.18628806, .27886807, -1.13520398, 1.48851587, -.82215223, .17087277];
+const cdfN = z => { const u = Math.abs(z) / Math.SQRT2, t = 1 / (1 + .5 * u); let p = 0; for (let i = 9; i >= 0; i--) p = CH[i] + t * p; const e = t * Math.exp(-u * u + p) / 2; return z < 0 ? e : 1 - e; };
+const pdfN = (z, s) => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI) / s;
+// Velocity E[x1 - x0 | xt = x] of the mixture, and its derivative in the logit
+function vel(x, t, th) {
+  const v2 = sd(t) ** 2, c = (t - (1 - t) * S * S) / v2, a = x - (1 - t), b = x + (1 - t), vp = -1 + c * a, vm = 1 + c * b;
+  const r = expit(th + (b * b - a * a) / (2 * v2)); return { v: r * vp + (1 - r) * vm, dv: r * (1 - r) * (vp - vm) };
+}
+const cdf = (x, t, th) => { const w = expit(th), s = sd(t); return w * cdfN((x - 1 + t) / s) + (1 - w) * cdfN((x + 1 - t) / s); };
+const sf = (x, t, th) => { const w = expit(th), s = sd(t); return w * cdfN((1 - t - x) / s) + (1 - w) * cdfN((t - 1 - x) / s); };
+// Flow map of the logit th from time t to time u: the monotone map from p_t to p_u
+function flow(x, t, u, th) {
+  if (t === u) return x;
+  const p = cdf(x, t, th), q = sf(x, t, th); let lo = -5, hi = 5;
+  for (let i = 0; i < 34; i++) { const m = (lo + hi) / 2; (p < .5 ? cdf(m, u, th) < p : sf(m, u, th) > q) ? lo = m : hi = m; }
+  return (lo + hi) / 2;
+}
+const F = (x, t, ph) => flow(x, t, 0, ph);
+function dF(x, t, ph) { // derivatives of F(x, t, 0) in x and in the logit
+  const w = expit(ph), y = F(x, t, ph), dens = (z, u) => { const s = sd(u); return w * pdfN((z - 1 + u) / s, s) + (1 - w) * pdfN((z + 1 - u) / s, s); };
+  const dc = (z, u) => w * (1 - w) * (cdfN((z - 1 + u) / sd(u)) - cdfN((z + 1 - u) / sd(u))), p = dens(y, 0);
+  return { y, fx: dens(x, t) / p, fp: (dc(x, t) - dc(y, 0)) / p };
+}
+const R = x => Math.exp(-((x - 1) ** 2) / .5);
+const beta = k => ETA * Math.sqrt(tk(Math.max(k, 1)) / (1 - tk(Math.max(k, 1)))), sigma = k => beta(k) * Math.sqrt(H);
+function mean(x, k, th) { // Equation (14), and its derivative in the logit
+  const t = tk(k), { v, dv } = vel(x, t, th), b2 = beta(k) ** 2 / (2 * t), x1 = x + (1 - t) * v;
+  return { v, x1, mu: x - H * (v + b2 * x1), ode: x - H * v, dmu: -H * (1 + b2 * (1 - t)) * dv };
+}
+function rollout(x, eps, th, ph) {
+  return eps.map((e, k) => {
+    const q = mean(x, k, th), u = tk(k + 1), s = sigma(k), xp = q.mu + s * e, xm = 2 * q.mu - xp, fp = F(xp, u, ph), fm = F(xm, u, ph), rp = R(fp), rm = R(fm), A = (rp - rm) / 2;
+    const row = { k, x, ...q, s, e, xp, xm, fp, fm, rp, rm, A, g: A * e / s * q.dmu }; x = xp; return row;
+  });
+}
+// Logits of the policy and of the flow map at iterations 1 and 2, and weights at every iteration, from a run of Algorithm 1 on this toy
+const DATA = {"th": [-0.258314714735042, 0.14743124451001072], "ph": [-0.6190392084062235, -0.3689077391837226], "w": [0.35, 0.4358, 0.5368, 0.6252, 0.6906, 0.757, 0.8011, 0.8433, 0.874, 0.8977, 0.9063, 0.9201, 0.9295, 0.9347, 0.9405, 0.9433, 0.9494, 0.9533, 0.956, 0.9577, 0.9609, 0.9644, 0.9673, 0.9695, 0.9714, 0.973, 0.9749, 0.9765, 0.9774, 0.9789, 0.9799, 0.9812, 0.9815, 0.9821, 0.9832, 0.9835, 0.984, 0.9851, 0.9855, 0.9864], "wf": [0.35, 0.35, 0.4088, 0.5301, 0.561, 0.6741, 0.7427, 0.7733, 0.8005, 0.8097, 0.8424, 0.8552, 0.8604, 0.8808, 0.8908, 0.8955, 0.899, 0.9024, 0.9206, 0.9223, 0.9264, 0.9324, 0.9353, 0.9372, 0.9383, 0.9432, 0.948, 0.9483, 0.9516, 0.9545, 0.9583, 0.9599, 0.9603, 0.9605, 0.9613, 0.9628, 0.9643, 0.965, 0.9654, 0.9656]};
+const $ = id => document.getElementById(id), N = String.raw, narrow = matchMedia('(max-width: 760px)'), still = matchMedia('(prefers-reduced-motion: reduce)');
+const TH = DATA.th, PH = DATA.ph, X0 = .4, EPS = [-1, 1.2, .6, -.9], rows = rollout(X0, EPS, TH[0], PH[0]);
+const f = (x, n = 2) => { const s = Math.abs(x).toFixed(n); return (x < 0 && +s ? '-' : '') + s; }, u = x => f(x).replace('-', '−');
+const par = x => x < 0 ? `(${f(x)})` : f(x), ease = p => p * p * (3 - 2 * p), clamp = p => Math.max(0, Math.min(1, p)), mix = (a, b, p) => a + (b - a) * p;
+// The point of line 10: the final sample, noised at time TT, and a teacher step of length DT
+const TT = .6, DT = .15, xt = (1 - TT) * rows[3].xp + TT * -.3, vt = vel(xt, TT, TH[0]).v, xs = xt - DT * vt, e1 = F(xt, TT, PH[0]), e2 = F(xs, TT - DT, PH[0]);
+const wt = i => expit(TH[i]), wp = i => expit(PH[i]);
+
+// Steps of the animation: type, k, highlighted lines, duration in seconds, caption
+const ev = [];
+// A formula on one line, or broken into aligned lines on a narrow screen
+const eq = (...p) => narrow.matches ? N`\[\begin{aligned}${p.map((q, i) => i ? N`\\&` + q : q.replace('=', '&=')).join('')}\end{aligned}\]` : N`\[${p.join(' ')}\]`;
+const add = (type, k, lines, d, cap) => ev.push({ type, k, lines, d, cap });
+add('in', -1, [1], 4, N`<p><b>Line 1</b>Iteration \(m = 1\). The policy has weight \(w_{\theta_1} = ${f(wt(0))}\) and the flow map still has weight \(w_{\phi_1} = ${f(wp(0))}\), so its boundary is too high.</p>`);
+add('x0', -1, [2], 2.6, N`<p><b>Line 2</b>The trajectory starts from Gaussian noise.</p>\[x_{t_0} = ${f(X0)}\]`);
+rows.forEach((r, k) => {
+  add('plus', k, [3, 4], 3.6, N`<p><b>Line 4, k = ${k}</b>One evaluation of the policy gives the mean, and Gaussian noise is added.</p>` + eq(N`x^+_{t_${k + 1}} = \mu_{\theta_1}(s_${k}) + \sigma_${k}\varepsilon_${k}`, N`= ${f(r.mu)} + ${f(r.s)} \times ${par(r.e)} = ${f(r.xp)}`));
+  add('minus', k, [3, 5], 2.6, N`<p><b>Line 5, k = ${k}</b>The point is reflected across the mean. ${k < 3 ? N`The trajectory continues from \(x^+_{t_${k + 1}}\).` : N`The trajectory ends at \(x_0 = x^+_{t_4}\).`}</p>\[x^-_{t_${k + 1}} = 2\mu_{\theta_1}(s_${k}) - x^+_{t_${k + 1}} = ${f(r.xm)}\]`);
+});
+const say = [N`The sampled point ends in the lower mode and its reflection in the upper one: the credit is negative.`, N`The sampled point ends in the upper mode and its reflection in the lower one: the credit is positive.`, N`Both points end in the upper half. The sampled one ends closer to 1.`, N`The points are at time 0, so no flow map is needed. The rewards are almost equal.`];
+rows.forEach((r, k) => add('credit', k, [7, 8], 4.4, N`<p><b>Line 8, k = ${k}</b>${say[k]}</p>` + eq(k < 3 ? N`A_${k} = \tfrac12\big[R(F_{\phi_1}(x^+_{t_${k + 1}}, t_${k + 1}, 0))` : N`A_3 = \tfrac12\big[R(x^+_{t_4})`, k < 3 ? N`\quad{} - R(F_{\phi_1}(x^-_{t_${k + 1}}, t_${k + 1}, 0))\big]`.replace(narrow.matches ? '' : N`\quad`, '') : N`{} - R(x^-_{t_4})\big]`, N`= \tfrac12[${f(r.rp)} - ${f(r.rm)}] = ${f(r.A)}`)));
+add('pair', -1, [10], 5, N`<p><b>Line 10</b>The final sample is noised to time \(t = ${TT}\). The flow map should give the same endpoint before and after a step of the ODE of \(v_{\theta_1}\), and it does not.</p>` + (narrow.matches ? N`\[\begin{gathered}F_{\phi_1}(x_t, t, 0) = ${f(e1)}, \quad \delta = ${DT}\\ F_{\phi_1}(x_t - \delta v_{\theta_1}(x_t, t), t - \delta, 0) = ${f(e2)}\end{gathered}\]` : N`\[F_{\phi_1}(x_t, t, 0) = ${f(e1)}, \qquad F_{\phi_1}(x_t - \delta\,v_{\theta_1}(x_t, t),\, t - \delta,\, 0) = ${f(e2)}, \qquad \delta = ${DT}\]`));
+add('phi', -1, [10], 3.6, N`<p><b>Line 10</b>A gradient step on this discrepancy, averaged over the batch, moves the flow map towards the policy \(\theta_1\).</p>\[w_{\phi_1} = ${f(wp(0))} \;\to\; w_{\phi_2} = ${f(wp(1))} \quad (w_{\theta_1} = ${f(wt(0))})\]`);
+add('push', -1, [11], 5, N`<p><b>Line 11</b>The policy gradient moves the mean of each step towards the better of its two points. The arrows are proportional to the terms below.</p>` + N`\[(A_k\,\sigma_k\varepsilon_k)_{0 \le k \le 3} = (${rows.map(r => f(r.A * r.s * r.e, 2)).join(',\\ ')})\]`);
+add('theta', -1, [11], 3.6, N`<p><b>Line 11</b>The update of the batch lowers the boundary of the policy, so more noise is sent to the rewarded mode.</p>\[w_{\theta_1} = ${f(wt(0))} \;\to\; w_{\theta_2} = ${f(wt(1))}\]`);
+add('out', -1, [12], 3, N`<p><b>Line 12</b>Iteration \(m = 2\) starts with \((\theta_2, \phi_2)\). The flow map is again one update late.</p>\[w_{\theta_2} = ${f(wt(1))}, \qquad w_{\phi_2} = ${f(wp(1))}\]`);
+let total = 0; for (const e of ev) { e.s = total; total += e.d; }
+const at = (type, k = -1) => ev.findIndex(e => e.type === type && e.k === k);
+
+$('cap').innerHTML = ev.map(e => `<div>${e.cap}</div>`).join('');
+$('pos').max = ev.length;
+const cols = [['x<sup>+</sup>', 'xp', 'plus'], ['x<sup>−</sup>', 'xm', 'minus'], ['F(x<sup>+</sup>)', 'fp', 'credit'], ['F(x<sup>−</sup>)', 'fm', 'credit'], ['Q<sup>+</sup>', 'rp', 'credit'], ['Q<sup>−</sup>', 'rm', 'credit'], ['A', 'A', 'credit']];
+$('tr').innerHTML = `<thead><tr><th>k</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map((r, k) => `<tr data-r="${k}"><td>${k}</td>${cols.map(c => `<td><span data-e="${at(c[2], k)}"${c[1] === 'A' ? ` style="font-weight:600;color:var(--${r.A > 0 ? 'up' : 'down'})"` : ''}>${u(r[c[1]])}</span></td>`).join('')}</tr>`).join('')}</tbody>`;
+const li = [...document.querySelectorAll('#alg li')], cells = [...$('tr').querySelectorAll('span')], trs = [...$('tr').querySelectorAll('tbody tr')];
+
+// Geometry: time from left to right, position from bottom to top, reward at the right of time 0
+let W, HT, px, py, RW;
+const YM = 1.75;
+function size() { const n = narrow.matches; W = Math.max(300, $('s').clientWidth); HT = n ? 310 : 316; RW = Math.min(104, W * .19); const L = 34, r = W - RW - 14; px = t => L + (1 - t) * (r - L); py = x => 12 + (YM - x) / (2 * YM) * (HT - 44); }
+const line = (pts, st) => `<path d="M${pts.map(p => p.map(z => z.toFixed(1)).join(' ')).join('L')}" fill="none" ${st}/>`;
+const sub = (a, b, c = '') => `${a}<tspan class="sub" dy="4">${b}</tspan>${c && `<tspan dy="-4">${c}</tspan>`}`;
+const text = (x, y, s, a = 'middle', c = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" ${c}>${s}</text>`;
+function arrow(x1, y1, x2, y2, st, col, p = 1, w = 2) { // drawn up to the fraction p
+  const L = Math.hypot(x2 - x1, y2 - y1); if (p <= 0 || L < 1.5) return '';
+  const ux = (x2 - x1) / L, uy = (y2 - y1) / L, h = Math.min(8, L * .8), l = Math.max(0, L * p - (p === 1 ? h : 0)), ex = x1 + ux * L, ey = y1 + uy * L;
+  return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}l${(ux * l).toFixed(1)} ${(uy * l).toFixed(1)}" fill="none" stroke="${col}" stroke-width="${w}" ${st}/>` + (p === 1 ? `<polygon fill="${col}" points="${ex},${ey} ${ex - h * ux - h * .55 * uy},${ey - h * uy + h * .55 * ux} ${ex - h * ux + h * .55 * uy},${ey - h * uy - h * .55 * ux}"/>` : '');
+}
+const dot = (x, y, full, col = 'var(--p)', o = 1) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${full ? col : 'var(--bdr-bg)'}" stroke="${col}" stroke-width="2" opacity="${o}"/>`;
+const TS = Array.from({ length: 41 }, (_, i) => 1 - i / 40), GQ = [-1.5, -1, -.6, -.25, .1, .45, .85, 1.35];
+const path = (x, t, th) => TS.map(s => [px(s), py(flow(x, t, s, th))]);
+
+let now = 0, playing = false, last = 0, shown = -1, cache = {};
+const field = th => cache[th] ??= GQ.map(x => line(path(x, 1, th), 'stroke="var(--rule)" stroke-width="1.2"')).join('');
+const bound = (th, col) => cache[col + th] ??= line(path(0, 0, th), `stroke="var(--${col})" stroke-width="2.5" opacity=".9"`);
+function paint(i, q) {
+  const E = ev[i], T = E.type, k = E.k, a = (type, j = -1) => { const n = at(type, j); return n < i ? 1 : n > i ? 0 : q; };
+  const th = mix(TH[0], TH[1], ease(clamp(a('theta') * 1.6))), ph = mix(PH[0], PH[1], ease(clamp(a('phi') * 1.6))), cr = T === 'credit', dim = cr || T === 'pair' || T === 'phi' || T === 'theta' || T === 'out';
+  let h = '', X = px(0);
+  // reward profile and axes
+  h += `<path d="M${X} ${py(YM)}L${Array.from({ length: 71 }, (_, j) => { const x = YM - j / 70 * 2 * YM; return `${(X + 2 + R(x) * (RW - 8)).toFixed(1)} ${py(x).toFixed(1)}`; }).join('L')}L${X} ${py(-YM)}Z" fill="var(--up)" opacity=".16"/>`;
+  h += text(X + RW * .72, py(-YM) + 20, sub('R(x', '0', ')'));
+  h += field(+th.toFixed(3));
+  for (let j = 0; j <= K; j++) h += `<path d="M${px(tk(j))} ${py(YM)}V${py(-YM)}" stroke="var(--rule)" stroke-dasharray="${j === K ? '' : '2 4'}"/>` + text(px(tk(j)), py(-YM) + 20, sub('t', j, j === 0 ? ' = 1' : j === K ? ' = 0' : ''));
+  for (const x of [-1, 0, 1]) h += text(28, py(x) + 4, u(x).replace('.00', ''), 'end');
+  h += bound(+ph.toFixed(3), 'c') + bound(+th.toFixed(3), 'p');
+  // rollout
+  if (a('x0')) h += `<g opacity="${clamp(a('x0') * 3)}">${dot(px(1), py(X0), 1)}</g>`;
+  rows.forEach((r, j) => {
+    const x1 = px(tk(j)), x2 = px(tk(j + 1)), p = a('plus', j), o = cr && j !== k ? .22 : T === 'pair' || T === 'phi' ? .18 : 1;
+    if (!p) return;
+    const p1 = clamp(p / .35), p2 = clamp((p - .35) / .2), p3 = clamp((p - .6) / .25); let g = arrow(x1, py(r.x), x2, py(r.mu), '', 'var(--p)', p1 < 1 ? p1 * .98 : 1, 2);
+    if (p2 && ((T === 'plus' || T === 'minus') && j === k)) g += `<path opacity="${p2 * .3}" fill="var(--p)" d="M${x2} ${py(r.mu + 2.6 * r.s)}L${Array.from({ length: 41 }, (_, n) => { const z = 2.6 - n * .13; return `${(x2 - 44 * Math.exp(-z * z / 2)).toFixed(1)} ${py(r.mu + z * r.s).toFixed(1)}`; }).join('L')}Z"/>`;
+    if (p3) { const y = mix(r.mu, r.xp, ease(p3)); g += line([[x2, py(r.mu)], [x2, py(y)]], 'stroke="var(--p)" stroke-width="1.5"') + dot(x2, py(y), 1); }
+    const m = a('minus', j); if (m) { const y = mix(r.xp, r.xm, ease(clamp(m * 1.6))); g += line([[x2, py(r.mu)], [x2, py(Math.min(r.mu, y))]], 'stroke="var(--p)" stroke-width="1.5" stroke-dasharray="3 3"') + (y > r.mu ? line([[x2, py(r.mu)], [x2, py(y)]], 'stroke="var(--p)" stroke-width="1.5" stroke-dasharray="3 3"') : '') + dot(x2, py(y), 0) + dot(x2, py(r.xp), 1); }
+    h += `<g opacity="${o}">${g}</g>`;
+  });
+  // credit: two evaluations of the flow map, two rewards
+  if (cr) {
+    const r = rows[k], x2 = px(tk(k + 1)), p = clamp(q / .35), b = ease(clamp((q - .35) / .25)), done = q > .62;
+    [[r.xp, r.fp, r.rp, 1], [r.xm, r.fm, r.rm, 0]].forEach(([x, e, w, full]) => {
+      if (k < 3) h += arrow(x2, py(x), X, py(e), 'stroke-dasharray="7 4"', 'var(--c)', p < 1 ? p * .98 : 1, 2.2) + (p === 1 ? dot(X, py(e), full, 'var(--c)') : '');
+      h += dot(x2, py(x), full);
+      if (b) h += `<rect x="${X + 6}" y="${py(e) - 3.5}" width="${Math.max(1.5, b * w * (RW - 12))}" height="7" fill="${full ? 'var(--up)' : 'var(--bdr-bg)'}" stroke="var(--up)" stroke-width="1.5"/>`;
+    });
+    if (done) h += text(px(tk(k)) + (k ? 0 : 8), py(YM) + 16, `${sub('A', k)}<tspan dy="-4"> = ${u(r.A)}</tspan>`, k ? 'middle' : 'start', `class="halo" style="font-size:15px;font-weight:600;fill:var(--${r.A > 0 ? 'up' : 'down'})"`);
+  }
+  if (T === 'pair' || T === 'phi') {
+    const p = T === 'phi' ? 1 : q, p1 = clamp(p / .15), p2 = clamp((p - .15) / .25), p3 = clamp((p - .45) / .1), p4 = clamp((p - .55) / .25), o = T === 'phi' ? .3 : 1, xa = px(TT), xb = px(TT - DT);
+    h += `<g opacity="${o}">`;
+    if (p2) h += arrow(xa, py(xt), X, py(e1), 'stroke-dasharray="7 4"', 'var(--c)', p2 < 1 ? p2 * .98 : 1, 2.2);
+    if (p3) h += arrow(xa, py(xt), xb, py(xs), '', 'var(--p)', p3 < 1 ? p3 * .98 : 1, 2.5);
+    if (p4) h += arrow(xb, py(xs), X, py(e2), 'stroke-dasharray="7 4"', 'var(--c)', p4 < 1 ? p4 * .98 : 1, 2.2);
+    h += `<g opacity="${p1}">${dot(xa, py(xt), 1, 'var(--ink)')}${text(xa - 9, py(xt) - 9, sub('x', 't'), 'end', 'class="halo ink"')}</g>`;
+    if (p4 === 1) h += line([[X + 9, py(e1)], [X + 15, py(e1)], [X + 15, py(e2)], [X + 9, py(e2)]], 'stroke="var(--down)" stroke-width="2"') + text(X + 21, py((e1 + e2) / 2) + 4, 'gap', 'start', 'class="halo" style="fill:var(--down)"');
+    h += '</g>';
+  }
+  if (T === 'push') rows.forEach((r, j) => { const x2 = px(tk(j + 1)) + 9; h += arrow(x2, py(r.mu), x2, py(r.mu + 1.5 * r.A * r.s * r.e * ease(clamp(q * 2))), '', 'var(--up)', 1, 4); });
+  $('s').innerHTML = h;
+  $('wt').textContent = f(expit(th)); $('wp').textContent = f(expit(ph));
+}
+function draw() {
+  let i = ev.findIndex(e => now < e.s + e.d); if (i < 0) i = ev.length - 1;
+  paint(i, clamp((now - ev[i].s) / (ev[i].d * .8)));
+  const q = (now - ev[i].s) / ev[i].d;
+  for (const c of cells) { const e = +c.dataset.e; c.classList.toggle('on', e < i || (e === i && q > .5)); }
+  if (shown !== i) {
+    shown = i; const E = ev[i];
+    li.forEach((l, n) => l.classList.toggle('on', E.lines.includes(n + 1)));
+    trs.forEach((t, n) => t.classList.toggle('cur', n === E.k));
+    [...$('cap').children].forEach((d, n) => d.classList.toggle('on', n === i));
+    $('stepno').textContent = `${i + 1} of ${ev.length}`; $('pos').value = i + 1;
+  }
+  $('prev').disabled = i === 0; $('next').disabled = i === ev.length - 1 && q > .8;
+  $('play').textContent = playing ? 'Pause' : now >= total - .01 ? 'Replay' : 'Play';
+  return i;
+}
+const show = i => { playing = false; now = ev[i].s + ev[i].d * .999; draw(); };
+function tick(ts) {
+  if (!playing) return;
+  now += Math.min(.1, (ts - last) / 1000); last = ts;
+  if (now >= total) { now = total - .001; playing = false; }
+  draw(); if (playing) requestAnimationFrame(tick);
+}
+const start = () => { if (now >= total - .01) now = 0; playing = true; last = performance.now(); draw(); requestAnimationFrame(tick); };
+$('play').onclick = () => { if (playing) { playing = false; draw(); } else start(); };
+$('prev').onclick = () => show(Math.max(0, draw() - 1));
+$('next').onclick = () => { const i = draw(), end = now >= ev[i].s + ev[i].d * .99; show(Math.min(ev.length - 1, end ? i + 1 : i)); };
+$('pos').oninput = e => show(+e.target.value - 1);
+
+// Chord of the critic
+let ck = 0, ce = EPS[0];
+function chord() {
+  const n = narrow.matches, w = Math.max(300, $('q').clientWidth), h = n ? 250 : 270, L = 38, r = rows[ck], t = tk(ck + 1), qx = x => L + (x + 2) / 4 * (w - L - 8), qy = v => 14 + (1.05 - v) / 1.05 * (h - 58), Q = x => R(F(x, t, PH[0]));
+  const a = r.mu + r.s * ce, b = r.mu - r.s * ce, A = (Q(a) - Q(b)) / 2, sl = Math.abs(ce) > .001 ? A / (r.s * ce) : NaN;
+  let s = `<path fill="var(--p)" opacity=".16" d="M${qx(-2)} ${qy(0)}L${Array.from({ length: 101 }, (_, i) => { const x = -2 + i * .04; return `${qx(x).toFixed(1)} ${qy(.45 * Math.exp(-(((x - r.mu) / r.s) ** 2) / 2)).toFixed(1)}`; }).join('L')}L${qx(2)} ${qy(0)}Z"/>`;
+  s += line([[qx(-2), qy(0)], [qx(2), qy(0)]], 'stroke="var(--rule)"');
+  for (const v of [0, .5, 1]) s += text(L - 8, qy(v) + 4, String(v), 'end');
+  for (const x of [-2, -1, 0, 1, 2]) s += text(qx(x), qy(0) + 18, u(x).replace('.00', ''));
+  s += text(qx(0), h - 4, `action x at time ${sub('t', ck + 1, ` = ${t}`)}`);
+  s += line([[qx(r.mu), qy(0)], [qx(r.mu), qy(1.02)]], 'stroke="var(--p)" stroke-dasharray="3 3"') + text(qx(r.mu) + (r.mu > .9 ? -6 : 6), qy(0) - 7, 'mean', r.mu > .9 ? 'end' : 'start', 'class="halo" style="fill:var(--p)"');
+  s += line(Array.from({ length: 161 }, (_, i) => { const x = -2 + i * .025; return [qx(x), qy(Q(x))]; }), 'stroke="var(--c)" stroke-width="2.5"') + text(qx(-1.95), qy(.07), `critic ${sub('Q', 'ϕ')}`, 'start', 'class="halo" style="fill:var(--c)"');
+  const vis = x => x > -2 && x < 2;
+  if (Math.abs(ce) > .001) s += line([[qx(b), qy(Q(b))], [qx(a), qy(Q(a))]], 'stroke="var(--ink)" stroke-width="2"');
+  if (vis(b)) s += dot(qx(b), qy(Q(b)), 0) + text(qx(b), qy(Q(b)) - 11, 'x⁻', 'middle', 'class="halo ink"');
+  if (vis(a)) s += dot(qx(a), qy(Q(a)), 1) + text(qx(a), qy(Q(a)) - 11, 'x⁺', 'middle', 'class="halo ink"');
+  $('q').setAttribute('viewBox', `0 0 ${w} ${h}`); $('q').innerHTML = s; $('eo').textContent = u(ce); $('er').value = ce;
+  $('qr').innerHTML = `credit A = ½ (${u(Q(a))} − ${u(Q(b))}) = <b>${u(A)}</b><br>slope of the chord A / (σε) = <b>${isNaN(sl) ? 'undefined at ε = 0' : u(sl)}</b>`;
+  [...$('ks').children].forEach((c, i) => c.setAttribute('aria-pressed', i === ck));
+}
+$('ks').innerHTML = rows.map((_, k) => `<button aria-label="Step ${k}">${k}</button>`).join('');
+[...$('ks').children].forEach((c, i) => c.onclick = () => { ck = i; ce = EPS[i]; chord(); });
+$('er').oninput = e => { ce = +e.target.value; chord(); };
+
+// Weights over the iterations
+function runs() {
+  const n = narrow.matches, w = Math.max(300, $('r').clientWidth), h = n ? 250 : 270, L = 58, M = DATA.w.length, x = m => L + m / (M - 1) * (w - L - 10), y = v => 12 + (1 - v) * (h - 58);
+  let s = '';
+  for (const v of [0, .25, .5, .75, 1]) s += line([[L, y(v)], [w - 10, y(v)]], 'stroke="var(--rule)"') + text(L - 6, y(v) + 4, String(v), 'end');
+  for (let m = 0; m < M; m += 10) s += text(x(m), y(0) + 18, String(m));
+  s += text((L + w) / 2, h - 4, 'iteration m') + line([[x(1), y(0)], [x(1), y(1)]], 'stroke="var(--bdr-muted)" stroke-dasharray="3 3"');
+  s += line(DATA.wf.map((v, m) => [x(m), y(v)]), 'stroke="var(--c)" stroke-width="2.5"') + line(DATA.w.map((v, m) => [x(m), y(v)]), 'stroke="var(--p)" stroke-width="2.5"');
+  s += text(x(5.6), y(.93), 'policy', 'end', 'class="halo" style="fill:var(--p);font-weight:600"') + text(x(8.5), y(.7), 'flow map', 'start', 'class="halo" style="fill:var(--c);font-weight:600"') + `<text transform="translate(12 ${y(.5)}) rotate(-90)" text-anchor="middle">weight of rewarded mode</text>`;
+  $('r').setAttribute('viewBox', `0 0 ${w} ${h}`); $('r').innerHTML = s;
+}
+const all = () => { size(); cache = {}; $('s').setAttribute('viewBox', `0 0 ${W} ${HT}`); draw(); chord(); runs(); };
+all(); let seen = innerWidth; addEventListener('resize', () => { if (innerWidth !== seen) { seen = innerWidth; all(); } });
+// It starts by itself the first time that it is in view, unless reduced motion is asked for
+if (still.matches) show(ev.length - 1);
+else { const io = new IntersectionObserver(x => { if (x.some(e => e.isIntersecting)) { io.disconnect(); if (now === 0) start(); } }, { threshold: .7 }); io.observe($('s')); }
+
+// Contents rail of the notes (wide screens), with the reading progress
+const heads = [...document.querySelectorAll('.fm h2[id]')], rail = document.createElement('nav');
+rail.className = 'bdr-rail'; rail.setAttribute('aria-label', 'Contents');
+rail.innerHTML = `<div class="rail-progress"><i></i></div><a class="rail-top" href="#top">Flow Map Policy Iteration</a><ol>${heads.map(h => `<li><a href="#${h.id}">${h.textContent}</a></li>`).join('')}</ol>`;
+document.body.append(rail);
+const links = [...rail.querySelectorAll('li a')], bar = rail.querySelector('i');
+const spy = () => {
+  const h = document.documentElement.scrollHeight - innerHeight; let cur = -1;
+  heads.forEach((x, n) => { if (x.getBoundingClientRect().top < 140) cur = n; });
+  bar.style.width = `${h > 0 ? Math.min(100, 100 * scrollY / h) : 0}%`;
+  links.forEach((a, n) => a.classList.toggle('active', n === cur));
+};
+addEventListener('scroll', spy, { passive: true }); addEventListener('resize', spy); spy();
+}
+</script>
+
+
+  </article>
+
+  
+
+  
+    
+
+
+  
+</div>
+
+      
+    </div>
+
+    <!-- Footer -->
+    
+
+
+  <footer class="sticky-bottom mt-5" role="contentinfo">
+    
+
+    <div class="container">
+      
+  © Copyright 2026
+  Valentin
+  
+  De Bortoli. Built with <a href="https://jekyllrb.com/" target="_blank" rel="external nofollow noopener">Jekyll</a> and the <a href="https://github.com/alshedivat/al-folio" rel="external nofollow noopener" target="_blank">al-folio</a> theme. Hosted on <a href="https://pages.github.com/" target="_blank" rel="external nofollow noopener">GitHub Pages</a>.
+
+  
+  
+    Last updated: December 31, 2026.
+  
+
+    </div>
+  </footer>
+
+
+
+    <!-- JavaScripts -->
+    <script>
+  window.alFolio = {
+    compatBootstrap: false
+  };
+</script>
+
+<!-- Core navigation/runtime scripts -->
+<script src="/assets/js/nav-toggle.js?v=141bd79a73ebc0f0b6ea58e440ae79fc"></script>
+
+
+
+  <!-- Masonry & imagesLoaded -->
+  <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@5.0.0/imagesloaded.pkgd.min.js" integrity="sha256-htrLFfZJ6v5udOG+3kNLINIKh2gvoKqwEhHYfTTMICc=" crossorigin="anonymous"></script>
+  <script defer src="/assets/js/masonry.js?v=e49affc7bd2646f6acdad1dbe02c2359" type="text/javascript"></script>
+
+
+
+  <!-- Charts and Diagrams -->
+  
+
+
+
+
+
+
+
+  <!-- Math and Tikzjax -->
+  
+<script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script>
+<script src="/assets/al_math/js/mathjax-setup.js"></script>
+
+
+
+
+
+<!-- Tooltips & popovers runtime -->
+<script src="/assets/js/tooltips-setup.js?v=fe487e99db6c43751e6e7bdb2d6a0611"></script>
+
+
+
+
+
+
+<!-- Load Common JS -->
+<script src="/assets/js/no_defer.js?v=53b1b1a645525975c963ce8bf8bfefcf"></script>
+<script defer src="/assets/js/common.js?v=87baac90f765f2f3362dcf6aaf312a8a"></script>
+<script defer src="/assets/js/copy_code.js?v=c8a01c11a92744d44b093fc3bda915df" type="text/javascript"></script>
+
+<!-- Jupyter Open External Links New Tab -->
+<script defer src="/assets/js/jupyter_new_tab.js?v=896d254890d9b47f0281f63bfccf0dee"></script>
+
+<!-- Badges -->
+
+  <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script>
+
+
+  <script async src="https://badge.dimensions.ai/badge.js"></script>
+
+
+
+
+  <!-- Analytics -->
+  
+
+
+
+
+
+  <!-- Image Features -->
+  
+<!-- Medium Zoom JS -->
+<script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.1.0/dist/medium-zoom.min.js" integrity="sha256-ZgMyDAIYDYGxbcpJcfUnYwNevG/xi9OHKaR/8GK+jWc=" crossorigin="anonymous"></script>
+<script defer src="/assets/al_img_tools/js/zoom.js"></script>
+
+
+
+
+
+  <!-- Scrolling Progress Bar -->
+  <script defer src="/assets/js/progress-bar.js?v=499464c5c63ced6cf7ad62509f1e2610" type="text/javascript"></script>
+
+
+
+
+
+  <!-- Back to Top -->
+  
+  
+  
+    <script src="https://cdn.jsdelivr.net/npm/vanilla-back-to-top@7.2.1/dist/vanilla-back-to-top.min.js" integrity="sha256-uMJJ3EoTyfRBoTbR+lrfu1uRQ87RZG8AR3cVNuQVeFg=" crossorigin="anonymous"></script>
+  
+  <script>
+    addBackToTop();
+  </script>
+
+
+
+  <!-- Search -->
+  
+    
+<script type="module" src="/assets/al_search/js/search/ninja-keys.min.js"></script>
+<ninja-keys hidebreadcrumbs noautoloadmdicons placeholder="Type to start searching"></ninja-keys>
+<script src="/assets/al_search/js/search-setup.js"></script>
+<script>
+// get the ninja-keys element
+const ninja = document.querySelector('ninja-keys');
+
+// add the home and posts menu items
+ninja.data = [{
+    id: "nav-about",
+    title: "about",
+    section: "Navigation",
+    handler: () => {
+      window.location.href = "/";
+    },
+  },{id: "nav-publications",
+          title: "publications",
+          description: "Everything, newest first. Use the filter to search titles, authors and venues.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/publications/";
+          },
+        },{id: "nav-teaching",
+          title: "teaching",
+          description: "Course materials from teaching in Paris, 2015–2018.",
+          section: "Navigation",
+          handler: () => {
+            window.location.href = "/teaching/";
+          },
+        },{id: "news-distributional-diffusion-models-with-scoring-rules-accepted-at-icml-2025",
+          title: 'Distributional Diffusion Models with Scoring Rules accepted at ICML 2025.',
+          description: "",
+          section: "News",},{id: "news-three-papers-accepted-at-neurips-2025-on-inference-time-annealing-memorization-in-diffusion-models-and-proximal-mcmc-for-non-log-concave-sampling",
+          title: 'Three papers accepted at NeurIPS 2025, on inference-time annealing, memorization in diffusion models,...',
+          description: "",
+          section: "News",},{id: "news-the-diffusiongemma-technical-report-is-out",
+          title: 'The DiffusionGemma technical report is out.',
+          description: "",
+          section: "News",},{id: "news-simplex-diffusion-models-is-out-diffusion-on-the-probability-simplex-that-retains-uncertainty-during-discrete-denoising",
+          title: 'Simplex Diffusion Models is out — diffusion on the probability simplex that retains...',
+          description: "",
+          section: "News",},{id: "news-mass-spec-skills-for-google-antigravity-is-out-gemini-agents-that-identify-molecules-from-tandem-mass-spectra-recovering-the-exact-structure-in-about-97-of-attempts-on-a-100-compound-benchmark",
+          title: 'Mass Spec Skills for Google Antigravity is out: Gemini agents that identify molecules...',
+          description: "",
+          section: "News",},{id: "news-decoding-at-the-ridge-is-out-a-blogpost-on-when-block-text-diffusion-generates-tokens-faster-than-autoregressive-decoding-in-theory-and-in-measurements-on-an-h200",
+          title: 'Decoding at the Ridge is out: a blogpost on when block text diffusion...',
+          description: "",
+          section: "News",},{
+        id: 'social-cv',
+        title: 'CV',
+        section: 'Socials',
+        handler: () => {
+          window.open("/assets/pdf/cv.pdf", "_blank");
+        },
+      },{
+        id: 'social-email',
+        title: 'email',
+        section: 'Socials',
+        handler: () => {
+          window.open("mailto:%76%61%6C%65%6E%74%69%6E.%64%65%62%6F%72%74%6F%6C%69@%67%6D%61%69%6C.%63%6F%6D", "_blank");
+        },
+      },{
+        id: 'social-github',
+        title: 'GitHub',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://github.com/vdeborto", "_blank");
+        },
+      },{
+        id: 'social-scholar',
+        title: 'Google Scholar',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://scholar.google.com/citations?user=dn_F9I4AAAAJ", "_blank");
+        },
+      },{
+        id: 'social-rss',
+        title: 'RSS Feed',
+        section: 'Socials',
+        handler: () => {
+          window.open("/feed.xml", "_blank");
+        },
+      },{
+      id: 'light-theme',
+      title: 'Change theme to light',
+      description: 'Change the theme of the site to Light',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("light");
+      },
+    },
+    {
+      id: 'dark-theme',
+      title: 'Change theme to dark',
+      description: 'Change the theme of the site to Dark',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("dark");
+      },
+    },
+    {
+      id: 'system-theme',
+      title: 'Use system default theme',
+      description: 'Change the theme of the site to System Default',
+      section: 'Theme',
+      handler: () => {
+        setThemeSetting("system");
+      },
+    },];
+
+</script>
+<script src="/assets/al_search/js/shortcut-key.js"></script>
+
+
+  
+
+
+
+
+
+
+
+
+  </body>
+</html>
