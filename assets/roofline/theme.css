@@ -74,7 +74,7 @@ html { scroll-behavior: smooth; }
 
 /* Quieter surfaces, as on the rest of the site: hairlines, no shadows, small radii. */
 .bdr .box, .bdr .tile, .bdr .bdr-card, .bdr .calc, .bdr .formula-card, .bdr .symbols, .bdr pre.envelope { border-radius: 3px; }
-.bdr .tip { box-shadow: none; border-radius: 3px; }
+.bdr .tip { box-shadow: none; border-radius: 3px; box-sizing: border-box; width: max-content; max-width: 100%; white-space: normal; }
 .bdr .takeaways { border-radius: 3px; background: var(--bdr-accent-soft); }
 .bdr .tabs button, .bdr .jump a, .bdr .chip { border-radius: 3px; }
 .bdr .tabs button, .bdr .jump a { font-weight: 500; letter-spacing: .02em; }
