@@ -731,7 +731,7 @@
         tip.innerHTML = opts.tip(i);
         tip.hidden = false;
         const box = el.getBoundingClientRect(), px = ev.clientX - box.left, py = ev.clientY - box.top;
-        tip.style.left = `${Math.min(px + 12, box.width - tip.offsetWidth - 4)}px`;
+        tip.style.left = `${el.scrollLeft + Math.max(0, Math.min(px + 12, box.width - tip.offsetWidth - 4))}px`;
         tip.style.top = `${Math.max(0, py - tip.offsetHeight - 8)}px`;
       }));
       r.addEventListener('mouseleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); });
@@ -801,7 +801,7 @@
       tip.innerHTML = opts.tip(best.si, best.i);
       tip.hidden = false;
       const ebox = el.getBoundingClientRect(), px = ev.clientX - ebox.left, py = ev.clientY - ebox.top;
-      tip.style.left = `${Math.min(Math.max(4, px + 12), ebox.width - tip.offsetWidth - 4)}px`;
+      tip.style.left = `${el.scrollLeft + Math.max(0, Math.min(px + 12, ebox.width - tip.offsetWidth - 4))}px`;
       tip.style.top = `${Math.max(0, py - tip.offsetHeight - 8)}px`;
     };
     hit.addEventListener('pointermove', show);
@@ -978,7 +978,7 @@
       tip.innerHTML = `<b>B ≈ ${fmt(cell.B, 2)}, C ≈ ${kTok(cell.C)}</b><br>${GSh} = ${cell.gain.toFixed(2)}×<br>TD denoising pass: ${bound(cell.tdCompute)}<br>AR step: ${bound(cell.arCompute)}<br>AR: KV is ${Math.round(100 * cell.arKVshare)}% of weight + KV bytes` + (cell.overAR ? '<br><b>neither decoder fits in memory</b>' : cell.over ? '<br><b>TD does not fit in memory</b> (AR does)' : '');
       tip.hidden = false;
       const box = el.getBoundingClientRect(), px = ev.clientX - box.left, py = ev.clientY - box.top;
-      tip.style.left = `${Math.max(0, Math.min(px + 12, box.width - tip.offsetWidth - 4))}px`;
+      tip.style.left = `${el.scrollLeft + Math.max(0, Math.min(px + 12, box.width - tip.offsetWidth - 4))}px`;
       tip.style.top = `${Math.max(0, py - tip.offsetHeight - 10)}px`;
     }));
     svg.addEventListener('mouseleave', () => { tip.hidden = true; });
@@ -1057,7 +1057,7 @@
       tip.innerHTML = `<b>context ${kTok(C)}</b><br>` + data.map((sr) => { const B = sr.bstar(C); return `<span class="swatch" style="background:var(${sr.color})"></span>${sr.label}: ${isFinite(B) ? fmt(B, 3) : 'none'}`; }).join('<br>') + `<br>weights and KV cache fit up to batch ${fmt(Math.floor(bMax(C)), 3)}`;
       tip.hidden = false;
       const box = el.getBoundingClientRect(), px = ev.clientX - box.left, py = ev.clientY - box.top;
-      tip.style.left = `${Math.max(0, Math.min(px + 12, box.width - tip.offsetWidth - 4))}px`;
+      tip.style.left = `${el.scrollLeft + Math.max(0, Math.min(px + 12, box.width - tip.offsetWidth - 4))}px`;
       tip.style.top = `${Math.max(0, py - tip.offsetHeight - 10)}px`;
     }));
     svg.addEventListener('mouseleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); });

@@ -324,13 +324,13 @@ def fig_power_clock(d):
     return svg(W, H, "SM clock against board power: memory-bound runs keep the highest clock, and most GEMMs lose it, those on constant inputs far below the power cap", "".join(s))
 
 
-POWER_AXES = (100, 800, 1200, 2050)  # W and MHz, shared by Figure 21 (microbenchmarks) and Figure 22 (engine)
+POWER_AXES = (200, 800, 1200, 2050)  # W and MHz, shared by Figure 21 (microbenchmarks) and Figure 22 (engine)
 
 
 def power_axes(X, Y, W, H, ml, mr, mt, mb, xtitle, clock_label=None):
     """Grid, axis titles, the 700 W power cap and the 1,980 MHz line of Figures 21 and 22."""
     s = []
-    for v in range(100, 801, 100):
+    for v in range(200, 801, 100):
         s.append(f'<line x1="{X(v)}" y1="{mt}" x2="{X(v)}" y2="{H - mb}" stroke="{RULE}"/><text x="{X(v)}" y="{H - mb + 18}" text-anchor="middle" font-size="12" fill="{MUT}">{v}</text>')
     for v in range(1200, 2001, 200):
         s.append(f'<line x1="{ml}" y1="{Y(v)}" x2="{W - mr}" y2="{Y(v)}" stroke="{RULE}"/><text x="{ml - 8}" y="{Y(v) + 4}" text-anchor="end" font-size="12" fill="{MUT}">{v:,}</text>')
@@ -340,7 +340,7 @@ def power_axes(X, Y, W, H, ml, mr, mt, mb, xtitle, clock_label=None):
     s.append(f'<text x="{X(700) + 6}" y="{H - mb - 24}" font-size="12" fill="{MUT}">power cap</text><text x="{X(700) + 6}" y="{H - mb - 8}" font-size="12" fill="{MUT}">700 W</text>')
     s.append(f'<line x1="{ml}" y1="{Y(1980)}" x2="{W - mr}" y2="{Y(1980)}" stroke="{MUT}" stroke-width="1" stroke-dasharray="2 3"/>')
     if clock_label is None:  # below the line, at the left
-        s.append(f'<text x="{X(105)}" y="{Y(1980) + 18}" font-size="12" fill="{MUT}">highest clock, 1,980 MHz</text>')
+        s.append(f'<text x="{X(205)}" y="{Y(1980) + 18}" font-size="12" fill="{MUT}">highest clock, 1,980 MHz</text>')
     else:  # above the line, ending at power clock_label (W)
         s.append(f'<text x="{X(clock_label)}" y="{Y(1980) - 7}" text-anchor="end" font-size="12" fill="{MUT}" stroke="{BG}" stroke-width="8" paint-order="stroke">highest clock, 1,980 MHz</text>')
     return s
