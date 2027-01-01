@@ -94,7 +94,7 @@ v_{\min}
 
 X
   what: a decoder, AR or TD; a superscript \(X\) stands for either
-  in: Definition 2
+  in: Part 1
   match: (^|[^\\A-Za-z_^{])X(?=\s*\\in\s*\\\{)
   rank: 15
 
@@ -211,7 +211,7 @@ s_t
 
 \calI^\star = \pi/\beta
   what: ridge point of the accelerator: a pass is compute-bound when its intensity reaches it (206 in BF16, 412 in FP8, on an H200)
-  in: Definition 3
+  in: Part 1
   match: \\mathcal\{I\}\^\\star(?!_)
   rank: 40
 
@@ -373,7 +373,7 @@ W_\tot
 
 s_w
   what: bytes per weight (2 in BF16, 16-bit floats; 1 in FP8, 8-bit floats)
-  in: Definition 1
+  in: Part 1
   match: s_w
   rank: 280
 
@@ -828,13 +828,13 @@ x
 
 B^\TD_\star
   what: batch at which a TD pass reaches the ridge, \(\calI^\TD = \calI^\star\); the best batch, when it exists and AR is memory-bound (Corollary 1)
-  in: Corollary 1
+  in: Part 1
   match: B(\^\{\\mathrm\{TD\}\}_\\star|_\\star\^\{\\mathrm\{TD\}\})
   rank: 140
 
 B^\AR_\star
   what: batch at which an AR step reaches the ridge: \(\calI^\star s_wW_\tot/(2W_{\mathrm{active}})\) when it touches every expert (Corollary 2); at context \(C\), the solution of \(\calI^\AR(B, C) = \calI^\star\) (Proposition 9)
-  in: Corollary 2
+  in: Part 1
   match: B(\^\{\\mathrm\{AR\}\}_\\star|_\\star\^\{\\mathrm\{AR\}\})
   rank: 150
 

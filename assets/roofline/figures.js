@@ -796,7 +796,7 @@
       let lo = 0, hi = 1 - 1e-12;
       for (let k = 0; k < 200; k++) { const a = lo + (hi - lo) / 3, z = hi - (hi - lo) / 3; if (h(a) < h(z)) lo = a; else hi = z; }
       const us = (lo + hi) / 2, hs = h(us);
-      const c = colors(), W = widthOf(pic), H = 320, narrow = W < 480, mg = { l: 40, r: 16, t: 46, b: 42 };
+      const c = colors(), W = widthOf(pic, 250), H = 320, narrow = W < 480, mg = { l: 40, r: 16, t: 46, b: 42 };
       const ymax = Math.max(2, 1.12 * hs), xs = scale(0, 1, mg.l, W - mg.r, false), ys = scale(0, 1.06 * ymax, H - mg.b, mg.t, false);
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="h(u) against u for nu_S/nu = ${r.toFixed(3)} and b = ${b}: 1 at both ends, maximum ${hs.toFixed(2)} at u = ${us.toFixed(4)}">`;
       const raw = ymax / 5, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((k) => k * p10).find((v) => v >= raw);
@@ -811,7 +811,7 @@
         if (t) s += `<text x="${x}" y="${mg.t - 8}" text-anchor="middle">${t}</text>`;
       }
       s += `<text x="${W - mg.r}" y="${mg.t - 24}" text-anchor="end" class="ink">context C</text>`;
-      s += `<text x="4" y="13" class="ink">attention penalty ${sub('Π', 'attn')} = h(u)</text>`;
+      s += `<text x="4" y="13" class="ink">${W < 330 ? '' : 'attention penalty '}${sub('Π', 'attn')} = h(u)</text>`;
       s += `<line x1="${mg.l}" x2="${W - mg.r}" y1="${ys(1)}" y2="${ys(1)}" stroke="${c.ink}" stroke-opacity="0.6" stroke-dasharray="5 4"/><text class="halo" x="${mg.l + 4}" y="${ys(1) - 5}">h = 1</text>`;
       if (b > 1) s += `<line x1="${xs(us)}" x2="${xs(us)}" y1="${ys(hs)}" y2="${H - mg.b}" stroke="${c.muted}" stroke-dasharray="3 4"/>`;
       s += `<polyline fill="none" stroke="${c.td}" stroke-width="2.4" points="${UH.map((u) => `${xs(u).toFixed(2)},${ys(h(u)).toFixed(2)}`).join(' ')} ${xs(1)},${ys(1)}"/>`;

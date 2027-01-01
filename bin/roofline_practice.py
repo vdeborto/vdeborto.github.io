@@ -1915,7 +1915,7 @@ def fig_stack():
     s.append(f'<line x1="229" y1="372" x2="480" y2="372" stroke="{MEAS}" stroke-width="1.3" marker-end="url(#pa31)"/>')
     s.append(f'<text x="354" y="364" text-anchor="middle" font-size="12" fill="{MEAS}">step time {it("t")}</text>')
 
-    return svg(W, H, "How roofscope combines offline H200 microbenchmarks, workload parameters, and three serving-run records into the roofline numerators and measured denominators of Definition 7", "".join(s))
+    return svg(W, H, "How roofscope combines offline H200 microbenchmarks, workload parameters, and three serving-run records into roofline times, component efficiencies and the step efficiency", "".join(s))
 
 
 def fig_attrib():

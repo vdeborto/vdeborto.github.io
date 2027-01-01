@@ -252,7 +252,7 @@ def footnotes(html: str, defs=None, missing=None) -> str:
         return html
     if missing is not None:
         missing += [lab for lab in order if lab not in d]
-    items = "".join(f'<li id="fn-{lab}">{d.get(lab, "<em>missing note</em>")} <a href="#fnref-{lab}" class="fn-back" '
+    items = "".join(f'<li id="fn-{lab}">{d.get(lab, "<em>missing note</em>")}&nbsp;<a href="#fnref-{lab}" class="fn-back" '
                     f'aria-label="Back to the text">↩</a></li>' for lab in order)
     notes = f'<section class="footnotes" aria-label="Notes"><h2>Notes</h2><ol>{items}</ol></section>\n'
     body = html.rstrip()
