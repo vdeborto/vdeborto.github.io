@@ -1514,7 +1514,10 @@ class Player {
   start() { this.go(this.i === this.sc.steps.length - 1 ? 0 : this.i + 1); if (this.i < this.sc.steps.length - 1) this.wait(); else this.stop(); }
   stop() { clearTimeout(this.timer); this.timer = 0; if (this.ui) this.label(); }
 }
-const boot = () => { ink.font = ink.font; document.querySelectorAll('.pr [data-s]').forEach(f => new Player(f)); };
+// The figures take their height here, so a link to a section has to be followed again, unless the reader has moved
+let read = false; for (const e of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(e, () => { read = true; }, { once: true, passive: true });
+const follow = () => { const t = location.hash && document.getElementById(location.hash.slice(1)); if (t && !read) t.scrollIntoView({ behavior: 'instant' }); };
+const boot = () => { ink.font = ink.font; document.querySelectorAll('.pr [data-s]').forEach(f => new Player(f)); setTimeout(follow, 150); };
 (document.fonts?.load ? Promise.race([document.fonts.load('500 11px "IBM Plex Mono"'), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve()).then(boot, boot);
 
 // Exercise 4: two ways to combine burn_in and thin
